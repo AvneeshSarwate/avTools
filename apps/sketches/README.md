@@ -112,17 +112,25 @@ way, to a snapshot of its control points taken when the pen lifted. Either
 starts from wherever the strokes are, mid-animation included; animations are
 tweens over ranges of control points, so several can run at once. **params** (button
 5) toggles a pane of sliders: points per stroke (5-50, default 10), scatter
-distance (20-300 px, default 80) and lerp time (0.2-2 s, default 1), used by
-the next scatter or restore. **wander** (button 3) toggles a background process
-that takes one step a second: with 30% chance (or when 12 random picks find
+distance (20-300 px, default 80), lerp time (0.2-2 s, default 1), wander rate
+(0.2-5 steps/s, default 1), restore probability (0-100%, default 30%) and
+span (5-120 frames, default 20); each applies
+from the next scatter, restore or wander step. **wander** (button 3) toggles a background process
+that takes params' wander rate steps a second (default 1): with params' restore probability (default 30%; or, at any setting, when 12 random picks find
 no free range) it eases one bent range back to how it was before its bend;
 otherwise it picks a random stroke and a random start, takes the control
-points drawn within the next 20 frames (at 60 Hz, from each point's
-timestamp) as a range that must not overlap any range already bent, and bends
+points drawn within the next span frames (params, default 20, at 60 Hz, from
+each point's timestamp) as a range that must not overlap any range already bent, and bends
 it like scatter (params' points, distance and lerp time) with the range's two
 end points pinned so the bend tapers into the rest of the stroke. scatter and
 restore cancel wander's ranges. Button 4 is a placeholder. While a reshape runs, each stroke is re-tessellated from its
 moved control points every frame, so the ink stays a smooth spline.
+
+In dev, the drawing survives hot reloads: an edit to the sketch's modules
+reloads the page, so on `vite:beforeFullReload` the finished strokes (control
+points as they are now, the drawn originals and timestamps) go to
+`sessionStorage`, and the next start loads them once. Strokes still being
+drawn, running animations and wander's ranges are not kept.
 
 Ink (`src/sketches/pointerPressure/strokes.ts`): every frame redraws every
 stroke from its capsule data (nothing is baked into pixels, so the data can be

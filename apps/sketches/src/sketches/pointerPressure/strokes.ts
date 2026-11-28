@@ -79,6 +79,13 @@ const MAX_HALF_WIDTH = 16;
 // Control point layout: x, y, halfWidth, r, g, b
 const CP = 6;
 
+/** A finished stroke as plain data: control points (CP floats each, current shape), their times, and the shape as drawn. */
+export interface StrokeData {
+  cps: number[];
+  times: number[];
+  original: number[] | null;
+}
+
 const capsuleVertex = /* glsl */ `
 in vec3 capP; // previous capsule's start (x, y, r); r < 0: none
 in vec3 capA; // this capsule: start
@@ -230,6 +237,21 @@ class Stroke {
 
   snapshot() {
     this.original = this.positions();
+  }
+
+  /** The finished stroke as plain data (see StrokeLayer.exportStrokes). */
+  toData(): StrokeData {
+    return { cps: this.cps.slice(), times: this.times.slice(), original: this.original ? [...this.original] : null };
+  }
+
+  /** Take over a finished stroke's data and tessellate it. */
+  load(data: StrokeData) {
+    this.cps = data.cps.slice();
+    this.n = this.cps.length / CP;
+    this.times.length = 0;
+    this.times.push(...data.times);
+    this.original = data.original ? Float32Array.from(data.original) : null;
+    this.rebuild();
   }
 
   /** Re-tessellate the whole stroke from its current control points. */
@@ -466,8 +488,6 @@ interface WanderRange {
   base: Float32Array;
 }
 
-const WANDER_FRAMES = 20; // a range is the points drawn within this many 60 Hz frames
-const WANDER_RESTORE_P = 0.3; // chance a step restores a range instead of bending one
 const WANDER_TRIES = 12; // random picks before a step gives up and restores instead
 
 export class StrokeLayer {
@@ -545,6 +565,22 @@ export class StrokeLayer {
     this.finished.append(stroke.buffer);
   }
 
+  /** Finished strokes as plain data, in order (strokes in progress are left out). */
+  exportStrokes(): StrokeData[] {
+    return this.strokes.map((s) => s.toData());
+  }
+
+  /** Add finished strokes from exportStrokes() data, after any already here. */
+  importStrokes(data: StrokeData[]) {
+    for (const d of data) {
+      if (d.cps.length < CP) continue;
+      const stroke = new Stroke(new CapsuleBuffer(this.material));
+      stroke.load(d);
+      this.strokes.push(stroke);
+      this.finished.append(stroke.buffer);
+    }
+  }
+
   clear() {
     for (const stroke of this.active.values()) this.scene.remove(stroke.buffer.mesh);
     this.active.clear();
@@ -575,19 +611,19 @@ export class StrokeLayer {
 
   /**
    * One step of the wander process (main.ts calls it once a second while it
-   * is on). With probability WANDER_RESTORE_P, or when no free range turns up
+   * is on). With probability `restoreP`, or when no free range turns up
    * in WANDER_TRIES random picks, ease one bent range back; otherwise bend a
-   * new range: the control points drawn within WANDER_FRAMES frames from a
+   * new range: the control points drawn within `spanFrames` 60 Hz frames from a
    * random start on a random stroke, not overlapping any bent range. `points`
    * picks inside it move about `distance` px with its two ends pinned, so the
    * bend tapers into the rest of the stroke.
    */
-  wanderStep(points: number, distance: number, ms: number) {
-    if (this.ranges.length > 0 && Math.random() < WANDER_RESTORE_P) {
+  wanderStep(points: number, distance: number, ms: number, spanFrames: number, restoreP: number) {
+    if (this.ranges.length > 0 && Math.random() < restoreP) {
       this.restoreRange(ms);
       return;
     }
-    const range = this.pickRange();
+    const range = this.pickRange(spanFrames / 60);
     if (!range) {
       if (this.ranges.length > 0) this.restoreRange(ms);
       return;
@@ -599,7 +635,7 @@ export class StrokeLayer {
   }
 
   // A random free range, or null after WANDER_TRIES misses.
-  private pickRange(): { stroke: Stroke; i0: number; i1: number } | null {
+  private pickRange(spanSec: number): { stroke: Stroke; i0: number; i1: number } | null {
     const candidates = this.strokes.filter((s) => s.pointCount >= 3);
     if (candidates.length === 0) return null;
     for (let tryNo = 0; tryNo < WANDER_TRIES; tryNo++) {
@@ -607,7 +643,7 @@ export class StrokeLayer {
       const n = stroke.pointCount, times = stroke.times;
       const i0 = Math.floor(Math.random() * (n - 2));
       let i1 = i0 + 1;
-      while (i1 < n - 1 && times[i1 + 1] - times[i0] <= WANDER_FRAMES / 60) i1++;
+      while (i1 < n - 1 && times[i1 + 1] - times[i0] <= spanSec) i1++;
       if (i1 - i0 < 2) i1 = Math.min(n - 1, i0 + 2); // at least one point between the pinned ends
       // Ranges may share an end point (it stays pinned in both).
       const clash = this.ranges.some((r) => r.stroke === stroke && i0 < r.i1 && r.i0 < i1);

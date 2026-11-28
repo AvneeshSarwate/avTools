@@ -6,7 +6,7 @@
 // canvas); p5 draws the readout and cursors on a transparent canvas on top.
 // One frame loop: p5's draw() renders the ink layer first, then the HUD.
 import p5 from "p5";
-import { type StrokeSample, StrokeLayer } from "./strokes";
+import { type StrokeData, type StrokeSample, StrokeLayer } from "./strokes";
 import "./style.css";
 
 interface PointerReading {
@@ -103,21 +103,43 @@ const showHud = new URLSearchParams(location.search).get("hud") !== "0";
 
 const strokes = new StrokeLayer(document.body);
 
+// Dev only: keep the drawing across hot reloads. An edit to these modules
+// reloads the page (main.ts doesn't accept hot updates), so the finished
+// strokes go to sessionStorage just before and come back once on startup.
+const HOT_KEY = "pointer-pressure:strokes";
+if (import.meta.hot) {
+  try {
+    const saved = sessionStorage.getItem(HOT_KEY);
+    sessionStorage.removeItem(HOT_KEY);
+    if (saved) strokes.importStrokes(JSON.parse(saved) as StrokeData[]);
+  } catch (error) {
+    console.warn("pointer-pressure: could not restore strokes", error);
+  }
+  import.meta.hot.on("vite:beforeFullReload", () => {
+    try {
+      sessionStorage.setItem(HOT_KEY, JSON.stringify(strokes.exportStrokes()));
+    } catch (error) {
+      console.warn("pointer-pressure: could not keep strokes", error);
+    }
+  });
+}
+
 // The bottom bar: the drawing area is the window above it.
 const BAR_HEIGHT = 72;
 const drawHeight = () => Math.max(1, window.innerHeight - BAR_HEIGHT);
 
 // Reshape parameters, edited in the params pane.
-const params = { points: 10, distance: 80, seconds: 1 };
+const params = { points: 10, distance: 80, seconds: 1, wanderHz: 1, spanFrames: 20, restoreP: 0.3 };
 
-// The wander process (button 3): one step a second while it is on, run from
-// the frame loop.
+// The wander process (button 3): params.wanderHz steps a second while it is
+// on, run from the frame loop.
 let wanderOn = false;
 let nextWander = 0;
 function tickWander(now: number) {
   if (!wanderOn || now < nextWander) return;
-  strokes.wanderStep(params.points, params.distance, params.seconds * 1000);
-  nextWander = Math.max(nextWander + 1000, now - 1000); // catch up at most one step after a stall
+  strokes.wanderStep(params.points, params.distance, params.seconds * 1000, params.spanFrames, params.restoreP);
+  const interval = 1000 / params.wanderHz;
+  nextWander = Math.max(nextWander + interval, now - interval); // catch up at most one step after a stall
 }
 
 const bar = document.createElement("div");
@@ -156,6 +178,9 @@ function buildParamsPane() {
     { key: "points", label: "points", min: 5, max: 50, step: 1, format: (v) => `${v}` },
     { key: "distance", label: "distance", min: 20, max: 300, step: 1, format: (v) => `${v} px` },
     { key: "seconds", label: "lerp time", min: 0.2, max: 2, step: 0.05, format: (v) => `${v.toFixed(2)} s` },
+    { key: "wanderHz", label: "wander rate", min: 0.2, max: 5, step: 0.1, format: (v) => `${v.toFixed(1)} /s` },
+    { key: "restoreP", label: "restore p", min: 0, max: 1, step: 0.05, format: (v) => `${Math.round(v * 100)}%` },
+    { key: "spanFrames", label: "span", min: 5, max: 120, step: 1, format: (v) => `${v} fr ${Math.round((v * 1000) / 60)} ms` },
   ];
   for (const s of sliders) {
     const row = document.createElement("label");

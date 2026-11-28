@@ -68,7 +68,7 @@ canvas {
   position: fixed;
   right: 12px;
   bottom: 84px; /* BAR_HEIGHT + 12 */
-  width: min(360px, calc(100vw - 24px));
+  width: min(420px, calc(100vw - 24px));
   box-sizing: border-box;
   padding: 14px 16px;
   display: flex;
@@ -86,7 +86,8 @@ canvas {
 }
 .params-pane label {
   display: grid;
-  grid-template-columns: 6.5em 1fr 5em;
+  grid-template-columns: 7.5em 1fr 8.5em;
+  white-space: nowrap;
   align-items: center;
   gap: 10px;
 }
