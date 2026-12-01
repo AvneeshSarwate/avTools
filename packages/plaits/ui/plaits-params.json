@@ -1,5 +1,5 @@
 {
-  "buildId": "05dc87777809",
+  "buildId": "2833404247a4",
   "parameters": [
     {
       "id": 0,
@@ -1368,6 +1368,2934 @@
       "maxValue": 1,
       "defaultValue": 0,
       "name": "Mod Wheel > LPG Decay"
+    },
+    {
+      "id": 1144,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > Internal A"
+    },
+    {
+      "id": 1145,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > Internal A"
+    },
+    {
+      "id": 1146,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > Internal A"
+    },
+    {
+      "id": 1147,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > Internal A"
+    },
+    {
+      "id": 1148,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > Internal A"
+    },
+    {
+      "id": 1149,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > Internal A"
+    },
+    {
+      "id": 1150,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > Internal A"
+    },
+    {
+      "id": 1151,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > Internal A"
+    },
+    {
+      "id": 1152,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > Internal A"
+    },
+    {
+      "id": 1153,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > Internal A"
+    },
+    {
+      "id": 1154,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > Internal A"
+    },
+    {
+      "id": 1155,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > Internal A"
+    },
+    {
+      "id": 1160,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > Internal B"
+    },
+    {
+      "id": 1161,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > Internal B"
+    },
+    {
+      "id": 1162,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > Internal B"
+    },
+    {
+      "id": 1163,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > Internal B"
+    },
+    {
+      "id": 1164,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > Internal B"
+    },
+    {
+      "id": 1165,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > Internal B"
+    },
+    {
+      "id": 1166,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > Internal B"
+    },
+    {
+      "id": 1167,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > Internal B"
+    },
+    {
+      "id": 1168,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > Internal B"
+    },
+    {
+      "id": 1169,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > Internal B"
+    },
+    {
+      "id": 1170,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > Internal B"
+    },
+    {
+      "id": 1171,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > Internal B"
+    },
+    {
+      "id": 1176,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > Internal C"
+    },
+    {
+      "id": 1177,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > Internal C"
+    },
+    {
+      "id": 1178,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > Internal C"
+    },
+    {
+      "id": 1179,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > Internal C"
+    },
+    {
+      "id": 1180,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > Internal C"
+    },
+    {
+      "id": 1181,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > Internal C"
+    },
+    {
+      "id": 1182,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > Internal C"
+    },
+    {
+      "id": 1183,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > Internal C"
+    },
+    {
+      "id": 1184,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > Internal C"
+    },
+    {
+      "id": 1185,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > Internal C"
+    },
+    {
+      "id": 1186,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > Internal C"
+    },
+    {
+      "id": 1187,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > Internal C"
+    },
+    {
+      "id": 1192,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > Internal D"
+    },
+    {
+      "id": 1193,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > Internal D"
+    },
+    {
+      "id": 1194,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > Internal D"
+    },
+    {
+      "id": 1195,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > Internal D"
+    },
+    {
+      "id": 1196,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > Internal D"
+    },
+    {
+      "id": 1197,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > Internal D"
+    },
+    {
+      "id": 1198,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > Internal D"
+    },
+    {
+      "id": 1199,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > Internal D"
+    },
+    {
+      "id": 1200,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > Internal D"
+    },
+    {
+      "id": 1201,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > Internal D"
+    },
+    {
+      "id": 1202,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > Internal D"
+    },
+    {
+      "id": 1203,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > Internal D"
+    },
+    {
+      "id": 2000,
+      "flags": 0,
+      "minValue": 24,
+      "maxValue": 150,
+      "defaultValue": 120,
+      "name": "Cutoff Span (st)"
+    },
+    {
+      "id": 2001,
+      "flags": 4,
+      "minValue": 4,
+      "maxValue": 200,
+      "defaultValue": 48,
+      "name": "Max Resonance"
+    },
+    {
+      "id": 2002,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "Drive (x)"
+    },
+    {
+      "id": 2003,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 1,
+      "defaultValue": 0.5009999871253967,
+      "name": "Sub Ratio (x)"
+    },
+    {
+      "id": 2004,
+      "flags": 4,
+      "minValue": 1000,
+      "maxValue": 18000,
+      "defaultValue": 12000,
+      "name": "Max Cutoff (Hz)"
+    },
+    {
+      "id": 2005,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.30000001192092896,
+      "defaultValue": 0.125,
+      "name": "Res Dead Zone"
+    },
+    {
+      "id": 2006,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.20000000298023224,
+      "defaultValue": 0.02500000037252903,
+      "name": "Stage 2 Q"
+    },
+    {
+      "id": 2007,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.44999998807907104,
+      "defaultValue": 0.30000001192092896,
+      "name": "Sub Onset"
+    },
+    {
+      "id": 2008,
+      "flags": 0,
+      "minValue": 0.5,
+      "maxValue": 0.9950000047683716,
+      "defaultValue": 0.9800000190734863,
+      "name": "Max Pulse Width"
+    },
+    {
+      "id": 2009,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.4000000059604645,
+      "name": "4-Pole Range"
+    },
+    {
+      "id": 2012,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2013,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2014,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2015,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2016,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 24,
+      "defaultValue": 8,
+      "name": "Max Index"
+    },
+    {
+      "id": 2017,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Shape"
+    },
+    {
+      "id": 2018,
+      "flags": 0,
+      "minValue": -0.49000000953674316,
+      "maxValue": 0.49000000953674316,
+      "defaultValue": 0.49000000953674316,
+      "name": "Skew Range"
+    },
+    {
+      "id": 2019,
+      "flags": 0,
+      "minValue": -12,
+      "maxValue": 12,
+      "defaultValue": 0,
+      "name": "Mod Detune (st)"
+    },
+    {
+      "id": 2020,
+      "flags": 0,
+      "minValue": 1,
+      "maxValue": 3,
+      "defaultValue": 2,
+      "name": "Index Curve"
+    },
+    {
+      "id": 2021,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 4,
+      "defaultValue": 3.799999952316284,
+      "name": "HF Taming"
+    },
+    {
+      "id": 2028,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2029,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2030,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2031,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2032,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "Envelope Speed (x)"
+    },
+    {
+      "id": 2033,
+      "flags": 0,
+      "minValue": 0.800000011920929,
+      "maxValue": 1.2000000476837158,
+      "defaultValue": 1,
+      "name": "Ratio Stretch (x)"
+    },
+    {
+      "id": 2034,
+      "flags": 0,
+      "minValue": -7,
+      "maxValue": 2,
+      "defaultValue": 0,
+      "name": "Feedback Offset"
+    },
+    {
+      "id": 2035,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 96,
+      "defaultValue": 32,
+      "name": "Brightness Depth"
+    },
+    {
+      "id": 2036,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.15000000596046448,
+      "defaultValue": 0.014999999664723873,
+      "name": "Detune Spread (st)"
+    },
+    {
+      "id": 2037,
+      "flags": 4,
+      "minValue": 0.10000000149011612,
+      "maxValue": 1,
+      "defaultValue": 0.25,
+      "name": "Drive (x)"
+    },
+    {
+      "id": 2038,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 8,
+      "defaultValue": 1.5,
+      "name": "Scrub Span (s)"
+    },
+    {
+      "id": 2039,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 48,
+      "defaultValue": 16,
+      "name": "Velocity Depth"
+    },
+    {
+      "id": 2040,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 12,
+      "defaultValue": 8,
+      "name": "Env Time Range (oct)"
+    },
+    {
+      "id": 2044,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2045,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2046,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2047,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2048,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "Envelope Speed (x)"
+    },
+    {
+      "id": 2049,
+      "flags": 0,
+      "minValue": 0.800000011920929,
+      "maxValue": 1.2000000476837158,
+      "defaultValue": 1,
+      "name": "Ratio Stretch (x)"
+    },
+    {
+      "id": 2050,
+      "flags": 0,
+      "minValue": -7,
+      "maxValue": 2,
+      "defaultValue": 0,
+      "name": "Feedback Offset"
+    },
+    {
+      "id": 2051,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 96,
+      "defaultValue": 32,
+      "name": "Brightness Depth"
+    },
+    {
+      "id": 2052,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.15000000596046448,
+      "defaultValue": 0.014999999664723873,
+      "name": "Detune Spread (st)"
+    },
+    {
+      "id": 2053,
+      "flags": 4,
+      "minValue": 0.10000000149011612,
+      "maxValue": 1,
+      "defaultValue": 0.25,
+      "name": "Drive (x)"
+    },
+    {
+      "id": 2054,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 8,
+      "defaultValue": 1.5,
+      "name": "Scrub Span (s)"
+    },
+    {
+      "id": 2055,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 48,
+      "defaultValue": 16,
+      "name": "Velocity Depth"
+    },
+    {
+      "id": 2056,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 12,
+      "defaultValue": 8,
+      "name": "Env Time Range (oct)"
+    },
+    {
+      "id": 2060,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2061,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2062,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2063,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2064,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "Envelope Speed (x)"
+    },
+    {
+      "id": 2065,
+      "flags": 0,
+      "minValue": 0.800000011920929,
+      "maxValue": 1.2000000476837158,
+      "defaultValue": 1,
+      "name": "Ratio Stretch (x)"
+    },
+    {
+      "id": 2066,
+      "flags": 0,
+      "minValue": -7,
+      "maxValue": 2,
+      "defaultValue": 0,
+      "name": "Feedback Offset"
+    },
+    {
+      "id": 2067,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 96,
+      "defaultValue": 32,
+      "name": "Brightness Depth"
+    },
+    {
+      "id": 2068,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.15000000596046448,
+      "defaultValue": 0.014999999664723873,
+      "name": "Detune Spread (st)"
+    },
+    {
+      "id": 2069,
+      "flags": 4,
+      "minValue": 0.10000000149011612,
+      "maxValue": 1,
+      "defaultValue": 0.25,
+      "name": "Drive (x)"
+    },
+    {
+      "id": 2070,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 8,
+      "defaultValue": 1.5,
+      "name": "Scrub Span (s)"
+    },
+    {
+      "id": 2071,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 48,
+      "defaultValue": 16,
+      "name": "Velocity Depth"
+    },
+    {
+      "id": 2072,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 12,
+      "defaultValue": 8,
+      "name": "Env Time Range (oct)"
+    },
+    {
+      "id": 2076,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2077,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2078,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2079,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2080,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "Terrain Warp (x)"
+    },
+    {
+      "id": 2081,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "Terrain Softness (x)"
+    },
+    {
+      "id": 2082,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 2,
+      "defaultValue": 1.899999976158142,
+      "name": "Offset Span"
+    },
+    {
+      "id": 2083,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1.5,
+      "defaultValue": 0.5,
+      "name": "Aux PM Depth"
+    },
+    {
+      "id": 2084,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.5,
+      "defaultValue": 0.10000000149011612,
+      "name": "Min Radius"
+    },
+    {
+      "id": 2085,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1.5,
+      "defaultValue": 0.8999999761581421,
+      "name": "Radius Span"
+    },
+    {
+      "id": 2086,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 32,
+      "defaultValue": 8,
+      "name": "HF Damping"
+    },
+    {
+      "id": 2092,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2093,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2094,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2095,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2096,
+      "flags": 4,
+      "minValue": 0.5,
+      "maxValue": 8,
+      "defaultValue": 2.200000047683716,
+      "name": "Cutoff Offset (x)"
+    },
+    {
+      "id": 2097,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 6,
+      "defaultValue": 1,
+      "name": "Resonance"
+    },
+    {
+      "id": 2098,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "Chorus Rate (x)"
+    },
+    {
+      "id": 2099,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1.399999976158142,
+      "defaultValue": 1,
+      "name": "Chorus Depth (x)"
+    },
+    {
+      "id": 2100,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Saw 1' Level"
+    },
+    {
+      "id": 2101,
+      "flags": 4,
+      "minValue": 0.5,
+      "maxValue": 4,
+      "defaultValue": 1.5,
+      "name": "Stereo Cutoff (x)"
+    },
+    {
+      "id": 2102,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.6600000262260437,
+      "defaultValue": 0.33000001311302185,
+      "name": "Crossfeed"
+    },
+    {
+      "id": 2103,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Chorus Floor"
+    },
+    {
+      "id": 2104,
+      "flags": 0,
+      "minValue": 36,
+      "maxValue": 126,
+      "defaultValue": 120,
+      "name": "Cutoff Span (st)"
+    },
+    {
+      "id": 2105,
+      "flags": 4,
+      "minValue": 0.004999999888241291,
+      "maxValue": 1,
+      "defaultValue": 0.10000000149011612,
+      "name": "Morph Response"
+    },
+    {
+      "id": 2108,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2109,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2110,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2111,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2112,
+      "flags": 0,
+      "minValue": 0.10000000149011612,
+      "maxValue": 0.8999999761581421,
+      "defaultValue": 0.5,
+      "name": "Pulse Width"
+    },
+    {
+      "id": 2113,
+      "flags": 4,
+      "minValue": 2,
+      "maxValue": 64,
+      "defaultValue": 16,
+      "name": "Sync Sweep"
+    },
+    {
+      "id": 2114,
+      "flags": 0,
+      "minValue": 0.10000000149011612,
+      "maxValue": 0.8999999761581421,
+      "defaultValue": 0.5099999904632568,
+      "name": "PWM Low Ratio (x)"
+    },
+    {
+      "id": 2115,
+      "flags": 1,
+      "minValue": 2,
+      "maxValue": 8,
+      "defaultValue": 5,
+      "name": "Bass Bits"
+    },
+    {
+      "id": 2116,
+      "flags": 1,
+      "minValue": -3,
+      "maxValue": 1,
+      "defaultValue": -1,
+      "name": "Bass Octave (oct)"
+    },
+    {
+      "id": 2117,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": -1,
+      "name": "Odd Voice Sign"
+    },
+    {
+      "id": 2124,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2125,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2126,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2127,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2128,
+      "flags": 0,
+      "minValue": 12,
+      "maxValue": 72,
+      "defaultValue": 48,
+      "name": "Sync Range (st)"
+    },
+    {
+      "id": 2129,
+      "flags": 0,
+      "minValue": -30,
+      "maxValue": 30,
+      "defaultValue": 1,
+      "name": "Detune Beat (ct)"
+    },
+    {
+      "id": 2130,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.20000000298023224,
+      "name": "Notch Depth"
+    },
+    {
+      "id": 2131,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.30000001192092896,
+      "name": "Square Level"
+    },
+    {
+      "id": 2132,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.5,
+      "name": "Saw Level"
+    },
+    {
+      "id": 2133,
+      "flags": 4,
+      "minValue": 0.004999999888241291,
+      "maxValue": 0.5,
+      "defaultValue": 0.004999999888241291,
+      "name": "Min Pulse Width"
+    },
+    {
+      "id": 2134,
+      "flags": 0,
+      "minValue": 0.800000011920929,
+      "maxValue": 1.5,
+      "defaultValue": 1.100000023841858,
+      "name": "Saw PW Scale (x)"
+    },
+    {
+      "id": 2135,
+      "flags": 0,
+      "minValue": 0.20000000298023224,
+      "maxValue": 0.949999988079071,
+      "defaultValue": 0.5,
+      "name": "Sync Onset"
+    },
+    {
+      "id": 2136,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 32,
+      "defaultValue": 8,
+      "name": "Square Fade (x)"
+    },
+    {
+      "id": 2137,
+      "flags": 0,
+      "minValue": 0.30000001192092896,
+      "maxValue": 0.949999988079071,
+      "defaultValue": 0.6600000262260437,
+      "name": "Aux PW Onset"
+    },
+    {
+      "id": 2138,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 1,
+      "name": "Aux Difference"
+    },
+    {
+      "id": 2140,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2141,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2142,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2143,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2144,
+      "flags": 0,
+      "minValue": 0.05000000074505806,
+      "maxValue": 0.6000000238418579,
+      "defaultValue": 0.46000000834465027,
+      "name": "Fold Range"
+    },
+    {
+      "id": 2145,
+      "flags": 0,
+      "minValue": 0.30000001192092896,
+      "maxValue": 0.699999988079071,
+      "defaultValue": 0.5,
+      "name": "Fold Bias"
+    },
+    {
+      "id": 2146,
+      "flags": 0,
+      "minValue": -0.44999998807907104,
+      "maxValue": 0.44999998807907104,
+      "defaultValue": 0.44999998807907104,
+      "name": "Skew Range"
+    },
+    {
+      "id": 2147,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 1,
+      "name": "Aux Fold"
+    },
+    {
+      "id": 2148,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.20000000298023224,
+      "defaultValue": 0.029999999329447746,
+      "name": "Fold Floor"
+    },
+    {
+      "id": 2149,
+      "flags": 0,
+      "minValue": 0.05000000074505806,
+      "maxValue": 0.949999988079071,
+      "defaultValue": 0.5,
+      "name": "Aux Skew"
+    },
+    {
+      "id": 2156,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2157,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2158,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2159,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2160,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 8,
+      "defaultValue": 2,
+      "name": "Max Index"
+    },
+    {
+      "id": 2161,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.25,
+      "name": "Feedback Depth"
+    },
+    {
+      "id": 2162,
+      "flags": 0,
+      "minValue": -12,
+      "maxValue": 12,
+      "defaultValue": 0,
+      "name": "Ratio Detune (st)"
+    },
+    {
+      "id": 2163,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 3,
+      "defaultValue": 1,
+      "name": "Sub Octave"
+    },
+    {
+      "id": 2164,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.8999999761581421,
+      "defaultValue": 0.5,
+      "name": "Chaos Depth"
+    },
+    {
+      "id": 2165,
+      "flags": 4,
+      "minValue": 0.009999999776482582,
+      "maxValue": 1,
+      "defaultValue": 0.05000000074505806,
+      "name": "Feedback Tone"
+    },
+    {
+      "id": 2166,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.25,
+      "name": "Sub PM Depth"
+    },
+    {
+      "id": 2167,
+      "flags": 0,
+      "minValue": 1,
+      "maxValue": 3,
+      "defaultValue": 2,
+      "name": "Index Curve"
+    },
+    {
+      "id": 2172,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2173,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2174,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2175,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2176,
+      "flags": 0,
+      "minValue": 24,
+      "maxValue": 96,
+      "defaultValue": 84,
+      "name": "Formant Span (st)"
+    },
+    {
+      "id": 2177,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 48,
+      "defaultValue": 24,
+      "name": "Formant Spread (st)"
+    },
+    {
+      "id": 2178,
+      "flags": 0,
+      "minValue": 24,
+      "maxValue": 120,
+      "defaultValue": 96,
+      "name": "Z Span (st)"
+    },
+    {
+      "id": 2179,
+      "flags": 4,
+      "minValue": 2,
+      "maxValue": 60,
+      "defaultValue": 15,
+      "name": "Window Squeeze (x)"
+    },
+    {
+      "id": 2180,
+      "flags": 4,
+      "minValue": 2,
+      "maxValue": 60,
+      "defaultValue": 14.5,
+      "name": "Window Stretch (x)"
+    },
+    {
+      "id": 2181,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "Carrier Bleed (x)"
+    },
+    {
+      "id": 2182,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 60,
+      "defaultValue": 24,
+      "name": "Formant Base (st)"
+    },
+    {
+      "id": 2183,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 2,
+      "defaultValue": 1,
+      "name": "Formant 2 Level (x)"
+    },
+    {
+      "id": 2184,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 96,
+      "defaultValue": 24,
+      "name": "Shape Taming (x)"
+    },
+    {
+      "id": 2185,
+      "flags": 4,
+      "minValue": 0.05000000074505806,
+      "maxValue": 1,
+      "defaultValue": 0.30000001192092896,
+      "name": "Low Cut (x)"
+    },
+    {
+      "id": 2188,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2189,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2190,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2191,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2192,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 48,
+      "defaultValue": 16,
+      "name": "Bump Density"
+    },
+    {
+      "id": 2193,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 8,
+      "defaultValue": 2,
+      "name": "Max Slope"
+    },
+    {
+      "id": 2194,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.25,
+      "name": "Bump Phase"
+    },
+    {
+      "id": 2195,
+      "flags": 1,
+      "minValue": 4,
+      "maxValue": 24,
+      "defaultValue": 24,
+      "name": "Partials"
+    },
+    {
+      "id": 2196,
+      "flags": 4,
+      "minValue": 0.0010000000474974513,
+      "maxValue": 0.10000000149011612,
+      "defaultValue": 0.009999999776482582,
+      "name": "Min Slope"
+    },
+    {
+      "id": 2197,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.6000000238418579,
+      "name": "Bump Narrowing"
+    },
+    {
+      "id": 2198,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 4,
+      "defaultValue": 2,
+      "name": "Peak Contrast"
+    },
+    {
+      "id": 2199,
+      "flags": 4,
+      "minValue": 0.00019999999494757503,
+      "maxValue": 1,
+      "defaultValue": 0.0010000000474974513,
+      "name": "Spectral Rate"
+    },
+    {
+      "id": 2204,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2205,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2206,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2207,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2208,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 7,
+      "defaultValue": 3,
+      "name": "Step Zone"
+    },
+    {
+      "id": 2209,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 64,
+      "defaultValue": 16,
+      "name": "Step Sharpness (x)"
+    },
+    {
+      "id": 2210,
+      "flags": 4,
+      "minValue": 0.05000000074505806,
+      "maxValue": 8,
+      "defaultValue": 1,
+      "name": "Tone (x)"
+    },
+    {
+      "id": 2211,
+      "flags": 1,
+      "minValue": 1,
+      "maxValue": 10,
+      "defaultValue": 5,
+      "name": "Aux Bits"
+    },
+    {
+      "id": 2212,
+      "flags": 4,
+      "minValue": 0.10000000149011612,
+      "maxValue": 10,
+      "defaultValue": 1,
+      "name": "Scan Speed (x)"
+    },
+    {
+      "id": 2213,
+      "flags": 4,
+      "minValue": 0.05000000074505806,
+      "maxValue": 5,
+      "defaultValue": 1,
+      "name": "Knob Response (x)"
+    },
+    {
+      "id": 2220,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2221,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2222,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2223,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2224,
+      "flags": 0,
+      "minValue": -0.30000001192092896,
+      "maxValue": 0.30000001192092896,
+      "defaultValue": 0,
+      "name": "Crossover Shift"
+    },
+    {
+      "id": 2225,
+      "flags": 4,
+      "minValue": 5,
+      "maxValue": 200,
+      "defaultValue": 50,
+      "name": "Crossfade Slope"
+    },
+    {
+      "id": 2226,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 5,
+      "defaultValue": 2.1500000953674316,
+      "name": "Organ Sweep"
+    },
+    {
+      "id": 2227,
+      "flags": 0,
+      "minValue": 0.20000000298023224,
+      "maxValue": 0.800000011920929,
+      "defaultValue": 0.5350000262260437,
+      "name": "WT Scan Start"
+    },
+    {
+      "id": 2228,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 6,
+      "defaultValue": 2.1500000953674316,
+      "name": "WT Scan Span"
+    },
+    {
+      "id": 2229,
+      "flags": 0,
+      "minValue": 0.9700000286102295,
+      "maxValue": 1.0299999713897705,
+      "defaultValue": 1.003999948501587,
+      "name": "Layer Detune (x)"
+    },
+    {
+      "id": 2230,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "Fade Stagger (x)"
+    },
+    {
+      "id": 2231,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 6,
+      "defaultValue": 3,
+      "name": "Root Aux Gain"
+    },
+    {
+      "id": 2232,
+      "flags": 4,
+      "minValue": 0.009999999776482582,
+      "maxValue": 1,
+      "defaultValue": 0.10000000149011612,
+      "name": "Knob Response"
+    },
+    {
+      "id": 2236,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2237,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2238,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2239,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2240,
+      "flags": 4,
+      "minValue": 10,
+      "maxValue": 160,
+      "defaultValue": 40,
+      "name": "Frame Rate (fps)"
+    },
+    {
+      "id": 2241,
+      "flags": 4,
+      "minValue": 0.5,
+      "maxValue": 6,
+      "defaultValue": 1.5,
+      "name": "LPC Drive (x)"
+    },
+    {
+      "id": 2242,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 48,
+      "defaultValue": 36,
+      "name": "Formant Range (st)"
+    },
+    {
+      "id": 2243,
+      "flags": 4,
+      "minValue": 5,
+      "maxValue": 50,
+      "defaultValue": 20,
+      "name": "Formant Q"
+    },
+    {
+      "id": 2244,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 6,
+      "defaultValue": 2.5,
+      "name": "SAM Shift Range (x)"
+    },
+    {
+      "id": 2245,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 4,
+      "defaultValue": 2,
+      "name": "LPC Clip"
+    },
+    {
+      "id": 2246,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 90,
+      "defaultValue": 45,
+      "name": "Stretch Slope (st)"
+    },
+    {
+      "id": 2247,
+      "flags": 4,
+      "minValue": 200,
+      "maxValue": 3000,
+      "defaultValue": 800,
+      "name": "Glottal Tone (Hz)"
+    },
+    {
+      "id": 2248,
+      "flags": 4,
+      "minValue": 2,
+      "maxValue": 64,
+      "defaultValue": 16,
+      "name": "SAM Buzz Cutoff (x)"
+    },
+    {
+      "id": 2252,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2253,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2254,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2255,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2256,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 90,
+      "defaultValue": 48,
+      "name": "Pitch Spread (st)"
+    },
+    {
+      "id": 2257,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.25,
+      "name": "Detune"
+    },
+    {
+      "id": 2258,
+      "flags": 4,
+      "minValue": 0.05000000074505806,
+      "maxValue": 2,
+      "defaultValue": 0.25,
+      "name": "Grain Size"
+    },
+    {
+      "id": 2259,
+      "flags": 4,
+      "minValue": 0.10000000149011612,
+      "maxValue": 10,
+      "defaultValue": 1,
+      "name": "Grain Rate (x)"
+    },
+    {
+      "id": 2260,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 64,
+      "defaultValue": 16,
+      "name": "Burst Speed"
+    },
+    {
+      "id": 2261,
+      "flags": 0,
+      "minValue": 0.4000000059604645,
+      "maxValue": 1,
+      "defaultValue": 0.800000011920929,
+      "name": "Burst Decay"
+    },
+    {
+      "id": 2262,
+      "flags": 0,
+      "minValue": 0.800000011920929,
+      "maxValue": 1,
+      "defaultValue": 0.9700000286102295,
+      "name": "Size Stagger"
+    },
+    {
+      "id": 2263,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 4,
+      "defaultValue": 1.5,
+      "name": "Grain Jitter"
+    },
+    {
+      "id": 2264,
+      "flags": 0,
+      "minValue": 1,
+      "maxValue": 4,
+      "defaultValue": 3,
+      "name": "Spread Curve"
+    },
+    {
+      "id": 2268,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2269,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2270,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2271,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2272,
+      "flags": 0,
+      "minValue": -48,
+      "maxValue": 48,
+      "defaultValue": 0,
+      "name": "Clock Floor (st)"
+    },
+    {
+      "id": 2273,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 48,
+      "defaultValue": 24,
+      "name": "Band Spread (st)"
+    },
+    {
+      "id": 2274,
+      "flags": 0,
+      "minValue": 60,
+      "maxValue": 128,
+      "defaultValue": 120,
+      "name": "Resonance Span (st)"
+    },
+    {
+      "id": 2275,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Filter Mode Shift"
+    },
+    {
+      "id": 2276,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Band Balance"
+    },
+    {
+      "id": 2277,
+      "flags": 0,
+      "minValue": 96,
+      "maxValue": 136,
+      "defaultValue": 128,
+      "name": "Clock Ceiling (st)"
+    },
+    {
+      "id": 2278,
+      "flags": 4,
+      "minValue": 0.20000000298023224,
+      "maxValue": 2,
+      "defaultValue": 0.5,
+      "name": "Q Floor"
+    },
+    {
+      "id": 2279,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 1,
+      "name": "Clock 2 Tracking"
+    },
+    {
+      "id": 2284,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2285,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2286,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2287,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2288,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 96,
+      "defaultValue": 48,
+      "name": "Pitch Spread (st)"
+    },
+    {
+      "id": 2289,
+      "flags": 0,
+      "minValue": 60,
+      "maxValue": 132,
+      "defaultValue": 120,
+      "name": "Resonance Span (st)"
+    },
+    {
+      "id": 2290,
+      "flags": 0,
+      "minValue": 24,
+      "maxValue": 96,
+      "defaultValue": 72,
+      "name": "Density Span (st)"
+    },
+    {
+      "id": 2291,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.800000011920929,
+      "name": "Reverb Mix"
+    },
+    {
+      "id": 2292,
+      "flags": 1,
+      "minValue": 1,
+      "maxValue": 16,
+      "defaultValue": 6,
+      "name": "Particles"
+    },
+    {
+      "id": 2293,
+      "flags": 0,
+      "minValue": 36,
+      "maxValue": 84,
+      "defaultValue": 60,
+      "name": "Density Base (st)"
+    },
+    {
+      "id": 2294,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 16,
+      "defaultValue": 1,
+      "name": "Post LP Ratio (x)"
+    },
+    {
+      "id": 2295,
+      "flags": 4,
+      "minValue": 0.5,
+      "maxValue": 4,
+      "defaultValue": 0.5,
+      "name": "Post LP Q"
+    },
+    {
+      "id": 2296,
+      "flags": 4,
+      "minValue": 200,
+      "maxValue": 16000,
+      "defaultValue": 12000,
+      "name": "Pitch Ceiling (Hz)"
+    },
+    {
+      "id": 2297,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.699999988079071,
+      "defaultValue": 0.5,
+      "name": "Reverb Decay"
+    },
+    {
+      "id": 2298,
+      "flags": 0,
+      "minValue": 0.30000001192092896,
+      "maxValue": 0.800000011920929,
+      "defaultValue": 0.625,
+      "name": "Reverb Diffusion"
+    },
+    {
+      "id": 2299,
+      "flags": 0,
+      "minValue": 0.10000000149011612,
+      "maxValue": 1,
+      "defaultValue": 0.75,
+      "name": "Reverb Brightness"
+    },
+    {
+      "id": 2300,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2301,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2302,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2303,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2304,
+      "flags": 0,
+      "minValue": 24,
+      "maxValue": 96,
+      "defaultValue": 60,
+      "name": "Decay Span (st)"
+    },
+    {
+      "id": 2305,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 48,
+      "defaultValue": 24,
+      "name": "Brightness Span (st)"
+    },
+    {
+      "id": 2306,
+      "flags": 0,
+      "minValue": -0.949999988079071,
+      "maxValue": 0.949999988079071,
+      "defaultValue": -0.6179999709129333,
+      "name": "Stiffness"
+    },
+    {
+      "id": 2307,
+      "flags": 4,
+      "minValue": 0.10000000149011612,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "Burst Length (cyc)"
+    },
+    {
+      "id": 2308,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 16,
+      "defaultValue": 4,
+      "name": "Exciter Ratio (x)"
+    },
+    {
+      "id": 2309,
+      "flags": 0,
+      "minValue": 24,
+      "maxValue": 96,
+      "defaultValue": 72,
+      "name": "Exciter Range (st)"
+    },
+    {
+      "id": 2310,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 24,
+      "defaultValue": 12,
+      "name": "Damping Floor (st)"
+    },
+    {
+      "id": 2311,
+      "flags": 0,
+      "minValue": 0.019999999552965164,
+      "maxValue": 0.25,
+      "defaultValue": 0.22499999403953552,
+      "name": "Stretch"
+    },
+    {
+      "id": 2312,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.30000001192092896,
+      "defaultValue": 0.10000000149011612,
+      "name": "Jitter Depth"
+    },
+    {
+      "id": 2313,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.10000000149011612,
+      "defaultValue": 0.009999999776482582,
+      "name": "Buzz Depth"
+    },
+    {
+      "id": 2314,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.25,
+      "name": "Accent Tone"
+    },
+    {
+      "id": 2315,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 16,
+      "defaultValue": 8,
+      "name": "Bow Level"
+    },
+    {
+      "id": 2316,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2317,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2318,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2319,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2320,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.5,
+      "defaultValue": 0.014999999664723873,
+      "name": "Strike Position"
+    },
+    {
+      "id": 2321,
+      "flags": 4,
+      "minValue": 50,
+      "maxValue": 5000,
+      "defaultValue": 500,
+      "name": "Decay Base"
+    },
+    {
+      "id": 2322,
+      "flags": 0,
+      "minValue": 0.8500000238418579,
+      "maxValue": 1,
+      "defaultValue": 0.9800000190734863,
+      "name": "Stiffness Decay"
+    },
+    {
+      "id": 2323,
+      "flags": 4,
+      "minValue": 0.009999999776482582,
+      "maxValue": 1,
+      "defaultValue": 0.15000000596046448,
+      "name": "High Mode Sustain"
+    },
+    {
+      "id": 2324,
+      "flags": 0,
+      "minValue": 24,
+      "maxValue": 96,
+      "defaultValue": 60,
+      "name": "Mallet Range (st)"
+    },
+    {
+      "id": 2325,
+      "flags": 4,
+      "minValue": 0.5,
+      "maxValue": 4,
+      "defaultValue": 1.5,
+      "name": "Mallet Q"
+    },
+    {
+      "id": 2326,
+      "flags": 4,
+      "minValue": 0.029999999329447746,
+      "maxValue": 0.5,
+      "defaultValue": 0.11999999731779099,
+      "name": "Strike Level"
+    },
+    {
+      "id": 2327,
+      "flags": 1,
+      "minValue": 1,
+      "maxValue": 8,
+      "defaultValue": 3,
+      "name": "Anchor Partial"
+    },
+    {
+      "id": 2328,
+      "flags": 1,
+      "minValue": 4,
+      "maxValue": 24,
+      "defaultValue": 24,
+      "name": "Modes"
+    },
+    {
+      "id": 2329,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 16,
+      "defaultValue": 4,
+      "name": "Bow Level"
+    },
+    {
+      "id": 2330,
+      "flags": 0,
+      "minValue": 40,
+      "maxValue": 100,
+      "defaultValue": 79.69999694824219,
+      "name": "Decay Span"
+    },
+    {
+      "id": 2331,
+      "flags": 4,
+      "minValue": 0.0010000000474974513,
+      "maxValue": 1,
+      "defaultValue": 0.009999999776482582,
+      "name": "Structure Slew"
+    },
+    {
+      "id": 2332,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2333,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2334,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2335,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2336,
+      "flags": 4,
+      "minValue": 0.20000000298023224,
+      "maxValue": 5,
+      "defaultValue": 1,
+      "name": "Click Width (ms)"
+    },
+    {
+      "id": 2337,
+      "flags": 0,
+      "minValue": 0.5,
+      "maxValue": 10,
+      "defaultValue": 3,
+      "name": "Click Level"
+    },
+    {
+      "id": 2338,
+      "flags": 4,
+      "minValue": 0.05000000074505806,
+      "maxValue": 2,
+      "defaultValue": 0.20000000298023224,
+      "name": "Click Tail (ms)"
+    },
+    {
+      "id": 2339,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.30000001192092896,
+      "defaultValue": 0.07999999821186066,
+      "name": "Click Leak"
+    },
+    {
+      "id": 2340,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 30,
+      "defaultValue": 6,
+      "name": "Attack FM Time (ms)"
+    },
+    {
+      "id": 2341,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 4,
+      "defaultValue": 1.7000000476837158,
+      "name": "Attack FM Depth"
+    },
+    {
+      "id": 2342,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 0.30000001192092896,
+      "defaultValue": 0.07999999821186066,
+      "name": "Self FM Depth"
+    },
+    {
+      "id": 2343,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 2,
+      "defaultValue": 0.800000011920929,
+      "name": "Retrigger Bump"
+    },
+    {
+      "id": 2344,
+      "flags": 4,
+      "minValue": 300,
+      "maxValue": 5000,
+      "defaultValue": 1500,
+      "name": "Resonance"
+    },
+    {
+      "id": 2345,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.5,
+      "name": "Drive Floor"
+    },
+    {
+      "id": 2346,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 8,
+      "defaultValue": 3.5,
+      "name": "Aux FM Depth"
+    },
+    {
+      "id": 2347,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 30,
+      "defaultValue": 5,
+      "name": "Aux Transient (ms)"
+    },
+    {
+      "id": 2348,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2349,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2350,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2351,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2352,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 2,
+      "defaultValue": 1,
+      "name": "Shell Stretch (x)"
+    },
+    {
+      "id": 2353,
+      "flags": 4,
+      "minValue": 4,
+      "maxValue": 40,
+      "defaultValue": 16,
+      "name": "Wire Tone (x)"
+    },
+    {
+      "id": 2354,
+      "flags": 0,
+      "minValue": 24,
+      "maxValue": 72,
+      "defaultValue": 50,
+      "name": "Wire Decay Span (st)"
+    },
+    {
+      "id": 2355,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 3,
+      "defaultValue": 1.4700000286102295,
+      "name": "Aux Body Ratio (x)"
+    },
+    {
+      "id": 2356,
+      "flags": 4,
+      "minValue": 500,
+      "maxValue": 8000,
+      "defaultValue": 2000,
+      "name": "Shell Q"
+    },
+    {
+      "id": 2357,
+      "flags": 4,
+      "minValue": 0.05000000074505806,
+      "maxValue": 1,
+      "defaultValue": 0.25,
+      "name": "Overtone Decay"
+    },
+    {
+      "id": 2358,
+      "flags": 4,
+      "minValue": 0.20000000298023224,
+      "maxValue": 5,
+      "defaultValue": 1,
+      "name": "Click Width (ms)"
+    },
+    {
+      "id": 2359,
+      "flags": 0,
+      "minValue": 0.5,
+      "maxValue": 10,
+      "defaultValue": 3,
+      "name": "Click Level"
+    },
+    {
+      "id": 2360,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "Shell Drive (x)"
+    },
+    {
+      "id": 2361,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 8,
+      "defaultValue": 4,
+      "name": "Aux FM Depth"
+    },
+    {
+      "id": 2362,
+      "flags": 4,
+      "minValue": 1,
+      "maxValue": 40,
+      "defaultValue": 7,
+      "name": "Aux FM Time (ms)"
+    },
+    {
+      "id": 2363,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 150,
+      "defaultValue": 40,
+      "name": "Aux Hold (ms)"
+    },
+    {
+      "id": 2364,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2365,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2366,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2367,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
+    },
+    {
+      "id": 2368,
+      "flags": 4,
+      "minValue": 0.5,
+      "maxValue": 8,
+      "defaultValue": 2,
+      "name": "Metal Pitch (x)"
+    },
+    {
+      "id": 2369,
+      "flags": 0,
+      "minValue": 48,
+      "maxValue": 108,
+      "defaultValue": 84,
+      "name": "Decay Span (st)"
+    },
+    {
+      "id": 2370,
+      "flags": 4,
+      "minValue": 50,
+      "maxValue": 1000,
+      "defaultValue": 150,
+      "name": "Tone Base (Hz)"
+    },
+    {
+      "id": 2371,
+      "flags": 4,
+      "minValue": 0.5,
+      "maxValue": 10,
+      "defaultValue": 3,
+      "name": "Band Q"
+    },
+    {
+      "id": 2372,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 2,
+      "defaultValue": 1,
+      "name": "Cluster Spread (x)"
+    },
+    {
+      "id": 2373,
+      "flags": 0,
+      "minValue": 36,
+      "maxValue": 96,
+      "defaultValue": 72,
+      "name": "Tone Span (st)"
+    },
+    {
+      "id": 2374,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 4,
+      "defaultValue": 1,
+      "name": "HPF Ratio (x)"
+    },
+    {
+      "id": 2375,
+      "flags": 4,
+      "minValue": 2,
+      "maxValue": 64,
+      "defaultValue": 16,
+      "name": "Noise Clock (x)"
+    },
+    {
+      "id": 2376,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1.5,
+      "defaultValue": 0.5,
+      "name": "Choke Level"
+    },
+    {
+      "id": 2377,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 60,
+      "defaultValue": 36,
+      "name": "Choke Span (st)"
+    },
+    {
+      "id": 2378,
+      "flags": 4,
+      "minValue": 0.25,
+      "maxValue": 2,
+      "defaultValue": 1,
+      "name": "Ring Mod Upper (x)"
+    },
+    {
+      "id": 2379,
+      "flags": 4,
+      "minValue": 0.0010000000474974513,
+      "maxValue": 0.10000000149011612,
+      "defaultValue": 0.009999999776482582,
+      "name": "Ring Mod Knee"
+    },
+    {
+      "id": 2380,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 0,
+      "name": "Slot A"
+    },
+    {
+      "id": 2381,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 1,
+      "name": "Slot B"
+    },
+    {
+      "id": 2382,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 2,
+      "name": "Slot C"
+    },
+    {
+      "id": 2383,
+      "flags": 1,
+      "minValue": -1,
+      "maxValue": 11,
+      "defaultValue": 3,
+      "name": "Slot D"
     }
   ]
 }

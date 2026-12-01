@@ -33,8 +33,10 @@ synth.loadState({ values: { 0: 20, 3: 0.4 } }); // whole patch; missing ids rese
 
 Parameter ids: globals 0–20 (0 engine, 1–3 harmonics/timbre/morph, …), envelopes
 `100 + 16·env + field`, LFOs `200 + 16·lfo + field`, mod matrix
-`1000 + 16·target + source`. Flag 1 marks stepped parameters, flag 2 those that
-accept per-note offsets via `paramMod`.
+`1000 + 16·target + source`, engine internals `2000 + 16·engine + k` (k < 12,
+the engine's firmware constants in their own units; k = 12–15 choose which
+internals the matrix targets Internal A–D move). Flag 1 marks stepped parameters, flag 2 those that
+accept per-note offsets via `paramMod`, flag 4 log-scaled ones.
 
 ## Editor webcomponent
 
