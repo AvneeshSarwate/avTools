@@ -1,0 +1,1373 @@
+{
+  "buildId": "05dc87777809",
+  "parameters": [
+    {
+      "id": 0,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 23,
+      "defaultValue": 8,
+      "name": "Engine"
+    },
+    {
+      "id": 1,
+      "flags": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.5,
+      "name": "Harmonics"
+    },
+    {
+      "id": 2,
+      "flags": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.5,
+      "name": "Timbre"
+    },
+    {
+      "id": 3,
+      "flags": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.5,
+      "name": "Morph"
+    },
+    {
+      "id": 4,
+      "flags": 3,
+      "minValue": -48,
+      "maxValue": 48,
+      "defaultValue": 0,
+      "name": "Coarse"
+    },
+    {
+      "id": 5,
+      "flags": 2,
+      "minValue": -100,
+      "maxValue": 100,
+      "defaultValue": 0,
+      "name": "Fine"
+    },
+    {
+      "id": 6,
+      "flags": 2,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Out/Aux"
+    },
+    {
+      "id": 7,
+      "flags": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.8,
+      "name": "Level"
+    },
+    {
+      "id": 8,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Note Mode"
+    },
+    {
+      "id": 9,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 2,
+      "defaultValue": 0,
+      "name": "LPG Mode"
+    },
+    {
+      "id": 10,
+      "flags": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.5,
+      "name": "LPG Colour"
+    },
+    {
+      "id": 11,
+      "flags": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.5,
+      "name": "LPG Decay"
+    },
+    {
+      "id": 12,
+      "flags": 2,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Accent"
+    },
+    {
+      "id": 13,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 2,
+      "defaultValue": 0,
+      "name": "Voice Mode"
+    },
+    {
+      "id": 14,
+      "flags": 1,
+      "minValue": 1,
+      "maxValue": 16,
+      "defaultValue": 8,
+      "name": "Voices"
+    },
+    {
+      "id": 15,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 2000,
+      "defaultValue": 0,
+      "name": "Glide"
+    },
+    {
+      "id": 16,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Time"
+    },
+    {
+      "id": 17,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 1,
+      "name": "Mod Amount"
+    },
+    {
+      "id": 18,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 96,
+      "defaultValue": 48,
+      "name": "Bend Range"
+    },
+    {
+      "id": 19,
+      "flags": 0,
+      "minValue": 20,
+      "maxValue": 300,
+      "defaultValue": 120,
+      "name": "Tempo"
+    },
+    {
+      "id": 20,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "MIDI Mode"
+    },
+    {
+      "id": 100,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 10000,
+      "defaultValue": 2,
+      "name": "Amp Attack"
+    },
+    {
+      "id": 101,
+      "flags": 0,
+      "minValue": 1,
+      "maxValue": 20000,
+      "defaultValue": 300,
+      "name": "Amp Decay"
+    },
+    {
+      "id": 102,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 1,
+      "name": "Amp Sustain"
+    },
+    {
+      "id": 103,
+      "flags": 0,
+      "minValue": 1,
+      "maxValue": 20000,
+      "defaultValue": 200,
+      "name": "Amp Release"
+    },
+    {
+      "id": 104,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp Attack Slope"
+    },
+    {
+      "id": 105,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0.6,
+      "name": "Amp Decay Slope"
+    },
+    {
+      "id": 106,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0.6,
+      "name": "Amp Release Slope"
+    },
+    {
+      "id": 107,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 2,
+      "defaultValue": 0,
+      "name": "Amp Loop"
+    },
+    {
+      "id": 116,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 10000,
+      "defaultValue": 0,
+      "name": "Env 2 Attack"
+    },
+    {
+      "id": 117,
+      "flags": 0,
+      "minValue": 1,
+      "maxValue": 20000,
+      "defaultValue": 90,
+      "name": "Env 2 Decay"
+    },
+    {
+      "id": 118,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 Sustain"
+    },
+    {
+      "id": 119,
+      "flags": 0,
+      "minValue": 1,
+      "maxValue": 20000,
+      "defaultValue": 60,
+      "name": "Env 2 Release"
+    },
+    {
+      "id": 120,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 Attack Slope"
+    },
+    {
+      "id": 121,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0.6,
+      "name": "Env 2 Decay Slope"
+    },
+    {
+      "id": 122,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0.6,
+      "name": "Env 2 Release Slope"
+    },
+    {
+      "id": 123,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 2,
+      "defaultValue": 1,
+      "name": "Env 2 Loop"
+    },
+    {
+      "id": 132,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 10000,
+      "defaultValue": 5,
+      "name": "Env 3 Attack"
+    },
+    {
+      "id": 133,
+      "flags": 0,
+      "minValue": 1,
+      "maxValue": 20000,
+      "defaultValue": 600,
+      "name": "Env 3 Decay"
+    },
+    {
+      "id": 134,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.3,
+      "name": "Env 3 Sustain"
+    },
+    {
+      "id": 135,
+      "flags": 0,
+      "minValue": 1,
+      "maxValue": 20000,
+      "defaultValue": 400,
+      "name": "Env 3 Release"
+    },
+    {
+      "id": 136,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 Attack Slope"
+    },
+    {
+      "id": 137,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0.6,
+      "name": "Env 3 Decay Slope"
+    },
+    {
+      "id": 138,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0.6,
+      "name": "Env 3 Release Slope"
+    },
+    {
+      "id": 139,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 2,
+      "defaultValue": 0,
+      "name": "Env 3 Loop"
+    },
+    {
+      "id": 200,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 4,
+      "defaultValue": 0,
+      "name": "LFO 1 Shape"
+    },
+    {
+      "id": 201,
+      "flags": 0,
+      "minValue": 0.01,
+      "maxValue": 40,
+      "defaultValue": 2.2,
+      "name": "LFO 1 Rate"
+    },
+    {
+      "id": 202,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 Sync"
+    },
+    {
+      "id": 203,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 1,
+      "name": "LFO 1 Amount"
+    },
+    {
+      "id": 204,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.5,
+      "name": "LFO 1 Shape Amount"
+    },
+    {
+      "id": 205,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 Phase"
+    },
+    {
+      "id": 206,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 5000,
+      "defaultValue": 0,
+      "name": "LFO 1 Fade In"
+    },
+    {
+      "id": 207,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 1,
+      "name": "LFO 1 Retrigger"
+    },
+    {
+      "id": 208,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 10,
+      "defaultValue": 6,
+      "name": "LFO 1 Division"
+    },
+    {
+      "id": 216,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 4,
+      "defaultValue": 4,
+      "name": "LFO 2 Shape"
+    },
+    {
+      "id": 217,
+      "flags": 0,
+      "minValue": 0.01,
+      "maxValue": 40,
+      "defaultValue": 7,
+      "name": "LFO 2 Rate"
+    },
+    {
+      "id": 218,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 Sync"
+    },
+    {
+      "id": 219,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 1,
+      "name": "LFO 2 Amount"
+    },
+    {
+      "id": 220,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0.5,
+      "name": "LFO 2 Shape Amount"
+    },
+    {
+      "id": 221,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 Phase"
+    },
+    {
+      "id": 222,
+      "flags": 0,
+      "minValue": 0,
+      "maxValue": 5000,
+      "defaultValue": 0,
+      "name": "LFO 2 Fade In"
+    },
+    {
+      "id": 223,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 1,
+      "defaultValue": 1,
+      "name": "LFO 2 Retrigger"
+    },
+    {
+      "id": 224,
+      "flags": 1,
+      "minValue": 0,
+      "maxValue": 10,
+      "defaultValue": 6,
+      "name": "LFO 2 Division"
+    },
+    {
+      "id": 1000,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > Pitch"
+    },
+    {
+      "id": 1001,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > Pitch"
+    },
+    {
+      "id": 1002,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > Pitch"
+    },
+    {
+      "id": 1003,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > Pitch"
+    },
+    {
+      "id": 1004,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > Pitch"
+    },
+    {
+      "id": 1005,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > Pitch"
+    },
+    {
+      "id": 1006,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > Pitch"
+    },
+    {
+      "id": 1007,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > Pitch"
+    },
+    {
+      "id": 1008,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > Pitch"
+    },
+    {
+      "id": 1009,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > Pitch"
+    },
+    {
+      "id": 1010,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > Pitch"
+    },
+    {
+      "id": 1011,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > Pitch"
+    },
+    {
+      "id": 1016,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > Harmonics"
+    },
+    {
+      "id": 1017,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > Harmonics"
+    },
+    {
+      "id": 1018,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > Harmonics"
+    },
+    {
+      "id": 1019,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > Harmonics"
+    },
+    {
+      "id": 1020,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > Harmonics"
+    },
+    {
+      "id": 1021,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > Harmonics"
+    },
+    {
+      "id": 1022,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > Harmonics"
+    },
+    {
+      "id": 1023,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > Harmonics"
+    },
+    {
+      "id": 1024,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > Harmonics"
+    },
+    {
+      "id": 1025,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > Harmonics"
+    },
+    {
+      "id": 1026,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > Harmonics"
+    },
+    {
+      "id": 1027,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > Harmonics"
+    },
+    {
+      "id": 1032,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > Timbre"
+    },
+    {
+      "id": 1033,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > Timbre"
+    },
+    {
+      "id": 1034,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > Timbre"
+    },
+    {
+      "id": 1035,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > Timbre"
+    },
+    {
+      "id": 1036,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > Timbre"
+    },
+    {
+      "id": 1037,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > Timbre"
+    },
+    {
+      "id": 1038,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > Timbre"
+    },
+    {
+      "id": 1039,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > Timbre"
+    },
+    {
+      "id": 1040,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > Timbre"
+    },
+    {
+      "id": 1041,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > Timbre"
+    },
+    {
+      "id": 1042,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > Timbre"
+    },
+    {
+      "id": 1043,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > Timbre"
+    },
+    {
+      "id": 1048,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > Morph"
+    },
+    {
+      "id": 1049,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > Morph"
+    },
+    {
+      "id": 1050,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > Morph"
+    },
+    {
+      "id": 1051,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > Morph"
+    },
+    {
+      "id": 1052,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > Morph"
+    },
+    {
+      "id": 1053,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > Morph"
+    },
+    {
+      "id": 1054,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > Morph"
+    },
+    {
+      "id": 1055,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > Morph"
+    },
+    {
+      "id": 1056,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > Morph"
+    },
+    {
+      "id": 1057,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > Morph"
+    },
+    {
+      "id": 1058,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > Morph"
+    },
+    {
+      "id": 1059,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > Morph"
+    },
+    {
+      "id": 1064,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > Level"
+    },
+    {
+      "id": 1065,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > Level"
+    },
+    {
+      "id": 1066,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > Level"
+    },
+    {
+      "id": 1067,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > Level"
+    },
+    {
+      "id": 1068,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > Level"
+    },
+    {
+      "id": 1069,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > Level"
+    },
+    {
+      "id": 1070,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > Level"
+    },
+    {
+      "id": 1071,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > Level"
+    },
+    {
+      "id": 1072,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > Level"
+    },
+    {
+      "id": 1073,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > Level"
+    },
+    {
+      "id": 1074,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > Level"
+    },
+    {
+      "id": 1075,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > Level"
+    },
+    {
+      "id": 1080,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > Out/Aux"
+    },
+    {
+      "id": 1081,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > Out/Aux"
+    },
+    {
+      "id": 1082,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > Out/Aux"
+    },
+    {
+      "id": 1083,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > Out/Aux"
+    },
+    {
+      "id": 1084,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > Out/Aux"
+    },
+    {
+      "id": 1085,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > Out/Aux"
+    },
+    {
+      "id": 1086,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > Out/Aux"
+    },
+    {
+      "id": 1087,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > Out/Aux"
+    },
+    {
+      "id": 1088,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > Out/Aux"
+    },
+    {
+      "id": 1089,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > Out/Aux"
+    },
+    {
+      "id": 1090,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > Out/Aux"
+    },
+    {
+      "id": 1091,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > Out/Aux"
+    },
+    {
+      "id": 1096,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > Accent"
+    },
+    {
+      "id": 1097,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > Accent"
+    },
+    {
+      "id": 1098,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > Accent"
+    },
+    {
+      "id": 1099,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > Accent"
+    },
+    {
+      "id": 1100,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > Accent"
+    },
+    {
+      "id": 1101,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 1,
+      "name": "Velocity > Accent"
+    },
+    {
+      "id": 1102,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > Accent"
+    },
+    {
+      "id": 1103,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > Accent"
+    },
+    {
+      "id": 1104,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > Accent"
+    },
+    {
+      "id": 1105,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > Accent"
+    },
+    {
+      "id": 1106,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > Accent"
+    },
+    {
+      "id": 1107,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > Accent"
+    },
+    {
+      "id": 1112,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > LPG Colour"
+    },
+    {
+      "id": 1113,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > LPG Colour"
+    },
+    {
+      "id": 1114,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > LPG Colour"
+    },
+    {
+      "id": 1115,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > LPG Colour"
+    },
+    {
+      "id": 1116,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > LPG Colour"
+    },
+    {
+      "id": 1117,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > LPG Colour"
+    },
+    {
+      "id": 1118,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > LPG Colour"
+    },
+    {
+      "id": 1119,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > LPG Colour"
+    },
+    {
+      "id": 1120,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > LPG Colour"
+    },
+    {
+      "id": 1121,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > LPG Colour"
+    },
+    {
+      "id": 1122,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > LPG Colour"
+    },
+    {
+      "id": 1123,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > LPG Colour"
+    },
+    {
+      "id": 1128,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Amp > LPG Decay"
+    },
+    {
+      "id": 1129,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 2 > LPG Decay"
+    },
+    {
+      "id": 1130,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Env 3 > LPG Decay"
+    },
+    {
+      "id": 1131,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 1 > LPG Decay"
+    },
+    {
+      "id": 1132,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "LFO 2 > LPG Decay"
+    },
+    {
+      "id": 1133,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Velocity > LPG Decay"
+    },
+    {
+      "id": 1134,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Key > LPG Decay"
+    },
+    {
+      "id": 1135,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Random > LPG Decay"
+    },
+    {
+      "id": 1136,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Bend > LPG Decay"
+    },
+    {
+      "id": 1137,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Pressure > LPG Decay"
+    },
+    {
+      "id": 1138,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Slide > LPG Decay"
+    },
+    {
+      "id": 1139,
+      "flags": 0,
+      "minValue": -1,
+      "maxValue": 1,
+      "defaultValue": 0,
+      "name": "Mod Wheel > LPG Decay"
+    }
+  ]
+}

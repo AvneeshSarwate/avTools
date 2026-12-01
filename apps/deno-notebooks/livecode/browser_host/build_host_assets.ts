@@ -16,7 +16,7 @@
 // FFI graph (hidden behind a variable-specifier dynamic import at runtime)
 // never has to resolve at bundle time.
 
-import { dirname, fromFileUrl, join, resolve } from "jsr:@std/path@1";
+import { basename, dirname, fromFileUrl, join, resolve } from "jsr:@std/path@1";
 import {
   type CacheInputs,
   captureInputs,
@@ -48,6 +48,8 @@ const ALIAS_ENTRIES: Record<string, string> = {
   "piano_roll_store": 'export * from "piano-roll-store";\n',
   "midi_helpers": 'export * from "midi-helpers";\n',
   "six_sines": 'export * from "@avtools/six-sines";\n',
+  // Not `plaits.js`: that name belongs to the Emscripten glue copied below.
+  "plaits_node": 'export * from "@avtools/plaits";\n',
   // Graphics libraries user modules may import when the engine runs in a
   // browser tab (versions pinned by the root import map). Re-exported through
   // repo-resident vendor shims so the npm specifiers resolve from inside the
@@ -88,6 +90,7 @@ export const MODULE_IMPORT_MAP: Readonly<Record<string, string>> = {
   "piano-roll-store": "piano_roll_store.js",
   "midi-helpers": "midi_helpers.js",
   "@avtools/six-sines": "six_sines.js",
+  "@avtools/plaits": "plaits_node.js",
   "three": "three.js",
   "p5": "p5.js",
   "@avtools/shader-fx/raw": "shader_fx_raw.js",
@@ -117,6 +120,20 @@ const SIX_SINES_RUNTIME_FILES = [
   "six-sines.wasm",
   "six-sines-build.json",
 ] as const;
+
+// Plaits follows the same contract (its public module is bundled as
+// `plaits_node.js`).
+const PLAITS_RUNTIME_FILES = [
+  "plaits-worklet.js",
+  "plaits.js",
+  "plaits.wasm",
+  "plaits-build.json",
+] as const;
+
+const RUNTIME_FILES = [
+  ...SIX_SINES_RUNTIME_FILES.map((name) => join("packages/six-sines", name)),
+  ...PLAITS_RUNTIME_FILES.map((name) => join("packages/plaits", name)),
+];
 
 async function writeBundleConfig(): Promise<string> {
   const rootConfig = JSON.parse(
@@ -226,9 +243,7 @@ export async function buildBrowserHostAssets(
         join(REPO_ROOT, "deno.lock"),
         join(HERE, "build_host_assets.ts"),
         join(HERE, "asset_cache.ts"),
-        ...SIX_SINES_RUNTIME_FILES.map((name) =>
-          join(REPO_ROOT, "packages/six-sines", name)
-        ),
+        ...RUNTIME_FILES.map((path) => join(REPO_ROOT, path)),
       ];
       for (const module of graph.modules) {
         if (module.error) throw new Error(module.error);
@@ -266,11 +281,8 @@ export async function buildBrowserHostAssets(
     join(REPO_ROOT, "packages/midi/browser.ts"),
   ]);
 
-  await Promise.all(SIX_SINES_RUNTIME_FILES.map((name) =>
-    Deno.copyFile(
-      join(REPO_ROOT, "packages/six-sines", name),
-      join(outDir, name),
-    )
+  await Promise.all(RUNTIME_FILES.map((path) =>
+    Deno.copyFile(join(REPO_ROOT, path), join(outDir, basename(path)))
   ));
 
   await Deno.writeTextFile(

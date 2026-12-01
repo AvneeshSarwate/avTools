@@ -1,0 +1,62 @@
+# Plaits browser engine
+
+Importable browser runtime for a polyphonic MIDI/MPE synth built around Mutable
+Instruments Plaits, compiled to WebAssembly and run in an AudioWorklet. This
+directory is distribution output only; sources, build scripts and tests live in
+the fork.
+
+Source:
+
+- Original firmware: [pichenettes/eurorack](https://github.com/pichenettes/eurorack) (Plaits © Emilie Gillet, MIT license)
+- Browser-port fork: [AvneeshSarwate/eurorack](https://github.com/AvneeshSarwate/eurorack),
+  branch [`browser-audio-worklet`](https://github.com/AvneeshSarwate/eurorack/tree/browser-audio-worklet), `plaits/browser/`
+- Packaged commit: see `plaits-build.json` (`sourceId`)
+
+`plaits-node.js` is the public module (`@avtools/plaits`); `plaits-node.d.ts` types it.
+`plaits-worklet.js`, `plaits.js` and `plaits.wasm` are runtime assets resolved
+relative to it and must stay beside it. `plaits-params.json` is the parameter table
+(id, flags, range, default, name).
+
+```js
+import { PlaitsNode } from "@avtools/plaits";
+
+const context = new AudioContext({ latencyHint: "interactive" });
+const synth = await PlaitsNode.create(context, { state: { values: { 0: 21 } } });
+synth.connect(context.destination);
+await context.resume();
+
+synth.midi1([0x90, 36, 110]);            // MIDI 1 / MPE straight in
+await synth.noteOn({ key: 60, velocity: 0.8 });
+synth.setParameters([{ id: 2, value: 0.7 }]);
+synth.loadState({ values: { 0: 20, 3: 0.4 } }); // whole patch; missing ids reset
+```
+
+Parameter ids: globals 0–20 (0 engine, 1–3 harmonics/timbre/morph, …), envelopes
+`100 + 16·env + field`, LFOs `200 + 16·lfo + field`, mod matrix
+`1000 + 16·target + source`. Flag 1 marks stepped parameters, flag 2 those that
+accept per-note offsets via `paramMod`.
+
+## Editor webcomponent
+
+`ui/plaits-editor.js` is the compiled Vue editor (Vue and styles included);
+`ui/plaits-editor.d.ts` types it.
+
+```ts
+import { registerPlaitsEditor } from "./ui/plaits-editor.js";
+registerPlaitsEditor();
+const editor = document.createElement("plaits-editor");
+document.body.append(editor);
+editor.loadState(savedState);
+editor.addEventListener("parameters-change", (e) => synth.setParameters(e.detail.changes));
+editor.addEventListener("preset-change", (e) => synth.loadState(e.detail.state));
+```
+
+The element edits values only: the host owns audio, persistence and undo, and
+hydrates the element silently with `loadState()` / `setParameters()`.
+
+## Refreshing
+
+In the fork: `plaits/browser/build.sh`, then `npm run build:webcomponent` in
+`plaits/browser/ui`. Copy `build/plaits-browser/package/{plaits.js,plaits.wasm,
+plaits-worklet.js,plaits-node.js,plaits-node.d.ts,plaits-build.json,plaits-params.json}`
+here and `plaits/browser/ui/dist-webcomponent/*` into `ui/`.
