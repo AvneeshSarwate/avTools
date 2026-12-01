@@ -10,9 +10,9 @@ Source:
 - Original synthesizer: [baconpaul/six-sines](https://github.com/baconpaul/six-sines)
 - Browser-port fork: [AvneeshSarwate/six-sines](https://github.com/AvneeshSarwate/six-sines)
 - Port branch: [`browser-audio-worklet`](https://github.com/AvneeshSarwate/six-sines/tree/browser-audio-worklet)
-- Packaged commit: [`13732086f077`](https://github.com/AvneeshSarwate/six-sines/commit/13732086f077)
-  (rebased onto upstream `03f3b9a`: user wavetables, phase-map read phase, random LFO
-  phases, and the `<= 1.2 dsp` flag; see below)
+- Packaged commit: [`d06a7aaaa668`](https://github.com/AvneeshSarwate/six-sines/commit/d06a7aaaa668)
+  (rebased onto upstream 1.3.0, `e603119`: per-patch engine block size and O/S strategy,
+  and the 1.3 envelope and mono-retrigger fixes; see below)
 
 `six-sines-node.js` is the public module. Its adjacent `.d.ts` provides TypeScript declarations;
 `six-sines-worklet.js`, `six-sines.js`, and `six-sines.wasm` are runtime assets and must remain
@@ -85,6 +85,13 @@ with **Load Wavetable…**. A loaded table is embedded in the preset XML in the 
 so it arrives as a `preset-change` and the host reloads the engine; livecode persists it
 with the base preset. Patches are now version 14. Older patches load with `<= 1.2 dsp` on,
 so they keep their sound, and the Audio In waveform value moved from 21 to 22.
+
+A patch can pick its engine block (**Main Engine Block Size**, id 560: 8, 16 or 32 samples)
+and force the engine to 1x or 2x the host rate (**Main Force Sample Rate**, id 561; "Hi"
+keeps the oversampled path). Both are in the editor's Play Settings > Output Stage. Changing
+either fades out sounding voices before the engine switches, so it is not meant for live
+modulation. MTS-ESP and the SCL/KBM tuning screen are host/native-only in this build; the
+browser engine always plays 12-TET.
 
 ## Per-note MPE expression
 
