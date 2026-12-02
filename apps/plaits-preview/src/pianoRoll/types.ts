@@ -192,7 +192,13 @@ export interface PianoRollProps {
   /** Which of `clips` the roll's `notes` belong to. */
   focusedClipId?: string;
   /** A background note or a clip bar was clicked. */
-  onFocusClip?: (id: string) => void;
+  onFocusClip?: (id: string) => void
+  /**
+   * A host-owned undo history (one stack for the page). Given, the roll's
+   * Cmd-Z / Cmd-Shift-Z and its undo/redo buttons drive it instead of the
+   * roll's own stack, and the buttons show its availability.
+   */
+  hostHistory?: { canUndo: boolean; canRedo: boolean; run: (action: 'undo' | 'redo') => void };
 }
 
 export interface PianoRollHandle {

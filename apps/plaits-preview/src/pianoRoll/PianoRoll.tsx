@@ -119,7 +119,8 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
     rawMetadataEditor = true,
     clips,
     focusedClipId,
-    onFocusClip
+    onFocusClip,
+    hostHistory
   } = props
   const navigable = navigableProp ?? interactive
   // Lanes and the Notes/MPE switch belong to an editable roll with tools.
@@ -311,8 +312,16 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
     const keyboard = createKeyboardController({
       state,
       isInteractive: () => interactiveRef.current,
-      undo: commandHandlers.undo,
-      redo: commandHandlers.redo,
+      undo: () => {
+        const host = propsRef.current.hostHistory
+        if (host) host.run('undo')
+        else commandHandlers.undo()
+      },
+      redo: () => {
+        const host = propsRef.current.hostHistory
+        if (host) host.run('redo')
+        else commandHandlers.redo()
+      },
       deleteSelected: commandHandlers.deleteSelected,
       updateCommandStackButtons: commandHandlers.updateCommandStackButtons,
       executeOverlapChanges,
@@ -789,14 +798,14 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
   const controlPanel = (
     <ControlPanelSlot
       interactive={interactive}
-      ui={ui}
+      ui={hostHistory ? { ...ui, canUndo: hostHistory.canUndo, canRedo: hostHistory.canRedo } : ui}
       subdivision={subdivision}
       snap={snap}
       drawMode={drawMode}
       previewSound={previewSound}
       showMetadata={showMetadata}
-      onUndo={controllers.commandHandlers.undo}
-      onRedo={controllers.commandHandlers.redo}
+      onUndo={hostHistory ? () => hostHistory.run('undo') : controllers.commandHandlers.undo}
+      onRedo={hostHistory ? () => hostHistory.run('redo') : controllers.commandHandlers.redo}
       onSubdivisionChange={setSubdivision}
       onSnapToggle={() => setSnap((v) => !v)}
       onDrawToggle={() => setDrawMode((v) => !v)}

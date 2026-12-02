@@ -13,6 +13,21 @@ export interface PlaitsState {
 
 export interface ParametersChangeDetail {
   changes: ParameterChange[];
+  /** Shared by every event of one knob or matrix drag; a new id for each discrete edit. One gesture = one undo step. */
+  gesture: number;
+}
+
+/** Undo/redo asked for inside the editor (keys or its title-bar buttons); the host's history acts on it. */
+export interface HistoryRequestDetail {
+  action: "undo" | "redo";
+}
+
+/** A host history's availability, for the editor's undo/redo buttons. */
+export interface HistoryState {
+  canUndo: boolean;
+  canRedo: boolean;
+  undoLabel?: string;
+  redoLabel?: string;
 }
 
 export interface PresetChangeDetail {
@@ -27,6 +42,8 @@ export declare class PlaitsEditorElement extends HTMLElement {
   loadState(input: PlaitsState | Record<string, number> | string): void;
   /** Silent value updates; unknown ids and non-finite values are ignored. */
   setParameters(changes: ParameterChange[]): void;
+  /** Set to show undo/redo buttons in the title bar (they dispatch history-request); null hides them. */
+  historyState: HistoryState | null;
   /** Number of sounding voices, shown in the title bar. */
   voiceActivity: number;
 }
@@ -40,5 +57,6 @@ declare global {
   interface HTMLElementEventMap {
     "parameters-change": CustomEvent<ParametersChangeDetail>;
     "preset-change": CustomEvent<PresetChangeDetail>;
+    "history-request": CustomEvent<HistoryRequestDetail>;
   }
 }

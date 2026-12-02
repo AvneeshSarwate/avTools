@@ -1,11 +1,11 @@
 {
   "kind": "plaits-preview",
   "name": "default",
-  "savedAt": 1796223906354,
+  "savedAt": 1796224840135,
   "data": {
     "version": 1,
     "tempo": 112,
-    "focused": "inst-melody",
+    "focused": "inst-hat",
     "instances": [
       {
         "id": "inst-melody",
@@ -176,13 +176,17 @@
         "color": "#7bd88f",
         "values": {
           "0": 23,
-          "1": 0.7,
-          "2": 0.65,
+          "1": 0.4373828124999997,
+          "2": 0.5748046875,
           "3": 0.2,
           "4": 24,
-          "9": 2,
-          "12": 0,
-          "19": 112
+          "8": 1,
+          "10": 0.9077929687499999,
+          "11": 0.9424804687499999,
+          "12": 0.6301562499999992,
+          "19": 112,
+          "2369": 95.67656249999999,
+          "2370": 269.3239109010317
         },
         "patchName": "Hat",
         "clip": {
@@ -245,28 +249,28 @@
             },
             {
               "id": "h8",
-              "pitch": 72,
+              "pitch": 86,
               "position": 2,
               "duration": 0.125,
               "velocity": 70
             },
             {
               "id": "h9",
-              "pitch": 72,
+              "pitch": 84,
               "position": 2.25,
               "duration": 0.125,
               "velocity": 110
             },
             {
               "id": "h10",
-              "pitch": 72,
+              "pitch": 91,
               "position": 2.5,
               "duration": 0.125,
               "velocity": 70
             },
             {
               "id": "h11",
-              "pitch": 72,
+              "pitch": 91,
               "position": 2.75,
               "duration": 0.125,
               "velocity": 70

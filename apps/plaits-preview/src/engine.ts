@@ -52,6 +52,8 @@ interface Sounding {
 let context: AudioContext | null = null;
 let master: GainNode | null = null;
 const voices = new Map<string, Voice>();
+/** The patch each engine last received, to send only what changed. */
+const appliedPatch = new Map<string, Record<string, number>>();
 const creating = new Map<string, Promise<void>>();
 
 let current: PreviewDoc = snapshot(doc) as PreviewDoc;
@@ -95,6 +97,7 @@ function syncVoices() {
   }
   for (const [id, voice] of voices) {
     if (!instances.some((instance) => instance.id === id)) {
+      appliedPatch.delete(id);
       voice.gain.disconnect();
       voice.node.disconnect();
       void voice.node.dispose().catch(report);
@@ -103,8 +106,30 @@ function syncVoices() {
   }
   for (const instance of instances) {
     const voice = voices.get(instance.id);
-    if (voice) voice.gain.gain.setTargetAtTime(audible(instance, instances) ? 1 : 0, context.currentTime, 0.01);
+    if (!voice) continue;
+    voice.gain.gain.setTargetAtTime(audible(instance, instances) ? 1 : 0, context.currentTime, 0.01);
+    syncPatch(instance.id, voice.node, instance.values);
   }
+}
+
+/**
+ * The engine follows the document's patch: edits, presets and undo all
+ * arrive here. Changed values go as parameter changes; a value that went
+ * away (back to its default) needs the whole patch reloaded.
+ */
+function syncPatch(id: string, node: PlaitsNode, values: Record<string, number>) {
+  const applied = appliedPatch.get(id);
+  if (applied === values) return;
+  appliedPatch.set(id, values);
+  if (!applied || Object.keys(applied).some((key) => !(key in values))) {
+    void node.loadState({ values: { ...values } }).catch(report);
+    return;
+  }
+  const changes: { id: number; value: number }[] = [];
+  for (const [key, value] of Object.entries(values)) {
+    if (applied[key] !== value) changes.push({ id: Number(key), value });
+  }
+  if (changes.length) void node.setParameters(changes).catch(report);
 }
 
 function createVoice(instance: Instance) {
@@ -126,24 +151,15 @@ function createVoice(instance: Instance) {
     node.connect(gain);
     gain.connect(master!);
     voices.set(instance.id, { node, gain });
+    appliedPatch.set(instance.id, instance.values);
     // The patch may have changed while loading.
     const latest = current.instances.find((candidate) => candidate.id === instance.id);
-    if (latest && latest.values !== instance.values) void node.loadState({ values: { ...latest.values } }).catch(report);
+    if (latest) syncPatch(instance.id, node, latest.values);
   }, (error) => {
     creating.delete(instance.id);
     report(error);
   });
   creating.set(instance.id, promise);
-}
-
-// ---------------------------------------------------------------- patches
-
-export function setParameters(instanceId: string, changes: { id: number; value: number }[]) {
-  void voices.get(instanceId)?.node.setParameters(changes).catch(report);
-}
-
-export function loadState(instanceId: string, values: Record<string, number>) {
-  void voices.get(instanceId)?.node.loadState({ values }).catch(report);
 }
 
 // ---------------------------------------------------------------- live input

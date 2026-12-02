@@ -56,6 +56,19 @@ editor.addEventListener("preset-change", (e) => synth.loadState(e.detail.state))
 The element edits values only: the host owns audio, persistence and undo, and
 hydrates the element silently with `loadState()` / `setParameters()`.
 
+**External undo.** The element keeps no history; a host's can drive it:
+
+- `parameters-change` carries a `gesture` id, the same for every event of one
+  knob or matrix drag and new for each discrete edit. Make one undo step per
+  gesture. Each `preset-change` is a step of its own.
+- Cmd/Ctrl-Z, Shift-Cmd/Ctrl-Z and Ctrl-Y inside the element (outside its text
+  fields) dispatch `history-request` ({action: "undo" | "redo"}) and prevent
+  the key's default, so a page-level shortcut can skip `defaultPrevented` keys.
+- Setting `editor.historyState = {canUndo, canRedo, undoLabel?, redoLabel?}`
+  shows undo/redo buttons in its title bar, which dispatch the same event.
+  `null` (the default) hides them.
+- After an undo, hydrate the element with `loadState()` as for any host change.
+
 ## Refreshing
 
 In the fork: `plaits/browser/build.sh`, then `npm run build:webcomponent` in

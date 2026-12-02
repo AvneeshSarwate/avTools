@@ -72,7 +72,6 @@ export function isPreviewDoc(value: unknown): value is PreviewDoc {
 export const doc = proxy<PreviewDoc>(emptyDoc());
 
 export function replaceDoc(next: PreviewDoc) {
-  ui.generation += 1;
   doc.version = 1;
   doc.tempo = next.tempo;
   doc.instances = next.instances;
@@ -100,7 +99,5 @@ export const ui = proxy({
   midiInput: "" as string,
   midiError: "",
   computerKeys: true,
-  /** Bumped when a project replaces the document (views re-hydrate). */
-  generation: 0,
   octave: 0,
 });

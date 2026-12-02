@@ -44,8 +44,33 @@ pressure and timbre curves. Playback sends them to the engine as per-note
 expressions (pitch → tuning, pressure → pressure, timbre → brightness, which
 the engine's matrix calls Slide).
 
-The roll keeps one undo history per focused clip. Switching clips starts a
-fresh history for the newly focused clip.
+
+## Undo
+
+There is one history for the whole page (`src/store.ts`, `src/history.ts`).
+Every edit of the project is an action in `store.ts` and is one undo step:
+
+- notes;
+- loop length;
+- patch edits (a whole knob or matrix drag is one step, however slow);
+- presets;
+- add, remove, rename, mute and solo of instances;
+- tempo.
+
+Ways to undo and redo:
+
+- Cmd-Z / Shift-Cmd-Z (Ctrl-Z / Ctrl-Shift-Z / Ctrl-Y) anywhere: in the roll,
+  in the patch editor, or on the page. Text fields keep their own text undo.
+- The arrows in the top bar, the roll's toolbar and the editor's title bar.
+
+Undo and redo jump to the tab whose clip or patch they change. Switching tabs,
+playback, MIDI and audio settings are not undoable. Loading a project clears
+the history.
+
+The editor keeps no history of its own. It reports a gesture id with each
+edit and passes undo keys to the page (see `packages/plaits/README.md`,
+"External undo"). The audio engine follows the document's patches by diffing
+them, so undo reaches the synth the same way an edit does.
 
 ## Live input
 

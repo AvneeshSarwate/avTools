@@ -10,7 +10,6 @@ import {
   liveNoteOn,
   play,
   previewNote,
-  setParameters,
   soundingNotes,
   startAudio,
   stop,
@@ -18,7 +17,22 @@ import {
   voiceCounts,
 } from "./engine";
 import { installComputerKeyboard, refreshMidiInputs, selectMidiInput } from "./midi";
-import { audible, doc, MAX_INSTANCES, newInstance, ui } from "./model";
+import { audible, doc, MAX_INSTANCES, ui } from "./model";
+import {
+  addInstance,
+  focus,
+  historyState,
+  installHistoryKeys,
+  redo,
+  removeInstance,
+  renameInstance,
+  setLoopLength,
+  setMute,
+  setNotes,
+  setSolo,
+  setTempo,
+  undo,
+} from "./store";
 import { PianoRoll } from "./pianoRoll/PianoRoll";
 import { GUTTER_WIDTH } from "./pianoRoll/gutter";
 import { clipBarHeight } from "./pianoRoll/multiClip";
@@ -45,6 +59,7 @@ const readRollHeight = () => {
 
 export function App({ project }: { project: ProjectApi }) {
   useEffect(() => installComputerKeyboard(), []);
+  useEffect(() => installHistoryKeys(), []);
 
   // Voice activity for the tabs and the editor's title bar.
   useEffect(() => {
@@ -74,11 +89,11 @@ export function App({ project }: { project: ProjectApi }) {
   return (
     <div className="app">
       <TopBar project={project} />
-      <Tabs onChange={project.changed} />
+      <Tabs />
       <div className="editor-slot">
-        <EditorHost onChange={project.changed} />
+        <EditorHost />
       </div>
-      <RollSection onChange={project.changed} />
+      <RollSection />
     </div>
   );
 }
@@ -86,11 +101,18 @@ export function App({ project }: { project: ProjectApi }) {
 function TopBar({ project }: { project: ProjectApi }) {
   const state = useSnapshot(ui);
   const { tempo } = useSnapshot(doc);
+  const history = useSnapshot(historyState);
   const midiOptions = [{ value: "", label: "MIDI: none" }, ...state.midiInputs.map((name) => ({ value: name, label: name }))];
   return (
     <header className="topbar">
       <span className="brand">Plaits Preview</span>
       <ProjectControls project={project} />
+      <span className="divider" />
+      <Button icon="undo" disabled={!history.canUndo} onClick={undo}
+        title={history.undoLabel ? `undo ${history.undoLabel} (⌘Z)` : "undo (⌘Z)"} />
+      <Button icon="redo" disabled={!history.canRedo} onClick={redo}
+        title={history.redoLabel ? `redo ${history.redoLabel} (⇧⌘Z)` : "redo (⇧⌘Z)"} />
+      <span className="history-label dim">{history.label ?? ""}</span>
       <span className="spacer" />
       {state.audio !== "on" ? (
         <Button label={state.audio === "starting" ? "Starting…" : "Start audio"} onClick={() => void startAudio()} tone="play"
@@ -105,41 +127,16 @@ function TopBar({ project }: { project: ProjectApi }) {
       <Button icon={state.playing ? "stop" : "play"} active={state.playing} tone="play"
         onClick={() => (ui.playing ? stop() : void play())} title="play / stop every clip (Space)" />
       <NumberBox value={tempo} min={20} max={300} step={1} unit="BPM" width={78}
-        onChange={setTempo} onCommit={() => project.changed()} title="tempo (also each instance's LFO sync tempo)" />
+        onChange={setTempo} title="tempo (also each instance's LFO sync tempo)" />
     </header>
   );
 }
 
-/** The transport tempo is also every instance's Tempo parameter (synced LFOs). */
-const TEMPO_PARAM = 19;
-function setTempo(value: number) {
-  doc.tempo = value;
-  for (const instance of doc.instances) {
-    instance.values = { ...instance.values, [TEMPO_PARAM]: value };
-    setParameters(instance.id, [{ id: TEMPO_PARAM, value }]);
-  }
-}
-
-function Tabs({ onChange }: { onChange: () => void }) {
+function Tabs() {
   const { instances, focused } = useSnapshot(doc);
   const { voices } = useSnapshot(ui);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const live = (id: string) => doc.instances.find((instance) => instance.id === id)!;
-  const add = () => {
-    if (doc.instances.length >= MAX_INSTANCES) return;
-    const instance = newInstance(doc.instances, doc.tempo);
-    doc.instances.push(instance);
-    doc.focused = instance.id;
-    onChange();
-  };
-  const remove = (id: string) => {
-    if (doc.instances.length <= 1) return;
-    const index = doc.instances.findIndex((instance) => instance.id === id);
-    doc.instances.splice(index, 1);
-    if (doc.focused === id) doc.focused = doc.instances[Math.max(0, index - 1)].id;
-    onChange();
-  };
   return (
     <nav className="tabs" role="tablist">
       {instances.map((instance) => {
@@ -151,7 +148,7 @@ function Tabs({ onChange }: { onChange: () => void }) {
             style={{ ["--tab-color" as string]: instance.color }}
             onPointerDown={(event) => {
               if ((event.target as HTMLElement).closest("button, input")) return;
-              doc.focused = instance.id;
+              focus(instance.id);
             }}
             onDoubleClick={() => {
               setRenaming(instance.id);
@@ -159,35 +156,34 @@ function Tabs({ onChange }: { onChange: () => void }) {
             }}>
             <span className="tab__swatch" />
             {renaming === instance.id ? (
-              <TextField value={draft} onChange={setDraft} width={110}
+              <TextField value={draft} onChange={setDraft} width={110} autoFocus
                 onCommit={() => {
                   const name = draft.trim();
-                  if (name) live(instance.id).name = name;
+                  if (name) renameInstance(instance.id, name);
                   setRenaming(null);
-                  onChange();
                 }} />
             ) : (
               <span className="tab__name" title="double-click to rename">{instance.name}</span>
             )}
             <span className="tab__voices" title="sounding voices">{voices[instance.id] ? `${voices[instance.id]}` : ""}</span>
             <Toggle label="M" on={instance.mute} tone="rec" title="mute"
-              onChange={(on) => { live(instance.id).mute = on; onChange(); }} />
+              onChange={(on) => setMute(instance.id, on)} />
             <Toggle label="S" on={instance.solo} tone="select" title="solo"
-              onChange={(on) => { live(instance.id).solo = on; onChange(); }} />
+              onChange={(on) => setSolo(instance.id, on)} />
             {instances.length > 1 ? (
-              <Button icon="trash" quiet title={`remove ${instance.name}`} onClick={() => remove(instance.id)} />
+              <Button icon="trash" quiet title={`remove ${instance.name}`} onClick={() => removeInstance(instance.id)} />
             ) : null}
           </div>
         );
       })}
       {instances.length < MAX_INSTANCES ? (
-        <button className="tab tab--add" onClick={add} title="add a Plaits instance (up to four)">+</button>
+        <button className="tab tab--add" onClick={addInstance} title="add a Plaits instance (up to four)">+</button>
       ) : null}
     </nav>
   );
 }
 
-function RollSection({ onChange }: { onChange: () => void }) {
+function RollSection() {
   const snap = useSnapshot(doc);
   const focused = snap.instances.find((instance) => instance.id === snap.focused) ?? snap.instances[0];
   const rollRef = useRef<PianoRollHandle>(null);
@@ -219,15 +215,16 @@ function RollSection({ onChange }: { onChange: () => void }) {
     notes: instance.clip.notes,
   })), [snap.instances]);
 
-  const onNotesChange = useCallback((notes: PianoRollNote[]) => {
-    const target = doc.instances.find((instance) => instance.id === doc.focused);
-    if (!target) return;
-    target.clip.notes = notes;
-    onChange();
-  }, [onChange]);
-  const onFocusClip = useCallback((id: string) => {
-    doc.focused = id;
+  const history = useSnapshot(historyState);
+  const hostHistory = useMemo(() => ({
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
+    run: (action: "undo" | "redo") => (action === "undo" ? undo() : redo()),
+  }), [history.canUndo, history.canRedo]);
+  const onNotesChange = useCallback((notes: PianoRollNote[], label?: string) => {
+    setNotes(doc.focused, notes, label ?? "edit notes");
   }, []);
+  const onFocusClip = useCallback((id: string) => focus(id), []);
   const onNotePreview = useCallback((note: { pitch: number; velocity: number }) => {
     previewNote(doc.focused, note.pitch, note.velocity / 127);
   }, []);
@@ -290,11 +287,8 @@ function RollSection({ onChange }: { onChange: () => void }) {
         </span>
         <span className="dim">Loop</span>
         <NumberBox value={loopBars} min={0.25} max={64} step={0.25} unit="bars" width={84}
-          onChange={(bars) => {
-            const target = doc.instances.find((instance) => instance.id === doc.focused);
-            if (target) target.clip.loopLength = bars * 4;
-          }}
-          onCommit={() => onChange()} title="this clip's loop length; every clip loops on its own" />
+          onChange={(bars) => setLoopLength(doc.focused, bars * 4)}
+          title="this clip's loop length; every clip loops on its own" />
         <Button icon="fit" quiet title="fit the view to the notes" onClick={() => rollRef.current?.fitToContent()} />
       </div>
       <div className="roll-slot" ref={slotRef}>
@@ -314,6 +308,7 @@ function RollSection({ onChange }: { onChange: () => void }) {
           clips={clips}
           focusedClipId={focused.id}
           onFocusClip={onFocusClip}
+          hostHistory={hostHistory}
         />
       </div>
     </section>
