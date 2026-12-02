@@ -165,10 +165,21 @@ export class PlaitsNode {
     if (normalized[0].frame < this.lastQueuedFrame) {
       throw new Error(`event frame ${normalized[0].frame} precedes already queued frame ${this.lastQueuedFrame}`);
     }
+    // Set before awaiting, so it stays in message order with clearScheduled().
+    this.lastQueuedFrame = normalized.at(-1).frame;
     const response = await this.request("events", { events: normalized });
     if (response.rejected) throw new Error(`worklet rejected ${response.rejected} event(s)`);
-    this.lastQueuedFrame = normalized.at(-1).frame;
     return response;
+  }
+
+  /**
+   * Drop every scheduled event that has not been rendered yet, then deliver
+   * `events` immediately (for example an allNotesOff on transport stop).
+   * Later schedule() calls may start from any time again.
+   */
+  clearScheduled(events = []) {
+    this.lastQueuedFrame = -1;
+    return this.request("clearScheduled", { events });
   }
 
   deliver(events) {

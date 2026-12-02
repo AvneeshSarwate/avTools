@@ -90,6 +90,12 @@ export class PlaitsNode {
   send(events: PlaitsEvent[]): Promise<{ accepted: number; rejected: number }>;
   /** Advanced/test API: every event must have an explicit frame or time. */
   schedule(events: PlaitsEvent[]): Promise<{ accepted: number; rejected: number }>;
+  /**
+   * Drop every scheduled event not yet rendered, then deliver `events`
+   * immediately (e.g. allNotesOff on transport stop). Later schedule() calls
+   * may start from any time again.
+   */
+  clearScheduled(events?: PlaitsEvent[]): Promise<{ dropped: number; accepted: number; rejected: number }>;
   noteOn(event: PlaitsIdentity & PlaitsWhen & { key: number; velocity?: number }): Promise<unknown>;
   noteOff(event: PlaitsIdentity & PlaitsWhen & { key: number; velocity?: number }): Promise<unknown>;
   noteExpression(event: PlaitsIdentity & PlaitsWhen &

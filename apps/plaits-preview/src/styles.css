@@ -1,0 +1,33 @@
+/* Ableton-dark chrome around the Plaits editor and the roll. Tokens come
+   from ui/controls/controls.css. */
+html, body { margin: 0; background: var(--c-base); color: var(--c-text); font-size: 12px; }
+* { box-sizing: border-box; }
+.dim { color: var(--c-text-dim); }
+
+.app { display: flex; flex-direction: column; min-height: 100vh; min-width: 1200px; }
+
+.topbar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--c-surface-1); border-bottom: 1px solid var(--c-line); position: sticky; top: 0; z-index: 5; }
+.brand { font-weight: 700; letter-spacing: 0.02em; }
+.spacer { flex: 1; }
+.divider { width: 1px; align-self: stretch; background: var(--c-line-soft); }
+.project-controls { display: flex; align-items: center; gap: 6px; }
+.project-controls__status { display: flex; align-items: center; gap: 5px; color: var(--c-text-dim); font-variant-numeric: tabular-nums; width: 9.5rem; flex: none; white-space: nowrap; overflow: hidden; }
+
+.tabs { display: flex; align-items: flex-end; gap: 2px; padding: 8px 12px 0; background: var(--c-base); border-bottom: 1px solid var(--c-line-soft); }
+.tab { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 10px; background: var(--c-surface-2); border: 1px solid var(--c-line); border-bottom: 0; border-radius: 3px 3px 0 0; cursor: pointer; user-select: none; color: var(--c-text-dim); }
+.tab.is-focused { background: var(--c-surface-4); color: var(--c-text); box-shadow: inset 0 2px 0 var(--tab-color); }
+.tab.is-silent .tab__name { text-decoration: line-through; opacity: 0.6; }
+.tab__swatch { width: 10px; height: 10px; border-radius: 2px; background: var(--tab-color); flex: none; display: inline-block; }
+.tab__name { min-width: 64px; font-weight: 600; }
+.tab__voices { min-width: 16px; font-variant-numeric: tabular-nums; color: var(--tab-color); font-size: 11px; text-align: right; }
+.tab--add { color: var(--c-text-dim); font: inherit; font-size: 16px; padding: 0 12px; }
+.tab--add:hover { color: var(--c-text); }
+
+.editor-slot { padding: 10px 12px; background: var(--c-surface-1); }
+
+.roll-section { display: flex; flex-direction: column; background: var(--c-surface-1); border-top: 1px solid var(--c-line); }
+.roll-resizer { height: 5px; cursor: ns-resize; background: var(--c-line); }
+.roll-resizer:hover { background: var(--c-select); }
+.roll-bar { display: flex; align-items: center; gap: 8px; padding: 5px 12px; background: var(--c-surface-2); }
+.roll-bar__clip { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 120px; }
+.roll-slot { padding: 0 12px 12px; }

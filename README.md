@@ -16,6 +16,8 @@ Two shared foundations support this work. **TimeContext**, the timing library, l
 
 [Music Runners](apps/music-runners/README.md) takes one of those interactions further. It places piano rolls and procedural playback on a tldraw canvas, with editable source notes, previews of generated music, MIDI output, and connections between running instances. It is a small, standalone place to work on how musical algorithms can be edited and played.
 
+[Plaits Preview](apps/plaits-preview/README.md) plays up to four instances of the [Plaits browser engine](packages/plaits/README.md) (a polyphonic MPE port of Mutable Instruments Plaits) from one multi-clip piano roll, with the engine's editor above it.
+
 
 ### Deno notebooks
 

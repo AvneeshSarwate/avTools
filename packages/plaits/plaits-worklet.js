@@ -94,6 +94,24 @@ class PlaitsProcessor extends AudioWorkletProcessor {
           accepted,
           rejected: (message.events?.length ?? 0) - accepted,
         });
+      } else if (message?.type === "clearScheduled") {
+        // Drop every scheduled (timed) event not yet rendered, then queue
+        // `events` immediately: a transport stop is "forget what was planned,
+        // release what sounds" in one step.
+        const dropped = this.scheduledQueue.count;
+        this.scheduledQueue.head = 0;
+        this.scheduledQueue.count = 0;
+        let accepted = 0;
+        for (const event of message.events ?? []) {
+          accepted += this.enqueue(event, true) ? 1 : 0;
+        }
+        this.port.postMessage({
+          type: "scheduledCleared",
+          requestId: message.requestId,
+          dropped,
+          accepted,
+          rejected: (message.events?.length ?? 0) - accepted,
+        });
       } else if (message?.type === "stats") {
         this.postStats(message.requestId);
       } else if (message?.type === "parameterInfo") {
