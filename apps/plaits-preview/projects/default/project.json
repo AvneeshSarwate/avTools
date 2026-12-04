@@ -1,11 +1,11 @@
 {
   "kind": "plaits-preview",
   "name": "default",
-  "savedAt": 1796420437531,
+  "savedAt": 1796421681183,
   "data": {
     "version": 1,
     "tempo": 112,
-    "focused": "inst-hat",
+    "focused": "inst-kick",
     "instances": [
       {
         "id": "inst-melody",
@@ -110,7 +110,7 @@
           ],
           "loopLength": 12
         },
-        "mute": false,
+        "mute": true,
         "solo": false
       },
       {
@@ -159,8 +159,8 @@
             },
             {
               "id": "k4",
-              "pitch": 36,
-              "position": 3,
+              "pitch": 25,
+              "position": 3.025,
               "duration": 0.25,
               "velocity": 115
             }
@@ -175,15 +175,28 @@
         "name": "Hat",
         "color": "#7bd88f",
         "values": {
-          "0": 20,
-          "1": 0.4373828124999997,
-          "2": 0.5748046875,
-          "3": 0.2,
-          "4": 24,
-          "10": 0.9077929687499999,
-          "11": 0.9424804687499999,
-          "12": 0.6301562499999992,
+          "0": 22,
+          "1": 0.22033203124999978,
+          "2": 0.6932226562499995,
+          "3": 0.156171875,
+          "4": -1,
+          "6": 0.006718750000001661,
+          "7": 0.1549218750000001,
+          "10": 0.32787109375000023,
+          "11": 0.21650390625000016,
+          "12": 0.2688085937499991,
           "19": 112,
+          "2314": 0.25259765624999986,
+          "2352": 0.47113068991539203,
+          "2353": 6.308706092760289,
+          "2355": 2.137754920151555,
+          "2356": 610.4269762964803,
+          "2357": 0.6093892482539023,
+          "2359": 2.842285156249999,
+          "2360": 0.25,
+          "2361": 0.4184375,
+          "2362": 1.3932862225727518,
+          "2363": 90.60937499999999,
           "2369": 95.67656249999999,
           "2370": 269.3239109010317
         },
@@ -192,84 +205,84 @@
           "notes": [
             {
               "id": "h0",
-              "pitch": 72,
+              "pitch": 48,
               "position": 0,
               "duration": 0.125,
               "velocity": 110
             },
             {
               "id": "h1",
-              "pitch": 72,
+              "pitch": 48,
               "position": 0.25,
               "duration": 0.125,
               "velocity": 70
             },
             {
               "id": "h2",
-              "pitch": 72,
+              "pitch": 48,
               "position": 0.5,
               "duration": 0.125,
               "velocity": 70
             },
             {
               "id": "h3",
-              "pitch": 72,
+              "pitch": 48,
               "position": 0.75,
               "duration": 0.125,
               "velocity": 110
             },
             {
               "id": "h4",
-              "pitch": 72,
+              "pitch": 48,
               "position": 1,
               "duration": 0.125,
               "velocity": 70
             },
             {
               "id": "h5",
-              "pitch": 72,
+              "pitch": 48,
               "position": 1.25,
               "duration": 0.125,
               "velocity": 70
             },
             {
               "id": "h6",
-              "pitch": 72,
+              "pitch": 48,
               "position": 1.5,
               "duration": 0.125,
               "velocity": 110
             },
             {
               "id": "h7",
-              "pitch": 72,
+              "pitch": 48,
               "position": 1.75,
               "duration": 0.125,
               "velocity": 70
             },
             {
               "id": "h8",
-              "pitch": 86,
+              "pitch": 53,
               "position": 2,
               "duration": 0.125,
               "velocity": 70
             },
             {
               "id": "h9",
-              "pitch": 84,
+              "pitch": 51,
               "position": 2.25,
               "duration": 0.125,
               "velocity": 110
             },
             {
               "id": "h10",
-              "pitch": 91,
+              "pitch": 58,
               "position": 2.5,
               "duration": 0.125,
               "velocity": 70
             },
             {
               "id": "h11",
-              "pitch": 91,
+              "pitch": 58,
               "position": 2.75,
               "duration": 0.125,
               "velocity": 70
