@@ -1,5 +1,5 @@
 {
-  "buildId": "cb952e3ba75c",
+  "buildId": "0c1971a1e91d",
   "parameters": [
     {
       "id": 0,
@@ -934,7 +934,7 @@
       "flags": 0,
       "minValue": -1,
       "maxValue": 1,
-      "defaultValue": 0,
+      "defaultValue": 0.75,
       "name": "Velocity > Level"
     },
     {
