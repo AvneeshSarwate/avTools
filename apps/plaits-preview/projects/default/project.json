@@ -1,7 +1,7 @@
 {
   "kind": "plaits-preview",
   "name": "default",
-  "savedAt": 1796421681183,
+  "savedAt": 1796421738619,
   "data": {
     "version": 1,
     "tempo": 112,
@@ -119,50 +119,67 @@
         "color": "#4fb3ff",
         "values": {
           "0": 21,
-          "1": 0.35,
-          "2": 0.4,
+          "1": 0.8007812499999998,
+          "2": 0.69162109375,
           "3": 0.45,
           "4": -12,
           "9": 2,
-          "19": 112
+          "12": 0.6116210937499997,
+          "19": 112,
+          "2340": 1.911917852713317,
+          "2344": 556.0669305672434
         },
         "patchName": "Kick",
         "clip": {
           "notes": [
             {
               "id": "k0",
-              "pitch": 36,
+              "pitch": 48,
               "position": 0,
               "duration": 0.25,
               "velocity": 115
             },
             {
               "id": "k1",
-              "pitch": 36,
+              "pitch": 48,
               "position": 1,
               "duration": 0.25,
               "velocity": 115
             },
             {
               "id": "k2",
-              "pitch": 36,
+              "pitch": 48,
               "position": 2,
               "duration": 0.25,
               "velocity": 115
             },
             {
               "id": "k3",
-              "pitch": 36,
+              "pitch": 48,
               "position": 2.75,
               "duration": 0.25,
               "velocity": 80
             },
             {
               "id": "k4",
-              "pitch": 25,
-              "position": 3.025,
+              "pitch": 58,
+              "position": 2.9916666666666667,
               "duration": 0.25,
               "velocity": 115
+            },
+            {
+              "id": "note_1796421705767_vkv7tbq02",
+              "pitch": 55,
+              "position": 3.5,
+              "duration": 0.25,
+              "velocity": 100
+            },
+            {
+              "id": "note_1796421712667_kcakpwrg5",
+              "pitch": 51,
+              "position": 0.75,
+              "duration": 0.25,
+              "velocity": 100
             }
           ],
           "loopLength": 4
