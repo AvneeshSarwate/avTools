@@ -1,43 +1,43 @@
 {
   "kind": "plaits-preview",
   "name": "default",
-  "savedAt": 1796423314682,
+  "savedAt": 1796423573100,
   "data": {
     "version": 2,
     "tempo": 112,
     "quantize": "1bar",
-    "focused": "inst-kick",
+    "focused": "inst-melody",
     "scenes": [
       {
-        "id": "scene-0",
-        "name": "A"
-      },
-      {
-        "id": "scene-1",
-        "name": "B"
-      },
-      {
-        "id": "scene-2",
-        "name": "Fill"
-      },
-      {
-        "id": "scene-3",
+        "id": "smx9jyhg3a",
         "name": ""
       },
       {
-        "id": "scene-4",
+        "id": "smx9jyhg3b",
         "name": ""
       },
       {
-        "id": "scene-5",
+        "id": "smx9jyhg3c",
         "name": ""
       },
       {
-        "id": "scene-6",
+        "id": "smx9jyhg3d",
         "name": ""
       },
       {
-        "id": "scene-7",
+        "id": "smx9jyhg3e",
+        "name": ""
+      },
+      {
+        "id": "smx9jyhg3f",
+        "name": ""
+      },
+      {
+        "id": "smx9jyhg3g",
+        "name": ""
+      },
+      {
+        "id": "smx9jyhg3h",
         "name": ""
       }
     ],
@@ -51,16 +51,17 @@
           "1": 0.35,
           "2": 0.6,
           "3": 0.55,
+          "7": 0.6621874999999999,
           "9": 2,
           "19": 112
         },
         "patchName": "Untitled",
-        "mute": true,
+        "mute": false,
         "solo": false,
         "clips": [
           {
-            "id": "clip-melody-a",
-            "name": "Phrase",
+            "id": "cmx9jyhg3i",
+            "name": "",
             "shade": 0,
             "notes": [
               {
@@ -152,61 +153,40 @@
             "loopLength": 12
           },
           {
-            "id": "clip-melody-b",
-            "name": "Answer",
+            "id": "cmx9k3xq3l",
+            "name": "",
             "shade": 1,
             "notes": [
               {
-                "id": "mb0",
-                "pitch": 58,
-                "position": 0,
-                "duration": 1,
+                "id": "note_1796423400881_gtl1pr28d",
+                "pitch": 63,
+                "position": 0.25,
+                "duration": 0.25,
                 "velocity": 100
               },
               {
-                "id": "mb1",
-                "pitch": 62,
-                "position": 1.5,
-                "duration": 0.5,
+                "id": "note_1796423401898_98zxp79fn",
+                "pitch": 59,
+                "position": 1.25,
+                "duration": 0.25,
                 "velocity": 100
               },
               {
-                "id": "mb2",
+                "id": "note_1796423402664_82l7s8awe",
+                "pitch": 53,
+                "position": 3,
+                "duration": 0.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1796423403598_aoa315qfk",
                 "pitch": 65,
-                "position": 2,
-                "duration": 1.5,
+                "position": 6,
+                "duration": 0.25,
                 "velocity": 100
-              },
-              {
-                "id": "mb3",
-                "pitch": 70,
-                "position": 4,
-                "duration": 0.5,
-                "velocity": 90
-              },
-              {
-                "id": "mb4",
-                "pitch": 69,
-                "position": 4.5,
-                "duration": 0.5,
-                "velocity": 90
-              },
-              {
-                "id": "mb5",
-                "pitch": 65,
-                "position": 5,
-                "duration": 2,
-                "velocity": 100
-              },
-              {
-                "id": "mb6",
-                "pitch": 62,
-                "position": 7.5,
-                "duration": 0.5,
-                "velocity": 80
               }
             ],
-            "loopLength": 8
+            "loopLength": 16
           },
           null,
           null,
@@ -237,8 +217,8 @@
         "solo": false,
         "clips": [
           {
-            "id": "clip-kick-a",
-            "name": "Four",
+            "id": "cmx9jyhg3j",
+            "name": "",
             "shade": 0,
             "notes": [
               {
@@ -293,106 +273,8 @@
             ],
             "loopLength": 4
           },
-          {
-            "id": "clip-kick-b",
-            "name": "Broken",
-            "shade": 1,
-            "notes": [
-              {
-                "id": "kb0",
-                "pitch": 36,
-                "position": 0,
-                "duration": 0.25,
-                "velocity": 118
-              },
-              {
-                "id": "kb1",
-                "pitch": 36,
-                "position": 0.75,
-                "duration": 0.25,
-                "velocity": 85
-              },
-              {
-                "id": "kb2",
-                "pitch": 36,
-                "position": 1.5,
-                "duration": 0.25,
-                "velocity": 118
-              },
-              {
-                "id": "kb3",
-                "pitch": 36,
-                "position": 2,
-                "duration": 0.25,
-                "velocity": 85
-              },
-              {
-                "id": "kb4",
-                "pitch": 36,
-                "position": 3,
-                "duration": 0.25,
-                "velocity": 118
-              },
-              {
-                "id": "kb5",
-                "pitch": 36,
-                "position": 3.5,
-                "duration": 0.25,
-                "velocity": 85
-              }
-            ],
-            "loopLength": 4
-          },
-          {
-            "id": "clip-kick-fill",
-            "name": "Roll",
-            "shade": 2,
-            "notes": [
-              {
-                "id": "kf0",
-                "pitch": 36,
-                "position": 0,
-                "duration": 0.2,
-                "velocity": 80
-              },
-              {
-                "id": "kf1",
-                "pitch": 36,
-                "position": 0.5,
-                "duration": 0.2,
-                "velocity": 88
-              },
-              {
-                "id": "kf2",
-                "pitch": 36,
-                "position": 1,
-                "duration": 0.2,
-                "velocity": 96
-              },
-              {
-                "id": "kf3",
-                "pitch": 36,
-                "position": 1.25,
-                "duration": 0.2,
-                "velocity": 104
-              },
-              {
-                "id": "kf4",
-                "pitch": 36,
-                "position": 1.5,
-                "duration": 0.2,
-                "velocity": 112
-              },
-              {
-                "id": "kf5",
-                "pitch": 36,
-                "position": 1.75,
-                "duration": 0.2,
-                "velocity": 120
-              }
-            ],
-            "loopLength": 2
-          },
+          null,
+          null,
           null,
           null,
           null,
@@ -411,7 +293,7 @@
           "3": 0.156171875,
           "4": -1,
           "6": 0.006718750000001661,
-          "7": 0.1549218750000001,
+          "7": 0.7797265625000005,
           "10": 0.32787109375000023,
           "11": 0.21650390625000016,
           "12": 0.2688085937499991,
@@ -435,8 +317,8 @@
         "solo": false,
         "clips": [
           {
-            "id": "clip-hat-a",
-            "name": "Triplets",
+            "id": "cmx9jyhg3k",
+            "name": "",
             "shade": 0,
             "notes": [
               {
@@ -526,70 +408,7 @@
             ],
             "loopLength": 3
           },
-          {
-            "id": "clip-hat-b",
-            "name": "Offbeat",
-            "shade": 1,
-            "notes": [
-              {
-                "id": "hb0",
-                "pitch": 72,
-                "position": 0.25,
-                "duration": 0.125,
-                "velocity": 105
-              },
-              {
-                "id": "hb1",
-                "pitch": 72,
-                "position": 0.75,
-                "duration": 0.125,
-                "velocity": 75
-              },
-              {
-                "id": "hb2",
-                "pitch": 72,
-                "position": 1.25,
-                "duration": 0.125,
-                "velocity": 105
-              },
-              {
-                "id": "hb3",
-                "pitch": 72,
-                "position": 1.75,
-                "duration": 0.125,
-                "velocity": 75
-              },
-              {
-                "id": "hb4",
-                "pitch": 72,
-                "position": 2.25,
-                "duration": 0.125,
-                "velocity": 105
-              },
-              {
-                "id": "hb5",
-                "pitch": 72,
-                "position": 2.75,
-                "duration": 0.125,
-                "velocity": 75
-              },
-              {
-                "id": "hb6",
-                "pitch": 72,
-                "position": 3.25,
-                "duration": 0.125,
-                "velocity": 105
-              },
-              {
-                "id": "hb7",
-                "pitch": 72,
-                "position": 3.75,
-                "duration": 0.125,
-                "velocity": 75
-              }
-            ],
-            "loopLength": 4
-          },
+          null,
           null,
           null,
           null,
