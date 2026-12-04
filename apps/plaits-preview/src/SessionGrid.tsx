@@ -11,6 +11,7 @@
 //          launches the focused clip, Delete deletes the selected clips,
 //          Cmd-C / X / V copy, cut, paste, Cmd-D duplicates below, Cmd-R
 //          renames, Cmd-I inserts a scene below the selection.
+import { countRender } from "./renderCount";
 import { useEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { launchClip, launchScene, launchStates, type SlotState, stopAllClips, stopInstance } from "./launch";
@@ -68,6 +69,7 @@ function movingCorner(): Cell | null {
 }
 
 export function SessionGrid() {
+  countRender("SessionGrid");
   const snap = useSnapshot(doc);
   const sel = useSnapshot(session);
   const { playing } = useSnapshot(ui);
@@ -152,11 +154,16 @@ export function SessionGrid() {
     const source = session.area ? { ...session.area } : areaOf(from, from);
     let offset = { col: 0, row: 0 };
     let copy = event.altKey;
+    let shownCopy = copy;
     const move = (e: PointerEvent) => {
       copy = e.altKey;
       const cell = cellAt(e.clientX, e.clientY);
       if (!cell) return;
-      offset = { col: cell.col - from.col, row: cell.row - from.row };
+      const next = { col: cell.col - from.col, row: cell.row - from.row };
+      // Re-render only when the target (or copy/move) changes, not per pointer move.
+      if (next.col === offset.col && next.row === offset.row && copy === shownCopy) return;
+      offset = next;
+      shownCopy = copy;
       if (offset.col === 0 && offset.row === 0) setMovePreview(null);
       else {
         setMovePreview({

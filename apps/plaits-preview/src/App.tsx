@@ -2,7 +2,7 @@
 // focused one, a session grid of clips (a column per instance, a row per
 // scene) and one multi-clip piano roll below it: the selected clips show in
 // it, the focused one editable and the others in the background, Ableton style.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { EditorHost } from "./EditorHost";
 import {
@@ -43,6 +43,7 @@ import { clipBarHeight } from "./pianoRoll/multiClip";
 import { SCROLLBAR_THICKNESS } from "./pianoRoll/constants";
 import type { ClipSummary, PianoRollHandle, PianoRollNote, PianoRollView } from "./pianoRoll/types";
 import { ProjectControls } from "./ProjectControls";
+import { countRender } from "./renderCount";
 import { Button, Chooser, NumberBox, TextField, Toggle } from "./ui/controls/controls";
 
 interface ProjectApi {
@@ -70,7 +71,9 @@ export function App({ project }: { project: ProjectApi }) {
     const id = window.setInterval(() => {
       if (ui.audio !== "on") return;
       void voiceCounts().then((counts) => {
-        ui.voices = counts;
+        // Per key and only on change, so a count re-renders just what shows it.
+        for (const [id, count] of Object.entries(counts)) if (ui.voices[id] !== count) ui.voices[id] = count;
+        for (const id of Object.keys(ui.voices)) if (!(id in counts)) delete ui.voices[id];
       });
     }, 150);
     return () => window.clearInterval(id);
@@ -104,8 +107,8 @@ export function App({ project }: { project: ProjectApi }) {
 }
 
 function TopBar({ project }: { project: ProjectApi }) {
+  countRender("TopBar");
   const state = useSnapshot(ui);
-  const { tempo, quantize } = useSnapshot(doc);
   const history = useSnapshot(historyState);
   const midiOptions = [{ value: "", label: "MIDI: none" }, ...state.midiInputs.map((name) => ({ value: name, label: name }))];
   return (
@@ -129,19 +132,31 @@ function TopBar({ project }: { project: ProjectApi }) {
       <Toggle label="Keys" on={state.computerKeys} onChange={(on) => (ui.computerKeys = on)}
         title={`computer keyboard plays the focused instance: A W S E D F T G Y H U J K O L P ; '  ·  Z/X octave (${state.octave >= 0 ? "+" : ""}${state.octave})`} />
       <span className="divider" />
-      <Button icon={state.playing ? "stop" : "play"} active={state.playing} tone="play"
+      <Transport />
+    </header>
+  );
+}
+
+/** Play/stop, launch quantization and tempo: the only top-bar part a tempo drag re-renders. */
+const Transport = memo(function Transport() {
+  countRender("Transport");
+  const { playing } = useSnapshot(ui);
+  const { tempo, quantize } = useSnapshot(doc);
+  return (
+    <>
+      <Button icon={playing ? "stop" : "play"} active={playing} tone="play"
         onClick={() => (ui.playing ? stop() : void play())} title="start / stop the transport; stopping stops every clip (Space)" />
       <Chooser value={quantize} options={QUANTIZE_OPTIONS.map(({ value, label }) => ({ value, label }))} width={84}
         onChange={setQuantize} title="launch quantization: launched and stopped clips wait for the next boundary" />
       <NumberBox value={tempo} min={20} max={300} step={1} unit="BPM" width={78}
         onChange={setTempo} title="tempo (also each instance's LFO sync tempo)" />
-    </header>
+    </>
   );
-}
+});
 
 function Tabs() {
+  countRender("Tabs");
   const { instances, focused } = useSnapshot(doc);
-  const { voices } = useSnapshot(ui);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   return (
@@ -172,7 +187,7 @@ function Tabs() {
             ) : (
               <span className="tab__name" title="double-click to rename">{instance.name}</span>
             )}
-            <span className="tab__voices" title="sounding voices">{voices[instance.id] ? `${voices[instance.id]}` : ""}</span>
+            <VoiceCount id={instance.id} />
             <Toggle label="M" on={instance.mute} tone="rec" title="mute"
               onChange={(on) => setMute(instance.id, on)} />
             <Toggle label="S" on={instance.solo} tone="select" title="solo"
@@ -190,7 +205,15 @@ function Tabs() {
   );
 }
 
+/** An instance's sounding-voice count: the only thing the 150 ms voice poll re-renders. */
+function VoiceCount({ id }: { id: string }) {
+  countRender("VoiceCount");
+  const count = useSnapshot(ui.voices)[id];
+  return <span className="tab__voices" title="sounding voices">{count ? `${count}` : ""}</span>;
+}
+
 function RollSection() {
+  countRender("RollSection");
   // Read-only snapshot, typed as the document for the shared helpers.
   const snap = useSnapshot(doc) as PreviewDoc;
   const sel = useSnapshot(session);
@@ -217,13 +240,24 @@ function RollSection() {
   }, []);
 
   // The selected clips, column by column (the order of the roll's colour bars).
-  const clips: ClipSummary[] = useMemo(() => selectedClips(snap, sel.area).map(({ instance, clip, row }) => ({
-    id: clip.id,
-    name: `${instance.name} · ${clipLabel(clip, row)}`,
-    color: clipColor(instance.color, clip.shade),
-    loopLength: clip.loopLength,
-    notes: clip.notes,
-  })), [snap, sel.area]);
+  // Kept as the same array while nothing in it changed (valtio snapshots keep
+  // unchanged clips identical), so the roll redraws its background only then.
+  const clipsRef = useRef<{ key: unknown[]; value: ClipSummary[] }>({ key: [], value: [] });
+  const selected = selectedClips(snap, sel.area);
+  const key = selected.flatMap(({ instance, clip, row }) => [clip, instance.name, instance.color, row]);
+  if (key.length !== clipsRef.current.key.length || key.some((part, i) => part !== clipsRef.current.key[i])) {
+    clipsRef.current = {
+      key,
+      value: selected.map(({ instance, clip, row }) => ({
+        id: clip.id,
+        name: `${instance.name} · ${clipLabel(clip, row)}`,
+        color: clipColor(instance.color, clip.shade),
+        loopLength: clip.loopLength,
+        notes: clip.notes,
+      })),
+    };
+  }
+  const clips = clipsRef.current.value;
 
   const history = useSnapshot(historyState);
   const hostHistory = useMemo(() => ({

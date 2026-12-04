@@ -137,6 +137,26 @@ the project and saves to and loads from JSON files.
 The engine's runtime files (worklet, Emscripten glue, Wasm) are served under
 `<base>plaits/` by the plugin in `vite.config.ts`, and copied into the build.
 
+## Rendering
+
+State lives in valtio stores, and components read them with `useSnapshot`.
+That way each component re-renders only when a value it reads changes. The
+continuous updates stay out of React or confined to a leaf:
+
+- The roll's playhead and sounding-note highlights are drawn per frame
+  through the roll's handle, not through React.
+- The 150 ms voice poll writes only the counts that changed. Each tab's
+  count is its own small component.
+- The patch editor's host subscribes to the stores and updates the web
+  component directly. Knob drags, voice counts and undo state never
+  re-render it.
+- The grid re-renders when a launch state changes (queued, playing,
+  stopping), not per frame. Selection gestures write to the store only when
+  the area or focus actually changes.
+
+In dev, `window.__plaitsRenders` counts each component's renders
+(`src/renderCount.ts`), for checking that a change keeps this true.
+
 ## Deploying
 
 `tools/deploy-pages.sh` builds it with the other static apps (`plaits-preview`

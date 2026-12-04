@@ -68,18 +68,26 @@ const clamp = (cell: Cell): Cell => ({
 });
 
 /** Select an area (anchor stays where the gesture began) and pick the focused clip. */
+const sameCell = (a: Cell | null, b: Cell) => !!a && a.col === b.col && a.row === b.row;
+const sameArea = (a: Area | null, b: Area) => !!a && a.c0 === b.c0 && a.r0 === b.r0 && a.c1 === b.c1 && a.r1 === b.r1;
+
+/**
+ * Select an area (anchor stays where the gesture began) and pick the focused
+ * clip. Writes only what changes: drags call this on every pointer move.
+ */
 export function selectArea(anchor: Cell, to: Cell, focusAt?: Cell) {
   const a = clamp(anchor);
   const b = clamp(to);
-  session.anchor = a;
-  session.area = areaOf(a, b);
+  const area = areaOf(a, b);
+  if (!sameCell(session.anchor, a)) session.anchor = a;
+  if (!sameArea(session.area, area)) session.area = area;
   const clips = selectedClips();
   const at = focusAt ? doc.instances[focusAt.col]?.clips[focusAt.row] : null;
-  if (at) session.focusedClip = at.id;
-  else if (!clips.some((entry) => entry.clip.id === session.focusedClip)) session.focusedClip = clips[0]?.clip.id ?? null;
-  const col = focusAt?.col ?? b.col;
-  const instance = doc.instances[col];
-  if (instance) doc.focused = instance.id;
+  const focused = at ? at.id
+    : clips.some((entry) => entry.clip.id === session.focusedClip) ? session.focusedClip : clips[0]?.clip.id ?? null;
+  if (session.focusedClip !== focused) session.focusedClip = focused;
+  const instance = doc.instances[focusAt?.col ?? b.col];
+  if (instance && doc.focused !== instance.id) doc.focused = instance.id;
 }
 
 export const selectCell = (cell: Cell) => selectArea(cell, cell, cell);
@@ -89,8 +97,8 @@ export function focusClip(clipId: string) {
   for (let col = 0; col < doc.instances.length; col += 1) {
     const row = doc.instances[col].clips.findIndex((clip) => clip?.id === clipId);
     if (row < 0) continue;
-    session.focusedClip = clipId;
-    doc.focused = doc.instances[col].id;
+    if (session.focusedClip !== clipId) session.focusedClip = clipId;
+    if (doc.focused !== doc.instances[col].id) doc.focused = doc.instances[col].id;
     if (!inArea(session.area, col, row)) selectCell({ col, row });
     return;
   }
