@@ -1,18 +1,34 @@
 // Every edit of the project document goes through these actions, each one
 // undoable step on one page-wide history: patches (editor knobs, matrix,
-// presets), clips (notes from the roll, loop length), instances (add, remove,
-// rename, mute, solo) and the tempo.
+// presets), clips (notes from the roll, loop length, name; create, delete,
+// copy, paste, duplicate, move), scenes (insert, delete, rename), instances
+// (add, remove, rename, mute, solo), the tempo and launch quantization.
 //
-// Not undoable, as in Live: which tab is focused, and live state (audio,
-// MIDI port, computer keys, playing). A step does restore the focus it was
-// made under, so undo shows the clip or patch it changed.
+// Not undoable, as in Live: selection and focus, launching and stopping, and
+// live state (audio, MIDI port, computer keys). A step does restore the focus
+// it was made under, so undo shows the clip or patch it changed.
 //
 // The audio engine follows the document on its own (engine.ts diffs each
-// instance's patch), so an undone knob or preset reaches the synth the same
-// way an edit does.
+// instance's patch, and players read their clip each loop pass), so an undone
+// edit reaches the synth the same way an edit does.
 import { proxy } from "valtio";
 import { createHistory, type HistoryStatus } from "./history";
-import { doc, type Instance, MAX_INSTANCES, newInstance, type PreviewDoc, replaceDoc } from "./model";
+import {
+  type Clip,
+  clipLabel,
+  doc,
+  freeShade,
+  type Instance,
+  locateClip,
+  MAX_INSTANCES,
+  newClip,
+  newId,
+  newInstance,
+  newScene,
+  type PreviewDoc,
+  replaceDoc,
+} from "./model";
+import { type Area, focusClip, pruneSelection } from "./session";
 import type { PianoRollNote } from "./pianoRoll/types";
 
 /** The Tempo parameter: the transport tempo is written into every patch (synced LFOs). */
@@ -24,7 +40,10 @@ export const historyState = proxy<HistoryStatus>({ canUndo: false, canRedo: fals
 // (unless that instance is gone in the restored state).
 const restore = (next: PreviewDoc, focusId: string | undefined) => {
   replaceDoc(next);
-  if (focusId && find(doc, focusId)) doc.focused = focusId;
+  pruneSelection();
+  if (!focusId) return;
+  if (find(doc, focusId)) doc.focused = focusId;
+  else if (locateClip(doc, focusId)) focusClip(focusId);
 };
 
 export const history = createHistory<PreviewDoc>(doc, restore, (status) => {
@@ -60,7 +79,7 @@ export function setTempo(value: number) {
 
 export function addInstance() {
   if (doc.instances.length >= MAX_INSTANCES) return;
-  const instance = newInstance(doc.instances, doc.tempo);
+  const instance = newInstance(doc.instances, doc.tempo, doc.scenes.length);
   history.commit("add instance", (d) => {
     d.instances.push(instance);
     d.focused = instance.id;
@@ -120,18 +139,178 @@ export function loadPreset(id: string, values: Record<string, number>, name?: st
 
 // ---------------------------------------------------------------- clips
 
-export function setNotes(id: string, notes: PianoRollNote[], label: string) {
-  history.commit(`${nameOf(id)}: ${label || "edit notes"}`, (d) => {
-    const instance = find(d, id);
-    if (instance) instance.clip.notes = notes;
-  }, { focus: id });
+const clipName = (clipId: string) => {
+  const found = locateClip(doc, clipId);
+  return found ? `${found.instance.name}: ${clipLabel(found.clip, found.row)}` : "clip";
+};
+const clipIn = (d: PreviewDoc, clipId: string) => locateClip(d, clipId)?.clip;
+
+export function setNotes(clipId: string, notes: PianoRollNote[], label: string) {
+  history.commit(`${clipName(clipId)}: ${label || "edit notes"}`, (d) => {
+    const clip = clipIn(d, clipId);
+    if (clip) clip.notes = notes;
+  }, { focus: clipId });
 }
 
-export function setLoopLength(id: string, beats: number) {
-  history.commit(`${nameOf(id)}: loop length`, (d) => {
-    const instance = find(d, id);
-    if (instance) instance.clip.loopLength = beats;
-  }, { coalesce: `loop:${id}`, focus: id });
+export function setLoopLength(clipId: string, beats: number) {
+  history.commit(`${clipName(clipId)}: loop length`, (d) => {
+    const clip = clipIn(d, clipId);
+    if (clip) clip.loopLength = beats;
+  }, { coalesce: `loop:${clipId}`, focus: clipId });
+}
+
+export function renameClip(clipId: string, name: string) {
+  history.commit(`rename ${clipName(clipId)}`, (d) => {
+    const clip = clipIn(d, clipId);
+    if (clip) clip.name = name;
+  }, { focus: clipId });
+}
+
+/** A new empty clip in an empty slot (double-click). Returns its id. */
+export function createClip(col: number, row: number): string | null {
+  const instance = doc.instances[col];
+  if (!instance || row < 0 || row >= doc.scenes.length || instance.clips[row]) return null;
+  const clip = newClip(freeShade(instance.clips));
+  history.commit(`${instance.name}: new clip`, (d) => {
+    d.instances[col].clips[row] = clip;
+  }, { focus: clip.id });
+  return clip.id;
+}
+
+export function deleteClips(clipIds: readonly string[]) {
+  if (!clipIds.length) return;
+  history.commit(clipIds.length === 1 ? `delete ${clipName(clipIds[0])}` : `delete ${clipIds.length} clips`, (d) => {
+    for (const instance of d.instances) {
+      instance.clips = instance.clips.map((clip) => (clip && clipIds.includes(clip.id) ? null : clip));
+    }
+  });
+}
+
+/** Clips of an area by offset from its top-left corner, for copy, duplicate and move. */
+export interface ClipBlock {
+  cols: number;
+  rows: number;
+  cells: { dc: number; dr: number; clip: Clip }[];
+}
+
+export function blockOf(area: Area, d: PreviewDoc = doc): ClipBlock {
+  const cells: ClipBlock["cells"] = [];
+  for (let col = area.c0; col <= area.c1 && col < d.instances.length; col += 1) {
+    for (let row = area.r0; row <= area.r1 && row < d.scenes.length; row += 1) {
+      const clip = d.instances[col].clips[row];
+      if (clip) cells.push({ dc: col - area.c0, dr: row - area.r0, clip: JSON.parse(JSON.stringify(clip)) as Clip });
+    }
+  }
+  return { cols: area.c1 - area.c0 + 1, rows: area.r1 - area.r0 + 1, cells };
+}
+
+/** Grow the grid so `rows` exist (new scenes are empty in every column). */
+function ensureRows(d: PreviewDoc, rows: number) {
+  while (d.scenes.length < rows) {
+    d.scenes.push(newScene());
+    for (const instance of d.instances) instance.clips.push(null);
+  }
+}
+
+/**
+ * Write a block's clips with its top-left at (col, row): new ids, replacing
+ * what is there, adding scenes below as needed; columns past the last
+ * instance are dropped. A clip landing in another column takes a free shade.
+ */
+function writeBlock(d: PreviewDoc, block: ClipBlock, col: number, row: number, sameColumns: boolean): Area | null {
+  const fits = block.cells.filter((cell) => col + cell.dc < d.instances.length && col + cell.dc >= 0 && row + cell.dr >= 0);
+  if (!fits.length) return null;
+  ensureRows(d, row + block.rows);
+  for (const { dc, dr, clip } of fits) {
+    const column = d.instances[col + dc].clips;
+    const copy: Clip = { ...clip, id: newId("c"), notes: clip.notes.map((note) => ({ ...note })) };
+    if (!sameColumns) copy.shade = freeShade(column, column[row + dr]?.id);
+    column[row + dr] = copy;
+  }
+  return { c0: col, r0: row, c1: Math.min(d.instances.length - 1, col + block.cols - 1), r1: row + block.rows - 1 };
+}
+
+/** Paste a copied block at a slot (the selection's top-left); returns the pasted area. */
+export function pasteBlock(block: ClipBlock, col: number, row: number, sourceCol: number): Area | null {
+  let area: Area | null = null;
+  history.commit(block.cells.length === 1 ? "paste clip" : `paste ${block.cells.length} clips`, (d) => {
+    area = writeBlock(d, block, col, row, col === sourceCol);
+  });
+  return area;
+}
+
+/**
+ * Duplicate an area: new scenes are inserted right below it and the copies go
+ * there, so nothing is overwritten (other columns get empty slots there).
+ */
+export function duplicateArea(area: Area): Area | null {
+  const block = blockOf(area);
+  if (!block.cells.length) return null;
+  let out: Area | null = null;
+  history.commit(block.cells.length === 1 ? "duplicate clip" : `duplicate ${block.cells.length} clips`, (d) => {
+    insertRows(d, area.r1 + 1, block.rows);
+    out = writeBlock(d, block, area.c0, area.r1 + 1, true);
+  });
+  return out;
+}
+
+/** Move (or with `copy`, copy) an area's clips by an offset of columns and rows; returns the new area. */
+export function moveArea(area: Area, dCol: number, dRow: number, copy: boolean): Area | null {
+  if (dCol === 0 && dRow === 0) return null;
+  const block = blockOf(area);
+  if (!block.cells.length || area.c0 + dCol < 0 || area.r0 + dRow < 0) return null;
+  let out: Area | null = null;
+  history.commit(`${copy ? "copy" : "move"} ${block.cells.length === 1 ? "clip" : `${block.cells.length} clips`}`, (d) => {
+    if (!copy) {
+      const ids = new Set(block.cells.map((cell) => cell.clip.id));
+      for (const instance of d.instances) instance.clips = instance.clips.map((clip) => (clip && ids.has(clip.id) ? null : clip));
+    }
+    out = writeBlock(d, block, area.c0 + dCol, area.r0 + dRow, dCol === 0);
+    // A move keeps the clips' identity (the roll's focus and a playing clip follow them).
+    if (!copy && out) {
+      for (const { dc, dr, clip } of block.cells) {
+        const column = d.instances[area.c0 + dCol + dc]?.clips;
+        const moved = column?.[area.r0 + dRow + dr];
+        if (moved) moved.id = clip.id;
+      }
+    }
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------- scenes
+
+function insertRows(d: PreviewDoc, at: number, count: number) {
+  for (let i = 0; i < count; i += 1) {
+    d.scenes.splice(at, 0, newScene());
+    for (const instance of d.instances) instance.clips.splice(at, 0, null);
+  }
+}
+
+export function insertScene(at: number) {
+  history.commit("insert scene", (d) => insertRows(d, Math.max(0, Math.min(d.scenes.length, at)), 1));
+}
+
+/** Delete scene rows (and their clips); one scene always remains. */
+export function deleteScenes(r0: number, r1: number) {
+  const count = Math.min(r1, doc.scenes.length - 1) - r0 + 1;
+  if (count <= 0 || count >= doc.scenes.length) return;
+  history.commit(count === 1 ? "delete scene" : `delete ${count} scenes`, (d) => {
+    d.scenes.splice(r0, count);
+    for (const instance of d.instances) instance.clips.splice(r0, count);
+  });
+}
+
+export function renameScene(row: number, name: string) {
+  history.commit("rename scene", (d) => {
+    if (d.scenes[row]) d.scenes[row].name = name;
+  });
+}
+
+export function setQuantize(value: string) {
+  history.commit("launch quantization", (d) => {
+    d.quantize = value;
+  });
 }
 
 // ---------------------------------------------------------------- keys

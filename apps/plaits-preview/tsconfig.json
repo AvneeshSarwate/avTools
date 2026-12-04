@@ -13,9 +13,14 @@
     "moduleResolution": "Bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@avtools/core-timing": ["../../packages/core-timing/mod.ts"],
+      "seedrandom": ["./node_modules/@types/seedrandom"]
+    }
   },
   "include": ["src", "vite.config.ts", "server"]
 }

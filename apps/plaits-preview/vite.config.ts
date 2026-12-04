@@ -59,5 +59,12 @@ export default defineConfig({
     // (for static hosts), so watching them would reload the app on every save.
     watch: { ignored: ["**/projects/**"] },
   },
-  resolve: { dedupe: ["react", "react-dom", "konva", "valtio"] },
+  resolve: {
+    alias: {
+      // Raw-TS workspace package, compiled by Vite straight from source.
+      "@avtools/core-timing": fileURLToPath(new URL("../../packages/core-timing/mod.ts", import.meta.url)),
+    },
+    // Workspace packages imported as source resolve their deps from here.
+    dedupe: ["react", "react-dom", "konva", "valtio", "seedrandom"],
+  },
 });

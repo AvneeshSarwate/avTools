@@ -1,14 +1,18 @@
 // Audio: one PlaitsNode per instance, each through its own gain (mute/solo)
-// into a shared master, and a clip player on a shared transport.
+// into a shared master, and clip players on a shared transport.
 //
-// The player is a look-ahead scheduler. Every TICK_MS it turns the notes
-// starting in the next LOOKAHEAD_S of transport time into timed engine events
-// (note on/off and MPE note expressions sampled along each curve) and hands
-// those due before the horizon to PlaitsNode.schedule(), which places them
-// sample-accurately inside the AudioWorklet. Events that fall later (note-offs,
-// the tail of an expression curve) wait in a pending list until their window,
-// because schedule() takes events in time order only. Stop drops whatever is
-// queued (clearScheduled) and releases every voice.
+// Timing runs on @avtools/core-timing: one root TimeContext (shared tempo map,
+// drift-free logical time) and, while the transport runs, a transport branch
+// that parents everything playing. A clip player is a branch of it that
+// waits for its launch beat and then loops through the clip note by note; each
+// note is a branch of the player that sends its note-off when its length has
+// passed or when it is cancelled. So stopping a clip at a quantized beat is a
+// branch that waits for that beat and cancels the player (its held notes end
+// right there), and stopping the transport cancels the whole tree.
+//
+// Events are sent to the engine as the scheduler reaches them (realtime, no
+// lookahead or timestamps), so a cancel never has to take back sent events.
+import { type DateTimeContext, launch, type TimeContext } from "@avtools/core-timing";
 import { snapshot, subscribe } from "valtio";
 import {
   ClapNoteExpression,
@@ -20,12 +24,8 @@ import { audible, doc, type Instance, type PreviewDoc, ui } from "./model";
 import { pitchOffsetAt, pressureAt, timbreAt } from "./mpe";
 import type { PianoRollNote } from "./pianoRoll/types";
 
-const TICK_MS = 25;
-const LOOKAHEAD_S = 0.12;
 /** Expression curves are sampled this often while a note plays. */
 const CURVE_STEP_S = 0.01;
-/** Transport start offset, so the first notes are not already late. */
-const START_DELAY_S = 0.06;
 
 const runtimeBase = () => new URL(`${import.meta.env.BASE_URL}plaits/`, location.origin);
 
@@ -34,16 +34,11 @@ interface Voice {
   gain: GainNode;
 }
 
-interface Pending {
-  time: number;
-  seq: number;
-  instanceId: string;
-  event: PlaitsEvent;
-}
-
 /** A note occurrence the transport has started, for highlights. */
+/** A note a player has started, for highlights (logical seconds; off is Infinity while held). */
 interface Sounding {
-  instanceId: string;
+  playerId: number;
+  clipId: string;
   noteId: string;
   on: number;
   off: number;
@@ -60,6 +55,7 @@ let current: PreviewDoc = snapshot(doc) as PreviewDoc;
 subscribe(doc, () => {
   current = snapshot(doc) as PreviewDoc;
   syncVoices();
+  if (root) followTempo();
 });
 
 const report = (error: unknown) => console.error("[plaits-preview]", error);
@@ -211,156 +207,236 @@ export async function voiceCounts(): Promise<Record<string, number>> {
   return out;
 }
 
-// ---------------------------------------------------------------- transport
+// ---------------------------------------------------------------- clock
 
-let startTime = 0;      // context time of transport beat 0
-let tempo = 120;        // bpm the anchor was taken at
-let scheduledBeat = 0;  // notes starting before this beat are generated
-let tickTimer: number | undefined;
-let pending: Pending[] = [];
-let seq = 0;
-let engineNoteId = 1;
-let sounding: Sounding[] = [];
-const lastScheduled = new Map<string, number>();
+let root: DateTimeContext | null = null;
 
-const secondsPerBeat = () => 60 / tempo;
-const timeAt = (beat: number) => startTime + beat * secondsPerBeat();
-const beatAt = (time: number) => (time - startTime) / secondsPerBeat();
-
-/** The transport position in beats, or null when stopped. */
-export function transportBeat(): number | null {
-  if (!ui.playing || !context) return null;
-  return Math.max(0, beatAt(context.currentTime - context.outputLatency));
+/** The page's root TimeContext: a heartbeat keeps its logical time at "now" for new branches. */
+function rootContext(): DateTimeContext {
+  if (root) return root;
+  launch(async (ctx) => {
+    root = ctx;
+    while (true) {
+      await ctx.waitSec(1 / 60);
+    }
+  }, { bpm: current.tempo, debugName: "plaits-preview-root" });
+  if (!root) throw new Error("launch did not start synchronously");
+  return root;
 }
 
-/** Notes of each instance's clip sounding now (ids), for highlights. */
-export function soundingNotes(instanceId: string): string[] {
-  if (!context || !ui.playing) return [];
-  const now = context.currentTime - context.outputLatency;
-  return sounding.filter((s) => s.instanceId === instanceId && s.on <= now && now < s.off).map((s) => s.noteId);
+/** Send events to an instance's engine now. */
+function send(instanceId: string, events: PlaitsEvent[]) {
+  void voices.get(instanceId)?.node.send(events).catch(report);
+}
+
+/** The logical time things happen at outside a timeslice (a cancel from a click). */
+const logicalNow = () => rootContext().rootContext!.mostRecentDescendentTime;
+
+// ---------------------------------------------------------------- transport
+
+/**
+ * A clip playing (or due to) on an instance, in transport beats: from `start`,
+ * where its first loop begins, until `end` (Infinity while it runs). The
+ * engine plays any number per instance; the session view's launch actions
+ * keep it to one per column (launch.ts).
+ */
+export interface Player {
+  id: number;
+  instanceId: string;
+  clipId: string;
+  start: number;
+  end: number;
+}
+
+interface PlayerRun extends Player {
+  cancel: () => void;
+  stopper: { cancel: () => void } | null;
+}
+
+let transport: TimeContext | null = null;
+let transportHandle: { cancel: () => void } | null = null;
+/** Root beat where transport beat 0 is. */
+let originBeats = 0;
+let players: PlayerRun[] = [];
+let playerId = 1;
+let engineNoteId = 1;
+let sounding: Sounding[] = [];
+
+const rootBeatsAt = (time: number) => rootContext().tempo.beatsAtTime(time);
+/** What is audible now, in logical seconds (output latency behind the scheduler). */
+const audibleTime = () => rootContext().scheduler.now() - (context?.outputLatency ?? 0);
+
+/** The transport position in beats (as heard), or null when stopped. */
+export function transportBeat(): number | null {
+  if (!ui.playing) return null;
+  return Math.max(0, rootBeatsAt(audibleTime()) - originBeats);
+}
+
+/** Notes of a clip sounding now (ids), for highlights. */
+export function soundingNotes(clipId: string): string[] {
+  if (!ui.playing) return [];
+  const now = audibleTime();
+  return sounding.filter((s) => s.clipId === clipId && s.on <= now && now < s.off).map((s) => s.noteId);
+}
+
+/** The clip players, current and queued. */
+export function currentPlayers(): readonly Readonly<Player>[] {
+  return players;
+}
+
+/**
+ * The transport beat a launch lands on with this quantization (beats; 0 =
+ * immediately): the next boundary from now. With the transport stopped, 0.
+ */
+export function launchBeat(quantize: number): number {
+  if (!ui.playing) return 0;
+  const now = rootBeatsAt(rootContext().scheduler.now()) - originBeats;
+  if (!(quantize > 0)) return Math.max(0, now);
+  return Math.ceil(now / quantize - 1e-9) * quantize;
+}
+
+/** Start the transport (if it is not running) with beat 0 at the current moment. */
+function ensureTransport(): TimeContext {
+  if (transport) return transport;
+  const r = rootContext();
+  originBeats = rootBeatsAt(r.rootContext!.mostRecentDescendentTime);
+  transportHandle = r.branch(async (ctx) => {
+    transport = ctx;
+    // Lives until cancelled; players and stoppers are its branches.
+    while (true) await ctx.waitSec(3600);
+  }, "transport");
+  ui.playing = true;
+  return transport!;
+}
+
+/** Play a clip on an instance from a transport beat (see launchBeat); starts the transport. */
+export function startClip(instanceId: string, clipId: string, at: number): Player {
+  const t = ensureTransport();
+  const run: PlayerRun = { id: playerId++, instanceId, clipId, start: at, end: Infinity, cancel: () => {}, stopper: null };
+  const handle = t.branch((ctx) => playClip(ctx, run), `clip-${clipId}`);
+  run.cancel = handle.cancel;
+  handle.finally(() => {
+    players = players.filter((candidate) => candidate !== run);
+    run.stopper?.cancel();
+  });
+  players.push(run);
+  return run;
+}
+
+/** Stop a player at a transport beat: a queued one that has not started is dropped. */
+export function stopPlayer(id: number, at: number) {
+  const run = players.find((candidate) => candidate.id === id);
+  if (!run || !transport) return;
+  if (at >= run.end) return;
+  run.end = at;
+  run.stopper?.cancel();
+  if (at <= run.start || at <= launchBeat(0)) {
+    run.cancel();
+    return;
+  }
+  run.stopper = transport.branch(async (ctx) => {
+    await ctx.wait(originBeats + at - ctx.beats);
+    run.cancel();
+  }, "stop");
+}
+
+async function playClip(ctx: TimeContext, run: PlayerRun) {
+  const ahead = originBeats + run.start - ctx.beats;
+  if (ahead > 0) await ctx.wait(ahead);
+  while (true) {
+    const instance = current.instances.find((candidate) => candidate.id === run.instanceId);
+    const clip = instance?.clips.find((candidate) => candidate?.id === run.clipId);
+    // Deleted (or emptied) while playing: it stops.
+    if (!clip || !(clip.loopLength > 0)) return;
+    const { loopLength } = clip;
+    // One pass with the clip as it is now; edits apply from the next pass.
+    const notes = clip.notes
+      .filter((note) => note.position >= 0 && note.position < loopLength)
+      .sort((a, b) => a.position - b.position);
+    let cursor = 0;
+    for (const note of notes) {
+      if (note.position > cursor) await ctx.wait(note.position - cursor);
+      cursor = note.position;
+      // A note is cut at its loop's end, as in Ableton.
+      playNote(ctx, run, note, Math.min(note.duration, loopLength - note.position));
+    }
+    if (loopLength > cursor) await ctx.wait(loopLength - cursor);
+  }
+}
+
+/** One note as a branch of its player: on now, expression points while held, off when done or cancelled. */
+function playNote(parent: TimeContext, run: PlayerRun, note: PianoRollNote, beats: number) {
+  const { instanceId } = run;
+  const noteId = engineNoteId++;
+  const key = note.pitch;
+  const on = parent.time;
+  send(instanceId, [{ type: PlaitsEventType.noteOn, noteId, key, value: Math.max(0, Math.min(1, note.velocity / 127)) }]);
+  const entry: Sounding = { playerId: run.id, clipId: run.clipId, noteId: note.id, on, off: Infinity };
+  sounding.push(entry);
+  // Only the curves a note has: a missing curve leaves the expression alone.
+  const curves: [number, (t: number) => number][] = [];
+  if (note.mpePitch?.points.length) curves.push([ClapNoteExpression.tuning, (t) => pitchOffsetAt(note, t)]);
+  if (note.mpePressure?.points.length) curves.push([ClapNoteExpression.pressure, (t) => pressureAt(note, t) / 127]);
+  if (note.mpeTimbre?.points.length) curves.push([ClapNoteExpression.brightness, (t) => timbreAt(note, t) / 127]);
+  const last = new Map<number, number>();
+  const express = (time: number, u: number) => {
+    const events: PlaitsEvent[] = [];
+    for (const [id, at] of curves) {
+      const value = at(u);
+      if (last.get(id) === value) continue;
+      last.set(id, value);
+      events.push({ type: PlaitsEventType.noteExpression, noteId, key, expressionId: id, value });
+    }
+    if (events.length) send(instanceId, events);
+  };
+  express(on, 0);
+  let released = false;
+  const release = (time: number) => {
+    if (released) return;
+    released = true;
+    entry.off = time;
+    send(instanceId, [{ type: PlaitsEventType.noteOff, noteId, key, value: 0 }]);
+  };
+  const handle = parent.branch(async (ctx) => {
+    const startBeats = ctx.beats;
+    if (curves.length) {
+      // Step through the curves while the note is held.
+      while (ctx.beats - startBeats < beats - 1e-9) {
+        const step = Math.min(beats - (ctx.beats - startBeats), CURVE_STEP_S * (ctx.bpm / 60));
+        await ctx.wait(step);
+        express(ctx.time, Math.min(1, (ctx.beats - startBeats) / beats));
+      }
+    } else {
+      await ctx.wait(beats);
+    }
+    release(ctx.time);
+  }, `note-${key}`);
+  handle.handleCancel(() => release(logicalNow()));
 }
 
 export async function play() {
   await startAudio();
-  if (ui.playing || !context) return;
-  tempo = current.tempo;
-  startTime = context.currentTime + START_DELAY_S;
-  scheduledBeat = 0;
-  pending = [];
-  sounding = [];
-  ui.playing = true;
-  tick();
-  tickTimer = window.setInterval(tick, TICK_MS);
+  ensureTransport();
 }
 
+/** Stop the transport: every clip stops and every voice is released. */
 export function stop() {
   if (!ui.playing) return;
   ui.playing = false;
-  window.clearInterval(tickTimer);
-  pending = [];
+  transportHandle?.cancel();
+  transportHandle = null;
+  transport = null;
+  players = [];
   sounding = [];
-  lastScheduled.clear();
   for (const voice of voices.values()) {
     void voice.node.clearScheduled([{ type: PlaitsEventType.allNotesOff }]).catch(report);
   }
 }
 
-/** Re-anchor so the beat under the playhead stays put through a tempo change. */
+/** The tempo follows the document; core-timing retimes pending beat waits. */
+let appliedTempo: number | null = null;
 function followTempo() {
-  if (!context || current.tempo === tempo) return;
-  const now = context.currentTime;
-  const beat = beatAt(now);
-  tempo = current.tempo;
-  startTime = now - beat * secondsPerBeat();
-}
-
-function tick() {
-  if (!context || !ui.playing) return;
-  followTempo();
-  const horizon = context.currentTime + LOOKAHEAD_S;
-  const endBeat = beatAt(horizon);
-  if (endBeat > scheduledBeat) {
-    for (const instance of current.instances) generate(instance, scheduledBeat, endBeat);
-    scheduledBeat = endBeat;
-  }
-  flush(horizon);
-  const forget = context.currentTime - 1;
-  if (sounding.length > 256) sounding = sounding.filter((s) => s.off > forget);
-}
-
-/** Queue every occurrence of the clip's notes that starts in [fromBeat, toBeat). */
-function generate(instance: Instance, fromBeat: number, toBeat: number) {
-  const { loopLength, notes } = instance.clip;
-  if (!(loopLength > 0)) return;
-  for (const note of notes) {
-    if (note.position >= loopLength || note.position < 0) continue;
-    // First loop pass whose copy of the note starts at or after fromBeat.
-    let pass = Math.ceil((fromBeat - note.position) / loopLength);
-    for (let start = pass * loopLength + note.position; start < toBeat; pass += 1, start = pass * loopLength + note.position) {
-      // A note is cut at its loop's end, as in Ableton.
-      const end = Math.min(start + note.duration, (pass + 1) * loopLength);
-      queueNote(instance.id, note, timeAt(start), timeAt(end));
-    }
-  }
-}
-
-function queueNote(instanceId: string, note: PianoRollNote, on: number, off: number) {
-  const noteId = engineNoteId++;
-  const key = note.pitch;
-  const push = (time: number, event: PlaitsEvent) => pending.push({ time, seq: seq++, instanceId, event: { ...event, time } });
-  const expression = (time: number, expressionId: number, value: number) =>
-    push(time, { type: PlaitsEventType.noteExpression, noteId, key, expressionId, value });
-
-  push(on, { type: PlaitsEventType.noteOn, noteId, key, value: Math.max(0, Math.min(1, note.velocity / 127)) });
-  // Only the curves a note has: a missing curve leaves the expression alone.
-  const curves: [boolean, number, (t: number) => number][] = [
-    [!!note.mpePitch?.points.length, ClapNoteExpression.tuning, (t) => pitchOffsetAt(note, t)],
-    [!!note.mpePressure?.points.length, ClapNoteExpression.pressure, (t) => pressureAt(note, t) / 127],
-    [!!note.mpeTimbre?.points.length, ClapNoteExpression.brightness, (t) => timbreAt(note, t) / 127],
-  ];
-  const length = Math.max(0, off - on);
-  const steps = Math.max(1, Math.ceil(length / CURVE_STEP_S));
-  for (const [present, id, at] of curves) {
-    if (!present) continue;
-    expression(on, id, at(0));
-    const points = id === ClapNoteExpression.tuning ? note.mpePitch!.points
-      : id === ClapNoteExpression.pressure ? note.mpePressure!.points : note.mpeTimbre!.points;
-    if (points.length < 2) continue;
-    let last = at(0);
-    for (let step = 1; step < steps; step += 1) {
-      const t = step / steps;
-      const value = at(t);
-      if (value !== last) expression(on + t * length, id, value);
-      last = value;
-    }
-  }
-  push(off, { type: PlaitsEventType.noteOff, noteId, key, value: 0 });
-  sounding.push({ instanceId, noteId: note.id, on, off });
-}
-
-function flush(horizon: number) {
-  if (pending.length === 0) return;
-  pending.sort((a, b) => a.time - b.time || a.seq - b.seq);
-  let due = 0;
-  while (due < pending.length && pending[due].time < horizon) due += 1;
-  if (due === 0) return;
-  const batch = pending.slice(0, due);
-  pending = pending.slice(due);
-  const byInstance = new Map<string, PlaitsEvent[]>();
-  for (const item of batch) {
-    let list = byInstance.get(item.instanceId);
-    if (!list) byInstance.set(item.instanceId, (list = []));
-    list.push(item.event);
-  }
-  const now = context!.currentTime;
-  for (const [id, events] of byInstance) {
-    const voice = voices.get(id);
-    if (!voice) continue;
-    // A late tick (a throttled background tab) must not hand the worklet the
-    // past, nor anything before what it already has (schedule() is in order).
-    let floor = Math.max(now, lastScheduled.get(id) ?? 0);
-    for (const event of events) floor = event.time = Math.max(event.time!, floor);
-    lastScheduled.set(id, floor);
-    void voice.node.schedule(events).catch(report);
-  }
+  if (current.tempo === appliedTempo || !(current.tempo > 0)) return;
+  appliedTempo = current.tempo;
+  rootContext().setBpm(current.tempo);
 }

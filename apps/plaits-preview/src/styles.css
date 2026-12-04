@@ -32,3 +32,45 @@ html, body { margin: 0; background: var(--c-base); color: var(--c-text); font-si
 .roll-bar { display: flex; align-items: center; gap: 8px; padding: 5px 12px; background: var(--c-surface-2); }
 .roll-bar__clip { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 120px; }
 .roll-slot { padding: 0 12px 12px; }
+
+/* Session grid (SessionGrid.tsx), after Live's Session View. */
+.session { background: var(--c-surface-1); border-top: 1px solid var(--c-line); padding: 8px 12px 10px; }
+.session__grid { display: grid; gap: 2px; outline: none; user-select: none; max-height: 330px; overflow-y: auto; align-content: start; }
+.session__grid:focus-visible { box-shadow: 0 0 0 1px var(--c-select) inset; }
+.session__head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; background: var(--c-surface-3); color: var(--c-text-dim); font-weight: 600; border-top: 2px solid var(--col, transparent); cursor: pointer; }
+.session__head .tab__swatch { background: var(--col); }
+.session__head.is-focused { color: var(--c-text); background: var(--c-surface-4); }
+.session__head--master { cursor: default; border-top-color: var(--c-line-soft); }
+.slot { position: relative; display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 6px; background: var(--c-surface-2); border-radius: 2px; }
+.slot.is-selected { background: var(--c-surface-4); }
+.slot--clip { background: color-mix(in srgb, var(--clip) 78%, #000); color: #111; cursor: grab; }
+.slot--clip.is-selected { background: var(--clip); box-shadow: 0 0 0 1px #fff inset; }
+.slot--clip.is-focused { box-shadow: 0 0 0 2px #fff inset; }
+.slot.is-move-target { box-shadow: 0 0 0 1px var(--c-select) inset; outline: 1px dashed var(--c-select); }
+.slot.is-copy-target { box-shadow: 0 0 0 1px var(--c-play) inset; outline: 1px dashed var(--c-play); }
+.slot__name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; font-weight: 600; }
+.slot__rename { flex: 1; min-width: 0; height: 18px; font: inherit; font-size: 11px; background: var(--c-base); color: var(--c-text); border: 1px solid var(--c-select); padding: 0 4px; }
+.slot__launch { flex: none; width: 0; height: 0; padding: 0; border: 0; border-left: 9px solid rgba(0, 0, 0, 0.7); border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; background: none; cursor: pointer; }
+.slot__launch:hover { border-left-color: #000; }
+.slot.is-playing .slot__launch, .slot.is-stopping .slot__launch { border-left-color: var(--c-play); filter: drop-shadow(0 0 1px #000); }
+.slot.is-queued .slot__launch, .slot.is-stopping .slot__launch { animation: slot-blink 0.5s steps(1) infinite; }
+.slot.is-playing { box-shadow: 0 0 0 1px var(--c-play) inset; }
+.slot.is-playing.is-focused { box-shadow: 0 0 0 2px #fff inset, 0 0 0 3px var(--c-play) inset; }
+@keyframes slot-blink { 50% { opacity: 0.2; } }
+.slot__stop { flex: none; width: 8px; height: 8px; padding: 0; border: 0; background: var(--c-text-faint); cursor: pointer; opacity: 0.55; }
+.slot__stop:hover { opacity: 1; background: var(--c-text); }
+.scene { display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 6px; background: var(--c-surface-3); border-radius: 2px; }
+.scene__launch { flex: none; width: 0; height: 0; padding: 0; border: 0; border-left: 9px solid var(--c-text-dim); border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; background: none; cursor: pointer; }
+.scene__launch:hover { border-left-color: var(--c-play); }
+.scene__name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--c-text-dim); cursor: pointer; font-variant-numeric: tabular-nums; }
+.scene__tools { display: none; gap: 2px; }
+.scene:hover .scene__tools { display: flex; }
+.scene__tools button { width: 16px; height: 16px; padding: 0; font: inherit; line-height: 1; border: 1px solid var(--c-line-soft); background: var(--c-surface-2); color: var(--c-text-dim); border-radius: 2px; cursor: pointer; }
+.scene__tools button:hover { color: var(--c-text); border-color: var(--c-text-dim); }
+.session__foot { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: center; height: 24px; background: var(--c-surface-3); }
+.session__foot .slot__stop--column { width: 10px; height: 10px; opacity: 0.8; }
+.session__foot .slot__stop--column:disabled { opacity: 0.3; cursor: default; }
+.session__foot.is-stopping .slot__stop--column { background: var(--c-play); animation: slot-blink 0.5s steps(1) infinite; }
+.stop-all { font: inherit; font-size: 11px; padding: 2px 8px; border: 1px solid var(--c-line-soft); background: var(--c-surface-2); color: var(--c-text-dim); border-radius: 2px; cursor: pointer; }
+.stop-all:disabled { opacity: 0.4; cursor: default; }
+.roll-empty { background: var(--c-surface-2); border: 1px dashed var(--c-line-soft); }

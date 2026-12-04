@@ -12,7 +12,7 @@ npm run dev        # http://localhost:5194
 Click **Start audio** (browsers start audio on a click), then **Play** (or
 Space).
 
-## Instances and clips
+## Instances, clips and the session grid
 
 - **Tabs**: one per instance (up to four). Click to focus, double-click
   to rename, **M**/**S** to mute or solo, the bin to remove, **+** to add.
@@ -20,38 +20,64 @@ Space).
 - **Editor**: the `<plaits-editor>` webcomponent from `packages/plaits/ui`.
   It edits the focused instance's patch, and switching tabs loads that
   instance's patch into it.
-- **Clips**: each instance owns one clip with its own loop length (**Loop**,
-  in bars). All clips loop against one transport, so a 3-bar clip phases
-  against a 4-bar one. Notes are cut at their loop's end.
 - **Tempo** drives the transport and every instance's Tempo parameter, which
   tempo-synced LFOs follow.
+
+The **session grid** (after Ableton Live's Session View) has a column per
+instance and a row per scene. Each slot holds one clip with its own loop
+length. Clips in a column are shades of the instance's colour.
+
+- **Launching**: the ▶ on a clip launches it, and the ▶ of a scene launches
+  that row (a column with an empty slot there stops). Launches land on the
+  next boundary of the launch quantization chosen in the top bar (None to 8
+  bars). A launched clip plays from its start and loops at its own length.
+  Launching with the transport stopped starts it.
+- **One clip per column**: launching a clip stops the one its column was
+  playing, at the same boundary. This rule is only in the launch actions
+  (`src/launch.ts`); the engine plays any number of clips per instance.
+- **Stopping**: the ■ in an empty slot or under a column stops that column,
+  and **Stop All Clips** stops every clip (both quantized). The transport's
+  stop (Space) stops everything at once.
+- **Selecting** is by area only: click a clip; Shift-click (or Shift-arrows)
+  extends a rectangle from the anchor; drag out from an empty slot. Clicking
+  a scene's name selects its row.
+- **Editing**: double-click an empty slot to create a clip, and double-click
+  a clip (or Cmd-R) to rename it. Drag clips to move them (Alt-drag copies).
+  Delete removes the selection. Cmd-C, Cmd-X and Cmd-V copy, cut and paste
+  at the selected slot. Cmd-D duplicates the selection into new scenes right
+  below it. Hover a scene for **+** (insert below) and **×** (delete); Cmd-I
+  inserts below the selection. Double-click a scene name to rename it. All
+  of these are undoable.
 
 ## The piano roll
 
 The music-runners roll, copied into `src/pianoRoll` so it can change here
-freely. It adds multi-clip editing after Ableton Live:
+freely. It shows the clips selected in the grid, after Live's multi-clip
+editing:
 
 - The focused clip's notes are drawn in its colour and are the ones you
   edit.
-- The other clips' notes show grey in the background. Hovering one shows
-  its whole clip in colour.
-- The strip above the grid has one bar per clip, showing its loop. The
-  focused clip's bar is solid.
-- Clicking a background note or a bar focuses that clip and its tab.
+- The other selected clips' notes show grey in the background. Hovering one
+  shows its whole clip in colour.
+- The strip above the grid has one bar per selected clip, in column-major
+  order (column by column, top to bottom), showing each loop. The focused
+  clip's bar is solid.
+- Clicking a background note or a bar focuses that clip; the grid keeps the
+  selection and outlines the focused clip.
 
 MPE editing is the roll's own: switch to **MPE** to draw per-note pitch,
 pressure and timbre curves. Playback sends them to the engine as per-note
 expressions (pitch → tuning, pressure → pressure, timbre → brightness, which
 the engine's matrix calls Slide).
 
-
 ## Undo
 
 There is one history for the whole page (`src/store.ts`, `src/history.ts`).
 Every edit of the project is an action in `store.ts` and is one undo step:
 
-- notes;
-- loop length;
+- notes, loop length and clip names;
+- creating, deleting, moving, copying, pasting and duplicating clips;
+- inserting, deleting and renaming scenes, and the launch quantization;
 - patch edits (a whole knob or matrix drag is one step, however slow);
 - presets;
 - add, remove, rename, mute and solo of instances;
@@ -63,8 +89,8 @@ Ways to undo and redo:
   in the patch editor, or on the page. Text fields keep their own text undo.
 - The arrows in the top bar, the roll's toolbar and the editor's title bar.
 
-Undo and redo jump to the tab whose clip or patch they change. Switching tabs,
-playback, MIDI and audio settings are not undoable. Loading a project clears
+Undo and redo jump to the tab, clip or patch they change. Selection, focus,
+launching and stopping, MIDI and audio settings are not undoable. Loading a project clears
 the history.
 
 The editor keeps no history of its own. It reports a gesture id with each
@@ -91,13 +117,22 @@ the project and saves to and loads from JSON files.
 
 ## Playback
 
-`src/engine.ts` runs one `PlaitsNode` per instance and a look-ahead
-scheduler:
+`src/engine.ts` runs one `PlaitsNode` per instance and plays clips on
+`@avtools/core-timing`:
 
-- Every 25 ms it turns the next 120 ms of notes into timed engine events
-  (`PlaitsNode.schedule`, sample-accurate in the AudioWorklet).
-- Expression curves are sampled every 10 ms.
-- Stop drops anything still queued (`clearScheduled`) and releases every voice.
+- One root TimeContext holds the tempo. While the transport runs, a
+  transport branch parents everything playing.
+- Each playing clip is a branch that waits for its launch beat, then loops
+  through the clip note by note. A clip reads its notes at the start of each
+  pass, so edits apply from the next pass.
+- Each note is a branch of its clip. It sends its note-off when its length
+  has passed, or at once when the branch is cancelled.
+- A quantized stop is a branch that waits for the boundary and cancels the
+  clip, so held notes end exactly there. Stopping the transport cancels the
+  whole tree.
+- Events go to the engine as the scheduler reaches them, with no lookahead,
+  so cancelling never has to take back sent events. Expression curves are
+  sampled every 10 ms while a note is held.
 
 The engine's runtime files (worklet, Emscripten glue, Wasm) are served under
 `<base>plaits/` by the plugin in `vite.config.ts`, and copied into the build.

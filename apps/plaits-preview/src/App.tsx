@@ -1,7 +1,7 @@
 // Plaits Preview: up to four Plaits instances in tabs, the editor for the
-// focused one, and one multi-clip piano roll below it (each instance owns a
-// looping clip; the focused clip is editable, the others show in the
-// background, Ableton style).
+// focused one, a session grid of clips (a column per instance, a row per
+// scene) and one multi-clip piano roll below it: the selected clips show in
+// it, the focused one editable and the others in the background, Ableton style.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { EditorHost } from "./EditorHost";
@@ -16,8 +16,11 @@ import {
   transportBeat,
   voiceCounts,
 } from "./engine";
+import { clipPlayhead } from "./launch";
 import { installComputerKeyboard, refreshMidiInputs, selectMidiInput } from "./midi";
-import { audible, doc, MAX_INSTANCES, ui } from "./model";
+import { audible, clipColor, clipLabel, doc, locateClip, MAX_INSTANCES, type PreviewDoc, QUANTIZE_OPTIONS, ui } from "./model";
+import { SessionGrid } from "./SessionGrid";
+import { focusClip, selectedClips, session } from "./session";
 import {
   addInstance,
   focus,
@@ -29,6 +32,7 @@ import {
   setLoopLength,
   setMute,
   setNotes,
+  setQuantize,
   setSolo,
   setTempo,
   undo,
@@ -93,6 +97,7 @@ export function App({ project }: { project: ProjectApi }) {
       <div className="editor-slot">
         <EditorHost />
       </div>
+      <SessionGrid />
       <RollSection />
     </div>
   );
@@ -100,7 +105,7 @@ export function App({ project }: { project: ProjectApi }) {
 
 function TopBar({ project }: { project: ProjectApi }) {
   const state = useSnapshot(ui);
-  const { tempo } = useSnapshot(doc);
+  const { tempo, quantize } = useSnapshot(doc);
   const history = useSnapshot(historyState);
   const midiOptions = [{ value: "", label: "MIDI: none" }, ...state.midiInputs.map((name) => ({ value: name, label: name }))];
   return (
@@ -125,7 +130,9 @@ function TopBar({ project }: { project: ProjectApi }) {
         title={`computer keyboard plays the focused instance: A W S E D F T G Y H U J K O L P ; '  ·  Z/X octave (${state.octave >= 0 ? "+" : ""}${state.octave})`} />
       <span className="divider" />
       <Button icon={state.playing ? "stop" : "play"} active={state.playing} tone="play"
-        onClick={() => (ui.playing ? stop() : void play())} title="play / stop every clip (Space)" />
+        onClick={() => (ui.playing ? stop() : void play())} title="start / stop the transport; stopping stops every clip (Space)" />
+      <Chooser value={quantize} options={QUANTIZE_OPTIONS.map(({ value, label }) => ({ value, label }))} width={84}
+        onChange={setQuantize} title="launch quantization: launched and stopped clips wait for the next boundary" />
       <NumberBox value={tempo} min={20} max={300} step={1} unit="BPM" width={78}
         onChange={setTempo} title="tempo (also each instance's LFO sync tempo)" />
     </header>
@@ -184,8 +191,10 @@ function Tabs() {
 }
 
 function RollSection() {
-  const snap = useSnapshot(doc);
-  const focused = snap.instances.find((instance) => instance.id === snap.focused) ?? snap.instances[0];
+  // Read-only snapshot, typed as the document for the shared helpers.
+  const snap = useSnapshot(doc) as PreviewDoc;
+  const sel = useSnapshot(session);
+  const focused = sel.focusedClip ? locateClip(snap, sel.focusedClip) : null;
   const rollRef = useRef<PianoRollHandle>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(800);
@@ -207,13 +216,14 @@ function RollSection() {
     return () => observer.disconnect();
   }, []);
 
-  const clips: ClipSummary[] = useMemo(() => snap.instances.map((instance) => ({
-    id: instance.id,
-    name: instance.name,
-    color: instance.color,
-    loopLength: instance.clip.loopLength,
-    notes: instance.clip.notes,
-  })), [snap.instances]);
+  // The selected clips, column by column (the order of the roll's colour bars).
+  const clips: ClipSummary[] = useMemo(() => selectedClips(snap, sel.area).map(({ instance, clip, row }) => ({
+    id: clip.id,
+    name: `${instance.name} · ${clipLabel(clip, row)}`,
+    color: clipColor(instance.color, clip.shade),
+    loopLength: clip.loopLength,
+    notes: clip.notes,
+  })), [snap, sel.area]);
 
   const history = useSnapshot(historyState);
   const hostHistory = useMemo(() => ({
@@ -221,18 +231,21 @@ function RollSection() {
     canRedo: history.canRedo,
     run: (action: "undo" | "redo") => (action === "undo" ? undo() : redo()),
   }), [history.canUndo, history.canRedo]);
+  const focusedId = focused?.clip.id ?? null;
+  const instanceId = focused?.instance.id ?? null;
   const onNotesChange = useCallback((notes: PianoRollNote[], label?: string) => {
-    setNotes(doc.focused, notes, label ?? "edit notes");
-  }, []);
-  const onFocusClip = useCallback((id: string) => focus(id), []);
+    if (focusedId) setNotes(focusedId, notes, label ?? "edit notes");
+  }, [focusedId]);
+  const onFocusClip = useCallback((id: string) => focusClip(id), []);
   const onNotePreview = useCallback((note: { pitch: number; velocity: number }) => {
-    previewNote(doc.focused, note.pitch, note.velocity / 127);
-  }, []);
+    if (instanceId) previewNote(instanceId, note.pitch, note.velocity / 127);
+  }, [instanceId]);
   const onKeyboardNote = useCallback((pitch: number, on: boolean) => {
-    if (on) liveNoteOn(doc.focused, `roll:${pitch}`, pitch, 0.8);
+    if (on && instanceId) liveNoteOn(instanceId, `roll:${pitch}`, pitch, 0.8);
     else liveNoteOff(`roll:${pitch}`);
-  }, []);
-  const noteColor = useCallback(() => focused.color, [focused.color]);
+  }, [instanceId]);
+  const color = focused ? clipColor(focused.instance.color, focused.clip.shade) : "#888";
+  const noteColor = useCallback(() => color, [color]);
 
   // Playhead and sounding notes of the focused clip, per frame.
   useEffect(() => {
@@ -241,15 +254,15 @@ function RollSection() {
       frame = requestAnimationFrame(draw);
       const roll = rollRef.current;
       if (!roll) return;
-      const beat = transportBeat();
-      const instance = doc.instances.find((candidate) => candidate.id === doc.focused);
-      if (beat === null || !instance || !(instance.clip.loopLength > 0)) {
+      const found = session.focusedClip ? locateClip(doc, session.focusedClip) : null;
+      const position = found ? clipPlayhead(found.clip.id, found.clip.loopLength) : null;
+      if (!found || position === null) {
         roll.setPlayheadMarkers([]);
         roll.setNoteHighlights([], "#fff");
         return;
       }
-      roll.setPlayheadMarkers([{ id: "play", position: beat % instance.clip.loopLength, color: instance.color }]);
-      roll.setNoteHighlights(soundingNotes(instance.id), "#ffffff");
+      roll.setPlayheadMarkers([{ id: "play", position, color: clipColor(found.instance.color, found.clip.shade) }]);
+      roll.setNoteHighlights(soundingNotes(found.clip.id), "#ffffff");
     };
     draw();
     return () => cancelAnimationFrame(frame);
@@ -276,40 +289,50 @@ function RollSection() {
     window.addEventListener("pointerup", up, true);
   };
 
-  const loopBars = focused.clip.loopLength / 4;
   return (
     <section className="roll-section">
       <div className="roll-resizer" onPointerDown={startResize} title="drag to resize the piano roll" />
       <div className="roll-bar">
-        <span className="roll-bar__clip" style={{ ["--tab-color" as string]: focused.color }}>
-          <span className="tab__swatch" />
-          {focused.name}
-        </span>
-        <span className="dim">Loop</span>
-        <NumberBox value={loopBars} min={0.25} max={64} step={0.25} unit="bars" width={84}
-          onChange={(bars) => setLoopLength(doc.focused, bars * 4)}
-          title="this clip's loop length; every clip loops on its own" />
-        <Button icon="fit" quiet title="fit the view to the notes" onClick={() => rollRef.current?.fitToContent()} />
+        {focused ? (
+          <>
+            <span className="roll-bar__clip" style={{ ["--tab-color" as string]: color }}>
+              <span className="tab__swatch" />
+              {focused.instance.name} · {clipLabel(focused.clip, focused.row)}
+            </span>
+            {clips.length > 1 ? <span className="dim">{clips.length} clips selected</span> : null}
+            <span className="dim">Loop</span>
+            <NumberBox value={focused.clip.loopLength / 4} min={0.25} max={64} step={0.25} unit="bars" width={84}
+              onChange={(bars) => setLoopLength(focused.clip.id, bars * 4)}
+              title="this clip's loop length; a playing clip loops on its own from its launch" />
+            <Button icon="fit" quiet title="fit the view to the notes" onClick={() => rollRef.current?.fitToContent()} />
+          </>
+        ) : (
+          <span className="dim">No clip selected. Select a clip in the grid, or double-click an empty slot to create one.</span>
+        )}
       </div>
       <div className="roll-slot" ref={slotRef}>
-        <PianoRoll
-          key={focused.id}
-          ref={rollRef}
-          notes={focused.clip.notes as PianoRollNote[]}
-          onNotesChange={onNotesChange}
-          loopLength={focused.clip.loopLength}
-          width={width}
-          height={Math.max(160, rollHeight - clipBarHeight(clips.length))}
-          noteColor={noteColor}
-          onNotePreview={onNotePreview}
-          onKeyboardNote={onKeyboardNote}
-          initialView={viewRef.current}
-          onViewChange={(view) => (viewRef.current = view)}
-          clips={clips}
-          focusedClipId={focused.id}
-          onFocusClip={onFocusClip}
-          hostHistory={hostHistory}
-        />
+        {focused ? (
+          <PianoRoll
+            key={focused.clip.id}
+            ref={rollRef}
+            notes={focused.clip.notes as PianoRollNote[]}
+            onNotesChange={onNotesChange}
+            loopLength={focused.clip.loopLength}
+            width={width}
+            height={Math.max(160, rollHeight - clipBarHeight(clips.length))}
+            noteColor={noteColor}
+            onNotePreview={onNotePreview}
+            onKeyboardNote={onKeyboardNote}
+            initialView={viewRef.current}
+            onViewChange={(view) => (viewRef.current = view)}
+            clips={clips}
+            focusedClipId={focused.clip.id}
+            onFocusClip={onFocusClip}
+            hostHistory={hostHistory}
+          />
+        ) : (
+          <div className="roll-empty" style={{ height: rollHeight }} />
+        )}
       </div>
     </section>
   );
