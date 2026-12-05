@@ -1,12 +1,12 @@
 {
   "kind": "plaits-preview",
   "name": "default",
-  "savedAt": 1796423573100,
+  "savedAt": 1796450677388,
   "data": {
     "version": 2,
     "tempo": 112,
     "quantize": "1bar",
-    "focused": "inst-melody",
+    "focused": "pmxa07vw1a",
     "scenes": [
       {
         "id": "smx9jyhg3a",
@@ -42,160 +42,6 @@
       }
     ],
     "instances": [
-      {
-        "id": "inst-melody",
-        "name": "Modal",
-        "color": "#ff9a3c",
-        "values": {
-          "0": 20,
-          "1": 0.35,
-          "2": 0.6,
-          "3": 0.55,
-          "7": 0.6621874999999999,
-          "9": 2,
-          "19": 112
-        },
-        "patchName": "Untitled",
-        "mute": false,
-        "solo": false,
-        "clips": [
-          {
-            "id": "cmx9jyhg3i",
-            "name": "",
-            "shade": 0,
-            "notes": [
-              {
-                "id": "m0",
-                "pitch": 60,
-                "position": 0,
-                "duration": 1.5,
-                "velocity": 100
-              },
-              {
-                "id": "m1",
-                "pitch": 63,
-                "position": 2,
-                "duration": 0.5,
-                "velocity": 100
-              },
-              {
-                "id": "m2",
-                "pitch": 67,
-                "position": 3,
-                "duration": 1,
-                "velocity": 96,
-                "mpePitch": {
-                  "points": [
-                    {
-                      "time": 0,
-                      "pitchOffset": 0,
-                      "rooted": true
-                    },
-                    {
-                      "time": 0.6,
-                      "pitchOffset": 0
-                    },
-                    {
-                      "time": 1,
-                      "pitchOffset": 2,
-                      "rooted": true
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "m3",
-                "pitch": 70,
-                "position": 5,
-                "duration": 1,
-                "velocity": 100
-              },
-              {
-                "id": "m4",
-                "pitch": 67,
-                "position": 6.5,
-                "duration": 0.5,
-                "velocity": 90
-              },
-              {
-                "id": "m5",
-                "pitch": 65,
-                "position": 8,
-                "duration": 2,
-                "velocity": 100,
-                "mpePitch": {
-                  "points": [
-                    {
-                      "time": 0,
-                      "pitchOffset": 0,
-                      "rooted": true
-                    },
-                    {
-                      "time": 0.6,
-                      "pitchOffset": 0
-                    },
-                    {
-                      "time": 1,
-                      "pitchOffset": -2,
-                      "rooted": true
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "m6",
-                "pitch": 63,
-                "position": 11,
-                "duration": 1,
-                "velocity": 90
-              }
-            ],
-            "loopLength": 12
-          },
-          {
-            "id": "cmx9k3xq3l",
-            "name": "",
-            "shade": 1,
-            "notes": [
-              {
-                "id": "note_1796423400881_gtl1pr28d",
-                "pitch": 63,
-                "position": 0.25,
-                "duration": 0.25,
-                "velocity": 100
-              },
-              {
-                "id": "note_1796423401898_98zxp79fn",
-                "pitch": 59,
-                "position": 1.25,
-                "duration": 0.25,
-                "velocity": 100
-              },
-              {
-                "id": "note_1796423402664_82l7s8awe",
-                "pitch": 53,
-                "position": 3,
-                "duration": 0.25,
-                "velocity": 100
-              },
-              {
-                "id": "note_1796423403598_aoa315qfk",
-                "pitch": 65,
-                "position": 6,
-                "duration": 0.25,
-                "velocity": 100
-              }
-            ],
-            "loopLength": 16
-          },
-          null,
-          null,
-          null,
-          null,
-          null,
-          null
-        ]
-      },
       {
         "id": "inst-kick",
         "name": "Kick",
@@ -280,7 +126,8 @@
           null,
           null,
           null
-        ]
+        ],
+        "synth": "plaits"
       },
       {
         "id": "inst-hat",
@@ -415,7 +262,31 @@
           null,
           null,
           null
-        ]
+        ],
+        "synth": "plaits"
+      },
+      {
+        "id": "pmxa07vw1a",
+        "name": "LXR 1",
+        "color": "#e86fd8",
+        "synth": "lxr",
+        "values": {
+          "0": 3,
+          "3": 112
+        },
+        "patchName": "Init",
+        "clips": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "mute": false,
+        "solo": false
       }
     ]
   }
