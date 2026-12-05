@@ -18,7 +18,7 @@ import {
 } from "./engine";
 import { clipPlayhead } from "./launch";
 import { installComputerKeyboard, refreshMidiInputs, selectMidiInput } from "./midi";
-import { audible, clipColor, clipLabel, doc, locateClip, MAX_INSTANCES, type PreviewDoc, QUANTIZE_OPTIONS, ui } from "./model";
+import { audible, clipColor, clipLabel, doc, locateClip, MAX_INSTANCES, type PreviewDoc, QUANTIZE_OPTIONS, type SynthKind, SYNTHS, ui } from "./model";
 import { SessionGrid } from "./SessionGrid";
 import { focusClip, selectedClips, session } from "./session";
 import {
@@ -34,6 +34,7 @@ import {
   setNotes,
   setQuantize,
   setSolo,
+  setSynth,
   setTempo,
   undo,
 } from "./store";
@@ -198,9 +199,17 @@ function Tabs() {
           </div>
         );
       })}
-      {instances.length < MAX_INSTANCES ? (
-        <button className="tab tab--add" onClick={addInstance} title="add a Plaits instance (up to four)">+</button>
-      ) : null}
+      {instances.length < MAX_INSTANCES ? SYNTHS.map(({ kind, label }) => (
+        <button key={kind} className="tab tab--add" onClick={() => addInstance(kind)}
+          title={`add a ${label} instance (up to four)`}>+ {label}</button>
+      )) : null}
+      <span className="tabs__synth">
+        Instrument
+        <Chooser value={instances.find((instance) => instance.id === focused)?.synth ?? "plaits"} width={104}
+          options={SYNTHS.map(({ kind, label }) => ({ value: kind, label }))}
+          onChange={(kind) => setSynth(focused, kind as SynthKind)}
+          title="what the selected instance plays; its clips stay, and switching back restores its patch" />
+      </span>
     </nav>
   );
 }

@@ -1,6 +1,7 @@
-// The project document: up to four Plaits instances (the session grid's
-// columns), each with a patch and a column of clip slots, one per scene (the
-// grid's rows); plus the shared tempo and launch quantization. A valtio proxy
+// The project document: up to four instrument instances (the session grid's
+// columns), each a Plaits synth or LXR-02 drum voices with a patch and a
+// column of clip slots, one per scene (the grid's rows); plus the shared tempo
+// and launch quantization. A valtio proxy
 // for the UI; the audio engine reads immutable snapshots of it (engine.ts).
 import { proxy } from "valtio";
 import type { PianoRollNote } from "./pianoRoll/types";
@@ -23,14 +24,31 @@ export interface Clip {
   loopLength: number;
 }
 
+/** The instrument an instance plays: its engine (engine.ts) and editor (EditorHost.tsx). */
+export type SynthKind = "plaits" | "lxr";
+export const SYNTHS: { kind: SynthKind; label: string; prefix: string }[] = [
+  { kind: "plaits", label: "Plaits", prefix: "Plaits" },
+  { kind: "lxr", label: "LXR Drums", prefix: "LXR" },
+];
+/** Each instrument's Tempo parameter (tempo-synced LFOs follow the transport). */
+export const TEMPO_PARAM: Record<SynthKind, number> = { plaits: 19, lxr: 3 };
+
+export interface StashedPatch {
+  values: Record<string, number>;
+  patchName?: string;
+}
+
 export interface Instance {
   id: string;
   name: string;
   color: string;
-  /** The patch: Plaits parameter values by id (only those off their default). */
+  synth: SynthKind;
+  /** The patch: the instrument's parameter values by id (only those off their default). */
   values: Record<string, number>;
   /** The editor's patch name (factory preset, or "Untitled"). */
   patchName?: string;
+  /** The patch of an instrument switched away from, restored on switching back. */
+  stash?: Partial<Record<SynthKind, StashedPatch>>;
   /** Clip slots by scene index (null = empty); as long as PreviewDoc.scenes. */
   clips: (Clip | null)[];
   mute: boolean;
@@ -78,19 +96,23 @@ export function newClip(shade: number, name = ""): Clip {
   return { id: newId("c"), name, shade, notes: [], loopLength: DEFAULT_LOOP_BEATS };
 }
 
-export function newInstance(taken: Instance[], tempo = 120, scenes = DEFAULT_SCENES): Instance {
+/** A fresh patch for an instrument at the transport tempo (synced LFOs follow it; store.ts setTempo). */
+export const initPatch = (synth: SynthKind, tempo: number): StashedPatch =>
+  ({ values: tempo === 120 ? {} : { [TEMPO_PARAM[synth]]: tempo }, patchName: "Init" });
+
+export function newInstance(taken: Instance[], tempo = 120, scenes = DEFAULT_SCENES, synth: SynthKind = "plaits"): Instance {
   const usedColors = new Set(taken.map((instance) => instance.color));
   const color = INSTANCE_COLORS.find((c) => !usedColors.has(c)) ?? INSTANCE_COLORS[taken.length % INSTANCE_COLORS.length];
   const usedNames = new Set(taken.map((instance) => instance.name));
+  const prefix = SYNTHS.find((s) => s.kind === synth)!.prefix;
   let n = 1;
-  while (usedNames.has(`Plaits ${n}`)) n += 1;
+  while (usedNames.has(`${prefix} ${n}`)) n += 1;
   return {
     id: newId(),
-    name: `Plaits ${n}`,
+    name: `${prefix} ${n}`,
     color,
-    // Synced LFOs follow the transport (store.ts setTempo).
-    values: tempo === 120 ? {} : { 19: tempo },
-    patchName: "Init",
+    synth,
+    ...initPatch(synth, tempo),
     clips: Array.from({ length: scenes }, () => null),
     mute: false,
     solo: false,
@@ -139,10 +161,11 @@ export function migrateDoc(input: PreviewDoc): PreviewDoc {
   });
 }
 
-/** Every column as long as the scene list. */
+/** Every column as long as the scene list; instances from before LXR are Plaits. */
 function normalizeDoc(next: PreviewDoc): PreviewDoc {
   for (const instance of next.instances) {
     instance.clips = next.scenes.map((_, row) => instance.clips[row] ?? null);
+    instance.synth ??= "plaits";
   }
   next.quantize ??= "1bar";
   return next;

@@ -1,0 +1,6 @@
+{
+  "name": "lxr-browser",
+  "sourceId": "1f50f42ad624",
+  "upstream": "https://github.com/biontz/maquina",
+  "firmware": "https://github.com/erica-synths/lxr-desktop-app@4d0a4a1889af06b19721f2ff979ce5649d7a65f0"
+}

@@ -18,6 +18,7 @@ import {
   clipLabel,
   doc,
   freeShade,
+  initPatch,
   type Instance,
   locateClip,
   MAX_INSTANCES,
@@ -27,12 +28,12 @@ import {
   newScene,
   type PreviewDoc,
   replaceDoc,
+  type SynthKind,
+  SYNTHS,
+  TEMPO_PARAM,
 } from "./model";
 import { type Area, focusClip, pruneSelection } from "./session";
 import type { PianoRollNote } from "./pianoRoll/types";
-
-/** The Tempo parameter: the transport tempo is written into every patch (synced LFOs). */
-export const TEMPO_PARAM = 19;
 
 export const historyState = proxy<HistoryStatus>({ canUndo: false, canRedo: false });
 
@@ -71,16 +72,16 @@ export function focus(id: string) {
 export function setTempo(value: number) {
   history.commit("tempo", (d) => {
     d.tempo = value;
-    for (const instance of d.instances) instance.values = { ...instance.values, [TEMPO_PARAM]: value };
+    for (const instance of d.instances) instance.values = { ...instance.values, [TEMPO_PARAM[instance.synth]]: value };
   }, { coalesce: "tempo" });
 }
 
 // ---------------------------------------------------------------- instances
 
-export function addInstance() {
+export function addInstance(synth: SynthKind = "plaits") {
   if (doc.instances.length >= MAX_INSTANCES) return;
-  const instance = newInstance(doc.instances, doc.tempo, doc.scenes.length);
-  history.commit("add instance", (d) => {
+  const instance = newInstance(doc.instances, doc.tempo, doc.scenes.length, synth);
+  history.commit(`add ${instance.name}`, (d) => {
     d.instances.push(instance);
     d.focused = instance.id;
   }, { focus: instance.id });
@@ -117,6 +118,26 @@ export function setSolo(id: string, on: boolean) {
   }, { focus: id });
 }
 
+/**
+ * Switch an instance's instrument. Its clips stay; the patch it had is kept
+ * on the instance and comes back on switching back (else a fresh patch).
+ */
+export function setSynth(id: string, synth: SynthKind) {
+  const instance = find(doc, id);
+  if (!instance || instance.synth === synth) return;
+  history.commit(`${nameOf(id)}: ${SYNTHS.find((s) => s.kind === synth)!.label}`, (d) => {
+    const target = find(d, id);
+    if (!target) return;
+    const stash = { ...target.stash, [target.synth]: { values: target.values, patchName: target.patchName } };
+    const restored = stash[synth] ?? initPatch(synth, d.tempo);
+    delete stash[synth];
+    target.synth = synth;
+    target.values = { ...restored.values, [TEMPO_PARAM[synth]]: d.tempo };
+    target.patchName = restored.patchName;
+    target.stash = stash;
+  }, { focus: id });
+}
+
 // ---------------------------------------------------------------- patches
 
 /** An edit in the patch editor; one editor gesture (a whole knob or matrix drag) is one step. */
@@ -132,7 +153,7 @@ export function loadPreset(id: string, values: Record<string, number>, name?: st
     const instance = find(d, id);
     if (!instance) return;
     // The transport keeps its tempo across presets.
-    instance.values = { ...values, [TEMPO_PARAM]: d.tempo };
+    instance.values = { ...values, [TEMPO_PARAM[instance.synth]]: d.tempo };
     instance.patchName = name;
   }, { focus: id });
 }

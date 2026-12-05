@@ -1,5 +1,8 @@
-// Audio: one PlaitsNode per instance, each through its own gain (mute/solo)
-// into a shared master, and clip players on a shared transport.
+// Audio: one instrument node per instance (PlaitsNode or LxrNode, by the
+// instance's synth), each through its own gain (mute/solo) into a shared
+// master, and clip players on a shared transport. Both nodes take the same
+// event numbering; the LXR drums are one-shot and ignore note-offs and
+// expressions.
 //
 // Timing runs on @avtools/core-timing: one root TimeContext (shared tempo map,
 // drift-free logical time) and, while the transport runs, a transport branch
@@ -20,18 +23,35 @@ import {
   PlaitsNode,
   type PlaitsEvent,
 } from "../../../packages/plaits/plaits-node.js";
-import { audible, doc, type Instance, type PreviewDoc, ui } from "./model";
+import { LxrNode } from "../../../packages/lxr/lxr-node.js";
+import { audible, doc, type Instance, type PreviewDoc, type SynthKind, ui } from "./model";
 import { pitchOffsetAt, pressureAt, timbreAt } from "./mpe";
 import type { PianoRollNote } from "./pianoRoll/types";
 
 /** Expression curves are sampled this often while a note plays. */
 const CURVE_STEP_S = 0.01;
 
-const runtimeBase = () => new URL(`${import.meta.env.BASE_URL}plaits/`, location.origin);
+const runtimeBase = (synth: SynthKind) => new URL(`${import.meta.env.BASE_URL}${synth}/`, location.origin);
+
+/** What the app uses of an instrument node; PlaitsNode and LxrNode both provide it. */
+interface InstrumentNode {
+  connect(destination: AudioNode): unknown;
+  disconnect(): void;
+  dispose(): Promise<unknown>;
+  send(events: PlaitsEvent[]): Promise<unknown>;
+  clearScheduled(events?: PlaitsEvent[]): Promise<unknown>;
+  noteOn(event: { noteId?: number; key: number; velocity?: number }): Promise<unknown>;
+  noteOff(event: { noteId?: number; key: number }): Promise<unknown>;
+  midi1(data: ArrayLike<number>): Promise<unknown>;
+  setParameters(changes: { id: number; value: number }[]): Promise<unknown>;
+  loadState(state: { values: Record<string, number> }): Promise<unknown>;
+  stats(): Promise<unknown>;
+}
 
 interface Voice {
-  node: PlaitsNode;
+  node: InstrumentNode;
   gain: GainNode;
+  synth: SynthKind;
 }
 
 /** A note occurrence the transport has started, for highlights. */
@@ -88,17 +108,19 @@ export async function startAudio(): Promise<void> {
 function syncVoices() {
   if (!context || !master) return;
   const instances = current.instances;
-  for (const instance of instances) {
-    if (!voices.has(instance.id) && !creating.has(instance.id)) createVoice(instance);
-  }
   for (const [id, voice] of voices) {
-    if (!instances.some((instance) => instance.id === id)) {
+    // Gone, or switched to the other instrument (recreated below).
+    const instance = instances.find((candidate) => candidate.id === id);
+    if (!instance || instance.synth !== voice.synth) {
       appliedPatch.delete(id);
       voice.gain.disconnect();
       voice.node.disconnect();
       void voice.node.dispose().catch(report);
       voices.delete(id);
     }
+  }
+  for (const instance of instances) {
+    if (!voices.has(instance.id) && !creating.has(instance.id)) createVoice(instance);
   }
   for (const instance of instances) {
     const voice = voices.get(instance.id);
@@ -113,7 +135,7 @@ function syncVoices() {
  * arrive here. Changed values go as parameter changes; a value that went
  * away (back to its default) needs the whole patch reloaded.
  */
-function syncPatch(id: string, node: PlaitsNode, values: Record<string, number>) {
+function syncPatch(id: string, node: InstrumentNode, values: Record<string, number>) {
   const applied = appliedPatch.get(id);
   if (applied === values) return;
   appliedPatch.set(id, values);
@@ -130,23 +152,25 @@ function syncPatch(id: string, node: PlaitsNode, values: Record<string, number>)
 
 function createVoice(instance: Instance) {
   const ctx = context!;
-  const base = runtimeBase();
-  const promise = PlaitsNode.create(ctx, {
-    workletUrl: new URL("plaits-worklet.js", base),
-    wasmUrl: new URL("plaits.wasm", base),
-    state: { values: { ...instance.values } },
-  }).then((node) => {
+  const synth = instance.synth;
+  const base = runtimeBase(synth);
+  const options = { state: { values: { ...instance.values } } };
+  const created: Promise<InstrumentNode> = synth === "lxr"
+    ? LxrNode.create(ctx, { ...options, workletUrl: new URL("lxr-worklet.js", base), wasmUrl: new URL("lxr.wasm", base) })
+    : PlaitsNode.create(ctx, { ...options, workletUrl: new URL("plaits-worklet.js", base), wasmUrl: new URL("plaits.wasm", base) });
+  const promise = created.then((node) => {
     creating.delete(instance.id);
-    // Removed while it was loading.
-    if (!current.instances.some((candidate) => candidate.id === instance.id)) {
+    // Removed, or switched instrument, while it was loading.
+    if (!current.instances.some((candidate) => candidate.id === instance.id && candidate.synth === synth)) {
       void node.dispose().catch(report);
+      syncVoices();
       return;
     }
     const gain = ctx.createGain();
     gain.gain.value = audible(instance, current.instances) ? 1 : 0;
     node.connect(gain);
     gain.connect(master!);
-    voices.set(instance.id, { node, gain });
+    voices.set(instance.id, { node, gain, synth });
     appliedPatch.set(instance.id, instance.values);
     // The patch may have changed while loading.
     const latest = current.instances.find((candidate) => candidate.id === instance.id);
@@ -201,7 +225,7 @@ export function midiIn(instanceId: string, bytes: ArrayLike<number>) {
 export async function voiceCounts(): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   await Promise.all([...voices].map(async ([id, voice]) => {
-    const stats = await voice.node.stats().catch(() => null);
+    const stats = await voice.node.stats().catch(() => null) as { activeVoiceCount?: number } | null;
     out[id] = Number(stats?.activeVoiceCount ?? 0);
   }));
   return out;

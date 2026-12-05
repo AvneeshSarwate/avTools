@@ -1,8 +1,9 @@
 # Plaits Preview
 
-Up to four instances of the Plaits browser engine (`packages/plaits`), each
-with its patch editor and a looping clip, played from one piano roll. For
-trying patches and MPE expression without external MIDI.
+Up to four instrument instances, each playing the Plaits browser engine
+(`packages/plaits`) or the LXR-02 drum voices (`packages/lxr`), with a patch
+editor, a session grid of clips and a piano roll. For trying patches and MPE
+expression without external MIDI.
 
 ```sh
 npm install
@@ -15,11 +16,17 @@ Space).
 ## Instances, clips and the session grid
 
 - **Tabs**: one per instance (up to four). Click to focus, double-click
-  to rename, **M**/**S** to mute or solo, the bin to remove, **+** to add.
-  The number on a tab is its sounding voices.
-- **Editor**: the `<plaits-editor>` webcomponent from `packages/plaits/ui`.
-  It edits the focused instance's patch, and switching tabs loads that
-  instance's patch into it.
+  to rename, **M**/**S** to mute or solo, the bin to remove, **+ Plaits** or
+  **+ LXR Drums** to add. The number on a tab is its sounding voices.
+- **Instrument** (right of the tabs) switches what the focused instance plays.
+  Its clips stay; the patch it had is kept and comes back when you switch back.
+- **Editor**: the focused instance's instrument editor, `<plaits-editor>`
+  (`packages/plaits/ui`) or `<lxr-editor>` (`packages/lxr/ui`). It edits that
+  instance's patch, and switching tabs loads that instance's patch into it.
+- **LXR Drums** plays one LXR-02 drum voice (Kick, Tom, Snare, Cymbal or
+  HiHat, picked in its editor, each keeping its settings). Notes transpose it
+  around C4 (Key Track), so the roll repitches it; drums are one-shot, so note
+  lengths do not matter.
 - **Tempo** drives the transport and every instance's Tempo parameter, which
   tempo-synced LFOs follow.
 
