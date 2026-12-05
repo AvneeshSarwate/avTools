@@ -4,6 +4,17 @@ export interface ParameterChange {
 }
 export interface ParametersChangeDetail {
   changes: ParameterChange[]
+  /** Shared by every change of one knob drag or edit; a new id per edit. One gesture = one undo step. */
+  gesture: number
+}
+export interface HistoryState {
+  canUndo: boolean
+  canRedo: boolean
+  undoLabel?: string
+  redoLabel?: string
+}
+export interface HistoryRequestDetail {
+  action: 'undo' | 'redo'
 }
 export interface PresetChangeDetail {
   preset: string
@@ -12,10 +23,17 @@ export interface PresetChangeDetail {
 export interface SixSinesEditorEventMap extends HTMLElementEventMap {
   'parameters-change': CustomEvent<ParametersChangeDetail>
   'preset-change': CustomEvent<PresetChangeDetail>
+  'history-request': CustomEvent<HistoryRequestDetail>
 }
 export declare class SixSinesEditorElement extends HTMLElement {
   /** Factory asset base, including trailing slash. Defaults beside the module. */
   presetBaseUrl: string
+  /**
+   * Set when the host owns undo: the editor's undo/redo buttons and shortcuts
+   * then dispatch `history-request` and show this availability. null (the
+   * default) keeps the editor's own history.
+   */
+  historyState: HistoryState | null
   getPreset(): Uint8Array
   getParameterValues(): Record<string, number>
   /** Silent hydration; clears undo history. Invalid XML throws without mutation. */

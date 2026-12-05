@@ -10,7 +10,7 @@ Source:
 - Original synthesizer: [baconpaul/six-sines](https://github.com/baconpaul/six-sines)
 - Browser-port fork: [AvneeshSarwate/six-sines](https://github.com/AvneeshSarwate/six-sines)
 - Port branch: [`browser-audio-worklet`](https://github.com/AvneeshSarwate/six-sines/tree/browser-audio-worklet)
-- Packaged commit: [`d06a7aaaa668`](https://github.com/AvneeshSarwate/six-sines/commit/d06a7aaaa668)
+- Packaged commit: [`2d4d2320a5d2`](https://github.com/AvneeshSarwate/six-sines/commit/2d4d2320a5d2)
   (rebased onto upstream 1.3.0, `e603119`: per-patch engine block size and O/S strategy,
   and the 1.3 envelope and mono-retrigger fixes; see below)
 
@@ -69,6 +69,16 @@ const nativePresetBytesToSave = editor.getPreset();
 
 Programmatic hydration is silent. User edits emit DOM events; the host owns
 engine communication, persistence, and undo policy outside the editor.
+
+Each `parameters-change` carries a `gesture` id shared by every change of one
+knob drag or edit, so a host can make one undo step per gesture. A host that
+keeps its own history sets `editor.historyState = { canUndo, canRedo,
+undoLabel?, redoLabel? }`: the editor's undo/redo buttons and ⌘/Ctrl Z then
+dispatch `history-request` (`detail.action`: `"undo"` or `"redo"`) instead of
+using the editor's own history. `null` (the default) keeps the editor's own.
+
+`stats()` includes `activeVoiceCount`, the voices sounding (held or releasing),
+for activity displays.
 `getPreset()` incorporates current parameter values into native `.sxsnp` XML.
 
 The livecode integration uses `six-sines-store` for a tracked `sixSines` entity

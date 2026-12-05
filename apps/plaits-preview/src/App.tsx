@@ -46,6 +46,7 @@ import type { ClipSummary, PianoRollHandle, PianoRollNote, PianoRollView } from 
 import { ProjectControls } from "./ProjectControls";
 import { countRender } from "./renderCount";
 import { Button, Chooser, NumberBox, TextField, Toggle } from "./ui/controls/controls";
+import { Icon } from "./ui/controls/icons";
 
 interface ProjectApi {
   changed(): void;
@@ -155,6 +156,8 @@ const Transport = memo(function Transport() {
   );
 });
 
+const SYNTH_OPTIONS = SYNTHS.map(({ kind, label }) => ({ value: kind, label }));
+
 function Tabs() {
   countRender("Tabs");
   const { instances, focused } = useSnapshot(doc);
@@ -188,6 +191,9 @@ function Tabs() {
             ) : (
               <span className="tab__name" title="double-click to rename">{instance.name}</span>
             )}
+            <Chooser value={instance.synth} className="tab__swap" options={SYNTH_OPTIONS}
+              trigger={<Icon name="swap" size={12} />} onChange={(kind) => setSynth(instance.id, kind as SynthKind)}
+              title={`${SYNTHS.find((s) => s.kind === instance.synth)!.label}: swap instrument (clips stay; switching back restores this patch)`} />
             <VoiceCount id={instance.id} />
             <Toggle label="M" on={instance.mute} tone="rec" title="mute"
               onChange={(on) => setMute(instance.id, on)} />
@@ -199,17 +205,11 @@ function Tabs() {
           </div>
         );
       })}
-      {instances.length < MAX_INSTANCES ? SYNTHS.map(({ kind, label }) => (
-        <button key={kind} className="tab tab--add" onClick={() => addInstance(kind)}
-          title={`add a ${label} instance (up to four)`}>+ {label}</button>
-      )) : null}
-      <span className="tabs__synth">
-        Instrument
-        <Chooser value={instances.find((instance) => instance.id === focused)?.synth ?? "plaits"} width={104}
-          options={SYNTHS.map(({ kind, label }) => ({ value: kind, label }))}
-          onChange={(kind) => setSynth(focused, kind as SynthKind)}
-          title="what the selected instance plays; its clips stay, and switching back restores its patch" />
-      </span>
+      {instances.length < MAX_INSTANCES ? (
+        <Chooser value="" className="tab tab--add" options={SYNTH_OPTIONS}
+          trigger={<><Icon name="plus" size={12} /><Icon name="chevronDown" size={11} /></>}
+          onChange={(kind) => addInstance(kind as SynthKind)} title="add an instrument (up to four)" />
+      ) : null}
     </nav>
   );
 }

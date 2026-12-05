@@ -31,6 +31,7 @@ import {
   type SynthKind,
   SYNTHS,
   TEMPO_PARAM,
+  withTempo,
 } from "./model";
 import { type Area, focusClip, pruneSelection } from "./session";
 import type { PianoRollNote } from "./pianoRoll/types";
@@ -72,7 +73,9 @@ export function focus(id: string) {
 export function setTempo(value: number) {
   history.commit("tempo", (d) => {
     d.tempo = value;
-    for (const instance of d.instances) instance.values = { ...instance.values, [TEMPO_PARAM[instance.synth]]: value };
+    for (const instance of d.instances) {
+      if (TEMPO_PARAM[instance.synth] !== null) instance.values = withTempo(instance.synth, instance.values, value);
+    }
   }, { coalesce: "tempo" });
 }
 
@@ -128,12 +131,13 @@ export function setSynth(id: string, synth: SynthKind) {
   history.commit(`${nameOf(id)}: ${SYNTHS.find((s) => s.kind === synth)!.label}`, (d) => {
     const target = find(d, id);
     if (!target) return;
-    const stash = { ...target.stash, [target.synth]: { values: target.values, patchName: target.patchName } };
+    const stash = { ...target.stash, [target.synth]: { values: target.values, patchName: target.patchName, preset: target.preset } };
     const restored = stash[synth] ?? initPatch(synth, d.tempo);
     delete stash[synth];
     target.synth = synth;
-    target.values = { ...restored.values, [TEMPO_PARAM[synth]]: d.tempo };
+    target.values = withTempo(synth, { ...restored.values }, d.tempo);
     target.patchName = restored.patchName;
+    target.preset = restored.preset;
     target.stash = stash;
   }, { focus: id });
 }
@@ -148,13 +152,15 @@ export function editPatch(id: string, values: Record<string, number>, gesture: n
   }, { coalesce: `patch:${id}:${gesture}`, gesture: true, focus: id });
 }
 
-export function loadPreset(id: string, values: Record<string, number>, name?: string) {
+/** A whole patch from the editor (a preset, Init, an import); Six Sines passes its native preset. */
+export function loadPreset(id: string, values: Record<string, number>, name?: string, preset?: string) {
   history.commit(`${nameOf(id)}: preset ${name ?? ""}`.trim(), (d) => {
     const instance = find(d, id);
     if (!instance) return;
     // The transport keeps its tempo across presets.
-    instance.values = { ...values, [TEMPO_PARAM[instance.synth]]: d.tempo };
+    instance.values = withTempo(instance.synth, { ...values }, d.tempo);
     instance.patchName = name;
+    instance.preset = preset;
   }, { focus: id });
 }
 

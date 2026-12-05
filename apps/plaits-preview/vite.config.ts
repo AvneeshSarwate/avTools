@@ -27,8 +27,9 @@ function instrumentRuntime(name: string, files: string[]): Plugin {
     configureServer(server) {
       server.middlewares.use((request: IncomingMessage, response: ServerResponse, next: () => void) => {
         const url = new URL(request.url ?? "/", "http://local");
-        const file = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : "";
-        if (!files.includes(file)) return next();
+        const file = url.pathname.startsWith(prefix) ? decodeURIComponent(url.pathname.slice(prefix.length)) : "";
+        // A trailing slash serves a whole folder (Six Sines' factory presets).
+        if (!files.some((entry) => (entry.endsWith("/") ? file.startsWith(entry) : file === entry))) return next();
         const path = resolve(dir, file);
         if (!path.startsWith(dir.replace(/\/$/, "") + sep) || !existsSync(path) || !statSync(path).isFile()) return next();
         response.setHeader("Content-Type", MIME[extname(path)] ?? "application/octet-stream");
@@ -40,12 +41,12 @@ function instrumentRuntime(name: string, files: string[]): Plugin {
     // both. Point those defaults at the runtime served here instead.
     transform(code, id) {
       if (!id.replace(/\\/g, "/").endsWith(nodeModule)) return null;
-      const pattern = new RegExp(`new URL\\("\\./(${files.map((f) => f.replace(/[.]/g, "\\.")).join("|")})", import\\.meta\\.url\\)`, "g");
+      const pattern = new RegExp(`new URL\\("\\./(${files.filter((f) => !f.endsWith("/")).map((f) => f.replace(/[.]/g, "\\.")).join("|")})", import\\.meta\\.url\\)`, "g");
       return code.replace(pattern, (_match, file) => `new URL(import.meta.env.BASE_URL + "${name}/${file}", location.href)`);
     },
     closeBundle() {
       if (!build) return;
-      for (const file of files) cpSync(resolve(dir, file), resolve(outDir, name, file));
+      for (const file of files) cpSync(resolve(dir, file), resolve(outDir, name, file), { recursive: true });
     },
   };
 }
@@ -56,6 +57,7 @@ export default defineConfig({
     projectFilesPlugin(),
     instrumentRuntime("plaits", ["plaits-worklet.js", "plaits.js", "plaits.wasm", "plaits-build.json"]),
     instrumentRuntime("lxr", ["lxr-worklet.js", "lxr.js", "lxr.wasm", "lxr-build.json"]),
+    instrumentRuntime("six-sines", ["six-sines-worklet.js", "six-sines.js", "six-sines.wasm", "six-sines-build.json", "ui/presets/"]),
   ],
   server: {
     host: "0.0.0.0",

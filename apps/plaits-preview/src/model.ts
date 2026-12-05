@@ -25,17 +25,25 @@ export interface Clip {
 }
 
 /** The instrument an instance plays: its engine (engine.ts) and editor (EditorHost.tsx). */
-export type SynthKind = "plaits" | "lxr";
+export type SynthKind = "plaits" | "lxr" | "sixsines";
 export const SYNTHS: { kind: SynthKind; label: string; prefix: string }[] = [
   { kind: "plaits", label: "Plaits", prefix: "Plaits" },
   { kind: "lxr", label: "LXR Drums", prefix: "LXR" },
+  { kind: "sixsines", label: "Six Sines", prefix: "Sines" },
 ];
-/** Each instrument's Tempo parameter (tempo-synced LFOs follow the transport). */
-export const TEMPO_PARAM: Record<SynthKind, number> = { plaits: 19, lxr: 3 };
+/** Each instrument's Tempo parameter (tempo-synced LFOs follow the transport); Six Sines has none. */
+export const TEMPO_PARAM: Record<SynthKind, number | null> = { plaits: 19, lxr: 3, sixsines: null };
+/** `values` with the transport tempo written into the instrument's Tempo parameter, if it has one. */
+export function withTempo(synth: SynthKind, values: Record<string, number>, tempo: number): Record<string, number> {
+  const param = TEMPO_PARAM[synth];
+  return param === null ? values : { ...values, [param]: tempo };
+}
 
 export interface StashedPatch {
   values: Record<string, number>;
   patchName?: string;
+  /** Six Sines: the native preset the values are changes to (undefined = its Init). */
+  preset?: string;
 }
 
 export interface Instance {
@@ -47,6 +55,12 @@ export interface Instance {
   values: Record<string, number>;
   /** The editor's patch name (factory preset, or "Untitled"). */
   patchName?: string;
+  /**
+   * Six Sines only: the native preset (.sxsnp XML) last loaded or edited as a
+   * whole (factory preset, wavetable, name); `values` are then the parameters
+   * changed since, by id. Undefined = the Init preset.
+   */
+  preset?: string;
   /** The patch of an instrument switched away from, restored on switching back. */
   stash?: Partial<Record<SynthKind, StashedPatch>>;
   /** Clip slots by scene index (null = empty); as long as PreviewDoc.scenes. */
@@ -98,7 +112,7 @@ export function newClip(shade: number, name = ""): Clip {
 
 /** A fresh patch for an instrument at the transport tempo (synced LFOs follow it; store.ts setTempo). */
 export const initPatch = (synth: SynthKind, tempo: number): StashedPatch =>
-  ({ values: tempo === 120 ? {} : { [TEMPO_PARAM[synth]]: tempo }, patchName: "Init" });
+  ({ values: tempo === 120 ? {} : withTempo(synth, {}, tempo), patchName: "Init" });
 
 export function newInstance(taken: Instance[], tempo = 120, scenes = DEFAULT_SCENES, synth: SynthKind = "plaits"): Instance {
   const usedColors = new Set(taken.map((instance) => instance.color));

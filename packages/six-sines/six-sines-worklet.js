@@ -223,6 +223,7 @@ class SixSinesProcessor extends AudioWorkletProcessor {
       overflowEventCount: this.overflowEventCount,
       outOfOrderEventCount: this.outOfOrderEventCount,
       memoryGrowthCount: this.memoryGrowthCount,
+      activeVoiceCount: this.ready ? this.wasm._sx_get_active_voice_count(this.handle) : 0,
     });
   }
 

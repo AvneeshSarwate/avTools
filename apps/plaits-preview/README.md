@@ -1,7 +1,8 @@
 # Plaits Preview
 
 Up to four instrument instances, each playing the Plaits browser engine
-(`packages/plaits`) or the LXR-02 drum voices (`packages/lxr`), with a patch
+(`packages/plaits`), the LXR-02 drum voices (`packages/lxr`) or the Six Sines
+FM synth (`packages/six-sines`), with a patch
 editor, a session grid of clips and a piano roll. For trying patches and MPE
 expression without external MIDI.
 
@@ -16,19 +17,25 @@ Space).
 ## Instances, clips and the session grid
 
 - **Tabs**: one per instance (up to four). Click to focus, double-click
-  to rename, **M**/**S** to mute or solo, the bin to remove, **+ Plaits** or
-  **+ LXR Drums** to add. The number on a tab is its sounding voices.
-- **Instrument** (right of the tabs) switches what the focused instance plays.
-  Its clips stay; the patch it had is kept and comes back when you switch back.
+  to rename, **M**/**S** to mute or solo, the bin to remove, and **+** (after
+  the last tab) to add an instance of the instrument you pick. The number on a
+  tab is its sounding voices.
+- **⇄** on a tab swaps what that instance plays. Its clips stay; the patch it
+  had is kept and comes back when you swap back (undoable).
 - **Editor**: the focused instance's instrument editor, `<plaits-editor>`
-  (`packages/plaits/ui`) or `<lxr-editor>` (`packages/lxr/ui`). It edits that
-  instance's patch, and switching tabs loads that instance's patch into it.
+  (`packages/plaits/ui`), `<lxr-editor>` (`packages/lxr/ui`) or
+  `<six-sines-editor>` (`packages/six-sines/ui`). It edits that instance's
+  patch, and switching tabs loads that instance's patch into it.
+- **Six Sines** patches are a native preset (`.sxsnp`, from its preset browser,
+  Import, Init, or a wavetable or name edit) plus the parameters changed since,
+  so knob edits stay small in the project and its history (`src/sixSines.ts`).
+  Its factory presets are served from `<base>six-sines/ui/presets/`.
 - **LXR Drums** plays one LXR-02 drum voice (Kick, Tom, Snare, Cymbal or
   HiHat, picked in its editor, each keeping its settings). Notes transpose it
   around C4 (Key Track), so the roll repitches it; drums are one-shot, so note
   lengths do not matter.
-- **Tempo** drives the transport and every instance's Tempo parameter, which
-  tempo-synced LFOs follow.
+- **Tempo** drives the transport and every Plaits and LXR instance's Tempo
+  parameter, which tempo-synced LFOs follow (Six Sines has none in this build).
 
 The **session grid** (after Ableton Live's Session View) has a column per
 instance and a row per scene. Each slot holds one clip with its own loop
@@ -100,8 +107,8 @@ Undo and redo jump to the tab, clip or patch they change. Selection, focus,
 launching and stopping, MIDI and audio settings are not undoable. Loading a project clears
 the history.
 
-The editor keeps no history of its own. It reports a gesture id with each
-edit and passes undo keys to the page (see `packages/plaits/README.md`,
+The editors keep no history of their own. They report a gesture id with each
+edit and pass undo keys to the page (see `packages/plaits/README.md`,
 "External undo"). The audio engine follows the document's patches by diffing
 them, so undo reaches the synth the same way an edit does.
 
@@ -141,8 +148,9 @@ the project and saves to and loads from JSON files.
   so cancelling never has to take back sent events. Expression curves are
   sampled every 10 ms while a note is held.
 
-The engine's runtime files (worklet, Emscripten glue, Wasm) are served under
-`<base>plaits/` by the plugin in `vite.config.ts`, and copied into the build.
+The engines' runtime files (worklet, Emscripten glue, Wasm) are served under
+`<base>plaits/`, `<base>lxr/` and `<base>six-sines/` by the plugin in
+`vite.config.ts`, and copied into the build.
 
 ## Rendering
 

@@ -1,6 +1,6 @@
-// Audio: one instrument node per instance (PlaitsNode or LxrNode, by the
-// instance's synth), each through its own gain (mute/solo) into a shared
-// master, and clip players on a shared transport. Both nodes take the same
+// Audio: one instrument node per instance (PlaitsNode, LxrNode or a Six Sines
+// voice, by the instance's synth), each through its own gain (mute/solo) into
+// a shared master, and clip players on a shared transport. All take the same
 // event numbering; the LXR drums are one-shot and ignore note-offs and
 // expressions.
 //
@@ -24,6 +24,7 @@ import {
   type PlaitsEvent,
 } from "../../../packages/plaits/plaits-node.js";
 import { LxrNode } from "../../../packages/lxr/lxr-node.js";
+import { SixSinesVoice } from "./sixSinesVoice";
 import { audible, doc, type Instance, type PreviewDoc, type SynthKind, ui } from "./model";
 import { pitchOffsetAt, pressureAt, timbreAt } from "./mpe";
 import type { PianoRollNote } from "./pianoRoll/types";
@@ -31,9 +32,17 @@ import type { PianoRollNote } from "./pianoRoll/types";
 /** Expression curves are sampled this often while a note plays. */
 const CURVE_STEP_S = 0.01;
 
-const runtimeBase = (synth: SynthKind) => new URL(`${import.meta.env.BASE_URL}${synth}/`, location.origin);
+/** Where each instrument's runtime is served (vite.config.ts instrumentRuntime). */
+const RUNTIME_DIR: Record<SynthKind, string> = { plaits: "plaits", lxr: "lxr", sixsines: "six-sines" };
+const runtimeBase = (synth: SynthKind) => new URL(`${import.meta.env.BASE_URL}${RUNTIME_DIR[synth]}/`, location.origin);
 
-/** What the app uses of an instrument node; PlaitsNode and LxrNode both provide it. */
+/** A patch as the engine loads it: values, and Six Sines' native preset. */
+interface PatchState {
+  values: Record<string, number>;
+  preset?: string;
+}
+
+/** What the app uses of an instrument node; PlaitsNode, LxrNode and SixSinesVoice provide it. */
 interface InstrumentNode {
   connect(destination: AudioNode): unknown;
   disconnect(): void;
@@ -44,7 +53,7 @@ interface InstrumentNode {
   noteOff(event: { noteId?: number; key: number }): Promise<unknown>;
   midi1(data: ArrayLike<number>): Promise<unknown>;
   setParameters(changes: { id: number; value: number }[]): Promise<unknown>;
-  loadState(state: { values: Record<string, number> }): Promise<unknown>;
+  loadState(state: PatchState): Promise<unknown>;
   stats(): Promise<unknown>;
 }
 
@@ -68,7 +77,7 @@ let context: AudioContext | null = null;
 let master: GainNode | null = null;
 const voices = new Map<string, Voice>();
 /** The patch each engine last received, to send only what changed. */
-const appliedPatch = new Map<string, Record<string, number>>();
+const appliedPatch = new Map<string, PatchState>();
 const creating = new Map<string, Promise<void>>();
 
 let current: PreviewDoc = snapshot(doc) as PreviewDoc;
@@ -126,7 +135,7 @@ function syncVoices() {
     const voice = voices.get(instance.id);
     if (!voice) continue;
     voice.gain.gain.setTargetAtTime(audible(instance, instances) ? 1 : 0, context.currentTime, 0.01);
-    syncPatch(instance.id, voice.node, instance.values);
+    syncPatch(instance.id, voice.node, instance);
   }
 }
 
@@ -135,17 +144,17 @@ function syncVoices() {
  * arrive here. Changed values go as parameter changes; a value that went
  * away (back to its default) needs the whole patch reloaded.
  */
-function syncPatch(id: string, node: InstrumentNode, values: Record<string, number>) {
+function syncPatch(id: string, node: InstrumentNode, { values, preset }: PatchState) {
   const applied = appliedPatch.get(id);
-  if (applied === values) return;
-  appliedPatch.set(id, values);
-  if (!applied || Object.keys(applied).some((key) => !(key in values))) {
-    void node.loadState({ values: { ...values } }).catch(report);
+  if (applied?.values === values && applied.preset === preset) return;
+  appliedPatch.set(id, { values, preset });
+  if (!applied || applied.preset !== preset || Object.keys(applied.values).some((key) => !(key in values))) {
+    void node.loadState({ values: { ...values }, preset }).catch(report);
     return;
   }
   const changes: { id: number; value: number }[] = [];
   for (const [key, value] of Object.entries(values)) {
-    if (applied[key] !== value) changes.push({ id: Number(key), value });
+    if (applied.values[key] !== value) changes.push({ id: Number(key), value });
   }
   if (changes.length) void node.setParameters(changes).catch(report);
 }
@@ -155,7 +164,9 @@ function createVoice(instance: Instance) {
   const synth = instance.synth;
   const base = runtimeBase(synth);
   const options = { state: { values: { ...instance.values } } };
-  const created: Promise<InstrumentNode> = synth === "lxr"
+  const created: Promise<InstrumentNode> = synth === "sixsines"
+    ? SixSinesVoice.create(ctx, base, { values: { ...instance.values }, preset: instance.preset })
+    : synth === "lxr"
     ? LxrNode.create(ctx, { ...options, workletUrl: new URL("lxr-worklet.js", base), wasmUrl: new URL("lxr.wasm", base) })
     : PlaitsNode.create(ctx, { ...options, workletUrl: new URL("plaits-worklet.js", base), wasmUrl: new URL("plaits.wasm", base) });
   const promise = created.then((node) => {
@@ -171,10 +182,10 @@ function createVoice(instance: Instance) {
     node.connect(gain);
     gain.connect(master!);
     voices.set(instance.id, { node, gain, synth });
-    appliedPatch.set(instance.id, instance.values);
+    appliedPatch.set(instance.id, { values: instance.values, preset: instance.preset });
     // The patch may have changed while loading.
     const latest = current.instances.find((candidate) => candidate.id === instance.id);
-    if (latest) syncPatch(instance.id, node, latest.values);
+    if (latest) syncPatch(instance.id, node, latest);
   }, (error) => {
     creating.delete(instance.id);
     report(error);

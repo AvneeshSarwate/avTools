@@ -77,5 +77,9 @@ html, body { margin: 0; background: var(--c-base); color: var(--c-text); font-si
 
 /* EditorHost: the focused instance's instrument decides which editor shows
    (the editors' own :host style would otherwise override [hidden]). */
-plaits-editor[hidden], lxr-editor[hidden] { display: none; }
-.tabs__synth { margin-left: auto; display: flex; align-items: center; gap: 6px; padding-right: 8px; color: var(--c-text-dim); }
+plaits-editor[hidden], lxr-editor[hidden], six-sines-editor[hidden] { display: none; }
+/* The tab's instrument swap and the add menu: Choosers drawn as bare icons. */
+.tab .ui-chooser.tab__swap { background: none; border-color: transparent; padding: 0 4px; height: 20px; color: var(--c-text-faint); }
+.tab .ui-chooser.tab__swap:hover, .tab .ui-chooser.tab__swap.is-open { color: var(--c-text); background: var(--c-surface-5); }
+.ui-chooser.tab--add { height: 32px; padding: 0 10px; border-radius: 3px 3px 0 0; border-bottom: 0; background: none; }
+.ui-chooser.tab--add .ui-icon { color: inherit; }

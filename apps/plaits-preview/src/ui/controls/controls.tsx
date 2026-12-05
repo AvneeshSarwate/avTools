@@ -312,6 +312,8 @@ export interface ChooserProps {
   disabled?: boolean;
   width?: number;
   className?: string;
+  /** Shown on the button instead of the current label and chevron: a menu button (an icon, "+"). */
+  trigger?: ReactNode;
 }
 
 /**
@@ -319,7 +321,7 @@ export interface ChooserProps {
  * shapes clip their content), positioned under the button, and closes on a
  * choice, Escape, an outside press, or a wheel event outside the list.
  */
-export function Chooser({ value, options, onChange, onOpen, placeholder = "—", title, disabled, width, className }: ChooserProps) {
+export function Chooser({ value, options, onChange, onOpen, placeholder = "—", title, disabled, width, className, trigger }: ChooserProps) {
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
@@ -414,7 +416,7 @@ export function Chooser({ value, options, onChange, onOpen, placeholder = "—",
         ref={buttonRef}
         type="button"
         data-control
-        className={["ui-chooser", open ? "is-open" : "", current?.muted || !current ? "is-muted" : "", className ?? ""].filter(Boolean).join(" ")}
+        className={["ui-chooser", trigger ? "ui-chooser--trigger" : "", open ? "is-open" : "", !trigger && (current?.muted || !current) ? "is-muted" : "", className ?? ""].filter(Boolean).join(" ")}
         style={{ width }}
         title={title}
         disabled={disabled}
@@ -430,8 +432,12 @@ export function Chooser({ value, options, onChange, onOpen, placeholder = "—",
           }
         }}
       >
-        <span className="ui-chooser__label">{current?.label ?? placeholder}</span>
-        <Icon name="chevronDown" size={13} />
+        {trigger ?? (
+          <>
+            <span className="ui-chooser__label">{current?.label ?? placeholder}</span>
+            <Icon name="chevronDown" size={13} />
+          </>
+        )}
       </button>
       {open
         ? createPortal(

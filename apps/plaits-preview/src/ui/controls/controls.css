@@ -136,6 +136,7 @@
 .ui-chooser__label { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ui-chooser.is-muted .ui-chooser__label { color: var(--c-text-faint); }
 .ui-chooser.is-open { border-color: var(--c-select); }
+.ui-chooser--trigger { justify-content: center; gap: 4px; }
 .ui-chooser__list {
   position: fixed;
   z-index: 1000;
