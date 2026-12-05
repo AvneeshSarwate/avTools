@@ -1,7 +1,7 @@
 {
   "kind": "plaits-preview",
   "name": "default",
-  "savedAt": 1796450677388,
+  "savedAt": 1796450734187,
   "data": {
     "version": 2,
     "tempo": 112,
@@ -271,8 +271,9 @@
         "color": "#e86fd8",
         "synth": "lxr",
         "values": {
-          "0": 3,
-          "3": 112
+          "0": 4,
+          "3": 112,
+          "5019": 32
         },
         "patchName": "Init",
         "clips": [

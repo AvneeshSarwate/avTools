@@ -1,104 +1,104 @@
-var qs = Object.defineProperty;
-var Ws = (e, t, i) => t in e ? qs(e, t, { enumerable: !0, configurable: !0, writable: !0, value: i }) : e[t] = i;
-var Ri = (e, t, i) => Ws(e, typeof t != "symbol" ? t + "" : t, i);
+var Dn = Object.defineProperty;
+var Wn = (e, t, s) => t in e ? Dn(e, t, { enumerable: !0, configurable: !0, writable: !0, value: s }) : e[t] = s;
+var Ms = (e, t, s) => Wn(e, typeof t != "symbol" ? t + "" : t, s);
 /**
 * @vue/shared v3.5.46
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
 // @__NO_SIDE_EFFECTS__
-function co(e) {
+function m1(e) {
   const t = /* @__PURE__ */ Object.create(null);
-  for (const i of e.split(",")) t[i] = 1;
-  return (i) => i in t;
+  for (const s of e.split(",")) t[s] = 1;
+  return (s) => s in t;
 }
-const X = {}, dt = [], Ve = () => {
-}, Fn = () => !1, xi = (e) => e.charCodeAt(0) === 111 && e.charCodeAt(1) === 110 && // uppercase letter
-(e.charCodeAt(2) > 122 || e.charCodeAt(2) < 97), _i = (e) => e.startsWith("onUpdate:"), ae = Object.assign, uo = (e, t) => {
-  const i = e.indexOf(t);
-  i > -1 && e.splice(i, 1);
-}, Vs = Object.prototype.hasOwnProperty, I = (e, t) => Vs.call(e, t), C = Array.isArray, tt = (e) => Ft(e) === "[object Map]", ui = (e) => Ft(e) === "[object Set]", Do = (e) => Ft(e) === "[object Date]", E = (e) => typeof e == "function", oe = (e) => typeof e == "string", Ne = (e) => typeof e == "symbol", j = (e) => e !== null && typeof e == "object", Sn = (e) => (j(e) || E(e)) && E(e.then) && E(e.catch), On = Object.prototype.toString, Ft = (e) => On.call(e), Ns = (e) => Ft(e).slice(8, -1), An = (e) => Ft(e) === "[object Object]", fo = (e) => oe(e) && e !== "NaN" && e[0] !== "-" && "" + parseInt(e, 10) === e, Lt = /* @__PURE__ */ co(
+const G = {}, Ht = [], We = () => {
+}, yi = () => !1, gs = (e) => e.charCodeAt(0) === 111 && e.charCodeAt(1) === 110 && // uppercase letter
+(e.charCodeAt(2) > 122 || e.charCodeAt(2) < 97), vs = (e) => e.startsWith("onUpdate:"), ae = Object.assign, H1 = (e, t) => {
+  const s = e.indexOf(t);
+  s > -1 && e.splice(s, 1);
+}, qn = Object.prototype.hasOwnProperty, E = (e, t) => qn.call(e, t), S = Array.isArray, tt = (e) => bt(e) === "[object Map]", cs = (e) => bt(e) === "[object Set]", A1 = (e) => bt(e) === "[object Date]", A = (e) => typeof e == "function", ie = (e) => typeof e == "string", qe = (e) => typeof e == "symbol", K = (e) => e !== null && typeof e == "object", bi = (e) => (K(e) || A(e)) && A(e.then) && A(e.catch), _i = Object.prototype.toString, bt = (e) => _i.call(e), En = (e) => bt(e).slice(8, -1), wi = (e) => bt(e) === "[object Object]", z1 = (e) => ie(e) && e !== "NaN" && e[0] !== "-" && "" + parseInt(e, 10) === e, Ot = /* @__PURE__ */ m1(
   // the leading comma is intentional so empty string "" is also included
   ",key,ref,ref_for,ref_key,onVnodeBeforeMount,onVnodeMounted,onVnodeBeforeUpdate,onVnodeUpdated,onVnodeBeforeUnmount,onVnodeUnmounted"
-), Is = 1e4, wi = (e) => {
-  let t = /* @__PURE__ */ Object.create(null), i = 0;
-  return ((o) => {
-    const n = t[o];
-    return n !== void 0 ? n : (++i > Is && (t = /* @__PURE__ */ Object.create(null), i = 1), t[o] = e(o));
+), Vn = 1e4, xs = (e) => {
+  let t = /* @__PURE__ */ Object.create(null), s = 0;
+  return ((i) => {
+    const n = t[i];
+    return n !== void 0 ? n : (++s > Vn && (t = /* @__PURE__ */ Object.create(null), s = 1), t[i] = e(i));
   });
-}, $s = /-\w/g, Ae = /* @__PURE__ */ wi((e) => e.replace($s, (t) => t.slice(1).toUpperCase())), zs = /\B([A-Z])/g, st = /* @__PURE__ */ wi(
-  (e) => e.replace(zs, "-$1").toLowerCase()
-), Mn = /* @__PURE__ */ wi((e) => e.charAt(0).toUpperCase() + e.slice(1)), Di = /* @__PURE__ */ wi((e) => e ? `on${Mn(e)}` : ""), We = (e, t) => !Object.is(e, t), li = (e, ...t) => {
-  for (let i = 0; i < e.length; i++)
-    e[i](...t);
-}, Tn = (e, t, i, o = !1) => {
+}, Nn = /-\w/g, Qe = /* @__PURE__ */ xs((e) => e.replace(Nn, (t) => t.slice(1).toUpperCase())), In = /\B([A-Z])/g, ot = /* @__PURE__ */ xs(
+  (e) => e.replace(In, "-$1").toLowerCase()
+), Qi = /* @__PURE__ */ xs((e) => e.charAt(0).toUpperCase() + e.slice(1)), Ps = /* @__PURE__ */ xs((e) => e ? `on${Qi(e)}` : ""), De = (e, t) => !Object.is(e, t), ls = (e, ...t) => {
+  for (let s = 0; s < e.length; s++)
+    e[s](...t);
+}, Li = (e, t, s, i = !1) => {
   Object.defineProperty(e, t, {
     configurable: !0,
     enumerable: !1,
-    writable: o,
-    value: i
+    writable: i,
+    value: s
   });
-}, mo = (e) => {
+}, u1 = (e) => {
   const t = parseFloat(e);
   return isNaN(t) ? e : t;
 };
-let Eo;
-const ki = () => Eo || (Eo = typeof globalThis < "u" ? globalThis : typeof self < "u" ? self : typeof window < "u" ? window : typeof global < "u" ? global : {});
-function Gt(e) {
-  if (C(e)) {
+let T1;
+const ys = () => T1 || (T1 = typeof globalThis < "u" ? globalThis : typeof self < "u" ? self : typeof window < "u" ? window : typeof global < "u" ? global : {});
+function Ut(e) {
+  if (S(e)) {
     const t = {};
-    for (let i = 0; i < e.length; i++) {
-      const o = e[i], n = oe(o) ? Us(o) : Gt(o);
+    for (let s = 0; s < e.length; s++) {
+      const i = e[s], n = ie(i) ? Un(i) : Ut(i);
       if (n)
-        for (const s in n)
-          t[s] = n[s];
+        for (const o in n)
+          t[o] = n[o];
     }
     return t;
-  } else if (oe(e) || j(e))
+  } else if (ie(e) || K(e))
     return e;
 }
-const Ks = /;(?![^(]*\))/g, Bs = /:([^]+)/, js = /"(?:[^"\\]|\\[^])*"|'(?:[^'\\]|\\[^])*'|\\[^]|\/\*[^]*?\*\//g;
-function Us(e) {
+const $n = /;(?![^(]*\))/g, Kn = /:([^]+)/, jn = /"(?:[^"\\]|\\[^])*"|'(?:[^'\\]|\\[^])*'|\\[^]|\/\*[^]*?\*\//g;
+function Un(e) {
   const t = {};
-  return e.replace(js, (i) => i.startsWith("/*") ? "" : i).split(Ks).forEach((i) => {
-    if (i) {
-      const o = i.split(Bs);
-      o.length > 1 && (t[o[0].trim()] = o[1].trim());
+  return e.replace(jn, (s) => s.startsWith("/*") ? "" : s).split($n).forEach((s) => {
+    if (s) {
+      const i = s.split(Kn);
+      i.length > 1 && (t[i[0].trim()] = i[1].trim());
     }
   }), t;
 }
-function Xt(e) {
+function Gt(e) {
   let t = "";
-  if (oe(e))
+  if (ie(e))
     t = e;
-  else if (C(e))
-    for (let i = 0; i < e.length; i++) {
-      const o = Xt(e[i]);
-      o && (t += o + " ");
+  else if (S(e))
+    for (let s = 0; s < e.length; s++) {
+      const i = Gt(e[s]);
+      i && (t += i + " ");
     }
-  else if (j(e))
-    for (const i in e)
-      e[i] && (t += i + " ");
+  else if (K(e))
+    for (const s in e)
+      e[s] && (t += s + " ");
   return t.trim();
 }
-const Gs = "itemscope,allowfullscreen,disablepictureinpicture,disableremoteplayback,formnovalidate,ismap,nomodule,novalidate,playsinline,readonly", Xs = /* @__PURE__ */ co(Gs);
-function Pn(e) {
+const Gn = "itemscope,allowfullscreen,disablepictureinpicture,disableremoteplayback,formnovalidate,ismap,nomodule,novalidate,playsinline,readonly", Jn = /* @__PURE__ */ m1(Gn);
+function Ri(e) {
   return !!e || e === "";
 }
-function Js(e, t, i) {
+function Xn(e, t, s) {
   if (e.length !== t.length) return !1;
-  let o = !0;
-  for (let n = 0; o && n < e.length; n++)
-    o = Fi(e[n], t[n], i);
-  return o;
+  let i = !0;
+  for (let n = 0; i && n < e.length; n++)
+    i = bs(e[n], t[n], s);
+  return i;
 }
-function Ho(e, t, i) {
+function C1(e, t, s) {
   if (e.size !== t.size) return !1;
-  const o = Array.from(t), n = new Uint8Array(o.length);
-  for (const s of e) {
+  const i = Array.from(t), n = new Uint8Array(i.length);
+  for (const o of e) {
     let a = -1;
-    for (let r = 0; r < o.length; r++)
-      if (!n[r] && Fi(s, o[r], i)) {
+    for (let r = 0; r < i.length; r++)
+      if (!n[r] && bs(o, i[r], s)) {
         a = r;
         break;
       }
@@ -107,50 +107,50 @@ function Ho(e, t, i) {
   }
   return !0;
 }
-function Ys(e, t, i) {
-  let o = tt(e), n = tt(t);
-  if (o || n || (o = ui(e), n = ui(t), o || n))
-    return o && n ? Ho(e, t, i) : !1;
-  const s = Object.keys(e).length, a = Object.keys(t).length;
-  if (s !== a)
+function Yn(e, t, s) {
+  let i = tt(e), n = tt(t);
+  if (i || n || (i = cs(e), n = cs(t), i || n))
+    return i && n ? C1(e, t, s) : !1;
+  const o = Object.keys(e).length, a = Object.keys(t).length;
+  if (o !== a)
     return !1;
   for (const r in e) {
-    const l = I(e, r), d = I(t, r);
-    if (l && !d || !l && d || !Fi(e[r], t[r], i))
+    const l = E(e, r), H = E(t, r);
+    if (l && !H || !l && H || !bs(e[r], t[r], s))
       return !1;
   }
-  return Wo(e) === Wo(t);
+  return W1(e) === W1(t);
 }
-function qo(e, t, i, o) {
-  i || (i = [/* @__PURE__ */ new Map(), /* @__PURE__ */ new Map()]);
-  const [n, s] = i;
-  if (n.has(e) || s.has(t))
-    return n.get(e) === t && s.get(t) === e;
-  n.set(e, t), s.set(t, e);
-  const a = o(e, t, i);
-  return n.delete(e), s.delete(t), a;
+function D1(e, t, s, i) {
+  s || (s = [/* @__PURE__ */ new Map(), /* @__PURE__ */ new Map()]);
+  const [n, o] = s;
+  if (n.has(e) || o.has(t))
+    return n.get(e) === t && o.get(t) === e;
+  n.set(e, t), o.set(t, e);
+  const a = i(e, t, s);
+  return n.delete(e), o.delete(t), a;
 }
-function Fi(e, t, i) {
+function bs(e, t, s) {
   if (e === t) return !0;
-  let o = Do(e), n = Do(t);
-  return o || n ? o && n ? e.getTime() === t.getTime() : !1 : (o = Ne(e), n = Ne(t), o || n ? e === t : (o = C(e), n = C(t), o || n ? o && n ? qo(e, t, i, Js) : !1 : (o = j(e), n = j(t), o || n ? !o || !n ? !1 : qo(e, t, i, Ys) : String(e) === String(t))));
+  let i = A1(e), n = A1(t);
+  return i || n ? i && n ? e.getTime() === t.getTime() : !1 : (i = qe(e), n = qe(t), i || n ? e === t : (i = S(e), n = S(t), i || n ? i && n ? D1(e, t, s, Xn) : !1 : (i = K(e), n = K(t), i || n ? !i || !n ? !1 : D1(e, t, s, Yn) : String(e) === String(t))));
 }
-function Wo(e) {
-  return Object.getPrototypeOf(e) === null && e[Symbol.toPrimitive] == null && typeof e.toString != "function" && typeof e.valueOf != "function" ? Ft(e) : String(e);
+function W1(e) {
+  return Object.getPrototypeOf(e) === null && e[Symbol.toPrimitive] == null && typeof e.toString != "function" && typeof e.valueOf != "function" ? bt(e) : String(e);
 }
-const Cn = (e) => !!(e && e.__v_isRef === !0), re = (e) => oe(e) ? e : e == null ? "" : C(e) || j(e) && (e.toString === On || !E(e.toString)) ? Cn(e) ? re(e.value) : JSON.stringify(e, Ln, 2) : String(e), Ln = (e, t) => Cn(t) ? Ln(e, t.value) : tt(t) ? {
+const Fi = (e) => !!(e && e.__v_isRef === !0), re = (e) => ie(e) ? e : e == null ? "" : S(e) || K(e) && (e.toString === _i || !A(e.toString)) ? Fi(e) ? re(e.value) : JSON.stringify(e, Si, 2) : String(e), Si = (e, t) => Fi(t) ? Si(e, t.value) : tt(t) ? {
   [`Map(${t.size})`]: [...t.entries()].reduce(
-    (i, [o, n], s) => (i[Ei(o, s) + " =>"] = n, i),
+    (s, [i, n], o) => (s[As(i, o) + " =>"] = n, s),
     {}
   )
-} : ui(t) ? {
-  [`Set(${t.size})`]: [...t.values()].map((i) => Ei(i))
-} : Ne(t) ? Ei(t) : j(t) && !C(t) && !An(t) ? String(t) : t, Ei = (e, t = "") => {
-  var i;
+} : cs(t) ? {
+  [`Set(${t.size})`]: [...t.values()].map((s) => As(s))
+} : qe(t) ? As(t) : K(t) && !S(t) && !wi(t) ? String(t) : t, As = (e, t = "") => {
+  var s;
   return (
     // Symbol.description in es2019+ so we need to cast here to pass
     // the lib: es2016 check
-    Ne(e) ? `Symbol(${(i = e.description) != null ? i : t})` : e
+    qe(e) ? `Symbol(${(s = e.description) != null ? s : t})` : e
   );
 };
 /**
@@ -158,11 +158,11 @@ const Cn = (e) => !!(e && e.__v_isRef === !0), re = (e) => oe(e) ? e : e == null
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-let ce;
-class Zs {
+let de;
+class Zn {
   // TODO isolatedDeclarations "__v_skip"
   constructor(t = !1) {
-    this.detached = t, this._active = !0, this._on = 0, this.effects = [], this.cleanups = [], this._isPaused = !1, this._warnOnRun = !0, this.__v_skip = !0, !t && ce && (ce.active ? (this.parent = ce, this.index = (ce.scopes || (ce.scopes = [])).push(
+    this.detached = t, this._active = !0, this._on = 0, this.effects = [], this.cleanups = [], this._isPaused = !1, this._warnOnRun = !0, this.__v_skip = !0, !t && de && (de.active ? (this.parent = de, this.index = (de.scopes || (de.scopes = [])).push(
       this
     ) - 1) : (this._active = !1, this._warnOnRun = !1));
   }
@@ -172,13 +172,13 @@ class Zs {
   pause() {
     if (this._active) {
       this._isPaused = !0;
-      let t, i;
+      let t, s;
       if (this.scopes) {
-        const o = this.scopes.slice();
-        for (t = 0, i = o.length; t < i; t++)
-          o[t].pause();
+        const i = this.scopes.slice();
+        for (t = 0, s = i.length; t < s; t++)
+          i[t].pause();
       }
-      for (t = 0, i = this.effects.length; t < i; t++)
+      for (t = 0, s = this.effects.length; t < s; t++)
         this.effects[t].pause();
     }
   }
@@ -188,24 +188,24 @@ class Zs {
   resume() {
     if (this._active && this._isPaused) {
       this._isPaused = !1;
-      let t, i;
+      let t, s;
       if (this.scopes) {
         const n = this.scopes.slice();
-        for (t = 0, i = n.length; t < i; t++)
+        for (t = 0, s = n.length; t < s; t++)
           n[t].resume();
       }
-      const o = this.effects.slice();
-      for (t = 0, i = o.length; t < i; t++)
-        o[t].resume();
+      const i = this.effects.slice();
+      for (t = 0, s = i.length; t < s; t++)
+        i[t].resume();
     }
   }
   run(t) {
     if (this._active) {
-      const i = ce;
+      const s = de;
       try {
-        return ce = this, t();
+        return de = this, t();
       } finally {
-        ce = i;
+        de = s;
       }
     }
   }
@@ -214,7 +214,7 @@ class Zs {
    * @internal
    */
   on() {
-    ++this._on === 1 && (this.prevScope = ce, ce = this);
+    ++this._on === 1 && (this.prevScope = de, de = this);
   }
   /**
    * This should only be called on non-detached scopes
@@ -222,10 +222,10 @@ class Zs {
    */
   off() {
     if (this._on > 0 && --this._on === 0) {
-      if (ce === this)
-        ce = this.prevScope;
+      if (de === this)
+        de = this.prevScope;
       else {
-        let t = ce;
+        let t = de;
         for (; t; ) {
           if (t.prevScope === this) {
             t.prevScope = this.prevScope;
@@ -240,15 +240,15 @@ class Zs {
   stop(t) {
     if (this._active) {
       this._active = !1;
-      let i, o;
-      for (i = 0, o = this.effects.length; i < o; i++)
-        this.effects[i].stop();
-      for (this.effects.length = 0, i = 0, o = this.cleanups.length; i < o; i++)
-        this.cleanups[i]();
+      let s, i;
+      for (s = 0, i = this.effects.length; s < i; s++)
+        this.effects[s].stop();
+      for (this.effects.length = 0, s = 0, i = this.cleanups.length; s < i; s++)
+        this.cleanups[s]();
       if (this.cleanups.length = 0, this.scopes) {
         const n = this.scopes.slice();
-        for (i = 0, o = n.length; i < o; i++)
-          n[i].stop(!0);
+        for (s = 0, i = n.length; s < i; s++)
+          n[s].stop(!0);
         this.scopes.length = 0;
       }
       if (!this.detached && this.parent && !t) {
@@ -259,629 +259,629 @@ class Zs {
     }
   }
 }
-function Qs() {
-  return ce;
+function e0() {
+  return de;
 }
-let Y;
-const Hi = /* @__PURE__ */ new WeakSet();
-class Rn {
+let X;
+const Ts = /* @__PURE__ */ new WeakSet();
+class Oi {
   constructor(t) {
-    this.fn = t, this.deps = void 0, this.depsTail = void 0, this.flags = 5, this.next = void 0, this.cleanup = void 0, this.scheduler = void 0, ce && (ce.active ? ce.effects.push(this) : this.flags &= -2);
+    this.fn = t, this.deps = void 0, this.depsTail = void 0, this.flags = 5, this.next = void 0, this.cleanup = void 0, this.scheduler = void 0, de && (de.active ? de.effects.push(this) : this.flags &= -2);
   }
   pause() {
     this.flags |= 64;
   }
   resume() {
-    this.flags & 64 && (this.flags &= -65, Hi.has(this) && (Hi.delete(this), this.trigger()));
+    this.flags & 64 && (this.flags &= -65, Ts.has(this) && (Ts.delete(this), this.trigger()));
   }
   /**
    * @internal
    */
   notify() {
-    this.flags & 2 && !(this.flags & 32) || this.flags & 8 || En(this);
+    this.flags & 2 && !(this.flags & 32) || this.flags & 8 || Pi(this);
   }
   run() {
     if (!(this.flags & 1))
       return this.fn();
-    this.flags |= 2, Vo(this), Hn(this);
-    const t = Y, i = Me;
-    Y = this, Me = !0;
+    this.flags |= 2, q1(this), Ai(this);
+    const t = X, s = Le;
+    X = this, Le = !0;
     try {
       return this.fn();
     } finally {
-      qn(this), Y = t, Me = i, this.flags &= -3;
+      Ti(this), X = t, Le = s, this.flags &= -3;
     }
   }
   stop() {
     if (this.flags & 1) {
       for (let t = this.deps; t; t = t.nextDep)
-        go(t);
-      this.deps = this.depsTail = void 0, Vo(this), this.onStop && this.onStop(), this.flags &= -2;
+        p1(t);
+      this.deps = this.depsTail = void 0, q1(this), this.onStop && this.onStop(), this.flags &= -2;
     }
   }
   trigger() {
-    this.flags & 64 ? Hi.add(this) : this.scheduler ? this.scheduler() : this.runIfDirty();
+    this.flags & 64 ? Ts.add(this) : this.scheduler ? this.scheduler() : this.runIfDirty();
   }
   /**
    * @internal
    */
   runIfDirty() {
-    Ji(this) && this.run();
+    Ys(this) && this.run();
   }
   get dirty() {
-    return Ji(this);
+    return Ys(this);
   }
 }
-let Dn = 0, Rt, Dt;
-function En(e, t = !1) {
+let Mi = 0, Mt, Pt;
+function Pi(e, t = !1) {
   if (e.flags |= 8, t) {
-    e.next = Dt, Dt = e;
+    e.next = Pt, Pt = e;
     return;
   }
-  e.next = Rt, Rt = e;
+  e.next = Mt, Mt = e;
 }
-function po() {
-  Dn++;
+function f1() {
+  Mi++;
 }
-function ho() {
-  if (--Dn > 0)
+function h1() {
+  if (--Mi > 0)
     return;
-  if (Dt) {
-    let t = Dt;
-    for (Dt = void 0; t; ) {
-      const i = t.next;
-      t.next = void 0, t.flags &= -9, t = i;
+  if (Pt) {
+    let t = Pt;
+    for (Pt = void 0; t; ) {
+      const s = t.next;
+      t.next = void 0, t.flags &= -9, t = s;
     }
   }
   let e;
-  for (; Rt; ) {
-    let t = Rt;
-    for (Rt = void 0; t; ) {
-      const i = t.next;
+  for (; Mt; ) {
+    let t = Mt;
+    for (Mt = void 0; t; ) {
+      const s = t.next;
       if (t.next = void 0, t.flags &= -9, t.flags & 1)
         try {
           t.trigger();
-        } catch (o) {
-          e || (e = o);
+        } catch (i) {
+          e || (e = i);
         }
-      t = i;
+      t = s;
     }
   }
   if (e) throw e;
 }
-function Hn(e) {
+function Ai(e) {
   for (let t = e.deps; t; t = t.nextDep)
     t.version = -1, t.prevActiveLink = t.dep.activeLink, t.dep.activeLink = t;
 }
-function qn(e) {
-  let t, i = e.depsTail, o = i;
-  for (; o; ) {
-    const n = o.prevDep;
-    o.version === -1 ? (o === i && (i = n), go(o), ea(o)) : t = o, o.dep.activeLink = o.prevActiveLink, o.prevActiveLink = void 0, o = n;
+function Ti(e) {
+  let t, s = e.depsTail, i = s;
+  for (; i; ) {
+    const n = i.prevDep;
+    i.version === -1 ? (i === s && (s = n), p1(i), t0(i)) : t = i, i.dep.activeLink = i.prevActiveLink, i.prevActiveLink = void 0, i = n;
   }
-  e.deps = t, e.depsTail = i;
+  e.deps = t, e.depsTail = s;
 }
-function Ji(e) {
+function Ys(e) {
   for (let t = e.deps; t; t = t.nextDep)
-    if (t.dep.version !== t.version || t.dep.computed && (Wn(t.dep.computed) || t.dep.version !== t.version))
+    if (t.dep.version !== t.version || t.dep.computed && (Ci(t.dep.computed) || t.dep.version !== t.version))
       return !0;
   return !!e._dirty;
 }
-function Wn(e) {
-  if (e.flags & 4 && !(e.flags & 16) || (e.flags &= -17, e.globalVersion === Nt) || (e.globalVersion = Nt, !e.isSSR && e.flags & 128 && (!e.deps && !e._dirty || !Ji(e))))
+function Ci(e) {
+  if (e.flags & 4 && !(e.flags & 16) || (e.flags &= -17, e.globalVersion === qt) || (e.globalVersion = qt, !e.isSSR && e.flags & 128 && (!e.deps && !e._dirty || !Ys(e))))
     return;
   e.flags |= 2;
-  const t = e.dep, i = Y, o = Me;
-  Y = e, Me = !0;
+  const t = e.dep, s = X, i = Le;
+  X = e, Le = !0;
   try {
-    Hn(e);
+    Ai(e);
     const n = e.fn(e._value);
-    (t.version === 0 || We(n, e._value)) && (e.flags |= 128, e._value = n, t.version++);
+    (t.version === 0 || De(n, e._value)) && (e.flags |= 128, e._value = n, t.version++);
   } catch (n) {
     throw t.version++, n;
   } finally {
-    Y = i, Me = o, qn(e), e.flags &= -3;
+    X = s, Le = i, Ti(e), e.flags &= -3;
   }
 }
-function go(e, t = !1) {
-  const { dep: i, prevSub: o, nextSub: n } = e;
-  if (o && (o.nextSub = n, e.prevSub = void 0), n && (n.prevSub = o, e.nextSub = void 0), i.subs === e && (i.subs = o, !o && i.computed)) {
-    i.computed.flags &= -5;
-    for (let s = i.computed.deps; s; s = s.nextDep)
-      go(s, !0);
+function p1(e, t = !1) {
+  const { dep: s, prevSub: i, nextSub: n } = e;
+  if (i && (i.nextSub = n, e.prevSub = void 0), n && (n.prevSub = i, e.nextSub = void 0), s.subs === e && (s.subs = i, !i && s.computed)) {
+    s.computed.flags &= -5;
+    for (let o = s.computed.deps; o; o = o.nextDep)
+      p1(o, !0);
   }
-  !t && !--i.sc && i.map && i.map.delete(i.key);
+  !t && !--s.sc && s.map && s.map.delete(s.key);
 }
-function ea(e) {
-  const { prevDep: t, nextDep: i } = e;
-  t && (t.nextDep = i, e.prevDep = void 0), i && (i.prevDep = t, e.nextDep = void 0);
+function t0(e) {
+  const { prevDep: t, nextDep: s } = e;
+  t && (t.nextDep = s, e.prevDep = void 0), s && (s.prevDep = t, e.nextDep = void 0);
 }
-let Me = !0;
-const Vn = [];
-function Ie() {
-  Vn.push(Me), Me = !1;
+let Le = !0;
+const Di = [];
+function Ee() {
+  Di.push(Le), Le = !1;
 }
-function $e() {
-  const e = Vn.pop();
-  Me = e === void 0 ? !0 : e;
+function Ve() {
+  const e = Di.pop();
+  Le = e === void 0 ? !0 : e;
 }
-function Vo(e) {
+function q1(e) {
   const { cleanup: t } = e;
   if (e.cleanup = void 0, t) {
-    const i = Y;
-    Y = void 0;
+    const s = X;
+    X = void 0;
     try {
       t();
     } finally {
-      Y = i;
+      X = s;
     }
   }
 }
-let Nt = 0;
-class ta {
-  constructor(t, i) {
-    this.sub = t, this.dep = i, this.version = i.version, this.nextDep = this.prevDep = this.nextSub = this.prevSub = this.prevActiveLink = void 0;
+let qt = 0;
+class s0 {
+  constructor(t, s) {
+    this.sub = t, this.dep = s, this.version = s.version, this.nextDep = this.prevDep = this.nextSub = this.prevSub = this.prevActiveLink = void 0;
   }
 }
-class vo {
+class k1 {
   // TODO isolatedDeclarations "__v_skip"
   constructor(t) {
     this.computed = t, this.version = 0, this.activeLink = void 0, this.subs = void 0, this.map = void 0, this.key = void 0, this.sc = 0, this.__v_skip = !0;
   }
   track(t) {
-    if (!Y || !Me || Y === this.computed)
+    if (!X || !Le || X === this.computed)
       return;
-    let i = this.activeLink;
-    if (i === void 0 || i.sub !== Y)
-      i = this.activeLink = new ta(Y, this), Y.deps ? (i.prevDep = Y.depsTail, Y.depsTail.nextDep = i, Y.depsTail = i) : Y.deps = Y.depsTail = i, Nn(i);
-    else if (i.version === -1 && (i.version = this.version, i.nextDep)) {
-      const o = i.nextDep;
-      o.prevDep = i.prevDep, i.prevDep && (i.prevDep.nextDep = o), i.prevDep = Y.depsTail, i.nextDep = void 0, Y.depsTail.nextDep = i, Y.depsTail = i, Y.deps === i && (Y.deps = o);
+    let s = this.activeLink;
+    if (s === void 0 || s.sub !== X)
+      s = this.activeLink = new s0(X, this), X.deps ? (s.prevDep = X.depsTail, X.depsTail.nextDep = s, X.depsTail = s) : X.deps = X.depsTail = s, Wi(s);
+    else if (s.version === -1 && (s.version = this.version, s.nextDep)) {
+      const i = s.nextDep;
+      i.prevDep = s.prevDep, s.prevDep && (s.prevDep.nextDep = i), s.prevDep = X.depsTail, s.nextDep = void 0, X.depsTail.nextDep = s, X.depsTail = s, X.deps === s && (X.deps = i);
     }
-    return i;
+    return s;
   }
   trigger(t) {
-    this.version++, Nt++, this.notify(t);
+    this.version++, qt++, this.notify(t);
   }
   notify(t) {
-    po();
+    f1();
     try {
-      for (let i = this.subs; i; i = i.prevSub)
-        i.sub.notify() && i.sub.dep.notify();
+      for (let s = this.subs; s; s = s.prevSub)
+        s.sub.notify() && s.sub.dep.notify();
     } finally {
-      ho();
+      h1();
     }
   }
 }
-function Nn(e) {
+function Wi(e) {
   if (e.dep.sc++, e.sub.flags & 4) {
     const t = e.dep.computed;
     if (t && !e.dep.subs) {
       t.flags |= 20;
-      for (let o = t.deps; o; o = o.nextDep)
-        Nn(o);
+      for (let i = t.deps; i; i = i.nextDep)
+        Wi(i);
     }
-    const i = e.dep.subs;
-    i !== e && (e.prevSub = i, i && (i.nextSub = e)), e.dep.subs = e;
+    const s = e.dep.subs;
+    s !== e && (e.prevSub = s, s && (s.nextSub = e)), e.dep.subs = e;
   }
 }
-const Yi = /* @__PURE__ */ new WeakMap(), mt = /* @__PURE__ */ Symbol(
+const Zs = /* @__PURE__ */ new WeakMap(), zt = /* @__PURE__ */ Symbol(
   ""
-), Zi = /* @__PURE__ */ Symbol(
+), e1 = /* @__PURE__ */ Symbol(
   ""
-), It = /* @__PURE__ */ Symbol(
+), Et = /* @__PURE__ */ Symbol(
   ""
 );
-function ue(e, t, i) {
-  if (Me && Y) {
-    let o = Yi.get(e);
-    o || Yi.set(e, o = /* @__PURE__ */ new Map());
-    let n = o.get(i);
-    n || (o.set(i, n = new vo()), n.map = o, n.key = i), n.track();
+function ce(e, t, s) {
+  if (Le && X) {
+    let i = Zs.get(e);
+    i || Zs.set(e, i = /* @__PURE__ */ new Map());
+    let n = i.get(s);
+    n || (i.set(s, n = new k1()), n.map = i, n.key = s), n.track();
   }
 }
-function Xe(e, t, i, o, n, s) {
-  const a = Yi.get(e);
+function Ge(e, t, s, i, n, o) {
+  const a = Zs.get(e);
   if (!a) {
-    Nt++;
+    qt++;
     return;
   }
   const r = (l) => {
     l && l.trigger();
   };
-  if (po(), t === "clear")
+  if (f1(), t === "clear")
     a.forEach(r);
   else {
-    const l = C(e), d = l && fo(i);
-    if (l && i === "length") {
-      const u = Number(o);
-      a.forEach((m, p) => {
-        (p === "length" || p === It || !Ne(p) && p >= u) && r(m);
+    const l = S(e), H = l && z1(s);
+    if (l && s === "length") {
+      const c = Number(i);
+      a.forEach((z, u) => {
+        (u === "length" || u === Et || !qe(u) && u >= c) && r(z);
       });
     } else
-      switch ((i !== void 0 || a.has(void 0)) && r(a.get(i)), d && r(a.get(It)), t) {
+      switch ((s !== void 0 || a.has(void 0)) && r(a.get(s)), H && r(a.get(Et)), t) {
         case "add":
-          l ? d && r(a.get("length")) : (r(a.get(mt)), tt(e) && r(a.get(Zi)));
+          l ? H && r(a.get("length")) : (r(a.get(zt)), tt(e) && r(a.get(e1)));
           break;
         case "delete":
-          l || (r(a.get(mt)), tt(e) && r(a.get(Zi)));
+          l || (r(a.get(zt)), tt(e) && r(a.get(e1)));
           break;
         case "set":
-          tt(e) && r(a.get(mt));
+          tt(e) && r(a.get(zt));
           break;
       }
   }
-  ho();
+  h1();
 }
-function yt(e) {
-  const t = /* @__PURE__ */ B(e);
-  return t === e || (ue(t, "iterate", It), /* @__PURE__ */ we(e)) ? t : /* @__PURE__ */ ze(e) ? /* @__PURE__ */ it(e) ? t.map((i) => nt(ke(i))) : t.map(nt) : t.map(ke);
+function kt(e) {
+  const t = /* @__PURE__ */ $(e);
+  return t === e || (ce(t, "iterate", Et), /* @__PURE__ */ xe(e)) ? t : /* @__PURE__ */ Ne(e) ? /* @__PURE__ */ st(e) ? t.map((s) => nt(ye(s))) : t.map(nt) : t.map(ye);
 }
-function Si(e) {
-  return ue(e = /* @__PURE__ */ B(e), "iterate", It), e;
+function _s(e) {
+  return ce(e = /* @__PURE__ */ $(e), "iterate", Et), e;
 }
-function Ee(e, t) {
-  return /* @__PURE__ */ ze(e) ? nt(/* @__PURE__ */ it(e) ? ke(t) : t) : ke(t);
+function Ae(e, t) {
+  return /* @__PURE__ */ Ne(e) ? nt(/* @__PURE__ */ st(e) ? ye(t) : t) : ye(t);
 }
-const ia = {
+const i0 = {
   __proto__: null,
   [Symbol.iterator]() {
-    return qi(this, Symbol.iterator, (e) => Ee(this, e));
+    return Cs(this, Symbol.iterator, (e) => Ae(this, e));
   },
   concat(...e) {
-    return yt(this).concat(
-      ...e.map((t) => C(t) ? yt(t) : t)
+    return kt(this).concat(
+      ...e.map((t) => S(t) ? kt(t) : t)
     );
   },
   entries() {
-    return qi(this, "entries", (e) => (e[1] = Ee(this, e[1]), e));
+    return Cs(this, "entries", (e) => (e[1] = Ae(this, e[1]), e));
   },
   every(e, t) {
-    return je(this, "every", e, t, void 0, arguments);
+    return Ke(this, "every", e, t, void 0, arguments);
   },
   filter(e, t) {
-    return je(
+    return Ke(
       this,
       "filter",
       e,
       t,
-      (i) => i.map((o) => Ee(this, o)),
+      (s) => s.map((i) => Ae(this, i)),
       arguments
     );
   },
   find(e, t) {
-    return je(
+    return Ke(
       this,
       "find",
       e,
       t,
-      (i) => Ee(this, i),
+      (s) => Ae(this, s),
       arguments
     );
   },
   findIndex(e, t) {
-    return je(this, "findIndex", e, t, void 0, arguments);
+    return Ke(this, "findIndex", e, t, void 0, arguments);
   },
   findLast(e, t) {
-    return je(
+    return Ke(
       this,
       "findLast",
       e,
       t,
-      (i) => Ee(this, i),
+      (s) => Ae(this, s),
       arguments
     );
   },
   findLastIndex(e, t) {
-    return je(this, "findLastIndex", e, t, void 0, arguments);
+    return Ke(this, "findLastIndex", e, t, void 0, arguments);
   },
   // flat, flatMap could benefit from ARRAY_ITERATE but are not straight-forward to implement
   forEach(e, t) {
-    return je(this, "forEach", e, t, void 0, arguments);
+    return Ke(this, "forEach", e, t, void 0, arguments);
   },
   includes(...e) {
-    return Wi(this, "includes", e);
+    return Ds(this, "includes", e);
   },
   indexOf(...e) {
-    return Wi(this, "indexOf", e);
+    return Ds(this, "indexOf", e);
   },
   join(e) {
-    return yt(this).join(e);
+    return kt(this).join(e);
   },
   // keys() iterator only reads `length`, no optimization required
   lastIndexOf(...e) {
-    return Wi(this, "lastIndexOf", e);
+    return Ds(this, "lastIndexOf", e);
   },
   map(e, t) {
-    return je(this, "map", e, t, void 0, arguments);
+    return Ke(this, "map", e, t, void 0, arguments);
   },
   pop() {
-    return Mt(this, "pop");
+    return Lt(this, "pop");
   },
   push(...e) {
-    return Mt(this, "push", e);
+    return Lt(this, "push", e);
   },
   reduce(e, ...t) {
-    return Io(this, "reduce", e, t);
+    return V1(this, "reduce", e, t);
   },
   reduceRight(e, ...t) {
-    return Io(this, "reduceRight", e, t);
+    return V1(this, "reduceRight", e, t);
   },
   shift() {
-    return Mt(this, "shift");
+    return Lt(this, "shift");
   },
   // slice could use ARRAY_ITERATE but also seems to beg for range tracking
   some(e, t) {
-    return je(this, "some", e, t, void 0, arguments);
+    return Ke(this, "some", e, t, void 0, arguments);
   },
   splice(...e) {
-    return Mt(this, "splice", e);
+    return Lt(this, "splice", e);
   },
   toReversed() {
-    return yt(this).toReversed();
+    return kt(this).toReversed();
   },
   toSorted(e) {
-    return yt(this).toSorted(e);
+    return kt(this).toSorted(e);
   },
   toSpliced(...e) {
-    return yt(this).toSpliced(...e);
+    return kt(this).toSpliced(...e);
   },
   unshift(...e) {
-    return Mt(this, "unshift", e);
+    return Lt(this, "unshift", e);
   },
   values() {
-    return qi(this, "values", (e) => Ee(this, e));
+    return Cs(this, "values", (e) => Ae(this, e));
   }
 };
-function qi(e, t, i) {
-  const o = Si(e), n = o[t], s = n.call(o);
-  if (o !== e && !/* @__PURE__ */ we(e)) {
-    if (s[Symbol.toStringTag] === "Array Iterator") {
-      const a = Object.create(Object.getPrototypeOf(s));
-      return a.next = () => No(s.next(), i), n !== In[t] && Object.defineProperties(a, {
+function Cs(e, t, s) {
+  const i = _s(e), n = i[t], o = n.call(i);
+  if (i !== e && !/* @__PURE__ */ xe(e)) {
+    if (o[Symbol.toStringTag] === "Array Iterator") {
+      const a = Object.create(Object.getPrototypeOf(o));
+      return a.next = () => E1(o.next(), s), n !== qi[t] && Object.defineProperties(a, {
         return: {
           get() {
-            const r = s.return;
-            return typeof r == "function" ? r.bind(s) : r;
+            const r = o.return;
+            return typeof r == "function" ? r.bind(o) : r;
           }
         },
         throw: {
           get() {
-            const r = s.throw;
-            return typeof r == "function" ? r.bind(s) : r;
+            const r = o.throw;
+            return typeof r == "function" ? r.bind(o) : r;
           }
         }
       }), a;
     }
-    s._next = s.next, s.next = () => No(s._next(), i);
+    o._next = o.next, o.next = () => E1(o._next(), s);
   }
-  return s;
+  return o;
 }
-function No(e, t) {
+function E1(e, t) {
   return e.done || (e.value = t(e.value)), e;
 }
-const In = Array.prototype;
-function je(e, t, i, o, n, s) {
-  const a = Si(e), r = a !== e && !/* @__PURE__ */ we(e), l = a[t];
-  if (l !== In[t]) {
-    const m = l.apply(e, s);
-    return r ? ke(m) : m;
+const qi = Array.prototype;
+function Ke(e, t, s, i, n, o) {
+  const a = _s(e), r = a !== e && !/* @__PURE__ */ xe(e), l = a[t];
+  if (l !== qi[t]) {
+    const z = l.apply(e, o);
+    return r ? ye(z) : z;
   }
-  let d = i;
-  a !== e && (r ? d = function(m, p) {
-    return i.call(this, Ee(e, m), p, e);
-  } : i.length > 2 && (d = function(m, p) {
-    return i.call(this, m, p, e);
+  let H = s;
+  a !== e && (r ? H = function(z, u) {
+    return s.call(this, Ae(e, z), u, e);
+  } : s.length > 2 && (H = function(z, u) {
+    return s.call(this, z, u, e);
   }));
-  const u = l.call(a, d, o);
-  return r && n ? n(u) : u;
+  const c = l.call(a, H, i);
+  return r && n ? n(c) : c;
 }
-function Io(e, t, i, o) {
-  const n = Si(e), s = n !== e && !/* @__PURE__ */ we(e);
-  let a = i, r = !1;
-  n !== e && (s ? (r = o.length === 0, a = function(d, u, m) {
-    return r && (r = !1, d = Ee(e, d)), i.call(this, d, Ee(e, u), m, e);
-  }) : i.length > 3 && (a = function(d, u, m) {
-    return i.call(this, d, u, m, e);
+function V1(e, t, s, i) {
+  const n = _s(e), o = n !== e && !/* @__PURE__ */ xe(e);
+  let a = s, r = !1;
+  n !== e && (o ? (r = i.length === 0, a = function(H, c, z) {
+    return r && (r = !1, H = Ae(e, H)), s.call(this, H, Ae(e, c), z, e);
+  }) : s.length > 3 && (a = function(H, c, z) {
+    return s.call(this, H, c, z, e);
   }));
-  const l = n[t](a, ...o);
-  return r ? Ee(e, l) : l;
+  const l = n[t](a, ...i);
+  return r ? Ae(e, l) : l;
 }
-function Wi(e, t, i) {
-  const o = /* @__PURE__ */ B(e);
-  ue(o, "iterate", It);
-  const n = o[t](...i);
-  return (n === -1 || n === !1) && /* @__PURE__ */ xo(i[0]) ? (i[0] = /* @__PURE__ */ B(i[0]), o[t](...i)) : n;
+function Ds(e, t, s) {
+  const i = /* @__PURE__ */ $(e);
+  ce(i, "iterate", Et);
+  const n = i[t](...s);
+  return (n === -1 || n === !1) && /* @__PURE__ */ v1(s[0]) ? (s[0] = /* @__PURE__ */ $(s[0]), i[t](...s)) : n;
 }
-function Mt(e, t, i = []) {
-  Ie(), po();
-  const o = (/* @__PURE__ */ B(e))[t].apply(e, i);
-  return ho(), $e(), o;
+function Lt(e, t, s = []) {
+  Ee(), f1();
+  const i = (/* @__PURE__ */ $(e))[t].apply(e, s);
+  return h1(), Ve(), i;
 }
-const oa = /* @__PURE__ */ co("__proto__,__v_isRef,__isVue"), $n = /* @__PURE__ */ new Set(
-  /* @__PURE__ */ Object.getOwnPropertyNames(Symbol).filter((e) => e !== "arguments" && e !== "caller").map((e) => Symbol[e]).filter(Ne)
+const n0 = /* @__PURE__ */ m1("__proto__,__v_isRef,__isVue"), Ei = /* @__PURE__ */ new Set(
+  /* @__PURE__ */ Object.getOwnPropertyNames(Symbol).filter((e) => e !== "arguments" && e !== "caller").map((e) => Symbol[e]).filter(qe)
 );
-function na(e) {
-  Ne(e) || (e = String(e));
-  const t = /* @__PURE__ */ B(this);
-  return ue(t, "has", e), t.hasOwnProperty(e);
+function o0(e) {
+  qe(e) || (e = String(e));
+  const t = /* @__PURE__ */ $(this);
+  return ce(t, "has", e), t.hasOwnProperty(e);
 }
-class zn {
-  constructor(t = !1, i = !1) {
-    this._isReadonly = t, this._isShallow = i;
+class Vi {
+  constructor(t = !1, s = !1) {
+    this._isReadonly = t, this._isShallow = s;
   }
-  get(t, i, o) {
-    if (i === "__v_skip") return t.__v_skip;
-    const n = this._isReadonly, s = this._isShallow;
-    if (i === "__v_isReactive")
+  get(t, s, i) {
+    if (s === "__v_skip") return t.__v_skip;
+    const n = this._isReadonly, o = this._isShallow;
+    if (s === "__v_isReactive")
       return !n;
-    if (i === "__v_isReadonly")
+    if (s === "__v_isReadonly")
       return n;
-    if (i === "__v_isShallow")
-      return s;
-    if (i === "__v_raw")
-      return o === (n ? s ? pa : Un : s ? jn : Bn).get(t) || // receiver is not the reactive proxy, but has the same prototype
+    if (s === "__v_isShallow")
+      return o;
+    if (s === "__v_raw")
+      return i === (n ? o ? f0 : Ki : o ? $i : Ii).get(t) || // receiver is not the reactive proxy, but has the same prototype
       // this means the receiver is a user proxy of the reactive proxy
-      Object.getPrototypeOf(t) === Object.getPrototypeOf(o) ? t : void 0;
-    const a = C(t);
+      Object.getPrototypeOf(t) === Object.getPrototypeOf(i) ? t : void 0;
+    const a = S(t);
     if (!n) {
       let l;
-      if (a && (l = ia[i]))
+      if (a && (l = i0[s]))
         return l;
-      if (i === "hasOwnProperty")
-        return na;
+      if (s === "hasOwnProperty")
+        return o0;
     }
     const r = Reflect.get(
       t,
-      i,
+      s,
       // if this is a proxy wrapping a ref, return methods using the raw ref
       // as receiver so that we don't have to call `toRaw` on the ref in all
       // its class methods
-      /* @__PURE__ */ de(t) ? t : o
+      /* @__PURE__ */ He(t) ? t : i
     );
-    if ((Ne(i) ? $n.has(i) : oa(i)) || (n || ue(t, "get", i), s))
+    if ((qe(s) ? Ei.has(s) : n0(s)) || (n || ce(t, "get", s), o))
       return r;
-    if (/* @__PURE__ */ de(r)) {
-      const l = a && fo(i) ? r : r.value;
-      return n && j(l) ? /* @__PURE__ */ eo(l) : l;
+    if (/* @__PURE__ */ He(r)) {
+      const l = a && z1(s) ? r : r.value;
+      return n && K(l) ? /* @__PURE__ */ s1(l) : l;
     }
-    return j(r) ? n ? /* @__PURE__ */ eo(r) : /* @__PURE__ */ Oi(r) : r;
+    return K(r) ? n ? /* @__PURE__ */ s1(r) : /* @__PURE__ */ ws(r) : r;
   }
 }
-class Kn extends zn {
+class Ni extends Vi {
   constructor(t = !1) {
     super(!1, t);
   }
-  set(t, i, o, n) {
-    let s = t[i];
-    const a = C(t) && fo(i);
+  set(t, s, i, n) {
+    let o = t[s];
+    const a = S(t) && z1(s);
     if (!this._isShallow) {
-      const d = /* @__PURE__ */ ze(s);
-      if (!/* @__PURE__ */ we(o) && !/* @__PURE__ */ ze(o) && (s = /* @__PURE__ */ B(s), o = /* @__PURE__ */ B(o)), !a && /* @__PURE__ */ de(s) && !/* @__PURE__ */ de(o))
-        return d || (s.value = o), !0;
+      const H = /* @__PURE__ */ Ne(o);
+      if (!/* @__PURE__ */ xe(i) && !/* @__PURE__ */ Ne(i) && (o = /* @__PURE__ */ $(o), i = /* @__PURE__ */ $(i)), !a && /* @__PURE__ */ He(o) && !/* @__PURE__ */ He(i))
+        return H || (o.value = i), !0;
     }
-    const r = a ? Number(i) < t.length : I(t, i), l = Reflect.set(
+    const r = a ? Number(s) < t.length : E(t, s), l = Reflect.set(
       t,
+      s,
       i,
-      o,
-      /* @__PURE__ */ de(t) ? t : n
+      /* @__PURE__ */ He(t) ? t : n
     );
-    return t === /* @__PURE__ */ B(n) && l && (r ? We(o, s) && Xe(t, "set", i, o) : Xe(t, "add", i, o)), l;
+    return t === /* @__PURE__ */ $(n) && l && (r ? De(i, o) && Ge(t, "set", s, i) : Ge(t, "add", s, i)), l;
   }
-  deleteProperty(t, i) {
-    const o = I(t, i);
-    t[i];
-    const n = Reflect.deleteProperty(t, i);
-    return n && o && Xe(t, "delete", i, void 0), n;
+  deleteProperty(t, s) {
+    const i = E(t, s);
+    t[s];
+    const n = Reflect.deleteProperty(t, s);
+    return n && i && Ge(t, "delete", s, void 0), n;
   }
-  has(t, i) {
-    const o = Reflect.has(t, i);
-    return (!Ne(i) || !$n.has(i)) && ue(t, "has", i), o;
+  has(t, s) {
+    const i = Reflect.has(t, s);
+    return (!qe(s) || !Ei.has(s)) && ce(t, "has", s), i;
   }
   ownKeys(t) {
-    return ue(
+    return ce(
       t,
       "iterate",
-      C(t) ? "length" : mt
+      S(t) ? "length" : zt
     ), Reflect.ownKeys(t);
   }
 }
-class sa extends zn {
+class a0 extends Vi {
   constructor(t = !1) {
     super(!0, t);
   }
-  set(t, i) {
+  set(t, s) {
     return !0;
   }
-  deleteProperty(t, i) {
+  deleteProperty(t, s) {
     return !0;
   }
 }
-const aa = /* @__PURE__ */ new Kn(), ra = /* @__PURE__ */ new sa(), la = /* @__PURE__ */ new Kn(!0);
-const Qi = (e) => e, ii = (e) => Reflect.getPrototypeOf(e);
-function ca(e, t, i) {
-  return function(...o) {
-    const n = this.__v_raw, s = /* @__PURE__ */ B(n), a = tt(s), r = e === "entries" || e === Symbol.iterator && a, l = e === "keys" && a, d = n[e](...o), u = i ? Qi : t ? nt : ke;
-    return !t && ue(
-      s,
+const r0 = /* @__PURE__ */ new Ni(), l0 = /* @__PURE__ */ new a0(), d0 = /* @__PURE__ */ new Ni(!0);
+const t1 = (e) => e, ss = (e) => Reflect.getPrototypeOf(e);
+function c0(e, t, s) {
+  return function(...i) {
+    const n = this.__v_raw, o = /* @__PURE__ */ $(n), a = tt(o), r = e === "entries" || e === Symbol.iterator && a, l = e === "keys" && a, H = n[e](...i), c = s ? t1 : t ? nt : ye;
+    return !t && ce(
+      o,
       "iterate",
-      l ? Zi : mt
+      l ? e1 : zt
     ), ae(
       // inheriting all iterator properties
-      Object.create(d),
+      Object.create(H),
       {
         // iterator protocol
         next() {
-          const { value: m, done: p } = d.next();
-          return p ? { value: m, done: p } : {
-            value: r ? [u(m[0]), u(m[1])] : u(m),
-            done: p
+          const { value: z, done: u } = H.next();
+          return u ? { value: z, done: u } : {
+            value: r ? [c(z[0]), c(z[1])] : c(z),
+            done: u
           };
         }
       }
     );
   };
 }
-function oi(e) {
+function is(e) {
   return function(...t) {
     return e === "delete" ? !1 : e === "clear" ? void 0 : this;
   };
 }
-function ua(e, t) {
-  const i = {
+function m0(e, t) {
+  const s = {
     get(n) {
-      const s = this.__v_raw, a = /* @__PURE__ */ B(s), r = /* @__PURE__ */ B(n);
-      e || (We(n, r) && ue(a, "get", n), ue(a, "get", r));
-      const { has: l } = ii(a), d = t ? Qi : e ? nt : ke;
+      const o = this.__v_raw, a = /* @__PURE__ */ $(o), r = /* @__PURE__ */ $(n);
+      e || (De(n, r) && ce(a, "get", n), ce(a, "get", r));
+      const { has: l } = ss(a), H = t ? t1 : e ? nt : ye;
       if (l.call(a, n))
-        return d(s.get(n));
+        return H(o.get(n));
       if (l.call(a, r))
-        return d(s.get(r));
-      s !== a && s.get(n);
+        return H(o.get(r));
+      o !== a && o.get(n);
     },
     get size() {
       const n = this.__v_raw;
-      return !e && ue(/* @__PURE__ */ B(n), "iterate", mt), n.size;
+      return !e && ce(/* @__PURE__ */ $(n), "iterate", zt), n.size;
     },
     has(n) {
-      const s = this.__v_raw, a = /* @__PURE__ */ B(s), r = /* @__PURE__ */ B(n);
-      return e || (We(n, r) && ue(a, "has", n), ue(a, "has", r)), n === r ? s.has(n) : s.has(n) || s.has(r);
+      const o = this.__v_raw, a = /* @__PURE__ */ $(o), r = /* @__PURE__ */ $(n);
+      return e || (De(n, r) && ce(a, "has", n), ce(a, "has", r)), n === r ? o.has(n) : o.has(n) || o.has(r);
     },
-    forEach(n, s) {
-      const a = this, r = a.__v_raw, l = /* @__PURE__ */ B(r), d = t ? Qi : e ? nt : ke;
-      return !e && ue(l, "iterate", mt), r.forEach((u, m) => n.call(s, d(u), d(m), a));
+    forEach(n, o) {
+      const a = this, r = a.__v_raw, l = /* @__PURE__ */ $(r), H = t ? t1 : e ? nt : ye;
+      return !e && ce(l, "iterate", zt), r.forEach((c, z) => n.call(o, H(c), H(z), a));
     }
   };
   return ae(
-    i,
+    s,
     e ? {
-      add: oi("add"),
-      set: oi("set"),
-      delete: oi("delete"),
-      clear: oi("clear")
+      add: is("add"),
+      set: is("set"),
+      delete: is("delete"),
+      clear: is("clear")
     } : {
       add(n) {
-        const s = /* @__PURE__ */ B(this), a = ii(s), r = /* @__PURE__ */ B(n), l = !t && !/* @__PURE__ */ we(n) && !/* @__PURE__ */ ze(n) ? r : n;
-        return a.has.call(s, l) || We(n, l) && a.has.call(s, n) || We(r, l) && a.has.call(s, r) || (s.add(l), Xe(s, "add", l, l)), this;
+        const o = /* @__PURE__ */ $(this), a = ss(o), r = /* @__PURE__ */ $(n), l = !t && !/* @__PURE__ */ xe(n) && !/* @__PURE__ */ Ne(n) ? r : n;
+        return a.has.call(o, l) || De(n, l) && a.has.call(o, n) || De(r, l) && a.has.call(o, r) || (o.add(l), Ge(o, "add", l, l)), this;
       },
-      set(n, s) {
-        !t && !/* @__PURE__ */ we(s) && !/* @__PURE__ */ ze(s) && (s = /* @__PURE__ */ B(s));
-        const a = /* @__PURE__ */ B(this), { has: r, get: l } = ii(a);
-        let d = r.call(a, n);
-        d || (n = /* @__PURE__ */ B(n), d = r.call(a, n));
-        const u = l.call(a, n);
-        return a.set(n, s), d ? We(s, u) && Xe(a, "set", n, s) : Xe(a, "add", n, s), this;
+      set(n, o) {
+        !t && !/* @__PURE__ */ xe(o) && !/* @__PURE__ */ Ne(o) && (o = /* @__PURE__ */ $(o));
+        const a = /* @__PURE__ */ $(this), { has: r, get: l } = ss(a);
+        let H = r.call(a, n);
+        H || (n = /* @__PURE__ */ $(n), H = r.call(a, n));
+        const c = l.call(a, n);
+        return a.set(n, o), H ? De(o, c) && Ge(a, "set", n, o) : Ge(a, "add", n, o), this;
       },
       delete(n) {
-        const s = /* @__PURE__ */ B(this), { has: a, get: r } = ii(s);
-        let l = a.call(s, n);
-        l || (n = /* @__PURE__ */ B(n), l = a.call(s, n)), r && r.call(s, n);
-        const d = s.delete(n);
-        return l && Xe(s, "delete", n, void 0), d;
+        const o = /* @__PURE__ */ $(this), { has: a, get: r } = ss(o);
+        let l = a.call(o, n);
+        l || (n = /* @__PURE__ */ $(n), l = a.call(o, n)), r && r.call(o, n);
+        const H = o.delete(n);
+        return l && Ge(o, "delete", n, void 0), H;
       },
       clear() {
-        const n = /* @__PURE__ */ B(this), s = n.size !== 0, a = n.clear();
-        return s && Xe(
+        const n = /* @__PURE__ */ $(this), o = n.size !== 0, a = n.clear();
+        return o && Ge(
           n,
           "clear",
           void 0,
@@ -895,26 +895,26 @@ function ua(e, t) {
     "entries",
     Symbol.iterator
   ].forEach((n) => {
-    i[n] = ca(n, e, t);
-  }), i;
+    s[n] = c0(n, e, t);
+  }), s;
 }
-function yo(e, t) {
-  const i = ua(e, t);
-  return (o, n, s) => n === "__v_isReactive" ? !e : n === "__v_isReadonly" ? e : n === "__v_isShallow" ? t : n === "__v_raw" ? o : Reflect.get(
-    I(i, n) && n in o ? i : o,
+function B1(e, t) {
+  const s = m0(e, t);
+  return (i, n, o) => n === "__v_isReactive" ? !e : n === "__v_isReadonly" ? e : n === "__v_isShallow" ? t : n === "__v_raw" ? i : Reflect.get(
+    E(s, n) && n in i ? s : i,
     n,
-    s
+    o
   );
 }
-const fa = {
-  get: /* @__PURE__ */ yo(!1, !1)
-}, da = {
-  get: /* @__PURE__ */ yo(!1, !0)
-}, ma = {
-  get: /* @__PURE__ */ yo(!0, !1)
+const H0 = {
+  get: /* @__PURE__ */ B1(!1, !1)
+}, z0 = {
+  get: /* @__PURE__ */ B1(!1, !0)
+}, u0 = {
+  get: /* @__PURE__ */ B1(!0, !1)
 };
-const Bn = /* @__PURE__ */ new WeakMap(), jn = /* @__PURE__ */ new WeakMap(), Un = /* @__PURE__ */ new WeakMap(), pa = /* @__PURE__ */ new WeakMap();
-function ha(e) {
+const Ii = /* @__PURE__ */ new WeakMap(), $i = /* @__PURE__ */ new WeakMap(), Ki = /* @__PURE__ */ new WeakMap(), f0 = /* @__PURE__ */ new WeakMap();
+function h0(e) {
   switch (e) {
     case "Object":
     case "Array":
@@ -929,242 +929,242 @@ function ha(e) {
   }
 }
 // @__NO_SIDE_EFFECTS__
-function Oi(e) {
-  return /* @__PURE__ */ ze(e) ? e : bo(
+function ws(e) {
+  return /* @__PURE__ */ Ne(e) ? e : g1(
     e,
     !1,
-    aa,
-    fa,
-    Bn
+    r0,
+    H0,
+    Ii
   );
 }
 // @__NO_SIDE_EFFECTS__
-function ga(e) {
-  return bo(
+function p0(e) {
+  return g1(
     e,
     !1,
-    la,
-    da,
-    jn
+    d0,
+    z0,
+    $i
   );
 }
 // @__NO_SIDE_EFFECTS__
-function eo(e) {
-  return bo(
+function s1(e) {
+  return g1(
     e,
     !0,
-    ra,
-    ma,
-    Un
+    l0,
+    u0,
+    Ki
   );
 }
-function bo(e, t, i, o, n) {
-  if (!j(e) || e.__v_raw && !(t && e.__v_isReactive) || e.__v_skip || !Object.isExtensible(e))
+function g1(e, t, s, i, n) {
+  if (!K(e) || e.__v_raw && !(t && e.__v_isReactive) || e.__v_skip || !Object.isExtensible(e))
     return e;
-  const s = n.get(e);
-  if (s)
-    return s;
-  const a = ha(Ns(e));
+  const o = n.get(e);
+  if (o)
+    return o;
+  const a = h0(En(e));
   if (a === 0)
     return e;
   const r = new Proxy(
     e,
-    a === 2 ? o : i
+    a === 2 ? i : s
   );
   return n.set(e, r), r;
 }
 // @__NO_SIDE_EFFECTS__
-function it(e) {
-  return /* @__PURE__ */ ze(e) ? /* @__PURE__ */ it(e.__v_raw) : !!(e && e.__v_isReactive);
+function st(e) {
+  return /* @__PURE__ */ Ne(e) ? /* @__PURE__ */ st(e.__v_raw) : !!(e && e.__v_isReactive);
 }
 // @__NO_SIDE_EFFECTS__
-function ze(e) {
+function Ne(e) {
   return !!(e && e.__v_isReadonly);
 }
 // @__NO_SIDE_EFFECTS__
-function we(e) {
+function xe(e) {
   return !!(e && e.__v_isShallow);
 }
 // @__NO_SIDE_EFFECTS__
-function xo(e) {
+function v1(e) {
   return e ? !!e.__v_raw : !1;
 }
 // @__NO_SIDE_EFFECTS__
-function B(e) {
+function $(e) {
   const t = e && e.__v_raw;
-  return t ? /* @__PURE__ */ B(t) : e;
+  return t ? /* @__PURE__ */ $(t) : e;
 }
-function va(e) {
-  return !I(e, "__v_skip") && Object.isExtensible(e) && Tn(e, "__v_skip", !0), e;
+function k0(e) {
+  return !E(e, "__v_skip") && Object.isExtensible(e) && Li(e, "__v_skip", !0), e;
 }
-const ke = (e) => j(e) ? /* @__PURE__ */ Oi(e) : e, nt = (e) => j(e) ? /* @__PURE__ */ eo(e) : e;
+const ye = (e) => K(e) ? /* @__PURE__ */ ws(e) : e, nt = (e) => K(e) ? /* @__PURE__ */ s1(e) : e;
 // @__NO_SIDE_EFFECTS__
-function de(e) {
+function He(e) {
   return e ? e.__v_isRef === !0 : !1;
 }
 // @__NO_SIDE_EFFECTS__
 function et(e) {
-  return ya(e, !1);
+  return B0(e, !1);
 }
-function ya(e, t) {
-  return /* @__PURE__ */ de(e) ? e : new ba(e, t);
+function B0(e, t) {
+  return /* @__PURE__ */ He(e) ? e : new g0(e, t);
 }
-class ba {
-  constructor(t, i) {
-    this.dep = new vo(), this.__v_isRef = !0, this.__v_isShallow = !1, this._rawValue = i ? t : /* @__PURE__ */ B(t), this._value = i ? t : ke(t), this.__v_isShallow = i;
+class g0 {
+  constructor(t, s) {
+    this.dep = new k1(), this.__v_isRef = !0, this.__v_isShallow = !1, this._rawValue = s ? t : /* @__PURE__ */ $(t), this._value = s ? t : ye(t), this.__v_isShallow = s;
   }
   get value() {
     return this.dep.track(), this._value;
   }
   set value(t) {
-    const i = this._rawValue, o = this.__v_isShallow || /* @__PURE__ */ we(t) || /* @__PURE__ */ ze(t);
-    t = o ? t : /* @__PURE__ */ B(t), We(t, i) && (this._rawValue = t, this._value = o ? t : ke(t), this.dep.trigger());
+    const s = this._rawValue, i = this.__v_isShallow || /* @__PURE__ */ xe(t) || /* @__PURE__ */ Ne(t);
+    t = i ? t : /* @__PURE__ */ $(t), De(t, s) && (this._rawValue = t, this._value = i ? t : ye(t), this.dep.trigger());
   }
 }
-function R(e) {
-  return /* @__PURE__ */ de(e) ? e.value : e;
+function M(e) {
+  return /* @__PURE__ */ He(e) ? e.value : e;
 }
-const xa = {
-  get: (e, t, i) => t === "__v_raw" ? e : R(Reflect.get(e, t, i)),
-  set: (e, t, i, o) => {
+const v0 = {
+  get: (e, t, s) => t === "__v_raw" ? e : M(Reflect.get(e, t, s)),
+  set: (e, t, s, i) => {
     const n = e[t];
-    return /* @__PURE__ */ de(n) && !/* @__PURE__ */ de(i) ? (n.value = i, !0) : Reflect.set(e, t, i, o);
+    return /* @__PURE__ */ He(n) && !/* @__PURE__ */ He(s) ? (n.value = s, !0) : Reflect.set(e, t, s, i);
   }
 };
-function Gn(e) {
-  return /* @__PURE__ */ it(e) ? e : new Proxy(e, xa);
+function ji(e) {
+  return /* @__PURE__ */ st(e) ? e : new Proxy(e, v0);
 }
-class _a {
-  constructor(t, i, o) {
-    this.fn = t, this.setter = i, this._value = void 0, this.dep = new vo(this), this.__v_isRef = !0, this.deps = void 0, this.depsTail = void 0, this.flags = 16, this.globalVersion = Nt - 1, this.next = void 0, this.effect = this, this.__v_isReadonly = !i, this.isSSR = o;
+class x0 {
+  constructor(t, s, i) {
+    this.fn = t, this.setter = s, this._value = void 0, this.dep = new k1(this), this.__v_isRef = !0, this.deps = void 0, this.depsTail = void 0, this.flags = 16, this.globalVersion = qt - 1, this.next = void 0, this.effect = this, this.__v_isReadonly = !s, this.isSSR = i;
   }
   /**
    * @internal
    */
   notify() {
     if (this.flags |= 16, !(this.flags & 8) && // avoid infinite self recursion
-    Y !== this)
-      return En(this, !0), !0;
+    X !== this)
+      return Pi(this, !0), !0;
   }
   get value() {
     const t = this.dep.track();
-    return Wn(this), t && (t.version = this.dep.version), this._value;
+    return Ci(this), t && (t.version = this.dep.version), this._value;
   }
   set value(t) {
     this.setter && this.setter(t);
   }
 }
 // @__NO_SIDE_EFFECTS__
-function wa(e, t, i = !1) {
-  let o, n;
-  return E(e) ? o = e : (o = e.get, n = e.set), new _a(o, n, i);
+function y0(e, t, s = !1) {
+  let i, n;
+  return A(e) ? i = e : (i = e.get, n = e.set), new x0(i, n, s);
 }
-const ni = {}, fi = /* @__PURE__ */ new WeakMap();
-let ft;
-function ka(e, t = !1, i = ft) {
-  if (i) {
-    let o = fi.get(i);
-    o || fi.set(i, o = []), o.push(e);
+const ns = {}, ms = /* @__PURE__ */ new WeakMap();
+let mt;
+function b0(e, t = !1, s = mt) {
+  if (s) {
+    let i = ms.get(s);
+    i || ms.set(s, i = []), i.push(e);
   }
 }
-function Fa(e, t, i = X) {
-  const { immediate: o, deep: n, once: s, scheduler: a, augmentJob: r, call: l } = i, d = (M) => n ? M : /* @__PURE__ */ we(M) || n === !1 || n === 0 ? Je(M, 1) : Je(M);
-  let u, m, p, b, S = !1, T = !1;
-  if (/* @__PURE__ */ de(e) ? (m = () => e.value, S = /* @__PURE__ */ we(e)) : /* @__PURE__ */ it(e) ? (m = () => d(e), S = !0) : C(e) ? (T = !0, S = e.some((M) => /* @__PURE__ */ it(M) || /* @__PURE__ */ we(M)), m = () => e.map((M) => {
-    if (/* @__PURE__ */ de(M))
-      return M.value;
-    if (/* @__PURE__ */ it(M))
-      return d(M);
-    if (E(M))
-      return l ? l(M, 2) : M();
-  })) : E(e) ? t ? m = l ? () => l(e, 2) : e : m = () => {
-    if (p) {
-      Ie();
+function _0(e, t, s = G) {
+  const { immediate: i, deep: n, once: o, scheduler: a, augmentJob: r, call: l } = s, H = (L) => n ? L : /* @__PURE__ */ xe(L) || n === !1 || n === 0 ? Je(L, 1) : Je(L);
+  let c, z, u, k, _ = !1, R = !1;
+  if (/* @__PURE__ */ He(e) ? (z = () => e.value, _ = /* @__PURE__ */ xe(e)) : /* @__PURE__ */ st(e) ? (z = () => H(e), _ = !0) : S(e) ? (R = !0, _ = e.some((L) => /* @__PURE__ */ st(L) || /* @__PURE__ */ xe(L)), z = () => e.map((L) => {
+    if (/* @__PURE__ */ He(L))
+      return L.value;
+    if (/* @__PURE__ */ st(L))
+      return H(L);
+    if (A(L))
+      return l ? l(L, 2) : L();
+  })) : A(e) ? t ? z = l ? () => l(e, 2) : e : z = () => {
+    if (u) {
+      Ee();
       try {
-        p();
+        u();
       } finally {
-        $e();
+        Ve();
       }
     }
-    const M = ft;
-    ft = u;
+    const L = mt;
+    mt = c;
     try {
-      return l ? l(e, 3, [b]) : e(b);
+      return l ? l(e, 3, [k]) : e(k);
     } finally {
-      ft = M;
+      mt = L;
     }
-  } : m = Ve, t && n) {
-    const M = m, ee = n === !0 ? 1 / 0 : n;
-    m = () => Je(M(), ee);
+  } : z = We, t && n) {
+    const L = z, ee = n === !0 ? 1 / 0 : n;
+    z = () => Je(L(), ee);
   }
-  const Q = Qs(), z = () => {
-    u.stop(), Q && Q.active && uo(Q.effects, u);
+  const Z = e0(), N = () => {
+    c.stop(), Z && Z.active && H1(Z.effects, c);
   };
-  if (s && t) {
-    const M = t;
+  if (o && t) {
+    const L = t;
     t = (...ee) => {
       try {
-        return M(...ee);
+        return L(...ee);
       } finally {
-        z();
+        N();
       }
     };
   }
-  let q = T ? new Array(e.length).fill(ni) : ni;
-  const $ = (M) => {
-    if (!(!(u.flags & 1) || !u.dirty && !M))
+  let C = R ? new Array(e.length).fill(ns) : ns;
+  const V = (L) => {
+    if (!(!(c.flags & 1) || !c.dirty && !L))
       if (t) {
-        const ee = u.run();
-        if (M || n || S || (T ? ee.some((P, W) => We(P, q[W])) : We(ee, q))) {
-          const P = ft;
-          Ie();
+        const ee = c.run();
+        if (L || n || _ || (R ? ee.some((F, D) => De(F, C[D])) : De(ee, C))) {
+          const F = mt;
+          Ee();
           try {
-            p && p(), ft = u;
-            const W = [
+            u && u(), mt = c;
+            const D = [
               ee,
               // pass undefined as the old value when it's changed for the first time
-              q === ni ? void 0 : T && q[0] === ni ? [] : q,
-              b
+              C === ns ? void 0 : R && C[0] === ns ? [] : C,
+              k
             ];
-            q = ee, l ? l(t, 3, W) : (
+            C = ee, l ? l(t, 3, D) : (
               // @ts-expect-error
-              t(...W)
+              t(...D)
             );
           } finally {
-            ft = P, $e();
+            mt = F, Ve();
           }
         }
       } else
-        u.run();
+        c.run();
   };
-  return r && r($), u = new Rn(m), u.scheduler = a ? () => a($, !1) : $, b = (M) => ka(M, !1, u), p = u.onStop = () => {
-    const M = fi.get(u);
-    if (M) {
+  return r && r(V), c = new Oi(z), c.scheduler = a ? () => a(V, !1) : V, k = (L) => b0(L, !1, c), u = c.onStop = () => {
+    const L = ms.get(c);
+    if (L) {
       if (l)
-        l(M, 4);
+        l(L, 4);
       else
-        for (const ee of M) ee();
-      fi.delete(u);
+        for (const ee of L) ee();
+      ms.delete(c);
     }
-  }, t ? o ? $(!0) : q = u.run() : a ? a($.bind(null, !0), !0) : u.run(), z.pause = u.pause.bind(u), z.resume = u.resume.bind(u), z.stop = z, z;
+  }, t ? i ? V(!0) : C = c.run() : a ? a(V.bind(null, !0), !0) : c.run(), N.pause = c.pause.bind(c), N.resume = c.resume.bind(c), N.stop = N, N;
 }
-function Je(e, t = 1 / 0, i) {
-  if (t <= 0 || !j(e) || e.__v_skip || (i = i || /* @__PURE__ */ new Map(), (i.get(e) || 0) >= t))
+function Je(e, t = 1 / 0, s) {
+  if (t <= 0 || !K(e) || e.__v_skip || (s = s || /* @__PURE__ */ new Map(), (s.get(e) || 0) >= t))
     return e;
-  if (i.set(e, t), t--, /* @__PURE__ */ de(e))
-    Je(e.value, t, i);
-  else if (C(e))
-    for (let o = 0; o < e.length; o++)
-      Je(e[o], t, i);
-  else if (ui(e) || tt(e))
-    e.forEach((o) => {
-      Je(o, t, i);
+  if (s.set(e, t), t--, /* @__PURE__ */ He(e))
+    Je(e.value, t, s);
+  else if (S(e))
+    for (let i = 0; i < e.length; i++)
+      Je(e[i], t, s);
+  else if (cs(e) || tt(e))
+    e.forEach((i) => {
+      Je(i, t, s);
     });
-  else if (An(e)) {
-    for (const o in e)
-      Je(e[o], t, i);
-    for (const o of Object.getOwnPropertySymbols(e))
-      Object.prototype.propertyIsEnumerable.call(e, o) && Je(e[o], t, i);
+  else if (wi(e)) {
+    for (const i in e)
+      Je(e[i], t, s);
+    for (const i of Object.getOwnPropertySymbols(e))
+      Object.prototype.propertyIsEnumerable.call(e, i) && Je(e[i], t, s);
   }
   return e;
 }
@@ -1173,147 +1173,147 @@ function Je(e, t = 1 / 0, i) {
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-function Jt(e, t, i, o) {
+function Jt(e, t, s, i) {
   try {
-    return o ? e(...o) : e();
+    return i ? e(...i) : e();
   } catch (n) {
-    Ai(n, t, i);
+    Qs(n, t, s);
   }
 }
-function Te(e, t, i, o) {
-  if (E(e)) {
-    const n = Jt(e, t, i, o);
-    return n && Sn(n) && n.catch((s) => {
-      Ai(s, t, i, void 0, !0);
+function Re(e, t, s, i) {
+  if (A(e)) {
+    const n = Jt(e, t, s, i);
+    return n && bi(n) && n.catch((o) => {
+      Qs(o, t, s, void 0, !0);
     }), n;
   }
-  if (C(e)) {
+  if (S(e)) {
     const n = [];
-    for (let s = 0; s < e.length; s++)
-      n.push(Te(e[s], t, i, o));
+    for (let o = 0; o < e.length; o++)
+      n.push(Re(e[o], t, s, i));
     return n;
   }
 }
-function Ai(e, t, i, o = !0, n = !1) {
-  const s = t ? t.vnode : null, { errorHandler: a, throwUnhandledErrorInProduction: r } = t && t.appContext.config || X;
+function Qs(e, t, s, i = !0, n = !1) {
+  const o = t ? t.vnode : null, { errorHandler: a, throwUnhandledErrorInProduction: r } = t && t.appContext.config || G;
   if (t) {
     let l = t.parent;
-    const d = t.proxy, u = `https://vuejs.org/error-reference/#runtime-${i}`;
+    const H = t.proxy, c = `https://vuejs.org/error-reference/#runtime-${s}`;
     for (; l; ) {
-      const m = l.ec;
-      if (m && !l.isUnmounted && // Async failures may outlive stopped scopes whose unmount effects
+      const z = l.ec;
+      if (z && !l.isUnmounted && // Async failures may outlive stopped scopes whose unmount effects
       // are deferred or discarded by Suspense.
       (!n || l.scope.active)) {
-        for (let p = 0; p < m.length; p++)
-          if (m[p](e, d, u) === !1)
+        for (let u = 0; u < z.length; u++)
+          if (z[u](e, H, c) === !1)
             return;
       }
       l = l.parent;
     }
     if (a) {
-      Ie(), Jt(a, null, 10, [
+      Ee(), Jt(a, null, 10, [
         e,
-        d,
-        u
-      ]), $e();
+        H,
+        c
+      ]), Ve();
       return;
     }
   }
-  Sa(e, i, s, o, r);
+  w0(e, s, o, i, r);
 }
-function Sa(e, t, i, o = !0, n = !1) {
+function w0(e, t, s, i = !0, n = !1) {
   if (n)
     throw e;
   console.error(e);
 }
-const ge = [];
-let Oe = -1;
-const He = [];
-let Ze = null, xt = 0;
-const Xn = /* @__PURE__ */ Promise.resolve();
-let di = null;
-function Jn(e) {
-  const t = di || Xn;
+const he = [];
+let we = -1;
+const Te = [];
+let Ye = null, gt = 0;
+const Ui = /* @__PURE__ */ Promise.resolve();
+let Hs = null;
+function Gi(e) {
+  const t = Hs || Ui;
   return e ? t.then(this ? e.bind(this) : e) : t;
 }
-function Oa(e) {
-  let t = Oe + 1, i = ge.length;
-  for (; t < i; ) {
-    const o = t + i >>> 1, n = ge[o], s = $t(n);
-    s < e || s === e && n.flags & 2 ? t = o + 1 : i = o;
+function Q0(e) {
+  let t = we + 1, s = he.length;
+  for (; t < s; ) {
+    const i = t + s >>> 1, n = he[i], o = Vt(n);
+    o < e || o === e && n.flags & 2 ? t = i + 1 : s = i;
   }
   return t;
 }
-function _o(e) {
+function x1(e) {
   if (!(e.flags & 1)) {
-    const t = $t(e), i = ge[ge.length - 1];
-    !i || // fast path when the job id is larger than the tail
-    !(e.flags & 2) && t >= $t(i) ? ge.push(e) : ge.splice(Oa(t), 0, e), e.flags |= 1, Yn();
+    const t = Vt(e), s = he[he.length - 1];
+    !s || // fast path when the job id is larger than the tail
+    !(e.flags & 2) && t >= Vt(s) ? he.push(e) : he.splice(Q0(t), 0, e), e.flags |= 1, Ji();
   }
 }
-function Yn() {
-  di || (di = Xn.then(es));
+function Ji() {
+  Hs || (Hs = Ui.then(Zi));
 }
-function Aa(e) {
-  if (!C(e))
-    Ze && e.id === -1 ? Ze.splice(xt + 1, 0, e) : e.flags & 1 || (He.push(e), e.flags |= 1);
+function L0(e) {
+  if (!S(e))
+    Ye && e.id === -1 ? Ye.splice(gt + 1, 0, e) : e.flags & 1 || (Te.push(e), e.flags |= 1);
   else
     for (let t = 0; t < e.length; t++)
-      He.push(e[t]);
-  Yn();
+      Te.push(e[t]);
+  Ji();
 }
-function Zn(e, t, i, o = Oe + 1) {
-  for (; o < ge.length; o++) {
-    const n = ge[o];
+function Xi(e, t, s, i = we + 1) {
+  for (; i < he.length; i++) {
+    const n = he[i];
     if (n && n.flags & 2) {
       if (e && n.id !== e.uid || t !== void 0 && !(n.id >= t))
         continue;
-      ge.splice(o, 1), o = e ? o - 1 : Oe, n.flags & 4 && (n.flags &= -2), n(), n.flags & 4 || (n.flags &= -2);
+      he.splice(i, 1), i = e ? i - 1 : we, n.flags & 4 && (n.flags &= -2), n(), n.flags & 4 || (n.flags &= -2);
     }
   }
 }
-function Qn(e, t, i = 0) {
-  if (He.length) {
-    let o = He, n = 0;
+function Yi(e, t, s = 0) {
+  if (Te.length) {
+    let i = Te, n = 0;
     if (t) {
-      o = [];
-      for (let a = 0; a < He.length; a++) {
-        const r = He[a];
-        (r.i !== void 0 ? !r.i || r.i.uid < i : t.has(r)) ? He[n++] = r : o.push(r);
+      i = [];
+      for (let a = 0; a < Te.length; a++) {
+        const r = Te[a];
+        (r.i !== void 0 ? !r.i || r.i.uid < s : t.has(r)) ? Te[n++] = r : i.push(r);
       }
     }
-    const s = [...new Set(o)].sort((a, r) => $t(a) - $t(r));
-    if (He.length = n, Ze) {
-      for (let a = 0; a < s.length; a++)
-        Ze.push(s[a]);
+    const o = [...new Set(i)].sort((a, r) => Vt(a) - Vt(r));
+    if (Te.length = n, Ye) {
+      for (let a = 0; a < o.length; a++)
+        Ye.push(o[a]);
       return;
     }
-    for (Ze = s, xt = 0; xt < Ze.length; xt++) {
-      const a = Ze[xt];
+    for (Ye = o, gt = 0; gt < Ye.length; gt++) {
+      const a = Ye[gt];
       a.flags & 4 && (a.flags &= -2), a.flags & 8 || a(), a.flags &= -2;
     }
-    Ze = null, xt = 0;
+    Ye = null, gt = 0;
   }
 }
-let Vi = !1;
-function Ma(e, t) {
-  if (Vi) {
+let Ws = !1;
+function R0(e, t) {
+  if (Ws) {
     e();
     return;
   }
-  const i = t === void 0 ? void 0 : new Set(He);
-  e(), Vi = !0;
+  const s = t === void 0 ? void 0 : new Set(Te);
+  e(), Ws = !0;
   try {
-    Zn(void 0, t), Qn(void 0, i, t);
+    Xi(void 0, t), Yi(void 0, s, t);
   } finally {
-    Vi = !1;
+    Ws = !1;
   }
 }
-const $t = (e) => e.id == null ? e.flags & 2 ? -1 : 1 / 0 : e.id;
-function es(e) {
+const Vt = (e) => e.id == null ? e.flags & 2 ? -1 : 1 / 0 : e.id;
+function Zi(e) {
   try {
-    for (Oe = 0; Oe < ge.length; Oe++) {
-      const t = ge[Oe];
+    for (we = 0; we < he.length; we++) {
+      const t = he[we];
       t && !(t.flags & 8) && (t.flags & 4 && (t.flags &= -2), Jt(
         t,
         t.i,
@@ -1321,47 +1321,47 @@ function es(e) {
       ), t.flags & 4 || (t.flags &= -2));
     }
   } finally {
-    for (; Oe < ge.length; Oe++) {
-      const t = ge[Oe];
+    for (; we < he.length; we++) {
+      const t = he[we];
       t && (t.flags &= -2);
     }
-    Oe = -1, ge.length = 0, Qn(), di = null, (ge.length || He.length) && es();
+    we = -1, he.length = 0, Yi(), Hs = null, (he.length || Te.length) && Zi();
   }
 }
-let _e = null, ts = null;
-function mi(e) {
-  const t = _e;
-  return _e = e, ts = e && e.type.__scopeId || null, t;
+let ve = null, en = null;
+function zs(e) {
+  const t = ve;
+  return ve = e, en = e && e.type.__scopeId || null, t;
 }
-function Ta(e, t = _e, i) {
+function F0(e, t = ve, s) {
   if (!t || e._n)
     return e;
-  const o = (...n) => {
-    o._d && gi(-1);
-    const s = mi(t), a = pt.length;
+  const i = (...n) => {
+    i._d && hs(-1);
+    const o = zs(t), a = ut.length;
     let r;
     try {
       r = e(...n);
     } finally {
-      for (let l = pt.length; l > a; l--) Fs();
-      mi(s), o._d && gi(1);
+      for (let l = ut.length; l > a; l--) bn();
+      zs(o), i._d && hs(1);
     }
     return r;
   };
-  return o._n = !0, o._c = !0, o._d = !0, o;
+  return i._n = !0, i._c = !0, i._d = !0, i;
 }
-function Pa(e, t) {
-  if (_e === null)
+function S0(e, t) {
+  if (ve === null)
     return e;
-  const i = Li(_e), o = e.dirs || (e.dirs = []);
+  const s = Os(ve), i = e.dirs || (e.dirs = []);
   for (let n = 0; n < t.length; n++) {
-    let [s, a, r, l = X] = t[n];
-    s && (E(s) && (s = {
-      mounted: s,
-      updated: s
-    }), s.deep && Je(a), o.push({
-      dir: s,
-      instance: i,
+    let [o, a, r, l = G] = t[n];
+    o && (A(o) && (o = {
+      mounted: o,
+      updated: o
+    }), o.deep && Je(a), i.push({
+      dir: o,
+      instance: s,
       value: a,
       oldValue: void 0,
       arg: r,
@@ -1370,236 +1370,236 @@ function Pa(e, t) {
   }
   return e;
 }
-function ct(e, t, i, o) {
+function dt(e, t, s, i) {
   let n = e;
-  if (o === "beforeMount")
+  if (i === "beforeMount")
     e._mount = e;
-  else if (o === "beforeUpdate") {
+  else if (i === "beforeUpdate") {
     const r = t && t._mount;
     r && (r._latest = e, e._mount = r);
-  } else if (o === "mounted") {
+  } else if (i === "mounted") {
     const r = e._latest;
     e._mount = e._latest = void 0, r && (n = r, r._mount = void 0);
   }
-  const s = n.dirs, a = t && t.dirs;
-  for (let r = 0; r < s.length; r++) {
-    let l = s[r];
-    a ? l.oldValue = a[r].value : o === "mounted" && l.oldValue !== void 0 && (l = ae({}, l, { oldValue: void 0 }));
-    let d = l.dir[o];
-    d && (Ie(), Te(d, i, 8, [
+  const o = n.dirs, a = t && t.dirs;
+  for (let r = 0; r < o.length; r++) {
+    let l = o[r];
+    a ? l.oldValue = a[r].value : i === "mounted" && l.oldValue !== void 0 && (l = ae({}, l, { oldValue: void 0 }));
+    let H = l.dir[i];
+    H && (Ee(), Re(H, s, 8, [
       e.el,
       l,
       n,
       t
-    ]), $e());
+    ]), Ve());
   }
 }
-function Ca(e, t) {
-  if (ve) {
-    let i = ve.provides;
-    const o = ve.parent && ve.parent.provides;
-    o === i && (i = ve.provides = Object.create(o)), i[e] = t;
+function O0(e, t) {
+  if (pe) {
+    let s = pe.provides;
+    const i = pe.parent && pe.parent.provides;
+    i === s && (s = pe.provides = Object.create(i)), s[e] = t;
   }
 }
-function ot(e, t, i = !1) {
-  const o = Pr();
-  if (o || wt) {
-    let n = wt ? wt._context.provides : o ? o.parent == null || o.ce ? o.vnode.appContext && o.vnode.appContext.provides : o.parent.provides : void 0;
+function it(e, t, s = !1) {
+  const i = Oo();
+  if (i || xt) {
+    let n = xt ? xt._context.provides : i ? i.parent == null || i.ce ? i.vnode.appContext && i.vnode.appContext.provides : i.parent.provides : void 0;
     if (n && e in n)
       return n[e];
     if (arguments.length > 1)
-      return i && E(t) ? t.call(o && o.proxy) : t;
+      return s && A(t) ? t.call(i && i.proxy) : t;
   }
 }
-const La = /* @__PURE__ */ Symbol.for("v-scx"), Ra = () => ot(La);
-function Ni(e, t, i) {
-  return is(e, t, i);
+const M0 = /* @__PURE__ */ Symbol.for("v-scx"), P0 = () => it(M0);
+function qs(e, t, s) {
+  return tn(e, t, s);
 }
-function is(e, t, i = X) {
-  const { immediate: o, deep: n, flush: s, once: a } = i, r = ae({}, i), l = t && o || !t && s !== "post";
-  let d;
-  if (Ut) {
-    if (s === "sync") {
-      const b = Ra();
-      d = b.__watcherHandles || (b.__watcherHandles = []);
+function tn(e, t, s = G) {
+  const { immediate: i, deep: n, flush: o, once: a } = s, r = ae({}, s), l = t && i || !t && o !== "post";
+  let H;
+  if (jt) {
+    if (o === "sync") {
+      const k = P0();
+      H = k.__watcherHandles || (k.__watcherHandles = []);
     } else if (!l) {
-      const b = () => {
+      const k = () => {
       };
-      return b.stop = Ve, b.resume = Ve, b.pause = Ve, b;
+      return k.stop = We, k.resume = We, k.pause = We, k;
     }
   }
-  const u = ve;
-  r.call = (b, S, T) => Te(b, u, S, T);
-  let m = !1;
-  s === "post" ? r.scheduler = (b) => {
-    b.i = u, he(b, u && u.suspense);
-  } : s !== "sync" && (m = !0, r.scheduler = (b, S) => {
-    S ? b() : _o(b);
-  }), r.augmentJob = (b) => {
-    t && (b.flags |= 4), m && (b.flags |= 2, u && (b.id = u.uid, b.i = u));
+  const c = pe;
+  r.call = (k, _, R) => Re(k, c, _, R);
+  let z = !1;
+  o === "post" ? r.scheduler = (k) => {
+    k.i = c, fe(k, c && c.suspense);
+  } : o !== "sync" && (z = !0, r.scheduler = (k, _) => {
+    _ ? k() : x1(k);
+  }), r.augmentJob = (k) => {
+    t && (k.flags |= 4), z && (k.flags |= 2, c && (k.id = c.uid, k.i = c));
   };
-  const p = Fa(e, t, r);
-  return Ut && (d ? d.push(p) : l && p()), p;
+  const u = _0(e, t, r);
+  return jt && (H ? H.push(u) : l && u()), u;
 }
-function Da(e, t, i) {
-  const o = this.proxy, n = oe(e) ? e.includes(".") ? os(o, e) : () => o[e] : e.bind(o, o);
-  let s;
-  E(t) ? s = t : (s = t.handler, i = t);
-  const a = Yt(this), r = is(n, s.bind(o), i);
+function A0(e, t, s) {
+  const i = this.proxy, n = ie(e) ? e.includes(".") ? sn(i, e) : () => i[e] : e.bind(i, i);
+  let o;
+  A(t) ? o = t : (o = t.handler, s = t);
+  const a = Xt(this), r = tn(n, o.bind(i), s);
   return a(), r;
 }
-function os(e, t) {
-  const i = t.split(".");
+function sn(e, t) {
+  const s = t.split(".");
   return () => {
-    let o = e;
-    for (let n = 0; n < i.length && o; n++)
-      o = o[i[n]];
-    return o;
+    let i = e;
+    for (let n = 0; n < s.length && i; n++)
+      i = i[s[n]];
+    return i;
   };
 }
-const Ea = /* @__PURE__ */ Symbol("_vte"), Mi = (e) => e.__isTeleport, Ii = /* @__PURE__ */ Symbol("_leaveCb");
-function Ha(e) {
+const T0 = /* @__PURE__ */ Symbol("_vte"), Ls = (e) => e.__isTeleport, Es = /* @__PURE__ */ Symbol("_leaveCb");
+function C0(e) {
   let t = e[0];
   if (e.length > 1) {
-    for (const i of e)
-      if (i.type !== Pe) {
-        t = i;
+    for (const s of e)
+      if (s.type !== Fe) {
+        t = s;
         break;
       }
   }
   return t;
 }
-function ns(e) {
-  if (!wo(e))
-    return Mi(e.type) && e.children ? Ha(e.children) : e;
+function nn(e) {
+  if (!y1(e))
+    return Ls(e.type) && e.children ? C0(e.children) : e;
   if (e.component)
     return e.component.subTree;
-  const { shapeFlag: t, children: i } = e;
-  if (i) {
+  const { shapeFlag: t, children: s } = e;
+  if (s) {
     if (t & 16)
-      return i[0];
-    if (t & 32 && E(i.default))
-      return i.default();
+      return s[0];
+    if (t & 32 && A(s.default))
+      return s.default();
   }
 }
-function Et(e, t) {
+function At(e, t) {
   if (e.shapeFlag & 6 && e.component) {
     e.transition = t;
-    const i = e.component.subTree;
-    Et(
-      Mi(i.type) && ns(i) || i,
+    const s = e.component.subTree;
+    At(
+      Ls(s.type) && nn(s) || s,
       t
     );
   } else if (e.shapeFlag & 128) {
-    const i = e.suspense;
-    if (i) {
-      const o = i.isHydrating ? i.pendingBranch : i.activeBranch;
-      o && Et(o, t.clone(o));
+    const s = e.suspense;
+    if (s) {
+      const i = s.isHydrating ? s.pendingBranch : s.activeBranch;
+      i && At(i, t.clone(i));
     } else
       e.ssContent.transition = t.clone(e.ssContent), e.ssFallback.transition = t.clone(e.ssFallback);
-  } else if (e.transition = t, e.type === ie && C(e.children)) {
-    const i = fs(e.children, !1);
-    i && Et(i, t);
+  } else if (e.transition = t, e.type === se && S(e.children)) {
+    const s = mn(e.children, !1);
+    s && At(s, t);
   }
 }
-function to(e) {
+function i1(e) {
   if (e.component)
-    return to(e.component.subTree);
-  if (e.type === ie) {
-    const t = C(e.children) && fs(e.children, !1);
-    return t ? to(t) : void 0;
+    return i1(e.component.subTree);
+  if (e.type === se) {
+    const t = S(e.children) && mn(e.children, !1);
+    return t ? i1(t) : void 0;
   }
-  if (e.type !== Pe)
+  if (e.type !== Fe)
     return e;
 }
 // @__NO_SIDE_EFFECTS__
-function Ti(e, t) {
-  return E(e) ? (
+function Rs(e, t) {
+  return A(e) ? (
     // #8236: extend call and options.name access are considered side-effects
     // by Rollup, so we have to wrap it in a pure-annotated IIFE.
     ae({ name: e.name }, t, { setup: e })
   ) : e;
 }
-function ss(e) {
+function on(e) {
   e.ids = [e.ids[0] + e.ids[2]++ + "-", 0, 0];
 }
-function $o(e, t) {
-  let i;
-  return !!((i = Object.getOwnPropertyDescriptor(e, t)) && !i.configurable);
+function N1(e, t) {
+  let s;
+  return !!((s = Object.getOwnPropertyDescriptor(e, t)) && !s.configurable);
 }
-const pi = /* @__PURE__ */ new WeakMap();
-function Ht(e, t, i, o, n = !1) {
-  if (C(e)) {
+const us = /* @__PURE__ */ new WeakMap();
+function Tt(e, t, s, i, n = !1) {
+  if (S(e)) {
     e.forEach(
-      (T, Q) => Ht(
-        T,
-        t && (C(t) ? t[Q] : t),
+      (R, Z) => Tt(
+        R,
+        t && (S(t) ? t[Z] : t),
+        s,
         i,
-        o,
         n
       )
     );
     return;
   }
-  if (qt(o) && !n) {
-    o.shapeFlag & 512 && o.type.__asyncResolved && o.component.subTree.component && Ht(e, t, i, o.component.subTree);
+  if (Ct(i) && !n) {
+    i.shapeFlag & 512 && i.type.__asyncResolved && i.component.subTree.component && Tt(e, t, s, i.component.subTree);
     return;
   }
-  const s = o.shapeFlag & 4 ? Li(o.component) : o.el, a = n ? null : s, { i: r, r: l } = e, d = t && t.r, u = r.refs === X ? r.refs = {} : r.refs, m = r.setupState, p = /* @__PURE__ */ B(m), b = m === X ? Fn : (T) => $o(u, T) ? !1 : I(p, T), S = (T, Q) => !(Q && $o(u, Q));
-  if (d != null && d !== l) {
-    if (zo(t), oe(d))
-      u[d] = null, b(d) && (m[d] = null);
-    else if (/* @__PURE__ */ de(d)) {
-      const T = t;
-      S(d, T.k) && (d.value = null), T.k && (u[T.k] = null);
+  const o = i.shapeFlag & 4 ? Os(i.component) : i.el, a = n ? null : o, { i: r, r: l } = e, H = t && t.r, c = r.refs === G ? r.refs = {} : r.refs, z = r.setupState, u = /* @__PURE__ */ $(z), k = z === G ? yi : (R) => N1(c, R) ? !1 : E(u, R), _ = (R, Z) => !(Z && N1(c, Z));
+  if (H != null && H !== l) {
+    if (I1(t), ie(H))
+      c[H] = null, k(H) && (z[H] = null);
+    else if (/* @__PURE__ */ He(H)) {
+      const R = t;
+      _(H, R.k) && (H.value = null), R.k && (c[R.k] = null);
     }
   }
-  if (E(l))
-    Jt(l, r, 12, [a, u]);
+  if (A(l))
+    Jt(l, r, 12, [a, c]);
   else {
-    const T = oe(l), Q = /* @__PURE__ */ de(l);
-    if (T || Q) {
-      const z = () => {
+    const R = ie(l), Z = /* @__PURE__ */ He(l);
+    if (R || Z) {
+      const N = () => {
         if (e.f) {
-          const q = T ? b(l) ? m[l] : u[l] : S() || !e.k ? l.value : u[e.k];
+          const C = R ? k(l) ? z[l] : c[l] : _() || !e.k ? l.value : c[e.k];
           if (n)
-            C(q) && uo(q, s);
-          else if (C(q))
-            q.includes(s) || q.push(s);
-          else if (T)
-            u[l] = [s], b(l) && (m[l] = u[l]);
+            S(C) && H1(C, o);
+          else if (S(C))
+            C.includes(o) || C.push(o);
+          else if (R)
+            c[l] = [o], k(l) && (z[l] = c[l]);
           else {
-            const $ = [s];
-            S(l, e.k) && (l.value = $), e.k && (u[e.k] = $);
+            const V = [o];
+            _(l, e.k) && (l.value = V), e.k && (c[e.k] = V);
           }
-        } else T ? (u[l] = a, b(l) && (m[l] = a)) : Q && (S(l, e.k) && (l.value = a), e.k && (u[e.k] = a));
+        } else R ? (c[l] = a, k(l) && (z[l] = a)) : Z && (_(l, e.k) && (l.value = a), e.k && (c[e.k] = a));
       };
       if (a) {
-        const q = () => {
-          z(), pi.delete(e);
+        const C = () => {
+          N(), us.delete(e);
         };
-        q.id = -1, pi.set(e, q), he(q, i);
+        C.id = -1, us.set(e, C), fe(C, s);
       } else
-        zo(e), z();
+        I1(e), N();
     }
   }
 }
-function zo(e) {
-  const t = pi.get(e);
-  t && (t.flags |= 8, pi.delete(e));
+function I1(e) {
+  const t = us.get(e);
+  t && (t.flags |= 8, us.delete(e));
 }
-ki().requestIdleCallback;
-ki().cancelIdleCallback;
-const qt = (e) => !!e.type.__asyncLoader, wo = (e) => e.type.__isKeepAlive;
-function qa(e, t) {
-  as(e, "a", t);
+ys().requestIdleCallback;
+ys().cancelIdleCallback;
+const Ct = (e) => !!e.type.__asyncLoader, y1 = (e) => e.type.__isKeepAlive;
+function D0(e, t) {
+  an(e, "a", t);
 }
-function Wa(e, t) {
-  as(e, "da", t);
+function W0(e, t) {
+  an(e, "da", t);
 }
-function as(e, t, i = ve) {
-  const o = e.__wdc || (e.__wdc = () => {
-    let n = i;
+function an(e, t, s = pe) {
+  const i = e.__wdc || (e.__wdc = () => {
+    let n = s;
     for (; n; ) {
       if (n.isDeactivated)
         return;
@@ -1607,62 +1607,62 @@ function as(e, t, i = ve) {
     }
     return e();
   });
-  if (zt(t, o, i), i) {
-    let n = i.parent;
+  if (Nt(t, i, s), s) {
+    let n = s.parent;
     for (; n && n.parent; )
-      wo(n.parent.vnode) && Va(o, t, i, n), n = n.parent;
+      y1(n.parent.vnode) && q0(i, t, s, n), n = n.parent;
   }
 }
-function Va(e, t, i, o) {
-  const n = zt(
+function q0(e, t, s, i) {
+  const n = Nt(
     t,
     e,
-    o,
+    i,
     !0
     /* prepend */
-  ), s = zt(
+  ), o = Nt(
     "um",
-    () => uo(o[t], n),
-    i
+    () => H1(i[t], n),
+    s
   );
-  s.flags = 16;
+  o.flags = 16;
 }
-function zt(e, t, i = ve, o = !1) {
-  if (i) {
-    const n = i[e] || (i[e] = []), s = t.__weh || (t.__weh = (...a) => {
-      Ie();
-      const r = Yt(i), l = Te(t, i, e, a);
-      return r(), $e(), l;
+function Nt(e, t, s = pe, i = !1) {
+  if (s) {
+    const n = s[e] || (s[e] = []), o = t.__weh || (t.__weh = (...a) => {
+      Ee();
+      const r = Xt(s), l = Re(t, s, e, a);
+      return r(), Ve(), l;
     });
-    return o ? n.unshift(s) : n.push(s), s;
+    return i ? n.unshift(o) : n.push(o), o;
   }
 }
-const Ye = (e) => (t, i = ve) => {
-  (!Ut || e === "sp") && zt(e, (...o) => t(...o), i);
-}, Na = Ye("bm"), Ia = Ye("m"), $a = Ye(
+const Xe = (e) => (t, s = pe) => {
+  (!jt || e === "sp") && Nt(e, (...i) => t(...i), s);
+}, E0 = Xe("bm"), V0 = Xe("m"), N0 = Xe(
   "bu"
-), za = Ye("u"), Ka = Ye(
+), I0 = Xe("u"), $0 = Xe(
   "bum"
-), Ba = Ye("um"), ja = Ye(
+), K0 = Xe("um"), j0 = Xe(
   "sp"
-), Ua = Ye("rtg"), Ga = Ye("rtc");
-function Xa(e, t = ve) {
-  zt("ec", e, t);
+), U0 = Xe("rtg"), G0 = Xe("rtc");
+function J0(e, t = pe) {
+  Nt("ec", e, t);
 }
-const Ja = /* @__PURE__ */ Symbol.for("v-ndc");
-function Qe(e, t, i, o) {
+const X0 = /* @__PURE__ */ Symbol.for("v-ndc");
+function Ze(e, t, s, i) {
   let n;
-  const s = i, a = C(e);
-  if (a || oe(e)) {
-    const r = a && /* @__PURE__ */ it(e);
-    let l = !1, d = !1;
-    r && (l = !/* @__PURE__ */ we(e), d = /* @__PURE__ */ ze(e), e = Si(e)), n = new Array(e.length);
-    for (let u = 0, m = e.length; u < m; u++)
-      n[u] = t(
-        l ? d ? nt(ke(e[u])) : ke(e[u]) : e[u],
-        u,
+  const o = s, a = S(e);
+  if (a || ie(e)) {
+    const r = a && /* @__PURE__ */ st(e);
+    let l = !1, H = !1;
+    r && (l = !/* @__PURE__ */ xe(e), H = /* @__PURE__ */ Ne(e), e = _s(e)), n = new Array(e.length);
+    for (let c = 0, z = e.length; c < z; c++)
+      n[c] = t(
+        l ? H ? nt(ye(e[c])) : ye(e[c]) : e[c],
+        c,
         void 0,
-        s
+        o
       );
   } else if (typeof e == "number")
     if (!Number.isInteger(e) || e < 0)
@@ -1670,27 +1670,27 @@ function Qe(e, t, i, o) {
     else {
       n = new Array(e);
       for (let r = 0; r < e; r++)
-        n[r] = t(r + 1, r, void 0, s);
+        n[r] = t(r + 1, r, void 0, o);
     }
-  else if (j(e))
+  else if (K(e))
     if (e[Symbol.iterator])
       n = Array.from(
         e,
-        (r, l) => t(r, l, void 0, s)
+        (r, l) => t(r, l, void 0, o)
       );
     else {
       const r = Object.keys(e);
       n = new Array(r.length);
-      for (let l = 0, d = r.length; l < d; l++) {
-        const u = r[l];
-        n[l] = t(e[u], u, l, s);
+      for (let l = 0, H = r.length; l < H; l++) {
+        const c = r[l];
+        n[l] = t(e[c], c, l, o);
       }
     }
   else
     n = [];
   return n;
 }
-const io = (e) => e ? Ts(e) ? Li(e) : io(e.parent) : null, Wt = (
+const n1 = (e) => e ? Rn(e) ? Os(e) : n1(e.parent) : null, Dt = (
   // Move PURE marker to new line to workaround compiler discarding it
   // due to type annotation
   /* @__PURE__ */ ae(/* @__PURE__ */ Object.create(null), {
@@ -1701,308 +1701,308 @@ const io = (e) => e ? Ts(e) ? Li(e) : io(e.parent) : null, Wt = (
     $attrs: (e) => e.attrs,
     $slots: (e) => e.slots,
     $refs: (e) => e.refs,
-    $parent: (e) => io(e.parent),
-    $root: (e) => io(e.root),
+    $parent: (e) => n1(e.parent),
+    $root: (e) => n1(e.root),
     $host: (e) => e.ce,
     $emit: (e) => e.emit,
-    $options: (e) => ls(e),
+    $options: (e) => ln(e),
     $forceUpdate: (e) => e.f || (e.f = () => {
-      _o(e.update);
+      x1(e.update);
     }),
-    $nextTick: (e) => e.n || (e.n = Jn.bind(e.proxy)),
-    $watch: (e) => Da.bind(e)
+    $nextTick: (e) => e.n || (e.n = Gi.bind(e.proxy)),
+    $watch: (e) => A0.bind(e)
   })
-), $i = (e, t) => e !== X && !e.__isScriptSetup && I(e, t), Ya = {
+), Vs = (e, t) => e !== G && !e.__isScriptSetup && E(e, t), Y0 = {
   get({ _: e }, t) {
     if (t === "__v_skip")
       return !0;
-    const { ctx: i, setupState: o, data: n, props: s, accessCache: a, type: r, appContext: l } = e;
+    const { ctx: s, setupState: i, data: n, props: o, accessCache: a, type: r, appContext: l } = e;
     if (t[0] !== "$") {
-      const p = a[t];
-      if (p !== void 0)
-        switch (p) {
+      const u = a[t];
+      if (u !== void 0)
+        switch (u) {
           case 1:
-            return o[t];
+            return i[t];
           case 2:
             return n[t];
           case 4:
-            return i[t];
-          case 3:
             return s[t];
+          case 3:
+            return o[t];
         }
       else {
-        if ($i(o, t))
-          return a[t] = 1, o[t];
-        if (n !== X && I(n, t))
+        if (Vs(i, t))
+          return a[t] = 1, i[t];
+        if (n !== G && E(n, t))
           return a[t] = 2, n[t];
-        if (I(s, t))
-          return a[t] = 3, s[t];
-        if (i !== X && I(i, t))
-          return a[t] = 4, i[t];
-        oo && (a[t] = 0);
+        if (E(o, t))
+          return a[t] = 3, o[t];
+        if (s !== G && E(s, t))
+          return a[t] = 4, s[t];
+        o1 && (a[t] = 0);
       }
     }
-    const d = Wt[t];
-    let u, m;
-    if (d)
-      return t === "$attrs" && ue(e.attrs, "get", ""), d(e);
+    const H = Dt[t];
+    let c, z;
+    if (H)
+      return t === "$attrs" && ce(e.attrs, "get", ""), H(e);
     if (
       // css module (injected by vue-loader)
-      (u = r.__cssModules) && (u = u[t])
+      (c = r.__cssModules) && (c = c[t])
     )
-      return u;
-    if (i !== X && I(i, t))
-      return a[t] = 4, i[t];
+      return c;
+    if (s !== G && E(s, t))
+      return a[t] = 4, s[t];
     if (
       // global properties
-      m = l.config.globalProperties, I(m, t)
+      z = l.config.globalProperties, E(z, t)
     )
-      return m[t];
+      return z[t];
   },
-  set({ _: e }, t, i) {
-    const { data: o, setupState: n, ctx: s } = e;
-    return $i(n, t) ? (n[t] = i, !0) : o !== X && I(o, t) ? (o[t] = i, !0) : I(e.props, t) || t[0] === "$" && t.slice(1) in e ? !1 : (s[t] = i, !0);
+  set({ _: e }, t, s) {
+    const { data: i, setupState: n, ctx: o } = e;
+    return Vs(n, t) ? (n[t] = s, !0) : i !== G && E(i, t) ? (i[t] = s, !0) : E(e.props, t) || t[0] === "$" && t.slice(1) in e ? !1 : (o[t] = s, !0);
   },
   has({
-    _: { data: e, setupState: t, accessCache: i, ctx: o, appContext: n, props: s, type: a }
+    _: { data: e, setupState: t, accessCache: s, ctx: i, appContext: n, props: o, type: a }
   }, r) {
     let l;
-    return !!(i[r] || e !== X && r[0] !== "$" && I(e, r) || $i(t, r) || I(s, r) || I(o, r) || I(Wt, r) || I(n.config.globalProperties, r) || (l = a.__cssModules) && l[r]);
+    return !!(s[r] || e !== G && r[0] !== "$" && E(e, r) || Vs(t, r) || E(o, r) || E(i, r) || E(Dt, r) || E(n.config.globalProperties, r) || (l = a.__cssModules) && l[r]);
   },
-  defineProperty(e, t, i) {
-    return i.get != null ? e._.accessCache[t] = 0 : I(i, "value") && this.set(e, t, i.value, null), Reflect.defineProperty(e, t, i);
+  defineProperty(e, t, s) {
+    return s.get != null ? e._.accessCache[t] = 0 : E(s, "value") && this.set(e, t, s.value, null), Reflect.defineProperty(e, t, s);
   }
 };
-function Ko(e) {
-  return C(e) ? e.reduce(
-    (t, i) => (t[i] = null, t),
+function $1(e) {
+  return S(e) ? e.reduce(
+    (t, s) => (t[s] = null, t),
     {}
   ) : e;
 }
-let oo = !0;
-function Za(e) {
-  const t = ls(e), i = e.proxy, o = e.ctx;
-  oo = !1, t.beforeCreate && Bo(t.beforeCreate, e, "bc");
+let o1 = !0;
+function Z0(e) {
+  const t = ln(e), s = e.proxy, i = e.ctx;
+  o1 = !1, t.beforeCreate && K1(t.beforeCreate, e, "bc");
   const {
     // state
     data: n,
-    computed: s,
+    computed: o,
     methods: a,
     watch: r,
     provide: l,
-    inject: d,
+    inject: H,
     // lifecycle
-    created: u,
-    beforeMount: m,
-    mounted: p,
-    beforeUpdate: b,
-    updated: S,
-    activated: T,
-    deactivated: Q,
-    beforeDestroy: z,
-    beforeUnmount: q,
-    destroyed: $,
-    unmounted: M,
+    created: c,
+    beforeMount: z,
+    mounted: u,
+    beforeUpdate: k,
+    updated: _,
+    activated: R,
+    deactivated: Z,
+    beforeDestroy: N,
+    beforeUnmount: C,
+    destroyed: V,
+    unmounted: L,
     render: ee,
-    renderTracked: P,
-    renderTriggered: W,
+    renderTracked: F,
+    renderTriggered: D,
     errorCaptured: te,
-    serverPrefetch: Ce,
+    serverPrefetch: Se,
     // public API
-    expose: Ke,
+    expose: Ie,
     inheritAttrs: at,
     // assets
-    components: gt,
-    directives: vt,
-    filters: St
+    components: ht,
+    directives: pt,
+    filters: _t
   } = t;
-  if (d && Qa(d, o, null), a)
-    for (const Z in a) {
-      const J = a[Z];
-      E(J) && (o[Z] = J.bind(i));
+  if (H && eo(H, i, null), a)
+    for (const Y in a) {
+      const J = a[Y];
+      A(J) && (i[Y] = J.bind(s));
     }
   if (n) {
-    const Z = n.call(i, i);
-    j(Z) && (e.data = /* @__PURE__ */ Oi(Z));
+    const Y = n.call(s, s);
+    K(Y) && (e.data = /* @__PURE__ */ ws(Y));
   }
-  if (oo = !0, s)
-    for (const Z in s) {
-      const J = s[Z], rt = E(J) ? J.bind(i, i) : E(J.get) ? J.get.bind(i, i) : Ve, ei = !E(J) && E(J.set) ? J.set.bind(i) : Ve, lt = se({
+  if (o1 = !0, o)
+    for (const Y in o) {
+      const J = o[Y], rt = A(J) ? J.bind(s, s) : A(J.get) ? J.get.bind(s, s) : We, es = !A(J) && A(J.set) ? J.set.bind(s) : We, lt = oe({
         get: rt,
-        set: ei
+        set: es
       });
-      Object.defineProperty(o, Z, {
+      Object.defineProperty(i, Y, {
         enumerable: !0,
         configurable: !0,
         get: () => lt.value,
-        set: (Fe) => lt.value = Fe
+        set: (be) => lt.value = be
       });
     }
   if (r)
-    for (const Z in r)
-      rs(r[Z], o, i, Z);
+    for (const Y in r)
+      rn(r[Y], i, s, Y);
   if (l) {
-    const Z = E(l) ? l.call(i) : l;
-    Reflect.ownKeys(Z).forEach((J) => {
-      Ca(J, Z[J]);
+    const Y = A(l) ? l.call(s) : l;
+    Reflect.ownKeys(Y).forEach((J) => {
+      O0(J, Y[J]);
     });
   }
-  u && Bo(u, e, "c");
-  function me(Z, J) {
-    C(J) ? J.forEach((rt) => Z(rt.bind(i))) : J && Z(J.bind(i));
+  c && K1(c, e, "c");
+  function ze(Y, J) {
+    S(J) ? J.forEach((rt) => Y(rt.bind(s))) : J && Y(J.bind(s));
   }
-  if (me(Na, m), me(Ia, p), me($a, b), me(za, S), me(qa, T), me(Wa, Q), me(Xa, te), me(Ga, P), me(Ua, W), me(Ka, q), me(Ba, M), me(ja, Ce), C(Ke))
-    if (Ke.length) {
-      const Z = e.exposed || (e.exposed = {});
-      Ke.forEach((J) => {
-        Object.defineProperty(Z, J, {
-          get: () => i[J],
-          set: (rt) => i[J] = rt,
+  if (ze(E0, z), ze(V0, u), ze(N0, k), ze(I0, _), ze(D0, R), ze(W0, Z), ze(J0, te), ze(G0, F), ze(U0, D), ze($0, C), ze(K0, L), ze(j0, Se), S(Ie))
+    if (Ie.length) {
+      const Y = e.exposed || (e.exposed = {});
+      Ie.forEach((J) => {
+        Object.defineProperty(Y, J, {
+          get: () => s[J],
+          set: (rt) => s[J] = rt,
           enumerable: !0
         });
       });
     } else e.exposed || (e.exposed = {});
-  ee && e.render === Ve && (e.render = ee), at != null && (e.inheritAttrs = at), gt && (e.components = gt), vt && (e.directives = vt), Ce && ss(e);
+  ee && e.render === We && (e.render = ee), at != null && (e.inheritAttrs = at), ht && (e.components = ht), pt && (e.directives = pt), Se && on(e);
 }
-function Qa(e, t, i = Ve) {
-  C(e) && (e = no(e));
-  for (const o in e) {
-    const n = e[o];
-    let s;
-    j(n) ? "default" in n ? s = ot(
-      n.from || o,
+function eo(e, t, s = We) {
+  S(e) && (e = a1(e));
+  for (const i in e) {
+    const n = e[i];
+    let o;
+    K(n) ? "default" in n ? o = it(
+      n.from || i,
       n.default,
       !0
-    ) : s = ot(n.from || o) : s = ot(n), /* @__PURE__ */ de(s) ? Object.defineProperty(t, o, {
+    ) : o = it(n.from || i) : o = it(n), /* @__PURE__ */ He(o) ? Object.defineProperty(t, i, {
       enumerable: !0,
       configurable: !0,
-      get: () => s.value,
-      set: (a) => s.value = a
-    }) : t[o] = s;
+      get: () => o.value,
+      set: (a) => o.value = a
+    }) : t[i] = o;
   }
 }
-function Bo(e, t, i) {
-  Te(
-    C(e) ? e.map((o) => o.bind(t.proxy)) : e.bind(t.proxy),
+function K1(e, t, s) {
+  Re(
+    S(e) ? e.map((i) => i.bind(t.proxy)) : e.bind(t.proxy),
     t,
-    i
+    s
   );
 }
-function rs(e, t, i, o) {
-  let n = o.includes(".") ? os(i, o) : () => i[o];
-  if (oe(e)) {
-    const s = t[e];
-    E(s) && Ni(n, s);
-  } else if (E(e))
-    Ni(n, e.bind(i));
-  else if (j(e))
-    if (C(e))
-      e.forEach((s) => rs(s, t, i, o));
+function rn(e, t, s, i) {
+  let n = i.includes(".") ? sn(s, i) : () => s[i];
+  if (ie(e)) {
+    const o = t[e];
+    A(o) && qs(n, o);
+  } else if (A(e))
+    qs(n, e.bind(s));
+  else if (K(e))
+    if (S(e))
+      e.forEach((o) => rn(o, t, s, i));
     else {
-      const s = E(e.handler) ? e.handler.bind(i) : t[e.handler];
-      E(s) && Ni(n, s, e);
+      const o = A(e.handler) ? e.handler.bind(s) : t[e.handler];
+      A(o) && qs(n, o, e);
     }
 }
-function ls(e) {
-  const t = e.type, { mixins: i, extends: o } = t, {
+function ln(e) {
+  const t = e.type, { mixins: s, extends: i } = t, {
     mixins: n,
-    optionsCache: s,
+    optionsCache: o,
     config: { optionMergeStrategies: a }
-  } = e.appContext, r = s.get(t);
+  } = e.appContext, r = o.get(t);
   let l;
-  return r ? l = r : !n.length && !i && !o ? l = t : (l = {}, n.length && n.forEach(
-    (d) => hi(l, d, a, !0)
-  ), hi(l, t, a)), j(t) && s.set(t, l), l;
+  return r ? l = r : !n.length && !s && !i ? l = t : (l = {}, n.length && n.forEach(
+    (H) => fs(l, H, a, !0)
+  ), fs(l, t, a)), K(t) && o.set(t, l), l;
 }
-function hi(e, t, i, o = !1) {
-  const { mixins: n, extends: s } = t;
-  s && hi(e, s, i, !0), n && n.forEach(
-    (a) => hi(e, a, i, !0)
+function fs(e, t, s, i = !1) {
+  const { mixins: n, extends: o } = t;
+  o && fs(e, o, s, !0), n && n.forEach(
+    (a) => fs(e, a, s, !0)
   );
   for (const a in t)
-    if (!(o && a === "expose")) {
-      const r = er[a] || i && i[a];
+    if (!(i && a === "expose")) {
+      const r = to[a] || s && s[a];
       e[a] = r ? r(e[a], t[a]) : t[a];
     }
   return e;
 }
-const er = {
-  data: jo,
-  props: Uo,
-  emits: Uo,
+const to = {
+  data: j1,
+  props: U1,
+  emits: U1,
   // objects
-  methods: Pt,
-  computed: Pt,
+  methods: Ft,
+  computed: Ft,
   // lifecycle
-  beforeCreate: pe,
-  created: pe,
-  beforeMount: pe,
-  mounted: pe,
-  beforeUpdate: pe,
-  updated: pe,
-  beforeDestroy: pe,
-  beforeUnmount: pe,
-  destroyed: pe,
-  unmounted: pe,
-  activated: pe,
-  deactivated: pe,
-  errorCaptured: pe,
-  serverPrefetch: pe,
+  beforeCreate: ue,
+  created: ue,
+  beforeMount: ue,
+  mounted: ue,
+  beforeUpdate: ue,
+  updated: ue,
+  beforeDestroy: ue,
+  beforeUnmount: ue,
+  destroyed: ue,
+  unmounted: ue,
+  activated: ue,
+  deactivated: ue,
+  errorCaptured: ue,
+  serverPrefetch: ue,
   // assets
-  components: Pt,
-  directives: Pt,
+  components: Ft,
+  directives: Ft,
   // watch
-  watch: ir,
+  watch: io,
   // provide / inject
-  provide: jo,
-  inject: tr
+  provide: j1,
+  inject: so
 };
-function jo(e, t) {
+function j1(e, t) {
   return t ? e ? function() {
     return ae(
-      E(e) ? e.call(this, this) : e,
-      E(t) ? t.call(this, this) : t
+      A(e) ? e.call(this, this) : e,
+      A(t) ? t.call(this, this) : t
     );
   } : t : e;
 }
-function tr(e, t) {
-  return Pt(no(e), no(t));
+function so(e, t) {
+  return Ft(a1(e), a1(t));
 }
-function no(e) {
-  if (C(e)) {
+function a1(e) {
+  if (S(e)) {
     const t = {};
-    for (let i = 0; i < e.length; i++)
-      t[e[i]] = e[i];
+    for (let s = 0; s < e.length; s++)
+      t[e[s]] = e[s];
     return t;
   }
   return e;
 }
-function pe(e, t) {
+function ue(e, t) {
   return e ? [...new Set([].concat(e, t))] : t;
 }
-function Pt(e, t) {
+function Ft(e, t) {
   return e ? ae(/* @__PURE__ */ Object.create(null), e, t) : t;
 }
-function Uo(e, t) {
-  return e ? C(e) && C(t) ? [.../* @__PURE__ */ new Set([...e, ...t])] : ae(
+function U1(e, t) {
+  return e ? S(e) && S(t) ? [.../* @__PURE__ */ new Set([...e, ...t])] : ae(
     /* @__PURE__ */ Object.create(null),
-    Ko(e),
-    Ko(t ?? {})
+    $1(e),
+    $1(t ?? {})
   ) : t;
 }
-function ir(e, t) {
+function io(e, t) {
   if (!e) return t;
   if (!t) return e;
-  const i = ae(/* @__PURE__ */ Object.create(null), e);
-  for (const o in t)
-    i[o] = pe(e[o], t[o]);
-  return i;
+  const s = ae(/* @__PURE__ */ Object.create(null), e);
+  for (const i in t)
+    s[i] = ue(e[i], t[i]);
+  return s;
 }
-function cs() {
+function dn() {
   return {
     app: null,
     config: {
-      isNativeTag: Fn,
+      isNativeTag: yi,
       performance: !1,
       globalProperties: {},
       optionMergeStrategies: {},
@@ -2019,1430 +2019,1430 @@ function cs() {
     emitsCache: /* @__PURE__ */ new WeakMap()
   };
 }
-let or = 0;
-function nr(e, t) {
-  return function(o, n = null) {
-    E(o) || (o = ae({}, o)), n != null && !j(n) && (n = null);
-    const s = cs(), a = /* @__PURE__ */ new WeakSet(), r = [];
+let no = 0;
+function oo(e, t) {
+  return function(i, n = null) {
+    A(i) || (i = ae({}, i)), n != null && !K(n) && (n = null);
+    const o = dn(), a = /* @__PURE__ */ new WeakSet(), r = [];
     let l = !1;
-    const d = s.app = {
-      _uid: or++,
-      _component: o,
+    const H = o.app = {
+      _uid: no++,
+      _component: i,
       _props: n,
       _container: null,
-      _context: s,
+      _context: o,
       _instance: null,
-      version: qr,
+      version: Wo,
       get config() {
-        return s.config;
+        return o.config;
       },
-      set config(u) {
+      set config(c) {
       },
-      use(u, ...m) {
-        return a.has(u) || (u && E(u.install) ? (a.add(u), u.install(d, ...m)) : E(u) && (a.add(u), u(d, ...m))), d;
+      use(c, ...z) {
+        return a.has(c) || (c && A(c.install) ? (a.add(c), c.install(H, ...z)) : A(c) && (a.add(c), c(H, ...z))), H;
       },
-      mixin(u) {
-        return s.mixins.includes(u) || s.mixins.push(u), d;
+      mixin(c) {
+        return o.mixins.includes(c) || o.mixins.push(c), H;
       },
-      component(u, m) {
-        return m ? (s.components[u] = m, d) : s.components[u];
+      component(c, z) {
+        return z ? (o.components[c] = z, H) : o.components[c];
       },
-      directive(u, m) {
-        return m ? (s.directives[u] = m, d) : s.directives[u];
+      directive(c, z) {
+        return z ? (o.directives[c] = z, H) : o.directives[c];
       },
-      mount(u, m, p) {
+      mount(c, z, u) {
         if (!l) {
-          const b = d._ceVNode || fe(o, n);
-          return b.appContext = s, p === !0 ? p = "svg" : p === !1 && (p = void 0), e(b, u, p), l = !0, d._container = u, u.__vue_app__ = d, Li(b.component);
+          const k = H._ceVNode || me(i, n);
+          return k.appContext = o, u === !0 ? u = "svg" : u === !1 && (u = void 0), e(k, c, u), l = !0, H._container = c, c.__vue_app__ = H, Os(k.component);
         }
       },
-      onUnmount(u) {
-        r.push(u);
+      onUnmount(c) {
+        r.push(c);
       },
       unmount() {
-        l && (Te(
+        l && (Re(
           r,
-          d._instance,
+          H._instance,
           16
-        ), e(null, d._container), delete d._container.__vue_app__);
+        ), e(null, H._container), delete H._container.__vue_app__);
       },
-      provide(u, m) {
-        return s.provides[u] = m, d;
+      provide(c, z) {
+        return o.provides[c] = z, H;
       },
-      runWithContext(u) {
-        const m = wt;
-        wt = d;
+      runWithContext(c) {
+        const z = xt;
+        xt = H;
         try {
-          return u();
+          return c();
         } finally {
-          wt = m;
+          xt = z;
         }
       }
     };
-    return d;
+    return H;
   };
 }
-let wt = null;
-const sr = (e, t) => t === "modelValue" || t === "model-value" ? e.modelModifiers : e[`${t}Modifiers`] || e[`${Ae(t)}Modifiers`] || e[`${st(t)}Modifiers`];
-function ar(e, t, ...i) {
+let xt = null;
+const ao = (e, t) => t === "modelValue" || t === "model-value" ? e.modelModifiers : e[`${t}Modifiers`] || e[`${Qe(t)}Modifiers`] || e[`${ot(t)}Modifiers`];
+function ro(e, t, ...s) {
   if (e.isUnmounted) return;
-  const o = e.vnode.props || X;
-  let n = i;
-  const s = t.startsWith("update:"), a = s && sr(o, t.slice(7));
-  a && (a.trim && (n = i.map((u) => oe(u) ? u.trim() : u)), a.number && (n = n.map(mo)));
-  let r, l = o[r = Di(t)] || // also try camelCase event handler (#2249)
-  o[r = Di(Ae(t))];
-  !l && s && (l = o[r = Di(st(t))]), l && Te(
+  const i = e.vnode.props || G;
+  let n = s;
+  const o = t.startsWith("update:"), a = o && ao(i, t.slice(7));
+  a && (a.trim && (n = s.map((c) => ie(c) ? c.trim() : c)), a.number && (n = n.map(u1)));
+  let r, l = i[r = Ps(t)] || // also try camelCase event handler (#2249)
+  i[r = Ps(Qe(t))];
+  !l && o && (l = i[r = Ps(ot(t))]), l && Re(
     l,
     e,
     6,
     n
   );
-  const d = o[r + "Once"];
-  if (d) {
+  const H = i[r + "Once"];
+  if (H) {
     if (!e.emitted)
       e.emitted = {};
     else if (e.emitted[r])
       return;
-    e.emitted[r] = !0, Te(
-      d,
+    e.emitted[r] = !0, Re(
+      H,
       e,
       6,
       n
     );
   }
 }
-const rr = /* @__PURE__ */ new WeakMap();
-function us(e, t, i = !1) {
-  const o = i ? rr : t.emitsCache, n = o.get(e);
+const lo = /* @__PURE__ */ new WeakMap();
+function cn(e, t, s = !1) {
+  const i = s ? lo : t.emitsCache, n = i.get(e);
   if (n !== void 0)
     return n;
-  const s = e.emits;
+  const o = e.emits;
   let a = {}, r = !1;
-  if (!E(e)) {
-    const l = (d) => {
-      const u = us(d, t, !0);
-      u && (r = !0, ae(a, u));
+  if (!A(e)) {
+    const l = (H) => {
+      const c = cn(H, t, !0);
+      c && (r = !0, ae(a, c));
     };
-    !i && t.mixins.length && t.mixins.forEach(l), e.extends && l(e.extends), e.mixins && e.mixins.forEach(l);
+    !s && t.mixins.length && t.mixins.forEach(l), e.extends && l(e.extends), e.mixins && e.mixins.forEach(l);
   }
-  return !s && !r ? (j(e) && o.set(e, null), null) : (C(s) ? s.forEach((l) => a[l] = null) : ae(a, s), j(e) && o.set(e, a), a);
+  return !o && !r ? (K(e) && i.set(e, null), null) : (S(o) ? o.forEach((l) => a[l] = null) : ae(a, o), K(e) && i.set(e, a), a);
 }
-function Pi(e, t) {
-  return !e || !xi(t) ? !1 : (t = t.slice(2), t = t === "Once" ? t : t.replace(/Once$/, ""), I(e, t[0].toLowerCase() + t.slice(1)) || I(e, st(t)) || I(e, t));
+function Fs(e, t) {
+  return !e || !gs(t) ? !1 : (t = t.slice(2), t = t === "Once" ? t : t.replace(/Once$/, ""), E(e, t[0].toLowerCase() + t.slice(1)) || E(e, ot(t)) || E(e, t));
 }
-function Go(e) {
+function G1(e) {
   const {
     type: t,
-    vnode: i,
-    proxy: o,
+    vnode: s,
+    proxy: i,
     withProxy: n,
-    propsOptions: [s],
+    propsOptions: [o],
     slots: a,
     attrs: r,
     emit: l,
-    render: d,
-    renderCache: u,
-    props: m,
-    data: p,
-    setupState: b,
-    ctx: S,
-    inheritAttrs: T
-  } = e, Q = mi(e);
-  let z, q;
+    render: H,
+    renderCache: c,
+    props: z,
+    data: u,
+    setupState: k,
+    ctx: _,
+    inheritAttrs: R
+  } = e, Z = zs(e);
+  let N, C;
   try {
-    if (i.shapeFlag & 4) {
-      const M = n || o, ee = M;
-      z = qe(
-        d.call(
+    if (s.shapeFlag & 4) {
+      const L = n || i, ee = L;
+      N = Ce(
+        H.call(
           ee,
-          M,
+          L,
+          c,
+          z,
+          k,
           u,
-          m,
-          b,
-          p,
-          S
+          _
         )
-      ), q = r;
+      ), C = r;
     } else {
-      const M = t;
-      z = qe(
-        M.length > 1 ? M(
-          m,
+      const L = t;
+      N = Ce(
+        L.length > 1 ? L(
+          z,
           { attrs: r, slots: a, emit: l }
-        ) : M(
-          m,
+        ) : L(
+          z,
           null
         )
-      ), q = t.props ? r : lr(r);
+      ), C = t.props ? r : co(r);
     }
-  } catch (M) {
-    pt.length = 0, Ai(M, e, 1), z = fe(Pe);
+  } catch (L) {
+    ut.length = 0, Qs(L, e, 1), N = me(Fe);
   }
-  let $ = z;
-  if (q && T !== !1) {
-    const M = Object.keys(q), { shapeFlag: ee } = $;
-    M.length && ee & 7 && (s && M.some(_i) && (q = cr(
-      q,
-      s
-    )), $ = kt($, q, !1, !0));
+  let V = N;
+  if (C && R !== !1) {
+    const L = Object.keys(C), { shapeFlag: ee } = V;
+    L.length && ee & 7 && (o && L.some(vs) && (C = mo(
+      C,
+      o
+    )), V = yt(V, C, !1, !0));
   }
-  if (i.dirs && ($ = kt($, null, !1, !0), $.dirs = $.dirs ? $.dirs.concat(i.dirs) : i.dirs), i.transition) {
-    const M = Mi($.type) && ns($) || $;
-    Et(M, i.transition);
+  if (s.dirs && (V = yt(V, null, !1, !0), V.dirs = V.dirs ? V.dirs.concat(s.dirs) : s.dirs), s.transition) {
+    const L = Ls(V.type) && nn(V) || V;
+    At(L, s.transition);
   }
-  return z = $, mi(Q), z;
+  return N = V, zs(Z), N;
 }
-function fs(e, t = !0) {
-  let i;
-  for (let o = 0; o < e.length; o++) {
-    const n = e[o];
-    if (Bt(n)) {
-      if (n.type !== Pe || n.children === "v-if") {
-        if (i)
+function mn(e, t = !0) {
+  let s;
+  for (let i = 0; i < e.length; i++) {
+    const n = e[i];
+    if ($t(n)) {
+      if (n.type !== Fe || n.children === "v-if") {
+        if (s)
           return;
-        i = n;
+        s = n;
       }
     } else
       return;
   }
-  return i;
+  return s;
 }
-const lr = (e) => {
+const co = (e) => {
   let t;
-  for (const i in e)
-    (i === "class" || i === "style" || xi(i)) && ((t || (t = {}))[i] = e[i]);
+  for (const s in e)
+    (s === "class" || s === "style" || gs(s)) && ((t || (t = {}))[s] = e[s]);
   return t;
-}, cr = (e, t) => {
-  const i = {};
-  for (const o in e)
-    (!_i(o) || !(o.slice(9) in t)) && (i[o] = e[o]);
-  return i;
+}, mo = (e, t) => {
+  const s = {};
+  for (const i in e)
+    (!vs(i) || !(i.slice(9) in t)) && (s[i] = e[i]);
+  return s;
 };
-function ur(e, t, i) {
-  const { props: o, children: n, component: s } = e, { props: a, children: r, patchFlag: l } = t, d = s.emitsOptions;
+function Ho(e, t, s) {
+  const { props: i, children: n, component: o } = e, { props: a, children: r, patchFlag: l } = t, H = o.emitsOptions;
   if (t.dirs || t.transition)
     return !0;
-  if (i && l >= 0) {
+  if (s && l >= 0) {
     if (l & 1024)
       return !0;
     if (l & 16)
-      return o ? Xo(o, a, d) : !!a;
+      return i ? J1(i, a, H) : !!a;
     if (l & 8) {
-      const u = t.dynamicProps;
-      for (let m = 0; m < u.length; m++) {
-        const p = u[m];
-        if (ds(a, o, p) && !Pi(d, p))
+      const c = t.dynamicProps;
+      for (let z = 0; z < c.length; z++) {
+        const u = c[z];
+        if (Hn(a, i, u) && !Fs(H, u))
           return !0;
       }
     }
   } else
-    return (n || r) && (!r || !r.$stable) ? !0 : o === a ? !1 : o ? a ? Xo(o, a, d) : !0 : !!a;
+    return (n || r) && (!r || !r.$stable) ? !0 : i === a ? !1 : i ? a ? J1(i, a, H) : !0 : !!a;
   return !1;
 }
-function Xo(e, t, i) {
-  const o = Object.keys(t);
-  if (o.length !== Object.keys(e).length)
+function J1(e, t, s) {
+  const i = Object.keys(t);
+  if (i.length !== Object.keys(e).length)
     return !0;
-  for (let n = 0; n < o.length; n++) {
-    const s = o[n];
-    if (!I(e, s) || ds(t, e, s) && !Pi(i, s))
+  for (let n = 0; n < i.length; n++) {
+    const o = i[n];
+    if (!E(e, o) || Hn(t, e, o) && !Fs(s, o))
       return !0;
   }
   return !1;
 }
-function ds(e, t, i) {
-  const o = e[i], n = t[i];
-  return i === "style" && j(o) && j(n) ? !Fi(o, n) : o !== n;
+function Hn(e, t, s) {
+  const i = e[s], n = t[s];
+  return s === "style" && K(i) && K(n) ? !bs(i, n) : i !== n;
 }
-function fr({ vnode: e, parent: t, suspense: i }, o) {
+function zo({ vnode: e, parent: t, suspense: s }, i) {
   for (; t; ) {
     const n = t.subTree;
-    if (n.suspense && n.suspense.activeBranch === e && (n.suspense.vnode.el = n.el = o, e = n), n === e)
-      (e = t.vnode).el = o, t = t.parent;
+    if (n.suspense && n.suspense.activeBranch === e && (n.suspense.vnode.el = n.el = i, e = n), n === e)
+      (e = t.vnode).el = i, t = t.parent;
     else
       break;
   }
-  i && i.activeBranch === e && (i.vnode.el = o);
+  s && s.activeBranch === e && (s.vnode.el = i);
 }
-const ms = {}, ps = () => Object.create(ms), hs = (e) => Object.getPrototypeOf(e) === ms;
-function dr(e, t, i, o = !1) {
-  const n = {}, s = ps();
-  e.propsDefaults = /* @__PURE__ */ Object.create(null), gs(e, t, n, s);
+const zn = {}, un = () => Object.create(zn), fn = (e) => Object.getPrototypeOf(e) === zn;
+function uo(e, t, s, i = !1) {
+  const n = {}, o = un();
+  e.propsDefaults = /* @__PURE__ */ Object.create(null), hn(e, t, n, o);
   for (const a in e.propsOptions[0])
     a in n || (n[a] = void 0);
-  i ? e.props = o ? n : /* @__PURE__ */ ga(n) : e.type.props ? e.props = n : e.props = s, e.attrs = s;
+  s ? e.props = i ? n : /* @__PURE__ */ p0(n) : e.type.props ? e.props = n : e.props = o, e.attrs = o;
 }
-function mr(e, t, i, o) {
+function fo(e, t, s, i) {
   const {
     props: n,
-    attrs: s,
+    attrs: o,
     vnode: { patchFlag: a }
-  } = e, r = /* @__PURE__ */ B(n), [l] = e.propsOptions;
-  let d = !1;
+  } = e, r = /* @__PURE__ */ $(n), [l] = e.propsOptions;
+  let H = !1;
   if (
     // always force full diff in dev
     // - #1942 if hmr is enabled with sfc component
     // - vite#872 non-sfc component used by sfc component
-    (o || a > 0) && !(a & 16)
+    (i || a > 0) && !(a & 16)
   ) {
     if (a & 8) {
-      const u = e.vnode.dynamicProps;
-      for (let m = 0; m < u.length; m++) {
-        let p = u[m];
-        if (Pi(e.emitsOptions, p))
+      const c = e.vnode.dynamicProps;
+      for (let z = 0; z < c.length; z++) {
+        let u = c[z];
+        if (Fs(e.emitsOptions, u))
           continue;
-        const b = t[p];
+        const k = t[u];
         if (l)
-          if (I(s, p))
-            b !== s[p] && (s[p] = b, d = !0);
+          if (E(o, u))
+            k !== o[u] && (o[u] = k, H = !0);
           else {
-            const S = Ae(p);
-            n[S] = so(
+            const _ = Qe(u);
+            n[_] = r1(
               l,
               r,
-              S,
-              b,
+              _,
+              k,
               e,
               !1
             );
           }
         else
-          b !== s[p] && (s[p] = b, d = !0);
+          k !== o[u] && (o[u] = k, H = !0);
       }
     }
   } else {
-    gs(e, t, n, s) && (d = !0);
-    let u;
-    for (const m in r)
+    hn(e, t, n, o) && (H = !0);
+    let c;
+    for (const z in r)
       (!t || // for camelCase
-      !I(t, m) && // it's possible the original props was passed in as kebab-case
+      !E(t, z) && // it's possible the original props was passed in as kebab-case
       // and converted to camelCase (#955)
-      ((u = st(m)) === m || !I(t, u))) && (l ? i && // for camelCase
-      (i[m] !== void 0 || // for kebab-case
-      i[u] !== void 0) && (n[m] = so(
+      ((c = ot(z)) === z || !E(t, c))) && (l ? s && // for camelCase
+      (s[z] !== void 0 || // for kebab-case
+      s[c] !== void 0) && (n[z] = r1(
         l,
         r,
-        m,
+        z,
         void 0,
         e,
         !0
-      )) : delete n[m]);
-    if (s !== r)
-      for (const m in s)
-        (!t || !I(t, m)) && (delete s[m], d = !0);
+      )) : delete n[z]);
+    if (o !== r)
+      for (const z in o)
+        (!t || !E(t, z)) && (delete o[z], H = !0);
   }
-  d && Xe(e.attrs, "set", "");
+  H && Ge(e.attrs, "set", "");
 }
-function gs(e, t, i, o) {
-  const [n, s] = e.propsOptions;
+function hn(e, t, s, i) {
+  const [n, o] = e.propsOptions;
   let a = !1, r;
   if (t)
     for (let l in t) {
-      if (Lt(l))
+      if (Ot(l))
         continue;
-      const d = t[l];
-      let u;
-      n && I(n, u = Ae(l)) ? !s || !s.includes(u) ? i[u] = d : (r || (r = {}))[u] = d : Pi(e.emitsOptions, l) || (!(l in o) || d !== o[l]) && (o[l] = d, a = !0);
+      const H = t[l];
+      let c;
+      n && E(n, c = Qe(l)) ? !o || !o.includes(c) ? s[c] = H : (r || (r = {}))[c] = H : Fs(e.emitsOptions, l) || (!(l in i) || H !== i[l]) && (i[l] = H, a = !0);
     }
-  if (s) {
-    const l = /* @__PURE__ */ B(i), d = r || X;
-    for (let u = 0; u < s.length; u++) {
-      const m = s[u];
-      i[m] = so(
+  if (o) {
+    const l = /* @__PURE__ */ $(s), H = r || G;
+    for (let c = 0; c < o.length; c++) {
+      const z = o[c];
+      s[z] = r1(
         n,
         l,
-        m,
-        d[m],
+        z,
+        H[z],
         e,
-        !I(d, m)
+        !E(H, z)
       );
     }
   }
   return a;
 }
-function so(e, t, i, o, n, s) {
-  const a = e[i];
+function r1(e, t, s, i, n, o) {
+  const a = e[s];
   if (a != null) {
-    const r = I(a, "default");
-    if (r && o === void 0) {
+    const r = E(a, "default");
+    if (r && i === void 0) {
       const l = a.default;
-      if (a.type !== Function && !a.skipFactory && E(l)) {
-        const { propsDefaults: d } = n;
-        if (i in d)
-          o = d[i];
+      if (a.type !== Function && !a.skipFactory && A(l)) {
+        const { propsDefaults: H } = n;
+        if (s in H)
+          i = H[s];
         else {
-          const u = Yt(n);
-          o = d[i] = l.call(
+          const c = Xt(n);
+          i = H[s] = l.call(
             null,
             t
-          ), u();
+          ), c();
         }
       } else
-        o = l;
-      n.ce && n.ce._setProp(i, o);
+        i = l;
+      n.ce && n.ce._setProp(s, i);
     }
     a[
       0
       /* shouldCast */
-    ] && (s && !r ? o = !1 : a[
+    ] && (o && !r ? i = !1 : a[
       1
       /* shouldCastTrue */
-    ] && (o === "" || o === st(i)) && (o = !0));
+    ] && (i === "" || i === ot(s)) && (i = !0));
   }
-  return o;
+  return i;
 }
-const pr = /* @__PURE__ */ new WeakMap();
-function vs(e, t, i = !1) {
-  const o = i ? pr : t.propsCache, n = o.get(e);
+const ho = /* @__PURE__ */ new WeakMap();
+function pn(e, t, s = !1) {
+  const i = s ? ho : t.propsCache, n = i.get(e);
   if (n)
     return n;
-  const s = e.props, a = {}, r = [];
+  const o = e.props, a = {}, r = [];
   let l = !1;
-  if (!E(e)) {
-    const u = (m) => {
+  if (!A(e)) {
+    const c = (z) => {
       l = !0;
-      const [p, b] = vs(m, t, !0);
-      ae(a, p), b && r.push(...b);
+      const [u, k] = pn(z, t, !0);
+      ae(a, u), k && r.push(...k);
     };
-    !i && t.mixins.length && t.mixins.forEach(u), e.extends && u(e.extends), e.mixins && e.mixins.forEach(u);
+    !s && t.mixins.length && t.mixins.forEach(c), e.extends && c(e.extends), e.mixins && e.mixins.forEach(c);
   }
-  if (!s && !l)
-    return j(e) && o.set(e, dt), dt;
-  if (C(s))
-    for (let u = 0; u < s.length; u++) {
-      const m = Ae(s[u]);
-      Jo(m) && (a[m] = X);
+  if (!o && !l)
+    return K(e) && i.set(e, Ht), Ht;
+  if (S(o))
+    for (let c = 0; c < o.length; c++) {
+      const z = Qe(o[c]);
+      X1(z) && (a[z] = G);
     }
-  else if (s)
-    for (const u in s) {
-      const m = Ae(u);
-      if (Jo(m)) {
-        const p = s[u], b = a[m] = C(p) || E(p) ? { type: p } : ae({}, p), S = b.type;
-        let T = !1, Q = !0;
-        if (C(S))
-          for (let z = 0; z < S.length; ++z) {
-            const q = S[z], $ = E(q) && q.name;
-            if ($ === "Boolean") {
-              T = !0;
+  else if (o)
+    for (const c in o) {
+      const z = Qe(c);
+      if (X1(z)) {
+        const u = o[c], k = a[z] = S(u) || A(u) ? { type: u } : ae({}, u), _ = k.type;
+        let R = !1, Z = !0;
+        if (S(_))
+          for (let N = 0; N < _.length; ++N) {
+            const C = _[N], V = A(C) && C.name;
+            if (V === "Boolean") {
+              R = !0;
               break;
-            } else $ === "String" && (Q = !1);
+            } else V === "String" && (Z = !1);
           }
         else
-          T = E(S) && S.name === "Boolean";
-        b[
+          R = A(_) && _.name === "Boolean";
+        k[
           0
           /* shouldCast */
-        ] = T, b[
+        ] = R, k[
           1
           /* shouldCastTrue */
-        ] = Q, (T || I(b, "default")) && r.push(m);
+        ] = Z, (R || E(k, "default")) && r.push(z);
       }
     }
-  const d = [a, r];
-  return j(e) && o.set(e, d), d;
+  const H = [a, r];
+  return K(e) && i.set(e, H), H;
 }
-function Jo(e) {
-  return e[0] !== "$" && !Lt(e);
+function X1(e) {
+  return e[0] !== "$" && !Ot(e);
 }
-const ko = (e) => e === "_" || e === "_ctx" || e === "$stable", Fo = (e) => C(e) ? e.map(qe) : [qe(e)], hr = (e, t, i) => {
+const b1 = (e) => e === "_" || e === "_ctx" || e === "$stable", _1 = (e) => S(e) ? e.map(Ce) : [Ce(e)], po = (e, t, s) => {
   if (t._n)
     return t;
-  const o = Ta((...n) => Fo(t(...n)), i);
-  return o._c = !1, o;
-}, ys = (e, t, i) => {
-  const o = e._ctx;
+  const i = F0((...n) => _1(t(...n)), s);
+  return i._c = !1, i;
+}, kn = (e, t, s) => {
+  const i = e._ctx;
   for (const n in e) {
-    if (ko(n)) continue;
-    const s = e[n];
-    if (E(s))
-      t[n] = hr(n, s, o);
-    else if (s != null) {
-      const a = Fo(s);
+    if (b1(n)) continue;
+    const o = e[n];
+    if (A(o))
+      t[n] = po(n, o, i);
+    else if (o != null) {
+      const a = _1(o);
       t[n] = () => a;
     }
   }
-}, bs = (e, t) => {
-  const i = Fo(t);
-  e.slots.default = () => i;
-}, xs = (e, t, i) => {
-  for (const o in t)
-    (i || !ko(o)) && (e[o] = t[o]);
-}, gr = (e, t, i) => {
-  const o = e.slots = ps();
+}, Bn = (e, t) => {
+  const s = _1(t);
+  e.slots.default = () => s;
+}, gn = (e, t, s) => {
+  for (const i in t)
+    (s || !b1(i)) && (e[i] = t[i]);
+}, ko = (e, t, s) => {
+  const i = e.slots = un();
   if (e.vnode.shapeFlag & 32) {
     const n = t._;
-    n ? (xs(o, t, i), i && Tn(o, "_", n, !0)) : ys(t, o);
-  } else t && bs(e, t);
-}, vr = (e, t, i) => {
-  const { vnode: o, slots: n } = e;
-  let s = !0, a = X;
-  if (o.shapeFlag & 32) {
+    n ? (gn(i, t, s), s && Li(i, "_", n, !0)) : kn(t, i);
+  } else t && Bn(e, t);
+}, Bo = (e, t, s) => {
+  const { vnode: i, slots: n } = e;
+  let o = !0, a = G;
+  if (i.shapeFlag & 32) {
     const r = t._;
-    r ? i && r === 1 ? s = !1 : xs(n, t, i) : (s = !t.$stable, ys(t, n)), a = t;
-  } else t && (bs(e, t), a = { default: 1 });
-  if (s)
+    r ? s && r === 1 ? o = !1 : gn(n, t, s) : (o = !t.$stable, kn(t, n)), a = t;
+  } else t && (Bn(e, t), a = { default: 1 });
+  if (o)
     for (const r in n)
-      !ko(r) && a[r] == null && delete n[r];
-}, he = kr;
-function yr(e) {
-  return br(e);
+      !b1(r) && a[r] == null && delete n[r];
+}, fe = _o;
+function go(e) {
+  return vo(e);
 }
-function br(e, t) {
-  const i = ki();
-  i.__VUE__ = !0;
+function vo(e, t) {
+  const s = ys();
+  s.__VUE__ = !0;
   const {
-    insert: o,
+    insert: i,
     remove: n,
-    patchProp: s,
+    patchProp: o,
     createElement: a,
     createText: r,
     createComment: l,
-    setText: d,
-    setElementText: u,
-    parentNode: m,
-    nextSibling: p,
-    setScopeId: b = Ve,
-    insertStaticContent: S
-  } = e, T = (c, f, h, x = null, g = null, y = null, k = void 0, w = null, _ = !!f.dynamicChildren) => {
-    if (c === f)
+    setText: H,
+    setElementText: c,
+    parentNode: z,
+    nextSibling: u,
+    setScopeId: k = We,
+    insertStaticContent: _
+  } = e, R = (d, m, f, g = null, h = null, B = null, y = void 0, x = null, v = !!m.dynamicChildren) => {
+    if (d === m)
       return;
-    c && !Tt(c, f) && (x = ti(c), Fe(c, g, y, !0), c = null), f.patchFlag === -2 && (_ = !1, f.dynamicChildren = null), f.dynamicChildren && c && c.dynamicChildren && c.dynamicChildren.hasOnce && (f.dynamicChildren === dt && (f.dynamicChildren = []), f.dynamicChildren.hasOnce = !0);
-    const { type: v, ref: O, shapeFlag: F } = f;
-    switch (v) {
-      case Ci:
-        Q(c, f, h, x);
+    d && !Rt(d, m) && (g = ts(d), be(d, h, B, !0), d = null), m.patchFlag === -2 && (v = !1, m.dynamicChildren = null), m.dynamicChildren && d && d.dynamicChildren && d.dynamicChildren.hasOnce && (m.dynamicChildren === Ht && (m.dynamicChildren = []), m.dynamicChildren.hasOnce = !0);
+    const { type: p, ref: w, shapeFlag: b } = m;
+    switch (p) {
+      case Ss:
+        Z(d, m, f, g);
         break;
-      case Pe:
-        z(c, f, h, x);
+      case Fe:
+        N(d, m, f, g);
         break;
-      case Ki:
-        c == null && q(f, h, x, k);
+      case Is:
+        d == null && C(m, f, g, y);
         break;
-      case ie:
-        gt(
-          c,
+      case se:
+        ht(
+          d,
+          m,
           f,
-          h,
-          x,
           g,
+          h,
+          B,
           y,
-          k,
-          w,
-          _
+          x,
+          v
         );
         break;
       default:
-        F & 1 ? ee(
-          c,
+        b & 1 ? ee(
+          d,
+          m,
           f,
-          h,
-          x,
           g,
+          h,
+          B,
           y,
-          k,
-          w,
-          _
-        ) : F & 6 ? vt(
-          c,
+          x,
+          v
+        ) : b & 6 ? pt(
+          d,
+          m,
           f,
-          h,
-          x,
           g,
+          h,
+          B,
           y,
-          k,
-          w,
-          _
-        ) : (F & 64 || F & 128) && v.process(
-          c,
+          x,
+          v
+        ) : (b & 64 || b & 128) && p.process(
+          d,
+          m,
           f,
-          h,
-          x,
           g,
+          h,
+          B,
           y,
-          k,
-          w,
-          _,
-          At
+          x,
+          v,
+          Qt
         );
     }
-    O != null && g ? Ht(O, c && c.ref, y, f || c, !f) : O == null && c && c.ref != null && Ht(c.ref, null, y, c, !0);
-  }, Q = (c, f, h, x) => {
-    if (c == null)
-      o(
-        f.el = r(f.children),
+    w != null && h ? Tt(w, d && d.ref, B, m || d, !m) : w == null && d && d.ref != null && Tt(d.ref, null, B, d, !0);
+  }, Z = (d, m, f, g) => {
+    if (d == null)
+      i(
+        m.el = r(m.children),
+        f,
+        g
+      );
+    else {
+      const h = m.el = d.el;
+      m.children !== d.children && H(h, m.children);
+    }
+  }, N = (d, m, f, g) => {
+    d == null ? i(
+      m.el = l(m.children || ""),
+      f,
+      g
+    ) : m.el = d.el;
+  }, C = (d, m, f, g) => {
+    [d.el, d.anchor] = _(
+      d.children,
+      m,
+      f,
+      g,
+      d.el,
+      d.anchor
+    );
+  }, V = ({ el: d, anchor: m }, f, g) => {
+    let h;
+    for (; d && d !== m; )
+      h = u(d), i(d, f, g), d = h;
+    i(m, f, g);
+  }, L = ({ el: d, anchor: m }) => {
+    let f;
+    for (; d && d !== m; )
+      f = u(d), n(d), d = f;
+    n(m);
+  }, ee = (d, m, f, g, h, B, y, x, v) => {
+    if (m.type === "svg" ? y = "svg" : m.type === "math" && (y = "mathml"), d == null)
+      F(
+        m,
+        f,
+        g,
         h,
+        B,
+        y,
+        x,
+        v
+      );
+    else {
+      const p = d.el && d.el._isVueCE ? d.el : null;
+      try {
+        p && p._beginPatch(), Se(
+          d,
+          m,
+          h,
+          B,
+          y,
+          x,
+          v
+        );
+      } finally {
+        p && p._endPatch();
+      }
+    }
+  }, F = (d, m, f, g, h, B, y, x) => {
+    let v, p;
+    const { props: w, shapeFlag: b, transition: Q, dirs: O } = d;
+    if (v = d.el = a(
+      d.type,
+      B,
+      w && w.is,
+      w
+    ), b & 8 ? c(v, d.children) : b & 16 && te(
+      d.children,
+      v,
+      null,
+      g,
+      h,
+      Ns(d, B),
+      y,
+      x
+    ), O && dt(d, null, g, "created"), D(v, d, d.scopeId, y, g), w) {
+      for (const U in w)
+        U !== "value" && !Ot(U) && o(v, U, null, w[U], B, g);
+      "value" in w && o(v, "value", null, w.value, B), (p = w.onVnodeBeforeMount) && Pe(p, g, d);
+    }
+    O && dt(d, null, g, "beforeMount");
+    const W = xo(h, Q);
+    W ? Q.beforeEnter(v) : Q && !Q.persisted && (v[bo] = !0), i(v, m, f), ((p = w && w.onVnodeMounted) || W || O) && fe(() => {
+      try {
+        p && Pe(p, g, d), W && Q.enter(v), O && dt(d, null, g, "mounted");
+      } finally {
+      }
+    }, h);
+  }, D = (d, m, f, g, h) => {
+    if (f && k(d, f), g)
+      for (let B = 0; B < g.length; B++)
+        k(d, g[B]);
+    if (h) {
+      let B = h.subTree;
+      if (m === B || yn(B.type) && (B.ssContent === m || B.ssFallback === m)) {
+        const y = h.vnode;
+        D(
+          d,
+          y,
+          y.scopeId,
+          y.slotScopeIds,
+          h.parent
+        );
+      }
+    }
+  }, te = (d, m, f, g, h, B, y, x, v = 0) => {
+    for (let p = v; p < d.length; p++) {
+      const w = d[p] = x ? Ue(d[p]) : Ce(d[p]);
+      R(
+        null,
+        w,
+        m,
+        f,
+        g,
+        h,
+        B,
+        y,
         x
       );
-    else {
-      const g = f.el = c.el;
-      f.children !== c.children && d(g, f.children);
     }
-  }, z = (c, f, h, x) => {
-    c == null ? o(
-      f.el = l(f.children || ""),
-      h,
-      x
-    ) : f.el = c.el;
-  }, q = (c, f, h, x) => {
-    [c.el, c.anchor] = S(
-      c.children,
-      f,
-      h,
-      x,
-      c.el,
-      c.anchor
-    );
-  }, $ = ({ el: c, anchor: f }, h, x) => {
-    let g;
-    for (; c && c !== f; )
-      g = p(c), o(c, h, x), c = g;
-    o(f, h, x);
-  }, M = ({ el: c, anchor: f }) => {
-    let h;
-    for (; c && c !== f; )
-      h = p(c), n(c), c = h;
-    n(f);
-  }, ee = (c, f, h, x, g, y, k, w, _) => {
-    if (f.type === "svg" ? k = "svg" : f.type === "math" && (k = "mathml"), c == null)
-      P(
-        f,
-        h,
-        x,
-        g,
-        y,
-        k,
-        w,
-        _
-      );
-    else {
-      const v = c.el && c.el._isVueCE ? c.el : null;
-      try {
-        v && v._beginPatch(), Ce(
-          c,
-          f,
-          g,
-          y,
-          k,
-          w,
-          _
-        );
-      } finally {
-        v && v._endPatch();
-      }
-    }
-  }, P = (c, f, h, x, g, y, k, w) => {
-    let _, v;
-    const { props: O, shapeFlag: F, transition: A, dirs: L } = c;
-    if (_ = c.el = a(
-      c.type,
-      y,
-      O && O.is,
-      O
-    ), F & 8 ? u(_, c.children) : F & 16 && te(
-      c.children,
-      _,
-      null,
-      x,
-      g,
-      zi(c, y),
-      k,
-      w
-    ), L && ct(c, null, x, "created"), W(_, c, c.scopeId, k, x), O) {
-      for (const G in O)
-        G !== "value" && !Lt(G) && s(_, G, null, O[G], y, x);
-      "value" in O && s(_, "value", null, O.value, y), (v = O.onVnodeBeforeMount) && De(v, x, c);
-    }
-    L && ct(c, null, x, "beforeMount");
-    const V = xr(g, A);
-    V ? A.beforeEnter(_) : A && !A.persisted && (_[wr] = !0), o(_, f, h), ((v = O && O.onVnodeMounted) || V || L) && he(() => {
-      try {
-        v && De(v, x, c), V && A.enter(_), L && ct(c, null, x, "mounted");
-      } finally {
-      }
-    }, g);
-  }, W = (c, f, h, x, g) => {
-    if (h && b(c, h), x)
-      for (let y = 0; y < x.length; y++)
-        b(c, x[y]);
-    if (g) {
-      let y = g.subTree;
-      if (f === y || ks(y.type) && (y.ssContent === f || y.ssFallback === f)) {
-        const k = g.vnode;
-        W(
-          c,
-          k,
-          k.scopeId,
-          k.slotScopeIds,
-          g.parent
-        );
-      }
-    }
-  }, te = (c, f, h, x, g, y, k, w, _ = 0) => {
-    for (let v = _; v < c.length; v++) {
-      const O = c[v] = w ? Ge(c[v]) : qe(c[v]);
-      T(
-        null,
-        O,
-        f,
-        h,
-        x,
-        g,
-        y,
-        k,
-        w
-      );
-    }
-  }, Ce = (c, f, h, x, g, y, k) => {
-    const w = f.el = c.el;
-    let { patchFlag: _, dynamicChildren: v, dirs: O } = f;
-    _ |= c.patchFlag & 16;
-    const F = c.props || X, A = f.props || X;
-    let L;
-    if (h && ut(h, !1), (L = A.onVnodeBeforeUpdate) && De(L, h, f, c), O && ct(f, c, h, "beforeUpdate"), h && ut(h, !0), // #6385 the old vnode may be a user-wrapped non-isomorphic block
+  }, Se = (d, m, f, g, h, B, y) => {
+    const x = m.el = d.el;
+    let { patchFlag: v, dynamicChildren: p, dirs: w } = m;
+    v |= d.patchFlag & 16;
+    const b = d.props || G, Q = m.props || G;
+    let O;
+    if (f && ct(f, !1), (O = Q.onVnodeBeforeUpdate) && Pe(O, f, m, d), w && dt(m, d, f, "beforeUpdate"), f && ct(f, !0), // #6385 the old vnode may be a user-wrapped non-isomorphic block
     // Force full diff when block metadata is unstable.
-    v && (!c.dynamicChildren || c.dynamicChildren.length !== v.length) && (_ = 0, k = !1, v = null), (F.innerHTML && A.innerHTML == null || F.textContent && A.textContent == null) && u(w, ""), v ? Ke(
-      c.dynamicChildren,
-      v,
-      w,
-      h,
+    p && (!d.dynamicChildren || d.dynamicChildren.length !== p.length) && (v = 0, y = !1, p = null), (b.innerHTML && Q.innerHTML == null || b.textContent && Q.textContent == null) && c(x, ""), p ? Ie(
+      d.dynamicChildren,
+      p,
       x,
-      zi(f, g),
-      y
-    ) : k || J(
-      c,
       f,
-      w,
-      null,
-      h,
+      g,
+      Ns(m, h),
+      B
+    ) : y || J(
+      d,
+      m,
       x,
-      zi(f, g),
-      y,
+      null,
+      f,
+      g,
+      Ns(m, h),
+      B,
       !1
-    ), _ > 0) {
-      if (_ & 16)
-        at(w, F, A, h, g);
-      else if (_ & 2 && F.class !== A.class && s(w, "class", null, A.class, g), _ & 4 && s(w, "style", F.style, A.style, g), _ & 8) {
-        const V = f.dynamicProps;
-        for (let G = 0; G < V.length; G++) {
-          const U = V[G], ne = F[U], le = A[U];
-          (le !== ne || U === "value") && s(w, U, ne, le, g, h);
+    ), v > 0) {
+      if (v & 16)
+        at(x, b, Q, f, h);
+      else if (v & 2 && b.class !== Q.class && o(x, "class", null, Q.class, h), v & 4 && o(x, "style", b.style, Q.style, h), v & 8) {
+        const W = m.dynamicProps;
+        for (let U = 0; U < W.length; U++) {
+          const j = W[U], ne = b[j], le = Q[j];
+          (le !== ne || j === "value") && o(x, j, ne, le, h, f);
         }
       }
-      _ & 1 && c.children !== f.children && u(w, f.children);
-    } else !k && v == null && at(w, F, A, h, g);
-    ((L = A.onVnodeUpdated) || O) && he(() => {
-      L && De(L, h, f, c), O && ct(f, c, h, "updated");
-    }, x);
-  }, Ke = (c, f, h, x, g, y, k) => {
-    for (let w = 0; w < f.length; w++) {
-      const _ = c[w], v = f[w], O = _.el || Vt(_), F = (
+      v & 1 && d.children !== m.children && c(x, m.children);
+    } else !y && p == null && at(x, b, Q, f, h);
+    ((O = Q.onVnodeUpdated) || w) && fe(() => {
+      O && Pe(O, f, m, d), w && dt(m, d, f, "updated");
+    }, g);
+  }, Ie = (d, m, f, g, h, B, y) => {
+    for (let x = 0; x < m.length; x++) {
+      const v = d[x], p = m[x], w = v.el || Wt(v), b = (
         // oldVNode may be an errored async setup() component inside Suspense
         // which will not have a mounted element
-        O && // - In the case of a Fragment, we need to provide the actual parent
+        w && // - In the case of a Fragment, we need to provide the actual parent
         // of the Fragment itself so it can move its children.
-        (_.type === ie || // - In the case of different nodes, there is going to be a replacement
+        (v.type === se || // - In the case of different nodes, there is going to be a replacement
         // which also requires the correct parent container
-        !Tt(_, v) || // - In the case of a component, it could contain anything.
-        _.shapeFlag & 198) ? m(O) : (
+        !Rt(v, p) || // - In the case of a component, it could contain anything.
+        v.shapeFlag & 198) ? z(w) : (
           // In other cases, the parent container is not actually used so we
           // just pass the block element here to avoid a DOM parentNode call.
-          h
+          f
         )
       );
-      T(
-        _,
+      R(
         v,
-        F,
+        p,
+        b,
         null,
-        x,
         g,
+        h,
+        B,
         y,
-        k,
         !0
       );
     }
-  }, at = (c, f, h, x, g) => {
-    if (f !== h) {
-      if (f !== X)
-        for (const y in f)
-          !Lt(y) && !(y in h) && s(
-            c,
-            y,
-            f[y],
+  }, at = (d, m, f, g, h) => {
+    if (m !== f) {
+      if (m !== G)
+        for (const B in m)
+          !Ot(B) && !(B in f) && o(
+            d,
+            B,
+            m[B],
             null,
-            g,
-            x
+            h,
+            g
           );
-      for (const y in h) {
-        if (Lt(y)) continue;
-        const k = h[y], w = f[y];
-        k !== w && y !== "value" && s(c, y, w, k, g, x);
+      for (const B in f) {
+        if (Ot(B)) continue;
+        const y = f[B], x = m[B];
+        y !== x && B !== "value" && o(d, B, x, y, h, g);
       }
-      "value" in h && s(c, "value", f.value, h.value, g);
+      "value" in f && o(d, "value", m.value, f.value, h);
     }
-  }, gt = (c, f, h, x, g, y, k, w, _) => {
-    const v = f.el = c ? c.el : r(""), O = f.anchor = c ? c.anchor : r("");
-    let { patchFlag: F, dynamicChildren: A, slotScopeIds: L } = f;
-    L && (w = w ? w.concat(L) : L), c == null ? (o(v, h, x), o(O, h, x), te(
+  }, ht = (d, m, f, g, h, B, y, x, v) => {
+    const p = m.el = d ? d.el : r(""), w = m.anchor = d ? d.anchor : r("");
+    let { patchFlag: b, dynamicChildren: Q, slotScopeIds: O } = m;
+    O && (x = x ? x.concat(O) : O), d == null ? (i(p, f, g), i(w, f, g), te(
       // #10007
       // such fragment like `<></>` will be compiled into
       // a fragment which doesn't have a children.
       // In this case fallback to an empty array
-      f.children || [],
-      h,
-      O,
-      g,
-      y,
-      k,
+      m.children || [],
+      f,
       w,
-      _
-    )) : F > 0 && F & 64 && A && // #2715 the previous fragment could've been a BAILed one as a result
-    // of renderSlot() with no valid children
-    c.dynamicChildren && c.dynamicChildren.length === A.length ? (Ke(
-      c.dynamicChildren,
-      A,
       h,
-      g,
+      B,
       y,
-      k,
-      w
+      x,
+      v
+    )) : b > 0 && b & 64 && Q && // #2715 the previous fragment could've been a BAILed one as a result
+    // of renderSlot() with no valid children
+    d.dynamicChildren && d.dynamicChildren.length === Q.length ? (Ie(
+      d.dynamicChildren,
+      Q,
+      f,
+      h,
+      B,
+      y,
+      x
     ), // #2080 if the stable fragment has a key, it's a <template v-for> that may
     //  get moved around. Make sure all root level vnodes inherit el.
     // #2134 or if it's a component root, it may also get moved around
     // as the component is being moved.
-    (f.key != null || g && f === g.subTree) && _s(
-      c,
-      f,
+    (m.key != null || h && m === h.subTree) && vn(
+      d,
+      m,
       !0
       /* shallow */
     )) : J(
-      c,
+      d,
+      m,
       f,
-      h,
-      O,
-      g,
-      y,
-      k,
       w,
-      _
+      h,
+      B,
+      y,
+      x,
+      v
     );
-  }, vt = (c, f, h, x, g, y, k, w, _) => {
-    f.slotScopeIds = w, c == null ? f.shapeFlag & 512 ? g.ctx.activate(
+  }, pt = (d, m, f, g, h, B, y, x, v) => {
+    m.slotScopeIds = x, d == null ? m.shapeFlag & 512 ? h.ctx.activate(
+      m,
       f,
-      h,
-      x,
-      k,
-      _
-    ) : St(
-      f,
-      h,
-      x,
       g,
       y,
-      k,
-      _
-    ) : Ao(c, f, _);
-  }, St = (c, f, h, x, g, y, k) => {
-    const w = c.component = Tr(
-      c,
-      x,
-      g
+      v
+    ) : _t(
+      m,
+      f,
+      g,
+      h,
+      B,
+      y,
+      v
+    ) : L1(d, m, v);
+  }, _t = (d, m, f, g, h, B, y) => {
+    const x = d.component = So(
+      d,
+      g,
+      h
     );
-    if (wo(c) && (w.ctx.renderer = At), Cr(w, !1, k), w.asyncDep) {
-      if (g && g.registerDep(
-        w,
-        me,
-        k,
-        y
-      ), !c.el) {
-        const _ = w.subTree = fe(Pe);
-        z(null, _, f, h), c.placeholder = _.el;
+    if (y1(d) && (x.ctx.renderer = Qt), Mo(x, !1, y), x.asyncDep) {
+      if (h && h.registerDep(
+        x,
+        ze,
+        y,
+        B
+      ), !d.el) {
+        const v = x.subTree = me(Fe);
+        N(null, v, m, f), d.placeholder = v.el;
       }
     } else
-      me(
-        w,
-        c,
+      ze(
+        x,
+        d,
+        m,
         f,
         h,
-        g,
-        y,
-        k
+        B,
+        y
       );
-  }, Ao = (c, f, h) => {
-    const x = f.component = c.component;
-    if (ur(c, f, h))
-      if (x.asyncDep && !x.asyncResolved) {
-        f.el = c.el, f.placeholder = c.placeholder, Z(x, f, h);
+  }, L1 = (d, m, f) => {
+    const g = m.component = d.component;
+    if (Ho(d, m, f))
+      if (g.asyncDep && !g.asyncResolved) {
+        m.el = d.el, m.placeholder = d.placeholder, Y(g, m, f);
         return;
       } else
-        x.next = f, x.update();
+        g.next = m, g.update();
     else
-      f.el = c.el, f.placeholder = c.placeholder, x.vnode = f;
-  }, me = (c, f, h, x, g, y, k) => {
-    const w = () => {
-      if (c.isMounted) {
-        let { next: F, bu: A, u: L, parent: V, vnode: G } = c;
+      m.el = d.el, m.placeholder = d.placeholder, g.vnode = m;
+  }, ze = (d, m, f, g, h, B, y) => {
+    const x = () => {
+      if (d.isMounted) {
+        let { next: b, bu: Q, u: O, parent: W, vnode: U } = d;
         {
-          const Le = ws(c);
-          if (Le) {
-            F && (F.el = G.el, Z(c, F, k)), Le.asyncDep.then(() => {
-              const Be = () => {
-                c.job.flags & 8 || (g && g.pendingBranch ? he(Be, g) : v());
+          const Oe = xn(d);
+          if (Oe) {
+            b && (b.el = U.el, Y(d, b, y)), Oe.asyncDep.then(() => {
+              const $e = () => {
+                d.job.flags & 8 || (h && h.pendingBranch ? fe($e, h) : p());
               };
-              Be.flags = 48, he(Be, g);
+              $e.flags = 48, fe($e, h);
             });
             return;
           }
         }
-        let U = F, ne;
-        ut(c, !1), F ? (F.el = G.el, Z(c, F, k)) : F = G, A && li(A), (ne = F.props && F.props.onVnodeBeforeUpdate) && De(ne, V, F, G), ut(c, !0);
-        const le = Go(c), Se = c.subTree;
-        c.subTree = le, T(
-          Se,
+        let j = b, ne;
+        ct(d, !1), b ? (b.el = U.el, Y(d, b, y)) : b = U, Q && ls(Q), (ne = b.props && b.props.onVnodeBeforeUpdate) && Pe(ne, W, b, U), ct(d, !0);
+        const le = G1(d), _e = d.subTree;
+        d.subTree = le, R(
+          _e,
           le,
           // parent may have changed if it's in a teleport. a root that is a
           // pending async component only has its placeholder comment
-          m(
-            Se.el || Vt(Se)
+          z(
+            _e.el || Wt(_e)
           ),
           // anchor may have changed if it's in a fragment
-          ti(Se),
-          c,
-          g,
-          y
-        ), F.el = le.el, U === null && fr(c, le.el), L && he(L, g), (ne = F.props && F.props.onVnodeUpdated) && he(
-          () => De(ne, V, F, G),
-          g
+          ts(_e),
+          d,
+          h,
+          B
+        ), b.el = le.el, j === null && zo(d, le.el), O && fe(O, h), (ne = b.props && b.props.onVnodeUpdated) && fe(
+          () => Pe(ne, W, b, U),
+          h
         );
       } else {
-        let F;
-        const { el: A, props: L } = f, { bm: V, m: G, parent: U, root: ne, type: le } = c, Se = qt(f);
-        ut(c, !1), V && li(V), !Se && (F = L && L.onVnodeBeforeMount) && De(F, U, f), ut(c, !0);
+        let b;
+        const { el: Q, props: O } = m, { bm: W, m: U, parent: j, root: ne, type: le } = d, _e = Ct(m);
+        ct(d, !1), W && ls(W), !_e && (b = O && O.onVnodeBeforeMount) && Pe(b, j, m), ct(d, !0);
         {
           ne.ce && ne.ce._hasShadowRoot() && ne.ce._injectChildStyle(
             le,
-            c.parent ? c.parent.type : void 0
+            d.parent ? d.parent.type : void 0
           );
-          const Le = c.subTree = Go(c);
-          T(
+          const Oe = d.subTree = G1(d);
+          R(
             null,
-            Le,
-            h,
-            x,
-            c,
+            Oe,
+            f,
             g,
-            y
-          ), f.el = Le.el;
+            d,
+            h,
+            B
+          ), m.el = Oe.el;
         }
-        if (G && he(G, g), !Se && (F = L && L.onVnodeMounted)) {
-          const Le = f;
-          he(
-            () => De(F, U, Le),
-            g
+        if (U && fe(U, h), !_e && (b = O && O.onVnodeMounted)) {
+          const Oe = m;
+          fe(
+            () => Pe(b, j, Oe),
+            h
           );
         }
-        (f.shapeFlag & 256 || U && qt(U.vnode) && U.vnode.shapeFlag & 256) && c.a && he(c.a, g), c.isMounted = !0, f = h = x = null;
+        (m.shapeFlag & 256 || j && Ct(j.vnode) && j.vnode.shapeFlag & 256) && d.a && fe(d.a, h), d.isMounted = !0, m = f = g = null;
       }
     };
-    c.scope.on();
-    const _ = c.effect = new Rn(w);
-    c.scope.off();
-    const v = c.update = _.run.bind(_), O = c.job = _.runIfDirty.bind(_);
-    O.i = c, O.id = c.uid, _.scheduler = () => _o(O), ut(c, !0), v();
-  }, Z = (c, f, h) => {
-    f.component = c;
-    const x = c.vnode.props;
-    c.vnode = f, c.next = null, mr(c, f.props, x, h), vr(c, f.children, h), Ie(), Zn(c), $e();
-  }, J = (c, f, h, x, g, y, k, w, _ = !1) => {
-    const v = c && c.children, O = c ? c.shapeFlag : 0, F = f.children, { patchFlag: A, shapeFlag: L } = f;
-    if (A > 0) {
-      if (A & 128) {
-        ei(
-          v,
-          F,
-          h,
-          x,
+    d.scope.on();
+    const v = d.effect = new Oi(x);
+    d.scope.off();
+    const p = d.update = v.run.bind(v), w = d.job = v.runIfDirty.bind(v);
+    w.i = d, w.id = d.uid, v.scheduler = () => x1(w), ct(d, !0), p();
+  }, Y = (d, m, f) => {
+    m.component = d;
+    const g = d.vnode.props;
+    d.vnode = m, d.next = null, fo(d, m.props, g, f), Bo(d, m.children, f), Ee(), Xi(d), Ve();
+  }, J = (d, m, f, g, h, B, y, x, v = !1) => {
+    const p = d && d.children, w = d ? d.shapeFlag : 0, b = m.children, { patchFlag: Q, shapeFlag: O } = m;
+    if (Q > 0) {
+      if (Q & 128) {
+        es(
+          p,
+          b,
+          f,
           g,
+          h,
+          B,
           y,
-          k,
-          w,
-          _
+          x,
+          v
         );
         return;
-      } else if (A & 256) {
+      } else if (Q & 256) {
         rt(
-          v,
-          F,
-          h,
-          x,
+          p,
+          b,
+          f,
           g,
+          h,
+          B,
           y,
-          k,
-          w,
-          _
+          x,
+          v
         );
         return;
       }
     }
-    L & 8 ? (O & 16 && Ot(v, g, y), F !== v && u(h, F)) : O & 16 ? L & 16 ? ei(
-      v,
-      F,
-      h,
-      x,
+    O & 8 ? (w & 16 && wt(p, h, B), b !== p && c(f, b)) : w & 16 ? O & 16 ? es(
+      p,
+      b,
+      f,
       g,
-      y,
-      k,
-      w,
-      _
-    ) : Ot(v, g, y, !0) : (O & 8 && u(h, ""), L & 16 && te(
-      F,
       h,
-      x,
-      g,
+      B,
       y,
-      k,
-      w,
-      _
+      x,
+      v
+    ) : wt(p, h, B, !0) : (w & 8 && c(f, ""), O & 16 && te(
+      b,
+      f,
+      g,
+      h,
+      B,
+      y,
+      x,
+      v
     ));
-  }, rt = (c, f, h, x, g, y, k, w, _) => {
-    c = c || dt, f = f || dt;
-    const v = c.length, O = f.length, F = Math.min(v, O);
-    let A;
-    for (A = 0; A < F; A++) {
-      const L = f[A] = _ ? Ge(f[A]) : qe(f[A]);
-      T(
-        c[A],
-        L,
-        h,
+  }, rt = (d, m, f, g, h, B, y, x, v) => {
+    d = d || Ht, m = m || Ht;
+    const p = d.length, w = m.length, b = Math.min(p, w);
+    let Q;
+    for (Q = 0; Q < b; Q++) {
+      const O = m[Q] = v ? Ue(m[Q]) : Ce(m[Q]);
+      R(
+        d[Q],
+        O,
+        f,
         null,
-        g,
+        h,
+        B,
         y,
-        k,
-        w,
-        _
+        x,
+        v
       );
     }
-    v > O ? Ot(
-      c,
-      g,
-      y,
+    p > w ? wt(
+      d,
+      h,
+      B,
       !0,
       !1,
-      F
+      b
     ) : te(
+      m,
       f,
-      h,
-      x,
       g,
+      h,
+      B,
       y,
-      k,
-      w,
-      _,
-      F
+      x,
+      v,
+      b
     );
-  }, ei = (c, f, h, x, g, y, k, w, _) => {
-    let v = 0;
-    const O = f.length;
-    let F = c.length - 1, A = O - 1;
-    for (; v <= F && v <= A; ) {
-      const L = c[v], V = f[v] = _ ? Ge(f[v]) : qe(f[v]);
-      if (Tt(L, V))
-        T(
-          L,
-          V,
-          h,
+  }, es = (d, m, f, g, h, B, y, x, v) => {
+    let p = 0;
+    const w = m.length;
+    let b = d.length - 1, Q = w - 1;
+    for (; p <= b && p <= Q; ) {
+      const O = d[p], W = m[p] = v ? Ue(m[p]) : Ce(m[p]);
+      if (Rt(O, W))
+        R(
+          O,
+          W,
+          f,
           null,
-          g,
+          h,
+          B,
           y,
-          k,
-          w,
-          _
+          x,
+          v
         );
       else
         break;
-      v++;
+      p++;
     }
-    for (; v <= F && v <= A; ) {
-      const L = c[F], V = f[A] = _ ? Ge(f[A]) : qe(f[A]);
-      if (Tt(L, V))
-        T(
-          L,
-          V,
-          h,
+    for (; p <= b && p <= Q; ) {
+      const O = d[b], W = m[Q] = v ? Ue(m[Q]) : Ce(m[Q]);
+      if (Rt(O, W))
+        R(
+          O,
+          W,
+          f,
           null,
-          g,
+          h,
+          B,
           y,
-          k,
-          w,
-          _
+          x,
+          v
         );
       else
         break;
-      F--, A--;
+      b--, Q--;
     }
-    if (v > F) {
-      if (v <= A) {
-        const L = A + 1, V = L < O ? f[L].el : x;
-        for (; v <= A; )
-          T(
+    if (p > b) {
+      if (p <= Q) {
+        const O = Q + 1, W = O < w ? m[O].el : g;
+        for (; p <= Q; )
+          R(
             null,
-            f[v] = _ ? Ge(f[v]) : qe(f[v]),
+            m[p] = v ? Ue(m[p]) : Ce(m[p]),
+            f,
+            W,
             h,
-            V,
-            g,
+            B,
             y,
-            k,
-            w,
-            _
-          ), v++;
+            x,
+            v
+          ), p++;
       }
-    } else if (v > A)
-      for (; v <= F; )
-        Fe(c[v], g, y, !0), v++;
+    } else if (p > Q)
+      for (; p <= b; )
+        be(d[p], h, B, !0), p++;
     else {
-      const L = v, V = v, G = /* @__PURE__ */ new Map();
-      for (v = V; v <= A; v++) {
-        const ye = f[v] = _ ? Ge(f[v]) : qe(f[v]);
-        ye.key != null && G.set(ye.key, v);
+      const O = p, W = p, U = /* @__PURE__ */ new Map();
+      for (p = W; p <= Q; p++) {
+        const ke = m[p] = v ? Ue(m[p]) : Ce(m[p]);
+        ke.key != null && U.set(ke.key, p);
       }
-      let U, ne = 0;
-      const le = A - V + 1;
-      let Se = !1, Le = 0;
-      const Be = new Array(le);
-      for (v = 0; v < le; v++) Be[v] = 0;
-      for (v = L; v <= F; v++) {
-        const ye = c[v];
+      let j, ne = 0;
+      const le = Q - W + 1;
+      let _e = !1, Oe = 0;
+      const $e = new Array(le);
+      for (p = 0; p < le; p++) $e[p] = 0;
+      for (p = O; p <= b; p++) {
+        const ke = d[p];
         if (ne >= le) {
-          Fe(ye, g, y, !0);
+          be(ke, h, B, !0);
           continue;
         }
-        let Re;
-        if (ye.key != null)
-          Re = G.get(ye.key);
+        let Me;
+        if (ke.key != null)
+          Me = U.get(ke.key);
         else
-          for (U = V; U <= A; U++)
-            if (Be[U - V] === 0 && Tt(ye, f[U])) {
-              Re = U;
+          for (j = W; j <= Q; j++)
+            if ($e[j - W] === 0 && Rt(ke, m[j])) {
+              Me = j;
               break;
             }
-        Re === void 0 ? Fe(ye, g, y, !0) : (Be[Re - V] = v + 1, Re >= Le ? Le = Re : Se = !0, T(
-          ye,
-          f[Re],
-          h,
+        Me === void 0 ? be(ke, h, B, !0) : ($e[Me - W] = p + 1, Me >= Oe ? Oe = Me : _e = !0, R(
+          ke,
+          m[Me],
+          f,
           null,
-          g,
+          h,
+          B,
           y,
-          k,
-          w,
-          _
+          x,
+          v
         ), ne++);
       }
-      const Co = Se ? _r(Be) : dt;
-      for (U = Co.length - 1, v = le - 1; v >= 0; v--) {
-        const ye = V + v, Re = f[ye], Lo = f[ye + 1], Ro = ye + 1 < O ? (
+      const O1 = _e ? yo($e) : Ht;
+      for (j = O1.length - 1, p = le - 1; p >= 0; p--) {
+        const ke = W + p, Me = m[ke], M1 = m[ke + 1], P1 = ke + 1 < w ? (
           // #13559, #14173 fallback to el placeholder for unresolved async component
-          Lo.el || Vt(Lo)
-        ) : x;
-        Be[v] === 0 ? T(
+          M1.el || Wt(M1)
+        ) : g;
+        $e[p] === 0 ? R(
           null,
-          Re,
+          Me,
+          f,
+          P1,
           h,
-          Ro,
-          g,
+          B,
           y,
-          k,
-          w,
-          _
-        ) : Se && (U < 0 || v !== Co[U] ? lt(Re, h, Ro, 2) : U--);
+          x,
+          v
+        ) : _e && (j < 0 || p !== O1[j] ? lt(Me, f, P1, 2) : j--);
       }
     }
-  }, lt = (c, f, h, x, g = null) => {
-    const { el: y, type: k, transition: w, children: _, shapeFlag: v } = c;
-    if (v & 6) {
-      lt(c.component.subTree, f, h, x);
+  }, lt = (d, m, f, g, h = null) => {
+    const { el: B, type: y, transition: x, children: v, shapeFlag: p } = d;
+    if (p & 6) {
+      lt(d.component.subTree, m, f, g);
       return;
     }
-    if (v & 128) {
-      c.suspense.move(f, h, x);
+    if (p & 128) {
+      d.suspense.move(m, f, g);
       return;
     }
-    if (v & 64) {
-      k.move(c, f, h, At);
+    if (p & 64) {
+      y.move(d, m, f, Qt);
       return;
     }
-    if (k === ie) {
-      o(y, f, h);
-      for (let F = 0; F < _.length; F++)
-        lt(_[F], f, h, x);
-      o(c.anchor, f, h);
+    if (y === se) {
+      i(B, m, f);
+      for (let b = 0; b < v.length; b++)
+        lt(v[b], m, f, g);
+      i(d.anchor, m, f);
       return;
     }
-    if (k === Ki) {
-      $(c, f, h);
+    if (y === Is) {
+      V(d, m, f);
       return;
     }
-    if (x !== 2 && v & 1 && w)
-      if (x === 0)
-        w.persisted && !y[Ii] ? o(y, f, h) : (w.beforeEnter(y), o(y, f, h), he(() => w.enter(y), g));
+    if (g !== 2 && p & 1 && x)
+      if (g === 0)
+        x.persisted && !B[Es] ? i(B, m, f) : (x.beforeEnter(B), i(B, m, f), fe(() => x.enter(B), h));
       else {
-        const { leave: F, delayLeave: A, afterLeave: L } = w, V = () => {
-          c.ctx.isUnmounted ? n(y) : o(y, f, h);
-        }, G = () => {
-          const U = y._isLeaving || !!y[Ii];
-          y._isLeaving && y[Ii](
+        const { leave: b, delayLeave: Q, afterLeave: O } = x, W = () => {
+          d.ctx.isUnmounted ? n(B) : i(B, m, f);
+        }, U = () => {
+          const j = B._isLeaving || !!B[Es];
+          B._isLeaving && B[Es](
             !0
             /* cancelled */
-          ), w.persisted && !U ? V() : F(y, () => {
-            V(), L && L();
+          ), x.persisted && !j ? W() : b(B, () => {
+            W(), O && O();
           });
         };
-        A ? A(y, V, G) : G();
+        Q ? Q(B, W, U) : U();
       }
     else
-      o(y, f, h);
-  }, Fe = (c, f, h, x = !1, g = !1) => {
+      i(B, m, f);
+  }, be = (d, m, f, g = !1, h = !1) => {
     const {
-      type: y,
-      props: k,
-      ref: w,
-      children: _,
-      dynamicChildren: v,
-      shapeFlag: O,
-      patchFlag: F,
-      dirs: A,
-      cacheIndex: L,
-      memo: V
-    } = c;
-    if ((F === -2 || v && v.hasOnce) && (g = !1), w != null && (Ie(), Ht(w, null, h, c, !0), $e()), L != null && (!c.ctx || c.ctx === f) && (f.renderCache[L] = void 0), O & 256 && f.ctx.deactivate(c))
+      type: B,
+      props: y,
+      ref: x,
+      children: v,
+      dynamicChildren: p,
+      shapeFlag: w,
+      patchFlag: b,
+      dirs: Q,
+      cacheIndex: O,
+      memo: W
+    } = d;
+    if ((b === -2 || p && p.hasOnce) && (h = !1), x != null && (Ee(), Tt(x, null, f, d, !0), Ve()), O != null && (!d.ctx || d.ctx === m) && (m.renderCache[O] = void 0), w & 256 && m.ctx.deactivate(d))
       return;
-    const G = O & 1 && A, U = !qt(c);
+    const U = w & 1 && Q, j = !Ct(d);
     let ne;
-    if (U && (ne = k && k.onVnodeBeforeUnmount) && De(ne, f, c), O & 6)
-      Hs(c.component, h, x);
+    if (j && (ne = y && y.onVnodeBeforeUnmount) && Pe(ne, m, d), w & 6)
+      Cn(d.component, f, g);
     else {
-      if (O & 128) {
-        c.suspense.unmount(h, x);
+      if (w & 128) {
+        d.suspense.unmount(f, g);
         return;
       }
-      G && ct(c, null, f, "beforeUnmount"), O & 64 ? c.type.remove(
-        c,
+      U && dt(d, null, m, "beforeUnmount"), w & 64 ? d.type.remove(
+        d,
+        m,
         f,
-        h,
-        At,
-        x
-      ) : v && // #5154
+        Qt,
+        g
+      ) : p && // #5154
       // when v-once is used inside a block, setBlockTracking(-1) marks the
       // parent block with hasOnce: true
       // so that it doesn't take the fast path during unmount - otherwise
       // components nested in v-once are never unmounted.
-      !v.hasOnce && // #1153: fast path should not be taken for non-stable (v-for) fragments
-      (y !== ie || F > 0 && F & 64) ? Ot(
-        v,
+      !p.hasOnce && // #1153: fast path should not be taken for non-stable (v-for) fragments
+      (B !== se || b > 0 && b & 64) ? wt(
+        p,
+        m,
         f,
-        h,
         !1,
         !0
-      ) : (y === ie && F & 384 || !g && O & 16) && Ot(_, f, h), x && Mo(c);
+      ) : (B === se && b & 384 || !h && w & 16) && wt(v, m, f), g && R1(d);
     }
-    const le = V != null && L == null;
-    (U && (ne = k && k.onVnodeUnmounted) || G || le) && he(() => {
-      ne && De(ne, f, c), G && ct(c, null, f, "unmounted"), le && (c.el = null);
-    }, h);
-  }, Mo = (c) => {
-    const { type: f, el: h, anchor: x, transition: g } = c, y = f === ie;
-    if (y && !g) {
-      To(h, x);
+    const le = W != null && O == null;
+    (j && (ne = y && y.onVnodeUnmounted) || U || le) && fe(() => {
+      ne && Pe(ne, m, d), U && dt(d, null, m, "unmounted"), le && (d.el = null);
+    }, f);
+  }, R1 = (d) => {
+    const { type: m, el: f, anchor: g, transition: h } = d, B = m === se;
+    if (B && !h) {
+      F1(f, g);
       return;
     }
-    if (f === Ki) {
-      M(c), g && !g.persisted && g.afterLeave && g.afterLeave();
+    if (m === Is) {
+      L(d), h && !h.persisted && h.afterLeave && h.afterLeave();
       return;
     }
-    const k = y ? to(c) : c, w = () => {
-      y ? m(h) && To(h, x) : n(h), g && !g.persisted && g.afterLeave && g.afterLeave();
+    const y = B ? i1(d) : d, x = () => {
+      B ? z(f) && F1(f, g) : n(f), h && !h.persisted && h.afterLeave && h.afterLeave();
     };
-    if (k && k.shapeFlag & 1 && g && !g.persisted) {
-      const { leave: _, delayLeave: v } = g, O = k.el, F = () => _(O, w);
-      v ? v(O, w, F) : F();
+    if (y && y.shapeFlag & 1 && h && !h.persisted) {
+      const { leave: v, delayLeave: p } = h, w = y.el, b = () => v(w, x);
+      p ? p(w, x, b) : b();
     } else
-      w();
-  }, To = (c, f) => {
-    let h;
-    for (; c !== f; )
-      h = p(c), n(c), c = h;
-    n(f);
-  }, Hs = (c, f, h) => {
-    const { bum: x, scope: g, job: y, subTree: k, um: w, m: _, a: v } = c;
-    Yo(_), Yo(v), x && li(x), g.stop(), y ? (y.flags |= 8, Fe(k, c, f, h)) : k && (k.transition = c.vnode.transition, Fe(k, c, f, h)), w && he(w, f);
-    const O = () => {
-      c.isUnmounted = !0;
+      x();
+  }, F1 = (d, m) => {
+    let f;
+    for (; d !== m; )
+      f = u(d), n(d), d = f;
+    n(m);
+  }, Cn = (d, m, f) => {
+    const { bum: g, scope: h, job: B, subTree: y, um: x, m: v, a: p } = d;
+    Y1(v), Y1(p), g && ls(g), h.stop(), B ? (B.flags |= 8, be(y, d, m, f)) : y && (y.transition = d.vnode.transition, be(y, d, m, f)), x && fe(x, m);
+    const w = () => {
+      d.isUnmounted = !0;
     };
-    O.flags = 16, he(O, f);
-  }, Ot = (c, f, h, x = !1, g = !1, y = 0) => {
-    for (let k = y; k < c.length; k++)
-      Fe(c[k], f, h, x, g);
-  }, ti = (c) => {
-    if (c.shapeFlag & 6)
-      return ti(c.component.subTree);
-    if (c.shapeFlag & 128)
-      return c.suspense.next();
-    const f = p(c.anchor || c.el), h = f && f[Ea];
-    return h ? p(h) : f;
-  }, Po = (c, f, h) => {
-    const x = c && f._vnode ? void 0 : c && c.component ? c.component.uid : Mr();
-    Ma(() => {
-      c == null ? f._vnode && Fe(f._vnode, null, null, !0) : T(
-        f._vnode || null,
-        c,
-        f,
+    w.flags = 16, fe(w, m);
+  }, wt = (d, m, f, g = !1, h = !1, B = 0) => {
+    for (let y = B; y < d.length; y++)
+      be(d[y], m, f, g, h);
+  }, ts = (d) => {
+    if (d.shapeFlag & 6)
+      return ts(d.component.subTree);
+    if (d.shapeFlag & 128)
+      return d.suspense.next();
+    const m = u(d.anchor || d.el), f = m && m[T0];
+    return f ? u(f) : m;
+  }, S1 = (d, m, f) => {
+    const g = d && m._vnode ? void 0 : d && d.component ? d.component.uid : Fo();
+    R0(() => {
+      d == null ? m._vnode && be(m._vnode, null, null, !0) : R(
+        m._vnode || null,
+        d,
+        m,
         null,
         null,
         null,
-        h
-      ), f._vnode = c;
-    }, x);
-  }, At = {
-    p: T,
-    um: Fe,
+        f
+      ), m._vnode = d;
+    }, g);
+  }, Qt = {
+    p: R,
+    um: be,
     m: lt,
-    r: Mo,
-    mt: St,
+    r: R1,
+    mt: _t,
     mc: te,
     pc: J,
-    pbc: Ke,
-    n: ti,
+    pbc: Ie,
+    n: ts,
     o: e
   };
   return {
-    render: Po,
+    render: S1,
     hydrate: void 0,
-    createApp: nr(Po)
+    createApp: oo(S1)
   };
 }
-function zi({ type: e, props: t }, i) {
-  return i === "svg" && e === "foreignObject" || i === "mathml" && e === "annotation-xml" && t && t.encoding && t.encoding.includes("html") ? void 0 : i;
+function Ns({ type: e, props: t }, s) {
+  return s === "svg" && e === "foreignObject" || s === "mathml" && e === "annotation-xml" && t && t.encoding && t.encoding.includes("html") ? void 0 : s;
 }
-function ut({ effect: e, job: t }, i) {
-  i ? (e.flags |= 32, t.flags |= 4) : (e.flags &= -33, t.flags &= -5);
+function ct({ effect: e, job: t }, s) {
+  s ? (e.flags |= 32, t.flags |= 4) : (e.flags &= -33, t.flags &= -5);
 }
-function xr(e, t) {
+function xo(e, t) {
   return (!e || e && !e.pendingBranch) && t && !t.persisted;
 }
-function _s(e, t, i = !1) {
-  const o = e.children, n = t.children;
-  if (C(o) && C(n))
-    for (let s = 0; s < o.length; s++) {
-      const a = o[s];
-      let r = n[s];
-      r.shapeFlag & 1 && !r.dynamicChildren && ((r.patchFlag <= 0 || r.patchFlag === 32) && (r = n[s] = Ge(n[s]), r.el = a.el), !i && r.patchFlag !== -2 && _s(a, r)), r.type === Ci && (r.patchFlag === -1 && (r = n[s] = Ge(r)), r.el = a.el), r.type === Pe && !r.el && (r.el = a.el);
+function vn(e, t, s = !1) {
+  const i = e.children, n = t.children;
+  if (S(i) && S(n))
+    for (let o = 0; o < i.length; o++) {
+      const a = i[o];
+      let r = n[o];
+      r.shapeFlag & 1 && !r.dynamicChildren && ((r.patchFlag <= 0 || r.patchFlag === 32) && (r = n[o] = Ue(n[o]), r.el = a.el), !s && r.patchFlag !== -2 && vn(a, r)), r.type === Ss && (r.patchFlag === -1 && (r = n[o] = Ue(r)), r.el = a.el), r.type === Fe && !r.el && (r.el = a.el);
     }
 }
-function _r(e) {
-  const t = e.slice(), i = [0];
-  let o, n, s, a, r;
+function yo(e) {
+  const t = e.slice(), s = [0];
+  let i, n, o, a, r;
   const l = e.length;
-  for (o = 0; o < l; o++) {
-    const d = e[o];
-    if (d !== 0) {
-      if (n = i[i.length - 1], e[n] < d) {
-        t[o] = n, i.push(o);
+  for (i = 0; i < l; i++) {
+    const H = e[i];
+    if (H !== 0) {
+      if (n = s[s.length - 1], e[n] < H) {
+        t[i] = n, s.push(i);
         continue;
       }
-      for (s = 0, a = i.length - 1; s < a; )
-        r = s + a >> 1, e[i[r]] < d ? s = r + 1 : a = r;
-      d < e[i[s]] && (s > 0 && (t[o] = i[s - 1]), i[s] = o);
+      for (o = 0, a = s.length - 1; o < a; )
+        r = o + a >> 1, e[s[r]] < H ? o = r + 1 : a = r;
+      H < e[s[o]] && (o > 0 && (t[i] = s[o - 1]), s[o] = i);
     }
   }
-  for (s = i.length, a = i[s - 1]; s-- > 0; )
-    i[s] = a, a = t[a];
-  return i;
+  for (o = s.length, a = s[o - 1]; o-- > 0; )
+    s[o] = a, a = t[a];
+  return s;
 }
-function ws(e) {
+function xn(e) {
   const t = e.subTree.component;
   if (t)
-    return t.asyncDep && !t.asyncResolved ? t : ws(t);
+    return t.asyncDep && !t.asyncResolved ? t : xn(t);
 }
-function Yo(e) {
+function Y1(e) {
   if (e)
     for (let t = 0; t < e.length; t++)
       e[t].flags |= 8;
 }
-function Vt(e) {
+function Wt(e) {
   if (e.placeholder)
     return e.placeholder;
   const t = e.component;
   if (t)
-    return Vt(t.subTree);
-  const i = e.suspense;
-  return i && i.activeBranch ? Vt(i.activeBranch) : null;
+    return Wt(t.subTree);
+  const s = e.suspense;
+  return s && s.activeBranch ? Wt(s.activeBranch) : null;
 }
-const ks = (e) => e.__isSuspense, wr = /* @__PURE__ */ Symbol("_deferredEnter");
-function kr(e, t) {
-  t && t.pendingBranch ? C(e) ? t.effects.push(...e) : t.effects.push(e) : Aa(e);
+const yn = (e) => e.__isSuspense, bo = /* @__PURE__ */ Symbol("_deferredEnter");
+function _o(e, t) {
+  t && t.pendingBranch ? S(e) ? t.effects.push(...e) : t.effects.push(e) : L0(e);
 }
-const ie = /* @__PURE__ */ Symbol.for("v-fgt"), Ci = /* @__PURE__ */ Symbol.for("v-txt"), Pe = /* @__PURE__ */ Symbol.for("v-cmt"), Ki = /* @__PURE__ */ Symbol.for("v-stc"), pt = [];
-let xe = null;
-function N(e = !1) {
-  pt.push(xe = e ? null : []);
+const se = /* @__PURE__ */ Symbol.for("v-fgt"), Ss = /* @__PURE__ */ Symbol.for("v-txt"), Fe = /* @__PURE__ */ Symbol.for("v-cmt"), Is = /* @__PURE__ */ Symbol.for("v-stc"), ut = [];
+let ge = null;
+function q(e = !1) {
+  ut.push(ge = e ? null : []);
 }
-function Fs() {
-  pt.pop(), xe = pt[pt.length - 1] || null;
+function bn() {
+  ut.pop(), ge = ut[ut.length - 1] || null;
 }
-let Kt = 1;
-function gi(e, t = !1) {
-  Kt += e, e < 0 && xe && t && (xe.hasOnce = !0);
+let It = 1;
+function hs(e, t = !1) {
+  It += e, e < 0 && ge && t && (ge.hasOnce = !0);
 }
-function Ss(e) {
-  return e.dynamicChildren = Kt > 0 ? xe || dt : null, Fs(), Kt > 0 && xe && xe.push(e), e;
+function _n(e) {
+  return e.dynamicChildren = It > 0 ? ge || Ht : null, bn(), It > 0 && ge && ge.push(e), e;
 }
-function K(e, t, i, o, n, s) {
-  return Ss(
-    H(
+function I(e, t, s, i, n, o) {
+  return _n(
+    T(
       e,
       t,
-      i,
-      o,
-      n,
       s,
+      i,
+      n,
+      o,
       !0
     )
   );
 }
-function ao(e, t, i, o, n) {
-  return Ss(
-    fe(
+function l1(e, t, s, i, n) {
+  return _n(
+    me(
       e,
       t,
+      s,
       i,
-      o,
       n,
       !0
     )
   );
 }
-function Bt(e) {
+function $t(e) {
   return e ? e.__v_isVNode === !0 : !1;
 }
-function Tt(e, t) {
+function Rt(e, t) {
   return e.type === t.type && e.key === t.key;
 }
-const Os = ({ key: e }) => e ?? null, ci = ({
+const wn = ({ key: e }) => e ?? null, ds = ({
   ref: e,
   ref_key: t,
-  ref_for: i
-}) => (typeof e == "number" && (e = "" + e), e != null ? oe(e) || /* @__PURE__ */ de(e) || E(e) ? { i: _e, r: e, k: t, f: !!i } : e : null);
-function H(e, t = null, i = null, o = 0, n = null, s = e === ie ? 0 : 1, a = !1, r = !1) {
+  ref_for: s
+}) => (typeof e == "number" && (e = "" + e), e != null ? ie(e) || /* @__PURE__ */ He(e) || A(e) ? { i: ve, r: e, k: t, f: !!s } : e : null);
+function T(e, t = null, s = null, i = 0, n = null, o = e === se ? 0 : 1, a = !1, r = !1) {
   const l = {
     __v_isVNode: !0,
     __v_skip: !0,
     type: e,
     props: t,
-    key: t && Os(t),
-    ref: t && ci(t),
-    scopeId: ts,
+    key: t && wn(t),
+    ref: t && ds(t),
+    scopeId: en,
     slotScopeIds: null,
-    children: i,
+    children: s,
     component: null,
     suspense: null,
     ssContent: null,
@@ -3455,67 +3455,67 @@ function H(e, t = null, i = null, o = 0, n = null, s = e === ie ? 0 : 1, a = !1,
     targetStart: null,
     targetAnchor: null,
     staticCount: 0,
-    shapeFlag: s,
-    patchFlag: o,
+    shapeFlag: o,
+    patchFlag: i,
     dynamicProps: n,
     dynamicChildren: null,
     appContext: null,
-    ctx: _e
+    ctx: ve
   };
-  return r ? (vi(l, i), s & 128 && e.normalize(l)) : i && (l.shapeFlag |= oe(i) ? 8 : 16), Kt > 0 && // avoid a block node from tracking itself
+  return r ? (ps(l, s), o & 128 && e.normalize(l)) : s && (l.shapeFlag |= ie(s) ? 8 : 16), It > 0 && // avoid a block node from tracking itself
   !a && // has current parent block
-  xe && // presence of a patch flag indicates this node needs patching on updates.
+  ge && // presence of a patch flag indicates this node needs patching on updates.
   // component nodes also should always be patched, because even if the
   // component doesn't need to update, it needs to persist the instance on to
   // the next vnode so that it can be properly unmounted later.
-  (l.patchFlag > 0 || s & 6) && // the EVENTS flag is only for hydration and if it is the only flag, the
+  (l.patchFlag > 0 || o & 6) && // the EVENTS flag is only for hydration and if it is the only flag, the
   // vnode should not be considered dynamic due to handler caching.
-  l.patchFlag !== 32 && xe.push(l), l;
+  l.patchFlag !== 32 && ge.push(l), l;
 }
-const fe = Fr;
-function Fr(e, t = null, i = null, o = 0, n = null, s = !1) {
-  if ((!e || e === Ja) && (e = Pe), Bt(e)) {
-    const r = kt(
+const me = wo;
+function wo(e, t = null, s = null, i = 0, n = null, o = !1) {
+  if ((!e || e === X0) && (e = Fe), $t(e)) {
+    const r = yt(
       e,
       t,
       !0
       /* mergeRef: true */
     );
-    return i && vi(r, i), Kt > 0 && !s && xe && (r.shapeFlag & 6 ? xe[xe.indexOf(e)] = r : xe.push(r)), r.patchFlag = -2, r;
+    return s && ps(r, s), It > 0 && !o && ge && (r.shapeFlag & 6 ? ge[ge.indexOf(e)] = r : ge.push(r)), r.patchFlag = -2, r;
   }
-  if (Er(e) && (e = e.__vccOpts), t) {
-    t = Sr(t);
+  if (Co(e) && (e = e.__vccOpts), t) {
+    t = Qo(t);
     let { class: r, style: l } = t;
-    r && !oe(r) && (t.class = Xt(r)), j(l) && (/* @__PURE__ */ xo(l) && !C(l) && (l = ae({}, l)), t.style = Gt(l));
+    r && !ie(r) && (t.class = Gt(r)), K(l) && (/* @__PURE__ */ v1(l) && !S(l) && (l = ae({}, l)), t.style = Ut(l));
   }
-  const a = oe(e) ? 1 : ks(e) ? 128 : Mi(e) ? 64 : j(e) ? 4 : E(e) ? 2 : 0;
-  return H(
+  const a = ie(e) ? 1 : yn(e) ? 128 : Ls(e) ? 64 : K(e) ? 4 : A(e) ? 2 : 0;
+  return T(
     e,
     t,
+    s,
     i,
-    o,
     n,
     a,
-    s,
+    o,
     !0
   );
 }
-function Sr(e) {
-  return e ? /* @__PURE__ */ xo(e) ? ae({}, e) : hs(e) ? ae({}, e[Cs] || e) : e : null;
+function Qo(e) {
+  return e ? /* @__PURE__ */ v1(e) ? ae({}, e) : fn(e) ? ae({}, e[Sn] || e) : e : null;
 }
-function kt(e, t, i = !1, o = !1) {
-  const { props: n, ref: s, patchFlag: a, children: r, transition: l } = e, d = t ? Or(n || {}, t) : n, u = {
+function yt(e, t, s = !1, i = !1) {
+  const { props: n, ref: o, patchFlag: a, children: r, transition: l } = e, H = t ? Lo(n || {}, t) : n, c = {
     __v_isVNode: !0,
     __v_skip: !0,
     type: e.type,
-    props: d,
-    key: d && Os(d),
+    props: H,
+    key: H && wn(H),
     ref: t && t.ref ? (
       // #2078 in the case of <component :is="vnode" ref="extra"/>
       // if the vnode itself already has a ref, cloneVNode will need to merge
       // the refs so the single vnode can be set on multiple refs
-      i && s ? C(s) ? s.concat(ci(t)) : [s, ci(t)] : ci(t)
-    ) : s,
+      s && o ? S(o) ? o.concat(ds(t)) : [o, ds(t)] : ds(t)
+    ) : o,
     scopeId: e.scopeId,
     slotScopeIds: e.slotScopeIds,
     children: r,
@@ -3528,7 +3528,7 @@ function kt(e, t, i = !1, o = !1) {
     // existing patch flag to be reliable and need to add the FULL_PROPS flag.
     // note: preserve flag for fragments since they use the flag for children
     // fast paths only.
-    patchFlag: t && e.type !== ie ? a === -1 ? 16 : a | 16 : a,
+    patchFlag: t && e.type !== se ? a === -1 ? 16 : a | 16 : a,
     dynamicProps: e.dynamicProps,
     dynamicChildren: e.dynamicChildren,
     appContext: e.appContext,
@@ -3540,8 +3540,8 @@ function kt(e, t, i = !1, o = !1) {
     // they will simply be overwritten.
     component: e.component,
     suspense: e.suspense,
-    ssContent: e.ssContent && kt(e.ssContent),
-    ssFallback: e.ssFallback && kt(e.ssFallback),
+    ssContent: e.ssContent && yt(e.ssContent),
+    ssFallback: e.ssFallback && yt(e.ssFallback),
     placeholder: e.placeholder,
     el: e.el,
     anchor: e.anchor,
@@ -3549,89 +3549,89 @@ function kt(e, t, i = !1, o = !1) {
     ce: e.ce,
     cacheIndex: e.cacheIndex
   };
-  return l && o && Et(
-    u,
-    l.clone(u)
-  ), u;
+  return l && i && At(
+    c,
+    l.clone(c)
+  ), c;
 }
-function As(e = " ", t = 0) {
-  return fe(Ci, null, e, t);
+function Qn(e = " ", t = 0) {
+  return me(Ss, null, e, t);
 }
-function Bi(e = "", t = !1) {
-  return t ? (N(), ao(Pe, null, e)) : fe(Pe, null, e);
+function $s(e = "", t = !1) {
+  return t ? (q(), l1(Fe, null, e)) : me(Fe, null, e);
 }
-function qe(e) {
-  return e == null || typeof e == "boolean" ? fe(Pe) : C(e) ? fe(
-    ie,
+function Ce(e) {
+  return e == null || typeof e == "boolean" ? me(Fe) : S(e) ? me(
+    se,
     null,
     // #3666, avoid reference pollution when reusing vnode
     e.slice()
-  ) : Bt(e) ? Ge(e) : fe(Ci, null, String(e));
+  ) : $t(e) ? Ue(e) : me(Ss, null, String(e));
 }
-function Ge(e) {
-  return e.el === null && e.patchFlag !== -1 || e.memo ? e : kt(e);
+function Ue(e) {
+  return e.el === null && e.patchFlag !== -1 || e.memo ? e : yt(e);
 }
-function vi(e, t) {
-  let i = 0;
-  const { shapeFlag: o } = e;
+function ps(e, t) {
+  let s = 0;
+  const { shapeFlag: i } = e;
   if (t == null)
     t = null;
-  else if (C(t))
-    i = 16;
+  else if (S(t))
+    s = 16;
   else if (typeof t == "object")
-    if (o & 65) {
+    if (i & 65) {
       const n = t.default;
-      n && (n._c && (n._d = !1), vi(e, n()), n._c && (n._d = !0));
+      n && (n._c && (n._d = !1), ps(e, n()), n._c && (n._d = !0));
       return;
     } else {
-      i = 32;
+      s = 32;
       const n = t._;
-      !n && !hs(t) ? t._ctx = _e : n === 3 && _e && (_e.slots._ === 1 ? t._ = 1 : (t._ = 2, e.patchFlag |= 1024));
+      !n && !fn(t) ? t._ctx = ve : n === 3 && ve && (ve.slots._ === 1 ? t._ = 1 : (t._ = 2, e.patchFlag |= 1024));
     }
-  else if (E(t)) {
-    if (o & 65) {
-      vi(e, { default: t });
+  else if (A(t)) {
+    if (i & 65) {
+      ps(e, { default: t });
       return;
     }
-    t = { default: t, _ctx: _e }, i = 32;
+    t = { default: t, _ctx: ve }, s = 32;
   } else
-    t = String(t), o & 64 ? (i = 16, t = [As(t)]) : i = 8;
-  e.children = t, e.shapeFlag |= i;
+    t = String(t), i & 64 ? (s = 16, t = [Qn(t)]) : s = 8;
+  e.children = t, e.shapeFlag |= s;
 }
-function Or(...e) {
+function Lo(...e) {
   const t = {};
-  for (let i = 0; i < e.length; i++) {
-    const o = e[i];
-    for (const n in o)
+  for (let s = 0; s < e.length; s++) {
+    const i = e[s];
+    for (const n in i)
       if (n === "class")
-        t.class !== o.class && (t.class = Xt([t.class, o.class]));
+        t.class !== i.class && (t.class = Gt([t.class, i.class]));
       else if (n === "style")
-        t.style = Gt([t.style, o.style]);
-      else if (xi(n)) {
-        const s = t[n], a = o[n];
-        a && s !== a && !(C(s) && s.includes(a)) ? t[n] = s ? [].concat(s, a) : a : a == null && s == null && // mergeProps({ 'onUpdate:modelValue': undefined }) should not retain
+        t.style = Ut([t.style, i.style]);
+      else if (gs(n)) {
+        const o = t[n], a = i[n];
+        a && o !== a && !(S(o) && o.includes(a)) ? t[n] = o ? [].concat(o, a) : a : a == null && o == null && // mergeProps({ 'onUpdate:modelValue': undefined }) should not retain
         // the model listener.
-        !_i(n) && (t[n] = a);
-      } else n !== "" && (t[n] = o[n]);
+        !vs(n) && (t[n] = a);
+      } else n !== "" && (t[n] = i[n]);
   }
   return t;
 }
-function De(e, t, i, o = null) {
-  Te(e, t, 7, [
-    i,
-    o
+function Pe(e, t, s, i = null) {
+  Re(e, t, 7, [
+    s,
+    i
   ]);
 }
-const Ar = /* @__PURE__ */ cs();
-let Ms = 0;
-function Mr() {
-  return Ms;
+const Ro = /* @__PURE__ */ dn();
+let Ln = 0;
+function Fo() {
+  return Ln;
 }
-function Tr(e, t, i) {
-  const o = e.type, n = (t ? t.appContext : e.appContext) || Ar, s = {
-    uid: Ms++,
+function So(e, t, s) {
+  const i = e.type, n = (t ? t.appContext : e.appContext) || Ro, o = {
+    uid: Ln++,
     vnode: e,
-    type: o,
+    type: i,
     parent: t,
     appContext: n,
     root: null,
@@ -3643,7 +3643,7 @@ function Tr(e, t, i) {
     update: null,
     // will be set synchronously right after creation
     job: null,
-    scope: new Zs(
+    scope: new Zn(
       !0
       /* detached */
     ),
@@ -3660,28 +3660,28 @@ function Tr(e, t, i) {
     components: null,
     directives: null,
     // resolved props and emits options
-    propsOptions: vs(o, n),
-    emitsOptions: us(o, n),
+    propsOptions: pn(i, n),
+    emitsOptions: cn(i, n),
     // emit
     emit: null,
     // to be set immediately
     emitted: null,
     // props default value
-    propsDefaults: X,
+    propsDefaults: G,
     // inheritAttrs
-    inheritAttrs: o.inheritAttrs,
+    inheritAttrs: i.inheritAttrs,
     // state
-    ctx: X,
-    data: X,
-    props: X,
-    attrs: X,
-    slots: X,
-    refs: X,
-    setupState: X,
+    ctx: G,
+    data: G,
+    props: G,
+    attrs: G,
+    slots: G,
+    refs: G,
+    setupState: G,
     setupContext: null,
     // suspense related
-    suspense: i,
-    suspenseId: i ? i.pendingId : 0,
+    suspense: s,
+    suspenseId: s ? s.pendingId : 0,
     asyncDep: null,
     asyncResolved: !1,
     // lifecycle hooks
@@ -3704,165 +3704,165 @@ function Tr(e, t, i) {
     ec: null,
     sp: null
   };
-  return s.ctx = { _: s }, s.root = t ? t.root : s, s.emit = ar.bind(null, s), e.ce && e.ce(s), s;
+  return o.ctx = { _: o }, o.root = t ? t.root : o, o.emit = ro.bind(null, o), e.ce && e.ce(o), o;
 }
-let ve = null;
-const Pr = () => ve || _e;
-let yi, jt;
+let pe = null;
+const Oo = () => pe || ve;
+let ks, Kt;
 {
-  const e = ki(), t = (i, o) => {
+  const e = ys(), t = (s, i) => {
     let n;
-    return (n = e[i]) || (n = e[i] = []), n.push(o), (s) => {
-      n.length > 1 ? n.forEach((a) => a(s)) : n[0](s);
+    return (n = e[s]) || (n = e[s] = []), n.push(i), (o) => {
+      n.length > 1 ? n.forEach((a) => a(o)) : n[0](o);
     };
   };
-  yi = t(
+  ks = t(
     "__VUE_INSTANCE_SETTERS__",
-    (i) => ve = i
-  ), jt = t(
+    (s) => pe = s
+  ), Kt = t(
     "__VUE_SSR_SETTERS__",
-    (i) => Ut = i
+    (s) => jt = s
   );
 }
-const Yt = (e) => {
-  const t = ve;
-  return yi(e), e.scope.on(), () => {
-    e.scope.off(), yi(t);
+const Xt = (e) => {
+  const t = pe;
+  return ks(e), e.scope.on(), () => {
+    e.scope.off(), ks(t);
   };
-}, Zo = () => {
-  ve && ve.scope.off(), yi(null);
+}, Z1 = () => {
+  pe && pe.scope.off(), ks(null);
 };
-function Ts(e) {
+function Rn(e) {
   return e.vnode.shapeFlag & 4;
 }
-let Ut = !1;
-function Cr(e, t = !1, i = !1) {
-  t && jt(t);
-  const { props: o, children: n } = e.vnode, s = Ts(e);
-  dr(e, o, s, t), gr(e, n, i || t);
-  const a = s ? Lr(e, t) : void 0;
-  return t && jt(!1), a;
+let jt = !1;
+function Mo(e, t = !1, s = !1) {
+  t && Kt(t);
+  const { props: i, children: n } = e.vnode, o = Rn(e);
+  uo(e, i, o, t), ko(e, n, s || t);
+  const a = o ? Po(e, t) : void 0;
+  return t && Kt(!1), a;
 }
-function Lr(e, t) {
-  const i = e.type;
-  e.accessCache = /* @__PURE__ */ Object.create(null), e.proxy = new Proxy(e.ctx, Ya);
-  const { setup: o } = i;
-  if (o) {
-    Ie();
-    const n = e.setupContext = o.length > 1 ? Dr(e) : null, s = Yt(e), a = Jt(
-      o,
+function Po(e, t) {
+  const s = e.type;
+  e.accessCache = /* @__PURE__ */ Object.create(null), e.proxy = new Proxy(e.ctx, Y0);
+  const { setup: i } = s;
+  if (i) {
+    Ee();
+    const n = e.setupContext = i.length > 1 ? To(e) : null, o = Xt(e), a = Jt(
+      i,
       e,
       0,
       [
         e.props,
         n
       ]
-    ), r = Sn(a);
-    if ($e(), s(), (r || e.sp) && !qt(e) && ss(e), r) {
-      if (a.then(Zo, Zo), t)
+    ), r = bi(a);
+    if (Ve(), o(), (r || e.sp) && !Ct(e) && on(e), r) {
+      if (a.then(Z1, Z1), t)
         return a.then((l) => {
-          jt(!0);
+          Kt(!0);
           try {
-            Qo(e, l, t);
+            ei(e, l, t);
           } finally {
-            jt(!1);
+            Kt(!1);
           }
         }).catch((l) => {
-          Ai(l, e, 0, void 0, !0), e.ssrRender = (d, u) => u("<!---->");
+          Qs(l, e, 0, void 0, !0), e.ssrRender = (H, c) => c("<!---->");
         });
       e.asyncDep = a;
     } else
-      Qo(e, a);
+      ei(e, a);
   } else
-    Ps(e);
+    Fn(e);
 }
-function Qo(e, t, i) {
-  E(t) ? e.type.__ssrInlineRender ? e.ssrRender = t : e.render = t : j(t) && (e.setupState = Gn(t)), Ps(e);
+function ei(e, t, s) {
+  A(t) ? e.type.__ssrInlineRender ? e.ssrRender = t : e.render = t : K(t) && (e.setupState = ji(t)), Fn(e);
 }
-function Ps(e, t, i) {
-  const o = e.type;
-  e.render || (e.render = o.render || Ve);
+function Fn(e, t, s) {
+  const i = e.type;
+  e.render || (e.render = i.render || We);
   {
-    const n = Yt(e);
-    Ie();
+    const n = Xt(e);
+    Ee();
     try {
-      Za(e);
+      Z0(e);
     } finally {
-      $e(), n();
+      Ve(), n();
     }
   }
 }
-const Cs = /* @__PURE__ */ Symbol(), Rr = {
+const Sn = /* @__PURE__ */ Symbol(), Ao = {
   get(e, t) {
-    return ue(e, "get", ""), t === Cs ? e : e[t];
+    return ce(e, "get", ""), t === Sn ? e : e[t];
   }
 };
-function Dr(e) {
-  const t = (i) => {
-    e.exposed = i || {};
+function To(e) {
+  const t = (s) => {
+    e.exposed = s || {};
   };
   return {
-    attrs: new Proxy(e.attrs, Rr),
+    attrs: new Proxy(e.attrs, Ao),
     slots: e.slots,
     emit: e.emit,
     expose: t
   };
 }
-function Li(e) {
-  return e.exposed ? e.exposeProxy || (e.exposeProxy = new Proxy(Gn(va(e.exposed)), {
-    get(t, i) {
-      if (i in t)
-        return t[i];
-      if (i in Wt)
-        return Wt[i](e);
+function Os(e) {
+  return e.exposed ? e.exposeProxy || (e.exposeProxy = new Proxy(ji(k0(e.exposed)), {
+    get(t, s) {
+      if (s in t)
+        return t[s];
+      if (s in Dt)
+        return Dt[s](e);
     },
-    has(t, i) {
-      return i in t || i in Wt;
+    has(t, s) {
+      return s in t || s in Dt;
     }
   })) : e.proxy;
 }
-function Er(e) {
-  return E(e) && "__vccOpts" in e;
+function Co(e) {
+  return A(e) && "__vccOpts" in e;
 }
-const se = (e, t) => /* @__PURE__ */ wa(e, t, Ut);
-function Hr(e, t, i) {
+const oe = (e, t) => /* @__PURE__ */ y0(e, t, jt);
+function Do(e, t, s) {
   try {
-    gi(-1);
-    const o = arguments.length;
-    return o === 2 ? j(t) && !C(t) ? Bt(t) ? fe(e, null, [t]) : fe(e, t) : fe(e, null, t) : (o > 3 ? i = Array.prototype.slice.call(arguments, 2) : o === 3 && Bt(i) && (i = [i]), fe(e, t, i));
+    hs(-1);
+    const i = arguments.length;
+    return i === 2 ? K(t) && !S(t) ? $t(t) ? me(e, null, [t]) : me(e, t) : me(e, null, t) : (i > 3 ? s = Array.prototype.slice.call(arguments, 2) : i === 3 && $t(s) && (s = [s]), me(e, t, s));
   } finally {
-    gi(1);
+    hs(1);
   }
 }
-const qr = "3.5.46";
+const Wo = "3.5.46";
 /**
 * @vue/runtime-dom v3.5.46
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
 * @license MIT
 **/
-let ro;
-const en = typeof window < "u" && window.trustedTypes;
-if (en)
+let d1;
+const ti = typeof window < "u" && window.trustedTypes;
+if (ti)
   try {
-    ro = /* @__PURE__ */ en.createPolicy("vue", {
+    d1 = /* @__PURE__ */ ti.createPolicy("vue", {
       createHTML: (e) => e
     });
   } catch {
   }
-const Ls = ro ? (e) => ro.createHTML(e) : (e) => e, Wr = "http://www.w3.org/2000/svg", Vr = "http://www.w3.org/1998/Math/MathML", Ue = typeof document < "u" ? document : null, tn = Ue && /* @__PURE__ */ Ue.createElement("template"), Nr = {
-  insert: (e, t, i) => {
-    t.insertBefore(e, i || null);
+const On = d1 ? (e) => d1.createHTML(e) : (e) => e, qo = "http://www.w3.org/2000/svg", Eo = "http://www.w3.org/1998/Math/MathML", je = typeof document < "u" ? document : null, si = je && /* @__PURE__ */ je.createElement("template"), Vo = {
+  insert: (e, t, s) => {
+    t.insertBefore(e, s || null);
   },
   remove: (e) => {
     const t = e.parentNode;
     t && t.removeChild(e);
   },
-  createElement: (e, t, i, o) => {
-    const n = t === "svg" ? Ue.createElementNS(Wr, e) : t === "mathml" ? Ue.createElementNS(Vr, e) : i ? Ue.createElement(e, { is: i }) : Ue.createElement(e);
-    return e === "select" && o && o.multiple != null && n.setAttribute("multiple", o.multiple), n;
+  createElement: (e, t, s, i) => {
+    const n = t === "svg" ? je.createElementNS(qo, e) : t === "mathml" ? je.createElementNS(Eo, e) : s ? je.createElement(e, { is: s }) : je.createElement(e);
+    return e === "select" && i && i.multiple != null && n.setAttribute("multiple", i.multiple), n;
   },
-  createText: (e) => Ue.createTextNode(e),
-  createComment: (e) => Ue.createComment(e),
+  createText: (e) => je.createTextNode(e),
+  createComment: (e) => je.createComment(e),
   setText: (e, t) => {
     e.nodeValue = t;
   },
@@ -3871,7 +3871,7 @@ const Ls = ro ? (e) => ro.createHTML(e) : (e) => e, Wr = "http://www.w3.org/2000
   },
   parentNode: (e) => e.parentNode,
   nextSibling: (e) => e.nextSibling,
-  querySelector: (e) => Ue.querySelector(e),
+  querySelector: (e) => je.querySelector(e),
   setScopeId(e, t) {
     e.setAttribute(t, "");
   },
@@ -3879,209 +3879,209 @@ const Ls = ro ? (e) => ro.createHTML(e) : (e) => e, Wr = "http://www.w3.org/2000
   // Reason: innerHTML.
   // Static content here can only come from compiled templates.
   // As long as the user only uses trusted templates, this is safe.
-  insertStaticContent(e, t, i, o, n, s) {
-    const a = i ? i.previousSibling : t.lastChild;
-    if (n && (n === s || n.nextSibling))
-      for (; t.insertBefore(n.cloneNode(!0), i), !(n === s || !(n = n.nextSibling)); )
+  insertStaticContent(e, t, s, i, n, o) {
+    const a = s ? s.previousSibling : t.lastChild;
+    if (n && (n === o || n.nextSibling))
+      for (; t.insertBefore(n.cloneNode(!0), s), !(n === o || !(n = n.nextSibling)); )
         ;
     else {
-      tn.innerHTML = Ls(
-        o === "svg" ? `<svg>${e}</svg>` : o === "mathml" ? `<math>${e}</math>` : e
+      si.innerHTML = On(
+        i === "svg" ? `<svg>${e}</svg>` : i === "mathml" ? `<math>${e}</math>` : e
       );
-      const r = tn.content;
-      if (o === "svg" || o === "mathml") {
+      const r = si.content;
+      if (i === "svg" || i === "mathml") {
         const l = r.firstChild;
         for (; l.firstChild; )
           r.appendChild(l.firstChild);
         r.removeChild(l);
       }
-      t.insertBefore(r, i);
+      t.insertBefore(r, s);
     }
     return [
       // first
       a ? a.nextSibling : t.firstChild,
       // last
-      i ? i.previousSibling : t.lastChild
+      s ? s.previousSibling : t.lastChild
     ];
   }
-}, Ir = /* @__PURE__ */ Symbol("_vtc");
-function $r(e, t, i) {
-  const o = e[Ir];
-  o && (t = (t ? [t, ...o] : [...o]).join(" ")), t == null ? e.removeAttribute("class") : i ? e.setAttribute("class", t) : e.className = t;
+}, No = /* @__PURE__ */ Symbol("_vtc");
+function Io(e, t, s) {
+  const i = e[No];
+  i && (t = (t ? [t, ...i] : [...i]).join(" ")), t == null ? e.removeAttribute("class") : s ? e.setAttribute("class", t) : e.className = t;
 }
-const on = /* @__PURE__ */ Symbol("_vod"), zr = /* @__PURE__ */ Symbol("_vsh"), Kr = /* @__PURE__ */ Symbol(""), Br = /(?:^|;)\s*display\s*:/;
-function jr(e, t, i) {
-  const o = e.style, n = oe(i);
-  let s = !1;
-  if (i && !n) {
+const ii = /* @__PURE__ */ Symbol("_vod"), $o = /* @__PURE__ */ Symbol("_vsh"), Ko = /* @__PURE__ */ Symbol(""), jo = /(?:^|;)\s*display\s*:/;
+function Uo(e, t, s) {
+  const i = e.style, n = ie(s);
+  let o = !1;
+  if (s && !n) {
     if (t)
-      if (oe(t))
+      if (ie(t))
         for (const a of t.split(";")) {
           const r = a.slice(0, a.indexOf(":")).trim();
-          i[r] == null && Ct(o, r, "");
+          s[r] == null && St(i, r, "");
         }
       else
         for (const a in t)
-          i[a] == null && Ct(o, a, "");
-    for (const a in i) {
-      a === "display" && (s = !0);
-      const r = i[a];
-      r != null ? Gr(
+          s[a] == null && St(i, a, "");
+    for (const a in s) {
+      a === "display" && (o = !0);
+      const r = s[a];
+      r != null ? Jo(
         e,
         a,
-        !oe(t) && t ? t[a] : void 0,
+        !ie(t) && t ? t[a] : void 0,
         r
-      ) || Ct(o, a, r) : Ct(o, a, "");
+      ) || St(i, a, r) : St(i, a, "");
     }
   } else if (n) {
-    if (t !== i) {
-      const a = o[Kr];
-      a && (i += ";" + a), o.cssText = i, s = Br.test(i);
+    if (t !== s) {
+      const a = i[Ko];
+      a && (s += ";" + a), i.cssText = s, o = jo.test(s);
     }
   } else t && e.removeAttribute("style");
-  on in e && ((!n || t !== i) && (e[on] = s ? o.display : ""), e[zr] && (o.display = "none"));
+  ii in e && ((!n || t !== s) && (e[ii] = o ? i.display : ""), e[$o] && (i.display = "none"));
 }
-const si = /\s*!important$/;
-function Ct(e, t, i) {
-  if (C(i))
-    i.forEach((o) => Ct(e, t, o));
-  else if (i == null && (i = ""), t.startsWith("--"))
-    si.test(i) ? e.setProperty(t, i.replace(si, ""), "important") : e.setProperty(t, i);
+const os = /\s*!important$/;
+function St(e, t, s) {
+  if (S(s))
+    s.forEach((i) => St(e, t, i));
+  else if (s == null && (s = ""), t.startsWith("--"))
+    os.test(s) ? e.setProperty(t, s.replace(os, ""), "important") : e.setProperty(t, s);
   else {
-    const o = Ur(e, t);
-    si.test(i) ? e.setProperty(
-      st(o),
-      i.replace(si, ""),
+    const i = Go(e, t);
+    os.test(s) ? e.setProperty(
+      ot(i),
+      s.replace(os, ""),
       "important"
-    ) : e[o] = i;
+    ) : e[i] = s;
   }
 }
-const nn = ["Webkit", "Moz", "ms"], ji = {};
-function Ur(e, t) {
-  const i = ji[t];
-  if (i)
-    return i;
-  let o = Ae(t);
-  if (o !== "filter" && o in e)
-    return ji[t] = o;
-  o = Mn(o);
-  for (let n = 0; n < nn.length; n++) {
-    const s = nn[n] + o;
-    if (s in e)
-      return ji[t] = s;
+const ni = ["Webkit", "Moz", "ms"], Ks = {};
+function Go(e, t) {
+  const s = Ks[t];
+  if (s)
+    return s;
+  let i = Qe(t);
+  if (i !== "filter" && i in e)
+    return Ks[t] = i;
+  i = Qi(i);
+  for (let n = 0; n < ni.length; n++) {
+    const o = ni[n] + i;
+    if (o in e)
+      return Ks[t] = o;
   }
   return t;
 }
-function Gr(e, t, i, o) {
-  return e.tagName === "TEXTAREA" && (t === "width" || t === "height") && oe(o) && i === o;
+function Jo(e, t, s, i) {
+  return e.tagName === "TEXTAREA" && (t === "width" || t === "height") && ie(i) && s === i;
 }
-const sn = "http://www.w3.org/1999/xlink";
-function an(e, t, i, o, n, s = Xs(t)) {
-  o && t.startsWith("xlink:") ? i == null ? e.removeAttributeNS(sn, t.slice(6, t.length)) : e.setAttributeNS(sn, t, i) : i == null || s && !Pn(i) ? e.removeAttribute(t) : e.setAttribute(
+const oi = "http://www.w3.org/1999/xlink";
+function ai(e, t, s, i, n, o = Jn(t)) {
+  i && t.startsWith("xlink:") ? s == null ? e.removeAttributeNS(oi, t.slice(6, t.length)) : e.setAttributeNS(oi, t, s) : s == null || o && !Ri(s) ? e.removeAttribute(t) : e.setAttribute(
     t,
-    s ? "" : Ne(i) ? String(i) : i
+    o ? "" : qe(s) ? String(s) : s
   );
 }
-function rn(e, t, i, o, n) {
+function ri(e, t, s, i, n) {
   if (t === "innerHTML" || t === "textContent") {
-    i != null && (e[t] = t === "innerHTML" ? Ls(i) : i);
+    s != null && (e[t] = t === "innerHTML" ? On(s) : s);
     return;
   }
-  const s = e.tagName;
-  if (t === "value" && s !== "PROGRESS" && // custom elements may use _value internally
-  !s.includes("-")) {
-    const r = s === "OPTION" ? e.getAttribute("value") || "" : e.value, l = i == null ? (
+  const o = e.tagName;
+  if (t === "value" && o !== "PROGRESS" && // custom elements may use _value internally
+  !o.includes("-")) {
+    const r = o === "OPTION" ? e.getAttribute("value") || "" : e.value, l = s == null ? (
       // #11647: value should be set as empty string for null and undefined,
       // but <input type="checkbox"> should be set as 'on'.
       e.type === "checkbox" ? "on" : ""
-    ) : String(i);
-    (r !== l || !("_value" in e)) && (e.value = l), i == null && e.removeAttribute(t), e._value = i;
+    ) : String(s);
+    (r !== l || !("_value" in e)) && (e.value = l), s == null && e.removeAttribute(t), e._value = s;
     return;
   }
   let a = !1;
-  if (i === "" || i == null) {
+  if (s === "" || s == null) {
     const r = typeof e[t];
-    r === "boolean" ? i = Pn(i) : i == null && r === "string" ? (i = "", a = !0) : r === "number" && (i = 0, a = !0);
+    r === "boolean" ? s = Ri(s) : s == null && r === "string" ? (s = "", a = !0) : r === "number" && (s = 0, a = !0);
   }
   try {
-    e[t] = i;
+    e[t] = s;
   } catch {
   }
   a && e.removeAttribute(n || t);
 }
-function _t(e, t, i, o) {
-  e.addEventListener(t, i, o);
+function vt(e, t, s, i) {
+  e.addEventListener(t, s, i);
 }
-function Xr(e, t, i, o) {
-  e.removeEventListener(t, i, o);
+function Xo(e, t, s, i) {
+  e.removeEventListener(t, s, i);
 }
-const ln = /* @__PURE__ */ Symbol("_vei");
-function Jr(e, t, i, o, n = null) {
-  const s = e[ln] || (e[ln] = {}), a = s[t];
-  if (o && a)
-    a.value = o;
+const li = /* @__PURE__ */ Symbol("_vei");
+function Yo(e, t, s, i, n = null) {
+  const o = e[li] || (e[li] = {}), a = o[t];
+  if (i && a)
+    a.value = i;
   else {
-    const [r, l] = Qr(t);
-    if (o) {
-      const d = s[t] = il(
-        o,
+    const [r, l] = ta(t);
+    if (i) {
+      const H = o[t] = na(
+        i,
         n
       );
-      _t(e, r, d, l);
-    } else a && (Xr(e, r, a, l), s[t] = void 0);
+      vt(e, r, H, l);
+    } else a && (Xo(e, r, a, l), o[t] = void 0);
   }
 }
-const Yr = /(Once|Passive|Capture)$/, Zr = /^on:?(?:Once|Passive|Capture)$/;
-function Qr(e) {
-  let t, i;
-  for (; (i = e.match(Yr)) && !Zr.test(e); )
-    t || (t = {}), e = e.slice(0, e.length - i[1].length), t[i[1].toLowerCase()] = !0;
-  return [e[2] === ":" ? e.slice(3) : st(e.slice(2)), t];
+const Zo = /(Once|Passive|Capture)$/, ea = /^on:?(?:Once|Passive|Capture)$/;
+function ta(e) {
+  let t, s;
+  for (; (s = e.match(Zo)) && !ea.test(e); )
+    t || (t = {}), e = e.slice(0, e.length - s[1].length), t[s[1].toLowerCase()] = !0;
+  return [e[2] === ":" ? e.slice(3) : ot(e.slice(2)), t];
 }
-let Ui = 0;
-const el = /* @__PURE__ */ Promise.resolve(), tl = () => Ui || (el.then(() => Ui = 0), Ui = Date.now());
-function il(e, t) {
-  const i = (o) => {
-    if (!o._vts)
-      o._vts = Date.now();
-    else if (o._vts <= i.attached)
+let js = 0;
+const sa = /* @__PURE__ */ Promise.resolve(), ia = () => js || (sa.then(() => js = 0), js = Date.now());
+function na(e, t) {
+  const s = (i) => {
+    if (!i._vts)
+      i._vts = Date.now();
+    else if (i._vts <= s.attached)
       return;
-    const n = i.value;
-    if (C(n)) {
-      const s = o.stopImmediatePropagation;
-      o.stopImmediatePropagation = () => {
-        s.call(o), o._stopped = !0;
+    const n = s.value;
+    if (S(n)) {
+      const o = i.stopImmediatePropagation;
+      i.stopImmediatePropagation = () => {
+        o.call(i), i._stopped = !0;
       };
-      const a = n.slice(), r = [o];
-      for (let l = 0; l < a.length && !o._stopped; l++) {
-        const d = a[l];
-        d && Te(
-          d,
+      const a = n.slice(), r = [i];
+      for (let l = 0; l < a.length && !i._stopped; l++) {
+        const H = a[l];
+        H && Re(
+          H,
           t,
           5,
           r
         );
       }
     } else
-      Te(
+      Re(
         n,
         t,
         5,
-        [o]
+        [i]
       );
   };
-  return i.value = e, i.attached = tl(), i;
+  return s.value = e, s.attached = ia(), s;
 }
-const cn = (e) => e.charCodeAt(0) === 111 && e.charCodeAt(1) === 110 && // lowercase letter
-e.charCodeAt(2) > 96 && e.charCodeAt(2) < 123, ol = (e, t, i, o, n, s) => {
+const di = (e) => e.charCodeAt(0) === 111 && e.charCodeAt(1) === 110 && // lowercase letter
+e.charCodeAt(2) > 96 && e.charCodeAt(2) < 123, oa = (e, t, s, i, n, o) => {
   const a = n === "svg";
-  t === "class" ? $r(e, o, a) : t === "style" ? jr(e, i, o) : xi(t) ? _i(t) || Jr(e, t, i, o, s) : (t[0] === "." ? (t = t.slice(1), !0) : t[0] === "^" ? (t = t.slice(1), !1) : nl(e, t, o, a)) ? (rn(e, t, o), !e.tagName.includes("-") && (t === "value" || t === "checked" || t === "selected") && an(e, t, o, a, s, t !== "value")) : /* #11081 force set props for possible async custom element */ e._isVueCE && // #12408 check if it's declared prop or it's async custom element
-  (sl(e, t) || // @ts-expect-error _def is private
-  e._def.__asyncLoader && (/[A-Z]/.test(t) || !oe(o))) ? rn(e, Ae(t), o, s, t) : (t === "true-value" ? e._trueValue = o : t === "false-value" && (e._falseValue = o), an(e, t, o, a));
+  t === "class" ? Io(e, i, a) : t === "style" ? Uo(e, s, i) : gs(t) ? vs(t) || Yo(e, t, s, i, o) : (t[0] === "." ? (t = t.slice(1), !0) : t[0] === "^" ? (t = t.slice(1), !1) : aa(e, t, i, a)) ? (ri(e, t, i), !e.tagName.includes("-") && (t === "value" || t === "checked" || t === "selected") && ai(e, t, i, a, o, t !== "value")) : /* #11081 force set props for possible async custom element */ e._isVueCE && // #12408 check if it's declared prop or it's async custom element
+  (ra(e, t) || // @ts-expect-error _def is private
+  e._def.__asyncLoader && (/[A-Z]/.test(t) || !ie(i))) ? ri(e, Qe(t), i, o, t) : (t === "true-value" ? e._trueValue = i : t === "false-value" && (e._falseValue = i), ai(e, t, i, a));
 };
-function nl(e, t, i, o) {
-  if (o)
-    return !!(t === "innerHTML" || t === "textContent" || t in e && cn(t) && E(i));
+function aa(e, t, s, i) {
+  if (i)
+    return !!(t === "innerHTML" || t === "textContent" || t in e && di(t) && A(s));
   if (t === "spellcheck" || t === "draggable" || t === "translate" || t === "autocorrect" || t === "sandbox" && e.tagName === "IFRAME" || t === "form" || t === "list" && e.tagName === "INPUT" || t === "type" && e.tagName === "TEXTAREA")
     return !1;
   if (t === "width" || t === "height") {
@@ -4089,58 +4089,58 @@ function nl(e, t, i, o) {
     if (n === "IMG" || n === "VIDEO" || n === "CANVAS" || n === "SOURCE")
       return !1;
   }
-  return cn(t) && oe(i) ? !1 : t in e;
+  return di(t) && ie(s) ? !1 : t in e;
 }
-function sl(e, t) {
-  const i = (
+function ra(e, t) {
+  const s = (
     // @ts-expect-error _def is private
     e._def.props
   );
-  if (!i)
+  if (!s)
     return !1;
-  const o = Ae(t);
-  return Array.isArray(i) ? i.some((n) => Ae(n) === o) : Object.keys(i).some((n) => Ae(n) === o);
+  const i = Qe(t);
+  return Array.isArray(s) ? s.some((n) => Qe(n) === i) : Object.keys(s).some((n) => Qe(n) === i);
 }
-const un = (e) => {
+const ci = (e) => {
   const t = e.props["onUpdate:modelValue"] || !1;
-  return C(t) ? (i) => li(t, i) : t;
+  return S(t) ? (s) => ls(t, s) : t;
 };
-function al(e) {
+function la(e) {
   e.target.composing = !0;
 }
-function fn(e) {
+function mi(e) {
   const t = e.target;
   t.composing && (t.composing = !1, t.dispatchEvent(new Event("input")));
 }
-const ai = /* @__PURE__ */ Symbol("_assign"), ri = /* @__PURE__ */ Symbol("_initialValue");
-function Gi(e, t, i) {
-  return t && (e = e.trim()), i && (e = mo(e)), e;
+const as = /* @__PURE__ */ Symbol("_assign"), rs = /* @__PURE__ */ Symbol("_initialValue");
+function Us(e, t, s) {
+  return t && (e = e.trim()), s && (e = u1(e)), e;
 }
-const rl = {
-  created(e, { modifiers: { lazy: t, trim: i, number: o } }, n) {
-    e.parentNode && (e.type === "text" ? e[ri] = e.defaultValue.replace(/[\r\n]/g, "") : e.type === "textarea" && (e[ri] = e.defaultValue.replace(/\r\n?/g, `
-`))), e[ai] = un(n);
-    const s = o || n.props && n.props.type === "number";
-    _t(e, t ? "change" : "input", (a) => {
-      a.target.composing || e[ai](Gi(e.value, i, s));
-    }), (i || s) && _t(e, "change", () => {
-      e.value = Gi(e.value, i, s);
-    }), t || (_t(e, "compositionstart", al), _t(e, "compositionend", fn), _t(e, "change", fn));
+const da = {
+  created(e, { modifiers: { lazy: t, trim: s, number: i } }, n) {
+    e.parentNode && (e.type === "text" ? e[rs] = e.defaultValue.replace(/[\r\n]/g, "") : e.type === "textarea" && (e[rs] = e.defaultValue.replace(/\r\n?/g, `
+`))), e[as] = ci(n);
+    const o = i || n.props && n.props.type === "number";
+    vt(e, t ? "change" : "input", (a) => {
+      a.target.composing || e[as](Us(e.value, s, o));
+    }), (s || o) && vt(e, "change", () => {
+      e.value = Us(e.value, s, o);
+    }), t || (vt(e, "compositionstart", la), vt(e, "compositionend", mi), vt(e, "change", mi));
   },
   // set value on mounted so it's after min/max for type="range"
-  mounted(e, { value: t, modifiers: { trim: i, number: o } }) {
-    const n = t ?? "", s = e[ri];
-    delete e[ri], s !== void 0 && (e.type === "text" || e.type === "textarea") && e.value !== s ? e[ai](Gi(e.value, i, o)) : e.value = n;
+  mounted(e, { value: t, modifiers: { trim: s, number: i } }) {
+    const n = t ?? "", o = e[rs];
+    delete e[rs], o !== void 0 && (e.type === "text" || e.type === "textarea") && e.value !== o ? e[as](Us(e.value, s, i)) : e.value = n;
   },
-  beforeUpdate(e, { value: t, oldValue: i, modifiers: { lazy: o, trim: n, number: s } }, a) {
-    if (e[ai] = un(a), e.composing) return;
-    const r = (s || e.type === "number") && !/^0\d/.test(e.value) ? mo(e.value) : e.value, l = t ?? "";
+  beforeUpdate(e, { value: t, oldValue: s, modifiers: { lazy: i, trim: n, number: o } }, a) {
+    if (e[as] = ci(a), e.composing) return;
+    const r = (o || e.type === "number") && !/^0\d/.test(e.value) ? u1(e.value) : e.value, l = t ?? "";
     if (r === l)
       return;
-    const d = e.getRootNode();
-    (d instanceof Document || d instanceof ShadowRoot) && d.activeElement === e && e.type !== "range" && (o && t === i || n && e.value.trim() === l) || (e.value = l);
+    const H = e.getRootNode();
+    (H instanceof Document || H instanceof ShadowRoot) && H.activeElement === e && e.type !== "range" && (i && t === s || n && e.value.trim() === l) || (e.value = l);
   }
-}, ll = ["ctrl", "shift", "alt", "meta"], cl = {
+}, ca = ["ctrl", "shift", "alt", "meta"], ma = {
   stop: (e) => e.stopPropagation(),
   prevent: (e) => e.preventDefault(),
   self: (e) => e.target !== e.currentTarget,
@@ -4151,18 +4151,18 @@ const rl = {
   left: (e) => "button" in e && e.button !== 0,
   middle: (e) => "button" in e && e.button !== 1,
   right: (e) => "button" in e && e.button !== 2,
-  exact: (e, t) => ll.some((i) => e[`${i}Key`] && !t.includes(i))
-}, dn = (e, t) => {
+  exact: (e, t) => ca.some((s) => e[`${s}Key`] && !t.includes(s))
+}, Hi = (e, t) => {
   if (!e) return e;
-  const i = e._withMods || (e._withMods = {}), o = t.join(".");
-  return i[o] || (i[o] = ((n, ...s) => {
+  const s = e._withMods || (e._withMods = {}), i = t.join(".");
+  return s[i] || (s[i] = ((n, ...o) => {
     for (let a = 0; a < t.length; a++) {
-      const r = cl[t[a]];
+      const r = ma[t[a]];
       if (r && r(n, t)) return;
     }
-    return e(n, ...s);
+    return e(n, ...o);
   }));
-}, ul = {
+}, Ha = {
   esc: "escape",
   space: " ",
   up: "arrow-up",
@@ -4170,146 +4170,292 @@ const rl = {
   right: "arrow-right",
   down: "arrow-down",
   delete: "backspace"
-}, mn = (e, t) => {
-  const i = e._withKeys || (e._withKeys = {}), o = t.join(".");
-  return i[o] || (i[o] = ((n) => {
+}, zi = (e, t) => {
+  const s = e._withKeys || (e._withKeys = {}), i = t.join(".");
+  return s[i] || (s[i] = ((n) => {
     if (!("key" in n))
       return;
-    const s = st(n.key);
+    const o = ot(n.key);
     if (t.some(
-      (a) => a === s || ul[a] === s
+      (a) => a === o || Ha[a] === o
     ))
       return e(n);
   }));
-}, fl = /* @__PURE__ */ ae({ patchProp: ol }, Nr);
-let pn;
-function dl() {
-  return pn || (pn = yr(fl));
+}, za = /* @__PURE__ */ ae({ patchProp: oa }, Vo);
+let ui;
+function ua() {
+  return ui || (ui = go(za));
 }
-const ml = ((...e) => {
-  const t = dl().createApp(...e), { mount: i } = t;
-  return t.mount = (o) => {
-    const n = hl(o);
+const fa = ((...e) => {
+  const t = ua().createApp(...e), { mount: s } = t;
+  return t.mount = (i) => {
+    const n = pa(i);
     if (!n) return;
-    const s = t._component;
-    !E(s) && !s.render && !s.template && (s.template = n.innerHTML), n.nodeType === 1 && (n.textContent = "");
-    const a = i(n, !1, pl(n));
+    const o = t._component;
+    !A(o) && !o.render && !o.template && (o.template = n.innerHTML), n.nodeType === 1 && (n.textContent = "");
+    const a = s(n, !1, ha(n));
     return n instanceof Element && (n.removeAttribute("v-cloak"), n.setAttribute("data-v-app", "")), a;
   }, t;
 });
-function pl(e) {
+function ha(e) {
   if (e instanceof SVGElement)
     return "svg";
   if (typeof MathMLElement == "function" && e instanceof MathMLElement)
     return "mathml";
 }
-function hl(e) {
-  return oe(e) ? document.querySelector(e) : e;
+function pa(e) {
+  return ie(e) ? document.querySelector(e) : e;
 }
-const gl = ':host{--bg: #b9bbbd;--device: #cfd1d3;--panel: #dcdedf;--inset: #c4c6c8;--line: #a9acaf;--fg: #17181a;--muted: #55595e;--accent: #e8891a;--accent-ink: #1a1203;--mod: #1f8fb3;--neg: #b3471f;--knob-track: #a5a8ab;--sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;--mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;display:block;color:var(--fg);font:11px/1.35 var(--sans)}@media(prefers-color-scheme:dark){:host{--bg: #161718;--device: #232426;--panel: #2c2d30;--inset: #1b1c1e;--line: #3b3d41;--fg: #d6d8db;--muted: #8b8f95;--accent: #ffa23e;--accent-ink: #1a1203;--mod: #52c3e3;--neg: #e8794c;--knob-track: #45484d;color-scheme:dark}}:host([theme="light"]){--bg: #b9bbbd;--device: #cfd1d3;--panel: #dcdedf;--inset: #c4c6c8;--line: #a9acaf;--fg: #17181a;--muted: #55595e;--accent: #e8891a;--mod: #1f8fb3;--neg: #b3471f;--knob-track: #a5a8ab;color-scheme:light}:host([theme="dark"]){--bg: #161718;--device: #232426;--panel: #2c2d30;--inset: #1b1c1e;--line: #3b3d41;--fg: #d6d8db;--muted: #8b8f95;--accent: #ffa23e;--mod: #52c3e3;--neg: #e8794c;--knob-track: #45484d;color-scheme:dark}*{box-sizing:border-box}button,select,input{font:inherit;color:inherit}.lbl{font-size:10px;color:var(--muted);letter-spacing:.02em}:focus-visible{outline:2px solid var(--mod);outline-offset:1px}.scroller{overflow-x:auto}.device{background:var(--device);border:1px solid var(--line);border-radius:4px;overflow:hidden;min-width:1160px}.titlebar{display:flex;align-items:center;gap:10px;padding:5px 10px;background:var(--panel);border-bottom:1px solid var(--line)}.titlebar h1{font-size:12px;font-weight:700;margin:0;letter-spacing:.02em}.titlebar .sp{flex:1}.pill{border:1px solid var(--line);background:var(--inset);border-radius:3px;padding:2px 7px;cursor:pointer}.pill:disabled{opacity:.4;cursor:default}.pill[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.onoff{width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block}.voicedots{display:inline-flex;gap:3px}.voicedots i{width:6px;height:6px;border-radius:1px;background:var(--inset);border:1px solid var(--line)}.voicedots i.on{background:var(--accent);border-color:var(--accent)}.editor{display:grid;grid-template-columns:310px 210px minmax(0,1fr);gap:1px;background:var(--line)}.sec{background:var(--device);padding:10px 12px;display:flex;flex-direction:column;gap:10px;min-width:0}.sec h2{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:0;font-weight:600;display:flex;justify-content:space-between;gap:8px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}.row.spread{justify-content:space-between}.banks{display:flex;flex-direction:column;gap:4px}.bank{display:grid;grid-template-columns:62px repeat(8,minmax(0,1fr));gap:2px;align-items:center}.bank .bl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.eb{height:22px;border:1px solid var(--line);background:var(--inset);border-radius:2px;cursor:pointer;font-family:var(--mono);font-size:10px;padding:0}.eb:hover{border-color:var(--muted)}.eb[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}.engname{background:var(--inset);border-radius:3px;padding:6px 8px}.engname b{font-size:13px}.knob{display:flex;flex-direction:column;align-items:center;gap:2px;width:62px;-webkit-user-select:none;user-select:none}.knob .dial{cursor:ns-resize;touch-action:none;border-radius:50%}.knob .dial:focus-visible{outline-offset:-2px}.knob .kval{cursor:text}.knob .kedit{width:64px;border:1px solid var(--mod);color:var(--fg);outline:none;-webkit-user-select:text;user-select:text}.knob.big{width:86px}.knob.off{opacity:.35}.knob.off .dial,.knob.off .kval{cursor:default}.knob svg{display:block;overflow:visible}.knob .kname{font-size:10px;font-weight:600;text-align:center}.knob .ksub{font-size:9px;color:var(--muted);text-align:center;min-height:2.4em;line-height:1.2}.knob .kval{font-family:var(--mono);font-size:10px;background:var(--inset);border-radius:2px;padding:0 4px;min-width:40px;text-align:center;white-space:nowrap}.trk{fill:none;stroke:var(--knob-track);stroke-linecap:round}.val{fill:none;stroke:var(--accent);stroke-linecap:round}.modarc{fill:none;stroke:var(--mod);stroke-linecap:round;opacity:.85}.cap{fill:var(--panel);stroke:var(--line)}.ptr{stroke:var(--fg);stroke-width:2;stroke-linecap:round}.seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}.seg button{border:0;background:var(--inset);padding:3px 7px;cursor:pointer;border-right:1px solid var(--line)}.seg button:last-child{border-right:0}.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}.field{display:flex;flex-direction:column;gap:3px;align-items:flex-start}.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:3px;background:var(--inset)}.stepper button{border:0;background:transparent;width:20px;cursor:pointer}.stepper button:disabled{opacity:.35;cursor:default}.stepper span{min-width:34px;text-align:center;font-family:var(--mono)}.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:-2px 0 0}.tabs button{border:1px solid var(--line);border-bottom:0;background:var(--inset);padding:4px 10px;border-radius:3px 3px 0 0;cursor:pointer;font-weight:600}.tabs button[aria-selected=true]{background:var(--panel);color:var(--fg);box-shadow:inset 0 2px 0 var(--accent)}.tabbody{background:var(--panel);border:1px solid var(--line);border-top:0;padding:10px;border-radius:0 0 3px 3px;min-width:0}.mxwrap{overflow-x:auto}table.mx{border-collapse:separate;border-spacing:2px}.mx th{font-weight:600;font-size:10px;padding:2px 4px;white-space:nowrap}.mx thead th{color:var(--muted);text-align:center}.mx thead th.grp{font-size:9px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--line)}.mx tbody th{text-align:left;min-width:96px}.mx tbody th .sub{display:block;font-weight:400;font-size:9px;color:var(--muted)}.cell{width:44px;height:22px;background:var(--inset);border-radius:2px;position:relative;cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none;font-family:var(--mono);font-size:9.5px;text-align:center;line-height:22px;overflow:hidden}.cell .f{position:absolute;top:3px;bottom:3px;border-radius:1px}.cell .f.p{left:50%;background:var(--mod)}.cell .f.n{right:50%;background:var(--neg)}.cell .t{position:relative;color:var(--fg)}.cell.zero .t{color:transparent}.cell:hover,.cell.dragging{outline:1px solid var(--muted)}.cell .cedit{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;border:1px solid var(--mod);background:var(--panel);color:var(--fg);font:inherit;text-align:center;padding:0;outline:none}.cell.on .t{font-weight:600}.mxfoot{display:flex;gap:14px;align-items:flex-start;margin-top:10px}.modgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:8px}.mcard{background:var(--device);border:1px solid var(--line);border-radius:3px;padding:8px;display:flex;flex-direction:column;gap:6px}.mcard header{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700;font-size:11px}.mcard header .row{gap:4px;align-items:center}.mcard svg.plot{width:100%;height:64px;background:var(--inset);border-radius:2px;display:block}.plot .curve{fill:none;stroke:var(--mod);stroke-width:1.6}.plot .area{fill:var(--mod);opacity:.15}.plot .mid{stroke:var(--line);stroke-dasharray:2 3}.mcard .row{gap:2px;justify-content:space-between;flex-wrap:nowrap}.mcard .knob{width:48px}select{background:var(--inset);border:1px solid var(--line);border-radius:3px;padding:2px 4px}.num{width:52px;background:var(--inset);border:1px solid var(--line);border-radius:3px;padding:1px 4px;font-family:var(--mono)}.internals{display:flex;flex-direction:column;gap:12px}.slots{display:flex;gap:10px;flex-wrap:wrap}.slot{display:inline-flex;align-items:center;gap:4px}.slotname,.badge{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--accent-ink);background:var(--mod);border-radius:2px;padding:0 4px}.igrid{display:grid;grid-template-columns:repeat(6,74px);gap:12px 8px}.icell{position:relative;display:flex;justify-content:center}.icell .badge{position:absolute;top:0;right:2px}.icell .knob .kname{min-height:2.6em;line-height:1.25}tr.off th,tr.off .cell{opacity:.35}.info{font-size:11px;line-height:1.4;color:var(--fg);background:var(--inset);border:1px solid var(--line);border-radius:3px;padding:6px 8px;height:7.6em;overflow-y:auto}.info b{font-weight:600;margin-right:2px}.info .hint{color:var(--muted)}.sec>.info{flex:1 1 auto;height:auto;min-height:7.6em}.info .inactive{display:block;margin-top:3px;color:var(--muted);font-style:italic}.engname{display:flex;align-items:center;gap:6px}.infoicon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid var(--muted);color:var(--muted);font:italic 600 10px/1 Georgia,serif;cursor:help;flex:none}.infoicon:hover,.infoicon:focus-visible{color:var(--accent);border-color:var(--accent);outline:none}.device{min-width:0}.editor.lxr{grid-template-columns:250px minmax(0,1fr)}.voices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}.voices .eb{font-family:var(--sans);font-size:10px;height:26px}.sec.panel{gap:10px}.panelrow{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px}.rowtitle{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border-left:1px solid var(--line);padding:0 2px}.cards{display:flex;gap:6px;align-items:stretch}.card{flex:1 1 0;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:6px 10px 8px;display:flex;flex-direction:column;gap:6px}.card h3{margin:0;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;padding-bottom:4px;border-bottom:1px solid var(--line)}.controls{display:flex;gap:6px;align-items:flex-start;justify-content:space-between}.controls .divider{align-self:stretch;width:1px;background:var(--line);margin:0 2px}.ctl{display:flex;flex-direction:column;align-items:center;gap:3px;width:58px;flex:none}.ctl .visual{height:40px;width:100%;display:flex;align-items:center;justify-content:center}.ctl .kname{font-size:10px;font-weight:600;text-align:center;white-space:nowrap}.knob.ctl{width:58px}.choice select{width:100%;height:22px;font-size:10px}.choice .seg button{padding:3px 5px;font-size:10px}.globals{justify-content:space-around}', vl = [{ id: 0, symbol: "voice", name: "Voice", kind: "enum", min: 0, max: 4, default: 0, labels: ["Kick", "Tom", "Snare", "Cymbal", "HiHat"] }, { id: 1, symbol: "key_track", name: "Key Track", kind: "toggle", min: 0, max: 1, default: 1, labels: ["Off", "On"] }, { id: 2, symbol: "gain", name: "Gain", kind: "int", min: -24, max: 12, default: 0, unit: "dB" }, { id: 3, symbol: "tempo", name: "Tempo", kind: "int", min: 20, max: 300, default: 120, unit: "BPM" }], yl = /* @__PURE__ */ JSON.parse('[{"index":0,"id":"kick","name":"Kick","params":[{"id":1000,"symbol":"osc_coarse","name":"Coarse","section":"osc","page":0,"kind":"int","min":-60,"max":67,"default":-29},{"id":1001,"symbol":"osc_fine","name":"Fine","section":"osc","page":0,"kind":"int","min":-63,"max":64,"default":0},{"id":1002,"symbol":"osc_wave","name":"Wave","section":"osc","page":0,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":1003,"symbol":"osc_pwm","name":"PWM","section":"osc","page":0,"kind":"int","min":0,"max":127,"default":0},{"id":1004,"symbol":"amp_attack","name":"Attack","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":1005,"symbol":"amp_decay","name":"Decay","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":21},{"id":1006,"symbol":"amp_slope","name":"Slope","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":46},{"id":1007,"symbol":"pitch_decay","name":"Pitch Dec","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":26},{"id":1008,"symbol":"pitch_slope","name":"Pitch Slp","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":22},{"id":1009,"symbol":"pitch_amount","name":"Pitch Amt","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":44},{"id":1010,"symbol":"velo_dest","name":"Velo Dest","section":"velocity","page":2,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","FM Amount","FM Freq","FM Wave","FM Mode","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":1011,"symbol":"velo_amount","name":"Velo Amt","section":"velocity","page":2,"kind":"int","min":0,"max":127,"default":0},{"id":1012,"symbol":"velo_volume","name":"Velo>Vol","section":"velocity","page":2,"kind":"toggle","min":0,"max":1,"default":1,"labels":["Off","On"]},{"id":1013,"symbol":"fm_amount","name":"FM Amt","section":"fm","page":3,"kind":"int","min":0,"max":127,"default":0},{"id":1014,"symbol":"fm_freq","name":"FM Freq","section":"fm","page":3,"kind":"int","min":-60,"max":67,"default":-60},{"id":1015,"symbol":"fm_wave","name":"FM Wave","section":"fm","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":1016,"symbol":"fm_mode","name":"FM Mode","section":"fm","page":3,"kind":"enum","min":0,"max":1,"default":0,"labels":["FM","Mix"]},{"id":1017,"symbol":"trans_wave","name":"T Wave","section":"click","page":4,"kind":"enum","min":0,"max":13,"default":0,"labels":["Snap","Offset","Click","Click 2","Tick","Kick","Rim","Drop","Hat","Clap","Kick 2","Snare","Tom","Snap 2"]},{"id":1018,"symbol":"trans_volume","name":"T Vol","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":1019,"symbol":"trans_freq","name":"T Freq","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":1020,"symbol":"filter_freq","name":"Cutoff","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":127},{"id":1021,"symbol":"filter_reso","name":"Reso","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":1022,"symbol":"filter_type","name":"Flt Type","section":"filter","page":5,"kind":"enum","min":0,"max":7,"default":0,"labels":["Lowpass","Highpass","Bandpass","Unity BP","Notch","Peak","Lowpass 2","Off"]},{"id":1023,"symbol":"filter_drive","name":"Flt Drive","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":1024,"symbol":"lfo_rate","name":"LFO Rate","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":1025,"symbol":"lfo_sync","name":"LFO Sync","section":"lfo","page":6,"kind":"enum","min":0,"max":11,"default":0,"labels":["Off","4/1","2/1","1/1","1/2","1/3","1/4","1/6","1/8","1/12","1/16","1/32"]},{"id":1026,"symbol":"lfo_amount","name":"LFO Amt","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":1027,"symbol":"lfo_wave","name":"LFO Wave","section":"lfo","page":6,"kind":"enum","min":0,"max":7,"default":0,"labels":["Sine","Triangle","Saw Up","Saw Down","Square","Random","Exp Up","Exp Down"]},{"id":1028,"symbol":"lfo_retrigger","name":"LFO Retrg","section":"lfo","page":6,"kind":"toggle","min":0,"max":1,"default":0,"labels":["Off","On"]},{"id":1029,"symbol":"lfo_offset","name":"LFO Phase","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":1030,"symbol":"lfo_target","name":"LFO Dest","section":"lfo","page":6,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","FM Amount","FM Freq","FM Wave","FM Mode","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":1031,"symbol":"volume","name":"Volume","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":1032,"symbol":"pan","name":"Pan","section":"mix","page":7,"kind":"int","min":-63,"max":64,"default":0},{"id":1033,"symbol":"decimation","name":"Decimate","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":1034,"symbol":"drive","name":"Drive","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":63}]},{"index":1,"id":"tom","name":"Tom","params":[{"id":2000,"symbol":"osc_coarse","name":"Coarse","section":"osc","page":0,"kind":"int","min":-60,"max":67,"default":-19},{"id":2001,"symbol":"osc_fine","name":"Fine","section":"osc","page":0,"kind":"int","min":-63,"max":64,"default":0},{"id":2002,"symbol":"osc_wave","name":"Wave","section":"osc","page":0,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":2003,"symbol":"osc_pwm","name":"PWM","section":"osc","page":0,"kind":"int","min":0,"max":127,"default":0},{"id":2004,"symbol":"amp_attack","name":"Attack","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":2005,"symbol":"amp_decay","name":"Decay","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":13},{"id":2006,"symbol":"amp_slope","name":"Slope","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":11},{"id":2007,"symbol":"pitch_decay","name":"Pitch Dec","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":93},{"id":2008,"symbol":"pitch_slope","name":"Pitch Slp","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":10},{"id":2009,"symbol":"pitch_amount","name":"Pitch Amt","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":14},{"id":2010,"symbol":"velo_dest","name":"Velo Dest","section":"velocity","page":2,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","FM Amount","FM Freq","FM Wave","FM Mode","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":2011,"symbol":"velo_amount","name":"Velo Amt","section":"velocity","page":2,"kind":"int","min":0,"max":127,"default":0},{"id":2012,"symbol":"velo_volume","name":"Velo>Vol","section":"velocity","page":2,"kind":"toggle","min":0,"max":1,"default":1,"labels":["Off","On"]},{"id":2013,"symbol":"fm_amount","name":"FM Amt","section":"fm","page":3,"kind":"int","min":0,"max":127,"default":0},{"id":2014,"symbol":"fm_freq","name":"FM Freq","section":"fm","page":3,"kind":"int","min":-60,"max":67,"default":-60},{"id":2015,"symbol":"fm_wave","name":"FM Wave","section":"fm","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":2016,"symbol":"fm_mode","name":"FM Mode","section":"fm","page":3,"kind":"enum","min":0,"max":1,"default":0,"labels":["FM","Mix"]},{"id":2017,"symbol":"trans_wave","name":"T Wave","section":"click","page":4,"kind":"enum","min":0,"max":13,"default":0,"labels":["Snap","Offset","Click","Click 2","Tick","Kick","Rim","Drop","Hat","Clap","Kick 2","Snare","Tom","Snap 2"]},{"id":2018,"symbol":"trans_volume","name":"T Vol","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":2019,"symbol":"trans_freq","name":"T Freq","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":2020,"symbol":"filter_freq","name":"Cutoff","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":127},{"id":2021,"symbol":"filter_reso","name":"Reso","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":2022,"symbol":"filter_type","name":"Flt Type","section":"filter","page":5,"kind":"enum","min":0,"max":7,"default":0,"labels":["Lowpass","Highpass","Bandpass","Unity BP","Notch","Peak","Lowpass 2","Off"]},{"id":2023,"symbol":"filter_drive","name":"Flt Drive","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":2024,"symbol":"lfo_rate","name":"LFO Rate","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":2025,"symbol":"lfo_sync","name":"LFO Sync","section":"lfo","page":6,"kind":"enum","min":0,"max":11,"default":0,"labels":["Off","4/1","2/1","1/1","1/2","1/3","1/4","1/6","1/8","1/12","1/16","1/32"]},{"id":2026,"symbol":"lfo_amount","name":"LFO Amt","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":2027,"symbol":"lfo_wave","name":"LFO Wave","section":"lfo","page":6,"kind":"enum","min":0,"max":7,"default":0,"labels":["Sine","Triangle","Saw Up","Saw Down","Square","Random","Exp Up","Exp Down"]},{"id":2028,"symbol":"lfo_retrigger","name":"LFO Retrg","section":"lfo","page":6,"kind":"toggle","min":0,"max":1,"default":0,"labels":["Off","On"]},{"id":2029,"symbol":"lfo_offset","name":"LFO Phase","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":2030,"symbol":"lfo_target","name":"LFO Dest","section":"lfo","page":6,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","FM Amount","FM Freq","FM Wave","FM Mode","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":2031,"symbol":"volume","name":"Volume","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":2032,"symbol":"pan","name":"Pan","section":"mix","page":7,"kind":"int","min":-63,"max":64,"default":0},{"id":2033,"symbol":"decimation","name":"Decimate","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":2034,"symbol":"drive","name":"Drive","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":63}]},{"index":2,"id":"snare","name":"Snare","params":[{"id":3000,"symbol":"osc_coarse","name":"Coarse","section":"osc","page":0,"kind":"int","min":-60,"max":67,"default":-15},{"id":3001,"symbol":"osc_fine","name":"Fine","section":"osc","page":0,"kind":"int","min":-63,"max":64,"default":1},{"id":3002,"symbol":"noise_freq","name":"Noise Frq","section":"noise","page":0,"kind":"int","min":0,"max":127,"default":127},{"id":3003,"symbol":"noise_mix","name":"Noise Mix","section":"noise","page":0,"kind":"int","min":0,"max":127,"default":61},{"id":3004,"symbol":"osc_wave","name":"Wave","section":"osc","page":0,"kind":"enum","min":0,"max":5,"default":1,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":3005,"symbol":"osc_pwm","name":"PWM","section":"osc","page":0,"kind":"int","min":0,"max":127,"default":0},{"id":3006,"symbol":"amp_attack","name":"Attack","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":3007,"symbol":"amp_decay","name":"Decay","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":10},{"id":3008,"symbol":"amp_repeat","name":"Repeat","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":3009,"symbol":"amp_slope","name":"Slope","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":10},{"id":3010,"symbol":"pitch_decay","name":"Pitch Dec","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":14},{"id":3011,"symbol":"pitch_slope","name":"Pitch Slp","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":15},{"id":3012,"symbol":"pitch_amount","name":"Pitch Amt","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":81},{"id":3013,"symbol":"velo_dest","name":"Velo Dest","section":"velocity","page":2,"kind":"enum","min":0,"max":33,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Noise Freq","Noise Mix","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Repeat","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":3014,"symbol":"velo_amount","name":"Velo Amt","section":"velocity","page":2,"kind":"int","min":0,"max":127,"default":0},{"id":3015,"symbol":"velo_volume","name":"Velo>Vol","section":"velocity","page":2,"kind":"toggle","min":0,"max":1,"default":1,"labels":["Off","On"]},{"id":3016,"symbol":"trans_wave","name":"T Wave","section":"click","page":4,"kind":"enum","min":0,"max":13,"default":0,"labels":["Snap","Offset","Click","Click 2","Tick","Kick","Rim","Drop","Hat","Clap","Kick 2","Snare","Tom","Snap 2"]},{"id":3017,"symbol":"trans_volume","name":"T Vol","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":3018,"symbol":"trans_freq","name":"T Freq","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":3019,"symbol":"filter_freq","name":"Cutoff","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":127},{"id":3020,"symbol":"filter_reso","name":"Reso","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":3021,"symbol":"filter_type","name":"Flt Type","section":"filter","page":5,"kind":"enum","min":0,"max":7,"default":0,"labels":["Lowpass","Highpass","Bandpass","Unity BP","Notch","Peak","Lowpass 2","Off"]},{"id":3022,"symbol":"filter_drive","name":"Flt Drive","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":3023,"symbol":"lfo_rate","name":"LFO Rate","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":3024,"symbol":"lfo_sync","name":"LFO Sync","section":"lfo","page":6,"kind":"enum","min":0,"max":11,"default":0,"labels":["Off","4/1","2/1","1/1","1/2","1/3","1/4","1/6","1/8","1/12","1/16","1/32"]},{"id":3025,"symbol":"lfo_amount","name":"LFO Amt","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":3026,"symbol":"lfo_wave","name":"LFO Wave","section":"lfo","page":6,"kind":"enum","min":0,"max":7,"default":0,"labels":["Sine","Triangle","Saw Up","Saw Down","Square","Random","Exp Up","Exp Down"]},{"id":3027,"symbol":"lfo_retrigger","name":"LFO Retrg","section":"lfo","page":6,"kind":"toggle","min":0,"max":1,"default":0,"labels":["Off","On"]},{"id":3028,"symbol":"lfo_offset","name":"LFO Phase","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":3029,"symbol":"lfo_target","name":"LFO Dest","section":"lfo","page":6,"kind":"enum","min":0,"max":33,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Noise Freq","Noise Mix","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Repeat","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":3030,"symbol":"volume","name":"Volume","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":3031,"symbol":"pan","name":"Pan","section":"mix","page":7,"kind":"int","min":-63,"max":64,"default":0},{"id":3032,"symbol":"decimation","name":"Decimate","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":3033,"symbol":"drive","name":"Drive","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":63}]},{"index":3,"id":"cymbal","name":"Cymbal","params":[{"id":4000,"symbol":"osc_coarse","name":"Coarse","section":"osc","page":0,"kind":"int","min":-60,"max":67,"default":67},{"id":4001,"symbol":"osc_fine","name":"Fine","section":"osc","page":0,"kind":"int","min":-63,"max":64,"default":0},{"id":4002,"symbol":"osc_wave","name":"Wave","section":"osc","page":0,"kind":"enum","min":0,"max":5,"default":4,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":4003,"symbol":"osc_pwm","name":"PWM","section":"osc","page":0,"kind":"int","min":0,"max":127,"default":0},{"id":4004,"symbol":"amp_attack","name":"Attack","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":4005,"symbol":"amp_decay","name":"Decay","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":107},{"id":4006,"symbol":"amp_repeat","name":"Repeat","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":4007,"symbol":"amp_slope","name":"Slope","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":4008,"symbol":"velo_dest","name":"Velo Dest","section":"velocity","page":2,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Repeat","Amp Slope","Velocity Dest","Velocity Amount","Velocity > Vol","Mod1 Freq","Mod2 Freq","Mod1 Gain","Mod2 Gain","Mod1 Wave","Mod2 Wave","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":4009,"symbol":"velo_amount","name":"Velo Amt","section":"velocity","page":2,"kind":"int","min":0,"max":127,"default":0},{"id":4010,"symbol":"velo_volume","name":"Velo>Vol","section":"velocity","page":2,"kind":"toggle","min":0,"max":1,"default":1,"labels":["Off","On"]},{"id":4011,"symbol":"mod1_freq","name":"1 Freq","section":"modosc","page":3,"kind":"int","min":-60,"max":67,"default":-60},{"id":4012,"symbol":"mod2_freq","name":"2 Freq","section":"modosc","page":3,"kind":"int","min":-60,"max":67,"default":-60},{"id":4013,"symbol":"mod1_gain","name":"1 Gain","section":"modosc","page":3,"kind":"int","min":0,"max":127,"default":0},{"id":4014,"symbol":"mod2_gain","name":"2 Gain","section":"modosc","page":3,"kind":"int","min":0,"max":127,"default":0},{"id":4015,"symbol":"mod1_wave","name":"1 Wave","section":"modosc","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":4016,"symbol":"mod2_wave","name":"2 Wave","section":"modosc","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":4017,"symbol":"trans_wave","name":"T Wave","section":"click","page":4,"kind":"enum","min":0,"max":13,"default":0,"labels":["Snap","Offset","Click","Click 2","Tick","Kick","Rim","Drop","Hat","Clap","Kick 2","Snare","Tom","Snap 2"]},{"id":4018,"symbol":"trans_volume","name":"T Vol","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":4019,"symbol":"trans_freq","name":"T Freq","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":4020,"symbol":"filter_freq","name":"Cutoff","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":68},{"id":4021,"symbol":"filter_reso","name":"Reso","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":4022,"symbol":"filter_type","name":"Flt Type","section":"filter","page":5,"kind":"enum","min":0,"max":7,"default":1,"labels":["Lowpass","Highpass","Bandpass","Unity BP","Notch","Peak","Lowpass 2","Off"]},{"id":4023,"symbol":"filter_drive","name":"Flt Drive","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":4024,"symbol":"lfo_rate","name":"LFO Rate","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":4025,"symbol":"lfo_sync","name":"LFO Sync","section":"lfo","page":6,"kind":"enum","min":0,"max":11,"default":0,"labels":["Off","4/1","2/1","1/1","1/2","1/3","1/4","1/6","1/8","1/12","1/16","1/32"]},{"id":4026,"symbol":"lfo_amount","name":"LFO Amt","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":4027,"symbol":"lfo_wave","name":"LFO Wave","section":"lfo","page":6,"kind":"enum","min":0,"max":7,"default":0,"labels":["Sine","Triangle","Saw Up","Saw Down","Square","Random","Exp Up","Exp Down"]},{"id":4028,"symbol":"lfo_retrigger","name":"LFO Retrg","section":"lfo","page":6,"kind":"toggle","min":0,"max":1,"default":0,"labels":["Off","On"]},{"id":4029,"symbol":"lfo_offset","name":"LFO Phase","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":4030,"symbol":"lfo_target","name":"LFO Dest","section":"lfo","page":6,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Repeat","Amp Slope","Velocity Dest","Velocity Amount","Velocity > Vol","Mod1 Freq","Mod2 Freq","Mod1 Gain","Mod2 Gain","Mod1 Wave","Mod2 Wave","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":4031,"symbol":"volume","name":"Volume","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":4032,"symbol":"pan","name":"Pan","section":"mix","page":7,"kind":"int","min":-63,"max":64,"default":0},{"id":4033,"symbol":"decimation","name":"Decimate","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":4034,"symbol":"drive","name":"Drive","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":63}]},{"index":4,"id":"hihat","name":"HiHat","params":[{"id":5000,"symbol":"osc_coarse","name":"Coarse","section":"osc","page":0,"kind":"int","min":-60,"max":67,"default":-10},{"id":5001,"symbol":"osc_fine","name":"Fine","section":"osc","page":0,"kind":"int","min":-63,"max":64,"default":0},{"id":5002,"symbol":"osc_wave","name":"Wave","section":"osc","page":0,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":5003,"symbol":"osc_pwm","name":"PWM","section":"osc","page":0,"kind":"int","min":0,"max":127,"default":0},{"id":5004,"symbol":"amp_attack","name":"Attack","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":5005,"symbol":"amp_decay","name":"Decay","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":5},{"id":5006,"symbol":"amp_slope","name":"Slope","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":6},{"id":5007,"symbol":"velo_dest","name":"Velo Dest","section":"velocity","page":2,"kind":"enum","min":0,"max":33,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Velocity Dest","Velocity Amount","Velocity > Vol","Mod1 Freq","Mod2 Freq","Mod1 Gain","Mod2 Gain","Mod1 Wave","Mod2 Wave","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":5008,"symbol":"velo_amount","name":"Velo Amt","section":"velocity","page":2,"kind":"int","min":0,"max":127,"default":0},{"id":5009,"symbol":"velo_volume","name":"Velo>Vol","section":"velocity","page":2,"kind":"toggle","min":0,"max":1,"default":1,"labels":["Off","On"]},{"id":5010,"symbol":"mod1_freq","name":"1 Freq","section":"modosc","page":3,"kind":"int","min":-60,"max":67,"default":-4},{"id":5011,"symbol":"mod2_freq","name":"2 Freq","section":"modosc","page":3,"kind":"int","min":-60,"max":67,"default":67},{"id":5012,"symbol":"mod1_gain","name":"1 Gain","section":"modosc","page":3,"kind":"int","min":0,"max":127,"default":127},{"id":5013,"symbol":"mod2_gain","name":"2 Gain","section":"modosc","page":3,"kind":"int","min":0,"max":127,"default":127},{"id":5014,"symbol":"mod1_wave","name":"1 Wave","section":"modosc","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":5015,"symbol":"mod2_wave","name":"2 Wave","section":"modosc","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":5016,"symbol":"trans_wave","name":"T Wave","section":"click","page":4,"kind":"enum","min":0,"max":13,"default":0,"labels":["Snap","Offset","Click","Click 2","Tick","Kick","Rim","Drop","Hat","Clap","Kick 2","Snare","Tom","Snap 2"]},{"id":5017,"symbol":"trans_volume","name":"T Vol","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":5018,"symbol":"trans_freq","name":"T Freq","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":5019,"symbol":"filter_freq","name":"Cutoff","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":104},{"id":5020,"symbol":"filter_reso","name":"Reso","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":5021,"symbol":"filter_type","name":"Flt Type","section":"filter","page":5,"kind":"enum","min":0,"max":7,"default":1,"labels":["Lowpass","Highpass","Bandpass","Unity BP","Notch","Peak","Lowpass 2","Off"]},{"id":5022,"symbol":"filter_drive","name":"Flt Drive","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":5023,"symbol":"lfo_rate","name":"LFO Rate","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":5024,"symbol":"lfo_sync","name":"LFO Sync","section":"lfo","page":6,"kind":"enum","min":0,"max":11,"default":0,"labels":["Off","4/1","2/1","1/1","1/2","1/3","1/4","1/6","1/8","1/12","1/16","1/32"]},{"id":5025,"symbol":"lfo_amount","name":"LFO Amt","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":5026,"symbol":"lfo_wave","name":"LFO Wave","section":"lfo","page":6,"kind":"enum","min":0,"max":7,"default":0,"labels":["Sine","Triangle","Saw Up","Saw Down","Square","Random","Exp Up","Exp Down"]},{"id":5027,"symbol":"lfo_retrigger","name":"LFO Retrg","section":"lfo","page":6,"kind":"toggle","min":0,"max":1,"default":0,"labels":["Off","On"]},{"id":5028,"symbol":"lfo_offset","name":"LFO Phase","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":5029,"symbol":"lfo_target","name":"LFO Dest","section":"lfo","page":6,"kind":"enum","min":0,"max":33,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Velocity Dest","Velocity Amount","Velocity > Vol","Mod1 Freq","Mod2 Freq","Mod1 Gain","Mod2 Gain","Mod1 Wave","Mod2 Wave","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":5030,"symbol":"volume","name":"Volume","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":5031,"symbol":"pan","name":"Pan","section":"mix","page":7,"kind":"int","min":-63,"max":64,"default":0},{"id":5032,"symbol":"decimation","name":"Decimate","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":5033,"symbol":"drive","name":"Drive","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":63}]}]'), Rs = {
-  global: vl,
-  voices: yl
-}, be = { voice: 0, keyTrack: 1, gain: 2, tempo: 3 }, bl = Rs.global, ht = Rs.voices, So = [...bl, ...ht.flatMap((e) => e.params)], Zt = new Map(So.map((e) => [e.id, e]));
-function Oo() {
+const ka = ':host{--bg: #b9bbbd;--device: #cfd1d3;--panel: #dcdedf;--inset: #c4c6c8;--line: #a9acaf;--fg: #17181a;--muted: #55595e;--accent: #e8891a;--accent-ink: #1a1203;--mod: #1f8fb3;--neg: #b3471f;--knob-track: #a5a8ab;--sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;--mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;display:block;color:var(--fg);font:11px/1.35 var(--sans)}@media(prefers-color-scheme:dark){:host{--bg: #161718;--device: #232426;--panel: #2c2d30;--inset: #1b1c1e;--line: #3b3d41;--fg: #d6d8db;--muted: #8b8f95;--accent: #ffa23e;--accent-ink: #1a1203;--mod: #52c3e3;--neg: #e8794c;--knob-track: #45484d;color-scheme:dark}}:host([theme="light"]){--bg: #b9bbbd;--device: #cfd1d3;--panel: #dcdedf;--inset: #c4c6c8;--line: #a9acaf;--fg: #17181a;--muted: #55595e;--accent: #e8891a;--mod: #1f8fb3;--neg: #b3471f;--knob-track: #a5a8ab;color-scheme:light}:host([theme="dark"]){--bg: #161718;--device: #232426;--panel: #2c2d30;--inset: #1b1c1e;--line: #3b3d41;--fg: #d6d8db;--muted: #8b8f95;--accent: #ffa23e;--mod: #52c3e3;--neg: #e8794c;--knob-track: #45484d;color-scheme:dark}*{box-sizing:border-box}button,select,input{font:inherit;color:inherit}.lbl{font-size:10px;color:var(--muted);letter-spacing:.02em}:focus-visible{outline:2px solid var(--mod);outline-offset:1px}.scroller{overflow-x:auto}.device{background:var(--device);border:1px solid var(--line);border-radius:4px;overflow:hidden;min-width:1160px}.titlebar{display:flex;align-items:center;gap:10px;padding:5px 10px;background:var(--panel);border-bottom:1px solid var(--line)}.titlebar h1{font-size:12px;font-weight:700;margin:0;letter-spacing:.02em}.titlebar .sp{flex:1}.pill{border:1px solid var(--line);background:var(--inset);border-radius:3px;padding:2px 7px;cursor:pointer}.pill:disabled{opacity:.4;cursor:default}.pill[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}.onoff{width:10px;height:10px;border-radius:50%;background:var(--accent);display:inline-block}.voicedots{display:inline-flex;gap:3px}.voicedots i{width:6px;height:6px;border-radius:1px;background:var(--inset);border:1px solid var(--line)}.voicedots i.on{background:var(--accent);border-color:var(--accent)}.editor{display:grid;grid-template-columns:310px 210px minmax(0,1fr);gap:1px;background:var(--line)}.sec{background:var(--device);padding:10px 12px;display:flex;flex-direction:column;gap:10px;min-width:0}.sec h2{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:0;font-weight:600;display:flex;justify-content:space-between;gap:8px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}.row.spread{justify-content:space-between}.banks{display:flex;flex-direction:column;gap:4px}.bank{display:grid;grid-template-columns:62px repeat(8,minmax(0,1fr));gap:2px;align-items:center}.bank .bl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.eb{height:22px;border:1px solid var(--line);background:var(--inset);border-radius:2px;cursor:pointer;font-family:var(--mono);font-size:10px;padding:0}.eb:hover{border-color:var(--muted)}.eb[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}.engname{background:var(--inset);border-radius:3px;padding:6px 8px}.engname b{font-size:13px}.knob{display:flex;flex-direction:column;align-items:center;gap:2px;width:62px;-webkit-user-select:none;user-select:none}.knob .dial{cursor:ns-resize;touch-action:none;border-radius:50%}.knob .dial:focus-visible{outline-offset:-2px}.knob .kval{cursor:text}.knob .kedit{width:64px;border:1px solid var(--mod);color:var(--fg);outline:none;-webkit-user-select:text;user-select:text}.knob.big{width:86px}.knob.off{opacity:.35}.knob.off .dial,.knob.off .kval{cursor:default}.knob svg{display:block;overflow:visible}.knob .kname{font-size:10px;font-weight:600;text-align:center}.knob .ksub{font-size:9px;color:var(--muted);text-align:center;min-height:2.4em;line-height:1.2}.knob .kval{font-family:var(--mono);font-size:10px;background:var(--inset);border-radius:2px;padding:0 4px;min-width:40px;text-align:center;white-space:nowrap}.trk{fill:none;stroke:var(--knob-track);stroke-linecap:round}.val{fill:none;stroke:var(--accent);stroke-linecap:round}.modarc{fill:none;stroke:var(--mod);stroke-linecap:round;opacity:.85}.cap{fill:var(--panel);stroke:var(--line)}.ptr{stroke:var(--fg);stroke-width:2;stroke-linecap:round}.seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}.seg button{border:0;background:var(--inset);padding:3px 7px;cursor:pointer;border-right:1px solid var(--line)}.seg button:last-child{border-right:0}.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}.field{display:flex;flex-direction:column;gap:3px;align-items:flex-start}.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:3px;background:var(--inset)}.stepper button{border:0;background:transparent;width:20px;cursor:pointer}.stepper button:disabled{opacity:.35;cursor:default}.stepper span{min-width:34px;text-align:center;font-family:var(--mono)}.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:-2px 0 0}.tabs button{border:1px solid var(--line);border-bottom:0;background:var(--inset);padding:4px 10px;border-radius:3px 3px 0 0;cursor:pointer;font-weight:600}.tabs button[aria-selected=true]{background:var(--panel);color:var(--fg);box-shadow:inset 0 2px 0 var(--accent)}.tabbody{background:var(--panel);border:1px solid var(--line);border-top:0;padding:10px;border-radius:0 0 3px 3px;min-width:0}.mxwrap{overflow-x:auto}table.mx{border-collapse:separate;border-spacing:2px}.mx th{font-weight:600;font-size:10px;padding:2px 4px;white-space:nowrap}.mx thead th{color:var(--muted);text-align:center}.mx thead th.grp{font-size:9px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--line)}.mx tbody th{text-align:left;min-width:96px}.mx tbody th .sub{display:block;font-weight:400;font-size:9px;color:var(--muted)}.cell{width:44px;height:22px;background:var(--inset);border-radius:2px;position:relative;cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none;font-family:var(--mono);font-size:9.5px;text-align:center;line-height:22px;overflow:hidden}.cell .f{position:absolute;top:3px;bottom:3px;border-radius:1px}.cell .f.p{left:50%;background:var(--mod)}.cell .f.n{right:50%;background:var(--neg)}.cell .t{position:relative;color:var(--fg)}.cell.zero .t{color:transparent}.cell:hover,.cell.dragging{outline:1px solid var(--muted)}.cell .cedit{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;border:1px solid var(--mod);background:var(--panel);color:var(--fg);font:inherit;text-align:center;padding:0;outline:none}.cell.on .t{font-weight:600}.mxfoot{display:flex;gap:14px;align-items:flex-start;margin-top:10px}.modgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:8px}.mcard{background:var(--device);border:1px solid var(--line);border-radius:3px;padding:8px;display:flex;flex-direction:column;gap:6px}.mcard header{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700;font-size:11px}.mcard header .row{gap:4px;align-items:center}.mcard svg.plot{width:100%;height:64px;background:var(--inset);border-radius:2px;display:block}.plot .curve{fill:none;stroke:var(--mod);stroke-width:1.6}.plot .area{fill:var(--mod);opacity:.15}.plot .mid{stroke:var(--line);stroke-dasharray:2 3}.mcard .row{gap:2px;justify-content:space-between;flex-wrap:nowrap}.mcard .knob{width:48px}select{background:var(--inset);border:1px solid var(--line);border-radius:3px;padding:2px 4px}.num{width:52px;background:var(--inset);border:1px solid var(--line);border-radius:3px;padding:1px 4px;font-family:var(--mono)}.internals{display:flex;flex-direction:column;gap:12px}.slots{display:flex;gap:10px;flex-wrap:wrap}.slot{display:inline-flex;align-items:center;gap:4px}.slotname,.badge{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--accent-ink);background:var(--mod);border-radius:2px;padding:0 4px}.igrid{display:grid;grid-template-columns:repeat(6,74px);gap:12px 8px}.icell{position:relative;display:flex;justify-content:center}.icell .badge{position:absolute;top:0;right:2px}.icell .knob .kname{min-height:2.6em;line-height:1.25}tr.off th,tr.off .cell{opacity:.35}.info{font-size:11px;line-height:1.4;color:var(--fg);background:var(--inset);border:1px solid var(--line);border-radius:3px;padding:6px 8px;height:7.6em;overflow-y:auto}.info b{font-weight:600;margin-right:2px}.info .hint{color:var(--muted)}.sec>.info{flex:1 1 auto;height:auto;min-height:7.6em}.info .inactive{display:block;margin-top:3px;color:var(--muted);font-style:italic}.engname{display:flex;align-items:center;gap:6px}.infoicon{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;border:1px solid var(--muted);color:var(--muted);font:italic 600 10px/1 Georgia,serif;cursor:help;flex:none}.infoicon:hover,.infoicon:focus-visible{color:var(--accent);border-color:var(--accent);outline:none}.device{min-width:0}.editor.lxr{grid-template-columns:250px minmax(0,1fr)}.voices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}.voices .eb{font-family:var(--sans);font-size:10px;height:26px}.sec.panel{gap:10px}.panelrow{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px}.rowtitle{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border-left:1px solid var(--line);padding:0 2px}.cards{display:flex;gap:6px;align-items:stretch}.card{flex:1 1 0;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:6px 10px 8px;display:flex;flex-direction:column;gap:6px}.card h3{margin:0;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;padding-bottom:4px;border-bottom:1px solid var(--line)}.controls{display:flex;gap:6px;align-items:flex-start;justify-content:space-between}.controls .divider{align-self:stretch;width:1px;background:var(--line);margin:0 2px}.ctl{display:flex;flex-direction:column;align-items:center;gap:3px;width:58px;flex:none}.ctl .visual{height:40px;width:100%;display:flex;align-items:center;justify-content:center}.ctl .kname{font-size:10px;font-weight:600;text-align:center;white-space:nowrap}.knob.ctl{width:58px}.choice select{width:100%;height:22px;font-size:10px}.choice .seg button{padding:3px 5px;font-size:10px}.globals{justify-content:space-around}', Ba = {
+  1e3: { unit: "Hz", values: ["8.18 Hz", "8.66 Hz", "9.18 Hz", "9.72 Hz", "10.3 Hz", "10.9 Hz", "11.6 Hz", "12.2 Hz", "13.0 Hz", "13.8 Hz", "14.6 Hz", "15.4 Hz", "16.4 Hz", "17.3 Hz", "18.4 Hz", "19.4 Hz", "20.6 Hz", "21.8 Hz", "23.1 Hz", "24.5 Hz", "26.0 Hz", "27.5 Hz", "29.1 Hz", "30.9 Hz", "32.7 Hz", "34.6 Hz", "36.7 Hz", "38.9 Hz", "41.2 Hz", "43.7 Hz", "46.2 Hz", "49.0 Hz", "51.9 Hz", "55.0 Hz", "58.3 Hz", "61.7 Hz", "65.4 Hz", "69.3 Hz", "73.4 Hz", "77.8 Hz", "82.4 Hz", "87.3 Hz", "92.5 Hz", "98.0 Hz", "104 Hz", "110 Hz", "117 Hz", "123 Hz", "131 Hz", "139 Hz", "147 Hz", "156 Hz", "165 Hz", "175 Hz", "185 Hz", "196 Hz", "208 Hz", "220 Hz", "233 Hz", "247 Hz", "262 Hz", "277 Hz", "294 Hz", "311 Hz", "330 Hz", "349 Hz", "370 Hz", "392 Hz", "415 Hz", "440 Hz", "466 Hz", "494 Hz", "523 Hz", "554 Hz", "587 Hz", "622 Hz", "659 Hz", "698 Hz", "740 Hz", "784 Hz", "831 Hz", "880 Hz", "932 Hz", "988 Hz", "1.05 kHz", "1.11 kHz", "1.17 kHz", "1.24 kHz", "1.32 kHz", "1.40 kHz", "1.48 kHz", "1.57 kHz", "1.66 kHz", "1.76 kHz", "1.86 kHz", "1.98 kHz", "2.09 kHz", "2.22 kHz", "2.35 kHz", "2.49 kHz", "2.64 kHz", "2.79 kHz", "2.96 kHz", "3.14 kHz", "3.32 kHz", "3.52 kHz", "3.73 kHz", "3.95 kHz", "4.19 kHz", "4.43 kHz", "4.70 kHz", "4.98 kHz", "5.27 kHz", "5.59 kHz", "5.92 kHz", "6.27 kHz", "6.64 kHz", "7.04 kHz", "7.46 kHz", "7.90 kHz", "8.37 kHz", "8.87 kHz", "9.40 kHz", "9.96 kHz", "10.5 kHz", "11.2 kHz", "11.8 kHz", "12.5 kHz"] },
+  1001: { unit: "ct", values: ["−52.3 ct", "−51.4 ct", "−50.6 ct", "−49.7 ct", "−48.9 ct", "−48.1 ct", "−47.2 ct", "−46.4 ct", "−45.6 ct", "−44.8 ct", "−43.9 ct", "−43.1 ct", "−42.3 ct", "−41.4 ct", "−40.6 ct", "−39.8 ct", "−38.9 ct", "−38.1 ct", "−37.3 ct", "−36.5 ct", "−35.6 ct", "−34.8 ct", "−34.0 ct", "−33.1 ct", "−32.3 ct", "−31.5 ct", "−30.7 ct", "−29.8 ct", "−29.0 ct", "−28.2 ct", "−27.4 ct", "−26.5 ct", "−25.7 ct", "−24.9 ct", "−24.1 ct", "−23.3 ct", "−22.4 ct", "−21.6 ct", "−20.8 ct", "−20.0 ct", "−19.2 ct", "−18.3 ct", "−17.5 ct", "−16.7 ct", "−15.9 ct", "−15.1 ct", "−14.2 ct", "−13.4 ct", "−12.6 ct", "−11.8 ct", "−11.0 ct", "−10.2 ct", "−9.3 ct", "−8.5 ct", "−7.7 ct", "−6.9 ct", "−6.1 ct", "−5.3 ct", "−4.5 ct", "−3.7 ct", "−2.8 ct", "−2.0 ct", "−1.2 ct", "−0.4 ct", "+0.4 ct", "+1.2 ct", "+2.0 ct", "+2.8 ct", "+3.6 ct", "+4.5 ct", "+5.3 ct", "+6.1 ct", "+6.9 ct", "+7.7 ct", "+8.5 ct", "+9.3 ct", "+10.1 ct", "+10.9 ct", "+11.7 ct", "+12.5 ct", "+13.3 ct", "+14.1 ct", "+14.9 ct", "+15.7 ct", "+16.5 ct", "+17.3 ct", "+18.1 ct", "+18.9 ct", "+19.7 ct", "+20.5 ct", "+21.3 ct", "+22.1 ct", "+22.9 ct", "+23.7 ct", "+24.5 ct", "+25.3 ct", "+26.1 ct", "+26.9 ct", "+27.7 ct", "+28.5 ct", "+29.3 ct", "+30.1 ct", "+30.9 ct", "+31.7 ct", "+32.5 ct", "+33.3 ct", "+34.1 ct", "+34.9 ct", "+35.7 ct", "+36.5 ct", "+37.3 ct", "+38.1 ct", "+38.9 ct", "+39.7 ct", "+40.5 ct", "+41.2 ct", "+42.0 ct", "+42.8 ct", "+43.6 ct", "+44.4 ct", "+45.2 ct", "+46.0 ct", "+46.8 ct", "+47.6 ct", "+48.4 ct", "+49.1 ct", "+49.9 ct", "+50.7 ct"] },
+  1003: { unit: "%", values: ["0.0%", "0.4%", "0.8%", "1.2%", "1.6%", "2.0%", "2.4%", "2.8%", "3.1%", "3.5%", "3.9%", "4.3%", "4.7%", "5.1%", "5.5%", "5.9%", "6.3%", "6.7%", "7.1%", "7.5%", "7.9%", "8.3%", "8.7%", "9.1%", "9.4%", "9.8%", "10%", "11%", "11%", "11%", "12%", "12%", "13%", "13%", "13%", "14%", "14%", "15%", "15%", "15%", "16%", "16%", "17%", "17%", "17%", "18%", "18%", "19%", "19%", "19%", "20%", "20%", "20%", "21%", "21%", "22%", "22%", "22%", "23%", "23%", "24%", "24%", "24%", "25%", "25%", "26%", "26%", "26%", "27%", "27%", "28%", "28%", "28%", "29%", "29%", "30%", "30%", "30%", "31%", "31%", "31%", "32%", "32%", "33%", "33%", "33%", "34%", "34%", "35%", "35%", "35%", "36%", "36%", "37%", "37%", "37%", "38%", "38%", "39%", "39%", "39%", "40%", "40%", "41%", "41%", "41%", "42%", "42%", "43%", "43%", "43%", "44%", "44%", "44%", "45%", "45%", "46%", "46%", "46%", "47%", "47%", "48%", "48%", "48%", "49%", "49%", "50%", "50%"] },
+  1004: { unit: "ms", values: ["0 ms", "2.9 ms", "4.3 ms", "4.3 ms", "5.8 ms", "7.2 ms", "8.7 ms", "10 ms", "12 ms", "13 ms", "14 ms", "14 ms", "16 ms", "17 ms", "19 ms", "20 ms", "22 ms", "23 ms", "25 ms", "28 ms", "29 ms", "30 ms", "32 ms", "33 ms", "35 ms", "36 ms", "39 ms", "41 ms", "42 ms", "43 ms", "46 ms", "48 ms", "51 ms", "52 ms", "54 ms", "57 ms", "58 ms", "61 ms", "62 ms", "65 ms", "68 ms", "70 ms", "72 ms", "75 ms", "78 ms", "81 ms", "84 ms", "86 ms", "88 ms", "93 ms", "96 ms", "99 ms", "101 ms", "104 ms", "109 ms", "112 ms", "115 ms", "119 ms", "123 ms", "126 ms", "130 ms", "135 ms", "139 ms", "144 ms", "148 ms", "152 ms", "158 ms", "162 ms", "168 ms", "173 ms", "178 ms", "184 ms", "190 ms", "197 ms", "203 ms", "210 ms", "216 ms", "223 ms", "231 ms", "239 ms", "246 ms", "255 ms", "264 ms", "274 ms", "283 ms", "293 ms", "304 ms", "315 ms", "328 ms", "339 ms", "352 ms", "367 ms", "381 ms", "396 ms", "412 ms", "429 ms", "448 ms", "468 ms", "489 ms", "512 ms", "536 ms", "563 ms", "590 ms", "621 ms", "654 ms", "690 ms", "729 ms", "773 ms", "822 ms", "876 ms", "935 ms", "1.00 s", "1.08 s", "1.17 s", "1.27 s", "1.38 s", "1.52 s", "1.69 s", "1.89 s", "2.15 s", "2.48 s", "2.91 s", "3.52 s", "4.44 s", "5.97 s", "9.02 s", "18.2 s", "∞"] },
+  1005: { unit: "ms", values: ["1.45 ms", "13.0 ms", "24.6 ms", "36.2 ms", "49.3 ms", "60.9 ms", "73.9 ms", "85.5 ms", "98.6 ms", "112 ms", "125 ms", "139 ms", "152 ms", "167 ms", "181 ms", "196 ms", "210 ms", "225 ms", "241 ms", "257 ms", "273 ms", "289 ms", "304 ms", "322 ms", "339 ms", "357 ms", "374 ms", "393 ms", "412 ms", "431 ms", "449 ms", "470 ms", "490 ms", "510 ms", "531 ms", "552 ms", "574 ms", "597 ms", "621 ms", "644 ms", "668 ms", "693 ms", "718 ms", "744 ms", "770 ms", "797 ms", "825 ms", "853 ms", "882 ms", "912 ms", "942 ms", "974 ms", "1.01 s", "1.04 s", "1.07 s", "1.11 s", "1.14 s", "1.18 s", "1.22 s", "1.26 s", "1.30 s", "1.34 s", "1.38 s", "1.43 s", "1.47 s", "1.52 s", "1.57 s", "1.62 s", "1.67 s", "1.73 s", "1.78 s", "1.84 s", "1.90 s", "1.96 s", "2.03 s", "2.09 s", "2.16 s", "2.23 s", "2.31 s", "2.39 s", "2.47 s", "2.55 s", "2.64 s", "2.73 s", "2.83 s", "2.93 s", "3.04 s", "3.15 s", "3.27 s", "3.40 s", "3.53 s", "3.67 s", "3.81 s", "3.97 s", "4.13 s", "4.30 s", "4.49 s", "4.69 s", "4.90 s", "5.13 s", "5.37 s", "5.63 s", "5.91 s", "6.22 s", "6.55 s", "6.92 s", "7.32 s", "7.75 s", "8.24 s", "8.78 s", "9.38 s", "10.1 s", "10.8 s", "11.7 s", "12.7 s", "13.9 s", "15.3 s", "17.0 s", "19.0 s", "21.6 s", "24.8 s", "29.2 s", "35.4 s", "44.6 s", "59.9 s", "90.6 s", "183 s", "∞"] },
+  1006: { unit: "%", values: ["−100%", "−98%", "−97%", "−95%", "−94%", "−92%", "−91%", "−89%", "−87%", "−86%", "−84%", "−83%", "−81%", "−79%", "−78%", "−76%", "−75%", "−73%", "−72%", "−70%", "−68%", "−67%", "−65%", "−64%", "−62%", "−61%", "−59%", "−57%", "−56%", "−54%", "−53%", "−51%", "−50%", "−48%", "−46%", "−45%", "−43%", "−42%", "−40%", "−39%", "−37%", "−35%", "−34%", "−32%", "−31%", "−29%", "−28%", "−26%", "−24%", "−23%", "−21%", "−20%", "−18%", "−17%", "−15%", "−13%", "−12%", "−10%", "−9%", "−7%", "−6%", "−4%", "−2%", "−1%", "+1%", "+2%", "+4%", "+6%", "+7%", "+9%", "+10%", "+12%", "+13%", "+15%", "+17%", "+18%", "+20%", "+21%", "+23%", "+24%", "+26%", "+28%", "+29%", "+31%", "+32%", "+34%", "+35%", "+37%", "+39%", "+40%", "+42%", "+43%", "+45%", "+46%", "+48%", "+50%", "+51%", "+53%", "+54%", "+56%", "+57%", "+59%", "+61%", "+62%", "+64%", "+65%", "+67%", "+68%", "+70%", "+72%", "+73%", "+75%", "+76%", "+78%", "+79%", "+81%", "+83%", "+84%", "+86%", "+87%", "+89%", "+91%", "+92%", "+94%", "+95%", "+97%", "+98%", "+100%"] },
+  1007: { unit: "ms", values: ["1.45 ms", "2.90 ms", "4.35 ms", "4.35 ms", "5.80 ms", "7.25 ms", "8.70 ms", "10.1 ms", "11.6 ms", "13.0 ms", "14.5 ms", "14.5 ms", "15.9 ms", "17.4 ms", "18.8 ms", "20.3 ms", "21.7 ms", "23.2 ms", "24.6 ms", "27.5 ms", "29.0 ms", "30.4 ms", "31.9 ms", "33.3 ms", "34.8 ms", "36.2 ms", "39.1 ms", "40.6 ms", "42.0 ms", "43.5 ms", "46.4 ms", "47.8 ms", "50.7 ms", "52.2 ms", "53.6 ms", "56.5 ms", "58.0 ms", "60.9 ms", "62.3 ms", "65.2 ms", "68.1 ms", "69.6 ms", "72.5 ms", "75.4 ms", "78.3 ms", "81.2 ms", "84.1 ms", "85.5 ms", "88.4 ms", "92.8 ms", "95.7 ms", "98.6 ms", "101 ms", "104 ms", "109 ms", "112 ms", "115 ms", "119 ms", "123 ms", "126 ms", "130 ms", "135 ms", "139 ms", "144 ms", "148 ms", "152 ms", "158 ms", "162 ms", "168 ms", "173 ms", "178 ms", "184 ms", "190 ms", "197 ms", "203 ms", "210 ms", "216 ms", "223 ms", "231 ms", "239 ms", "246 ms", "255 ms", "264 ms", "274 ms", "283 ms", "293 ms", "304 ms", "315 ms", "328 ms", "339 ms", "352 ms", "367 ms", "381 ms", "396 ms", "412 ms", "429 ms", "448 ms", "468 ms", "489 ms", "512 ms", "536 ms", "563 ms", "590 ms", "621 ms", "654 ms", "690 ms", "729 ms", "773 ms", "822 ms", "876 ms", "935 ms", "1.00 s", "1.08 s", "1.17 s", "1.27 s", "1.38 s", "1.52 s", "1.69 s", "1.89 s", "2.15 s", "2.48 s", "2.91 s", "3.52 s", "4.44 s", "5.97 s", "9.02 s", "18.2 s", "∞"] },
+  1008: { unit: "%", values: ["−100%", "−98%", "−97%", "−95%", "−94%", "−92%", "−91%", "−89%", "−87%", "−86%", "−84%", "−83%", "−81%", "−80%", "−78%", "−76%", "−75%", "−73%", "−72%", "−70%", "−69%", "−67%", "−65%", "−64%", "−62%", "−61%", "−59%", "−57%", "−56%", "−54%", "−53%", "−51%", "−50%", "−48%", "−46%", "−45%", "−43%", "−42%", "−40%", "−39%", "−37%", "−35%", "−34%", "−32%", "−31%", "−29%", "−28%", "−26%", "−24%", "−23%", "−21%", "−20%", "−18%", "−17%", "−15%", "−13%", "−12%", "−10%", "−9%", "−7%", "−6%", "−4%", "−2%", "−1%", "+1%", "+2%", "+4%", "+6%", "+7%", "+9%", "+10%", "+12%", "+13%", "+15%", "+17%", "+18%", "+20%", "+21%", "+23%", "+24%", "+26%", "+28%", "+29%", "+31%", "+32%", "+34%", "+35%", "+37%", "+39%", "+40%", "+42%", "+43%", "+45%", "+46%", "+48%", "+50%", "+51%", "+53%", "+54%", "+56%", "+57%", "+59%", "+61%", "+62%", "+64%", "+65%", "+67%", "+69%", "+70%", "+72%", "+73%", "+75%", "+76%", "+78%", "+80%", "+81%", "+83%", "+84%", "+86%", "+87%", "+89%", "+91%", "+92%", "+94%", "+95%", "+97%", "+98%", "+100%"] },
+  1009: { unit: "st", values: ["0.0 st", "+0.0 st", "+0.1 st", "+0.3 st", "+0.5 st", "+0.8 st", "+1.2 st", "+1.6 st", "+2.1 st", "+2.6 st", "+3.1 st", "+3.7 st", "+4.4 st", "+5.0 st", "+5.7 st", "+6.4 st", "+7.1 st", "+7.8 st", "+8.6 st", "+9.4 st", "+10.1 st", "+10.9 st", "+11.7 st", "+12.4 st", "+13.2 st", "+14.0 st", "+14.7 st", "+15.5 st", "+16.2 st", "+17.0 st", "+17.7 st", "+18.5 st", "+19.2 st", "+19.9 st", "+20.6 st", "+21.3 st", "+22.0 st", "+22.7 st", "+23.4 st", "+24.1 st", "+24.7 st", "+25.4 st", "+26.0 st", "+26.7 st", "+27.3 st", "+27.9 st", "+28.5 st", "+29.1 st", "+29.7 st", "+30.3 st", "+30.9 st", "+31.5 st", "+32.0 st", "+32.6 st", "+33.1 st", "+33.7 st", "+34.2 st", "+34.8 st", "+35.3 st", "+35.8 st", "+36.3 st", "+36.8 st", "+37.3 st", "+37.8 st", "+38.3 st", "+38.8 st", "+39.2 st", "+39.7 st", "+40.2 st", "+40.6 st", "+41.1 st", "+41.5 st", "+42.0 st", "+42.4 st", "+42.8 st", "+43.2 st", "+43.7 st", "+44.1 st", "+44.5 st", "+44.9 st", "+45.3 st", "+45.7 st", "+46.1 st", "+46.5 st", "+46.9 st", "+47.3 st", "+47.6 st", "+48.0 st", "+48.4 st", "+48.8 st", "+49.1 st", "+49.5 st", "+49.8 st", "+50.2 st", "+50.5 st", "+50.9 st", "+51.2 st", "+51.6 st", "+51.9 st", "+52.2 st", "+52.6 st", "+52.9 st", "+53.2 st", "+53.6 st", "+53.9 st", "+54.2 st", "+54.5 st", "+54.8 st", "+55.1 st", "+55.4 st", "+55.7 st", "+56.0 st", "+56.3 st", "+56.6 st", "+56.9 st", "+57.2 st", "+57.5 st", "+57.8 st", "+58.1 st", "+58.4 st", "+58.6 st", "+58.9 st", "+59.2 st", "+59.5 st", "+59.7 st", "+60.0 st", "+60.3 st", "+60.5 st"] },
+  1011: { unit: "%", values: ["±0%", "±1%", "±2%", "±2%", "±3%", "±4%", "±5%", "±6%", "±6%", "±7%", "±8%", "±9%", "±9%", "±10%", "±11%", "±12%", "±13%", "±13%", "±14%", "±15%", "±16%", "±17%", "±17%", "±18%", "±19%", "±20%", "±20%", "±21%", "±22%", "±23%", "±24%", "±24%", "±25%", "±26%", "±27%", "±28%", "±28%", "±29%", "±30%", "±31%", "±31%", "±32%", "±33%", "±34%", "±35%", "±35%", "±36%", "±37%", "±38%", "±39%", "±39%", "±40%", "±41%", "±42%", "±43%", "±43%", "±44%", "±45%", "±46%", "±46%", "±47%", "±48%", "±49%", "±50%", "±50%", "±51%", "±52%", "±53%", "±54%", "±54%", "±55%", "±56%", "±57%", "±57%", "±58%", "±59%", "±60%", "±61%", "±61%", "±62%", "±63%", "±64%", "±65%", "±65%", "±66%", "±67%", "±68%", "±69%", "±69%", "±70%", "±71%", "±72%", "±72%", "±73%", "±74%", "±75%", "±76%", "±76%", "±77%", "±78%", "±79%", "±80%", "±80%", "±81%", "±82%", "±83%", "±83%", "±84%", "±85%", "±86%", "±87%", "±87%", "±88%", "±89%", "±90%", "±91%", "±91%", "±92%", "±93%", "±94%", "±94%", "±95%", "±96%", "±97%", "±98%", "±98%", "±99%", "±100%"] },
+  1013: { unit: "%", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  1014: { unit: "Hz", values: ["8.18 Hz", "8.66 Hz", "9.18 Hz", "9.72 Hz", "10.3 Hz", "10.9 Hz", "11.6 Hz", "12.2 Hz", "13.0 Hz", "13.8 Hz", "14.6 Hz", "15.4 Hz", "16.4 Hz", "17.3 Hz", "18.4 Hz", "19.4 Hz", "20.6 Hz", "21.8 Hz", "23.1 Hz", "24.5 Hz", "26.0 Hz", "27.5 Hz", "29.1 Hz", "30.9 Hz", "32.7 Hz", "34.6 Hz", "36.7 Hz", "38.9 Hz", "41.2 Hz", "43.7 Hz", "46.2 Hz", "49.0 Hz", "51.9 Hz", "55.0 Hz", "58.3 Hz", "61.7 Hz", "65.4 Hz", "69.3 Hz", "73.4 Hz", "77.8 Hz", "82.4 Hz", "87.3 Hz", "92.5 Hz", "98.0 Hz", "104 Hz", "110 Hz", "117 Hz", "123 Hz", "131 Hz", "139 Hz", "147 Hz", "156 Hz", "165 Hz", "175 Hz", "185 Hz", "196 Hz", "208 Hz", "220 Hz", "233 Hz", "247 Hz", "262 Hz", "277 Hz", "294 Hz", "311 Hz", "330 Hz", "349 Hz", "370 Hz", "392 Hz", "415 Hz", "440 Hz", "466 Hz", "494 Hz", "523 Hz", "554 Hz", "587 Hz", "622 Hz", "659 Hz", "698 Hz", "740 Hz", "784 Hz", "831 Hz", "880 Hz", "932 Hz", "988 Hz", "1.05 kHz", "1.11 kHz", "1.17 kHz", "1.24 kHz", "1.32 kHz", "1.40 kHz", "1.48 kHz", "1.57 kHz", "1.66 kHz", "1.76 kHz", "1.86 kHz", "1.98 kHz", "2.09 kHz", "2.22 kHz", "2.35 kHz", "2.49 kHz", "2.64 kHz", "2.79 kHz", "2.96 kHz", "3.14 kHz", "3.32 kHz", "3.52 kHz", "3.73 kHz", "3.95 kHz", "4.19 kHz", "4.43 kHz", "4.70 kHz", "4.98 kHz", "5.27 kHz", "5.59 kHz", "5.92 kHz", "6.27 kHz", "6.64 kHz", "7.04 kHz", "7.46 kHz", "7.90 kHz", "8.37 kHz", "8.87 kHz", "9.40 kHz", "9.96 kHz", "10.5 kHz", "11.2 kHz", "11.8 kHz", "12.5 kHz"] },
+  1018: { unit: "%", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  1019: { unit: "x", values: ["0.25x", "0.28x", "0.31x", "0.34x", "0.37x", "0.40x", "0.43x", "0.46x", "0.49x", "0.52x", "0.54x", "0.57x", "0.60x", "0.63x", "0.66x", "0.69x", "0.72x", "0.75x", "0.78x", "0.81x", "0.84x", "0.87x", "0.90x", "0.93x", "0.96x", "0.99x", "1.02x", "1.05x", "1.08x", "1.11x", "1.13x", "1.16x", "1.19x", "1.22x", "1.25x", "1.28x", "1.31x", "1.34x", "1.37x", "1.40x", "1.43x", "1.46x", "1.49x", "1.52x", "1.55x", "1.58x", "1.61x", "1.64x", "1.67x", "1.70x", "1.72x", "1.75x", "1.78x", "1.81x", "1.84x", "1.87x", "1.90x", "1.93x", "1.96x", "1.99x", "2.02x", "2.05x", "2.08x", "2.11x", "2.14x", "2.17x", "2.20x", "2.23x", "2.26x", "2.29x", "2.31x", "2.34x", "2.37x", "2.40x", "2.43x", "2.46x", "2.49x", "2.52x", "2.55x", "2.58x", "2.61x", "2.64x", "2.67x", "2.70x", "2.73x", "2.76x", "2.79x", "2.82x", "2.85x", "2.88x", "2.90x", "2.93x", "2.96x", "2.99x", "3.02x", "3.05x", "3.08x", "3.11x", "3.14x", "3.17x", "3.20x", "3.23x", "3.26x", "3.29x", "3.32x", "3.35x", "3.38x", "3.41x", "3.44x", "3.47x", "3.49x", "3.52x", "3.55x", "3.58x", "3.61x", "3.64x", "3.67x", "3.70x", "3.73x", "3.76x", "3.79x", "3.82x", "3.85x", "3.88x", "3.91x", "3.94x", "3.97x", "4.00x"] },
+  1020: { unit: "Hz", values: ["0 Hz", "8.30 Hz", "16.7 Hz", "25.3 Hz", "34.0 Hz", "42.8 Hz", "51.8 Hz", "60.9 Hz", "70.1 Hz", "79.5 Hz", "89.0 Hz", "98.7 Hz", "109 Hz", "119 Hz", "129 Hz", "139 Hz", "150 Hz", "160 Hz", "171 Hz", "182 Hz", "194 Hz", "205 Hz", "217 Hz", "229 Hz", "241 Hz", "253 Hz", "266 Hz", "279 Hz", "292 Hz", "305 Hz", "318 Hz", "332 Hz", "346 Hz", "361 Hz", "375 Hz", "390 Hz", "406 Hz", "421 Hz", "437 Hz", "453 Hz", "470 Hz", "487 Hz", "504 Hz", "522 Hz", "540 Hz", "558 Hz", "577 Hz", "596 Hz", "616 Hz", "636 Hz", "657 Hz", "678 Hz", "700 Hz", "722 Hz", "745 Hz", "768 Hz", "792 Hz", "817 Hz", "842 Hz", "868 Hz", "895 Hz", "922 Hz", "950 Hz", "979 Hz", "1.01 kHz", "1.04 kHz", "1.07 kHz", "1.10 kHz", "1.14 kHz", "1.17 kHz", "1.21 kHz", "1.24 kHz", "1.28 kHz", "1.32 kHz", "1.36 kHz", "1.40 kHz", "1.45 kHz", "1.49 kHz", "1.54 kHz", "1.58 kHz", "1.63 kHz", "1.69 kHz", "1.74 kHz", "1.80 kHz", "1.85 kHz", "1.91 kHz", "1.98 kHz", "2.04 kHz", "2.11 kHz", "2.18 kHz", "2.26 kHz", "2.33 kHz", "2.42 kHz", "2.50 kHz", "2.59 kHz", "2.69 kHz", "2.79 kHz", "2.89 kHz", "3.00 kHz", "3.12 kHz", "3.24 kHz", "3.37 kHz", "3.51 kHz", "3.66 kHz", "3.82 kHz", "3.99 kHz", "4.17 kHz", "4.37 kHz", "4.58 kHz", "4.80 kHz", "5.05 kHz", "5.32 kHz", "5.61 kHz", "5.93 kHz", "6.28 kHz", "6.66 kHz", "7.09 kHz", "7.57 kHz", "8.11 kHz", "8.73 kHz", "9.43 kHz", "10.2 kHz", "11.2 kHz", "12.3 kHz", "13.6 kHz", "15.2 kHz", "17.2 kHz", "19.8 kHz"] },
+  1021: { unit: "Q", values: ["Q 0.50", "Q 0.50", "Q 0.51", "Q 0.51", "Q 0.52", "Q 0.52", "Q 0.52", "Q 0.53", "Q 0.53", "Q 0.54", "Q 0.54", "Q 0.55", "Q 0.55", "Q 0.56", "Q 0.56", "Q 0.57", "Q 0.57", "Q 0.58", "Q 0.58", "Q 0.59", "Q 0.59", "Q 0.60", "Q 0.60", "Q 0.61", "Q 0.62", "Q 0.62", "Q 0.63", "Q 0.64", "Q 0.64", "Q 0.65", "Q 0.65", "Q 0.66", "Q 0.67", "Q 0.68", "Q 0.68", "Q 0.69", "Q 0.70", "Q 0.71", "Q 0.71", "Q 0.72", "Q 0.73", "Q 0.74", "Q 0.75", "Q 0.76", "Q 0.77", "Q 0.77", "Q 0.78", "Q 0.79", "Q 0.80", "Q 0.81", "Q 0.82", "Q 0.84", "Q 0.85", "Q 0.86", "Q 0.87", "Q 0.88", "Q 0.89", "Q 0.91", "Q 0.92", "Q 0.93", "Q 0.95", "Q 0.96", "Q 0.98", "Q 0.99", "Q 1.01", "Q 1.02", "Q 1.04", "Q 1.06", "Q 1.08", "Q 1.09", "Q 1.11", "Q 1.13", "Q 1.15", "Q 1.18", "Q 1.20", "Q 1.22", "Q 1.25", "Q 1.27", "Q 1.30", "Q 1.32", "Q 1.35", "Q 1.38", "Q 1.41", "Q 1.44", "Q 1.48", "Q 1.51", "Q 1.55", "Q 1.59", "Q 1.63", "Q 1.67", "Q 1.72", "Q 1.76", "Q 1.81", "Q 1.87", "Q 1.92", "Q 1.98", "Q 2.05", "Q 2.12", "Q 2.19", "Q 2.27", "Q 2.35", "Q 2.44", "Q 2.54", "Q 2.65", "Q 2.76", "Q 2.89", "Q 3.02", "Q 3.17", "Q 3.34", "Q 3.53", "Q 3.74", "Q 3.97", "Q 4.23", "Q 4.54", "Q 4.88", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25"] },
+  1023: { unit: "dB", values: ["−8.0 dB", "−8.0 dB", "−7.9 dB", "−7.9 dB", "−7.8 dB", "−7.8 dB", "−7.7 dB", "−7.6 dB", "−7.5 dB", "−7.3 dB", "−7.2 dB", "−7.0 dB", "−6.9 dB", "−6.7 dB", "−6.5 dB", "−6.3 dB", "−6.1 dB", "−5.9 dB", "−5.7 dB", "−5.4 dB", "−5.2 dB", "−5.0 dB", "−4.7 dB", "−4.5 dB", "−4.2 dB", "−4.0 dB", "−3.7 dB", "−3.5 dB", "−3.2 dB", "−2.9 dB", "−2.7 dB", "−2.4 dB", "−2.1 dB", "−1.9 dB", "−1.6 dB", "−1.4 dB", "−1.1 dB", "−0.8 dB", "−0.6 dB", "−0.3 dB", "−0.0 dB", "+0.2 dB", "+0.5 dB", "+0.7 dB", "+1.0 dB", "+1.2 dB", "+1.5 dB", "+1.7 dB", "+2.0 dB", "+2.2 dB", "+2.5 dB", "+2.7 dB", "+3.0 dB", "+3.2 dB", "+3.4 dB", "+3.7 dB", "+3.9 dB", "+4.1 dB", "+4.4 dB", "+4.6 dB", "+4.8 dB", "+5.0 dB", "+5.2 dB", "+5.5 dB", "+5.7 dB", "+5.9 dB", "+6.1 dB", "+6.3 dB", "+6.5 dB", "+6.7 dB", "+6.9 dB", "+7.1 dB", "+7.3 dB", "+7.5 dB", "+7.7 dB", "+7.9 dB", "+8.1 dB", "+8.3 dB", "+8.5 dB", "+8.7 dB", "+8.9 dB", "+9.1 dB", "+9.3 dB", "+9.4 dB", "+9.6 dB", "+9.8 dB", "+10.0 dB", "+10.1 dB", "+10.3 dB", "+10.5 dB", "+10.7 dB", "+10.8 dB", "+11.0 dB", "+11.2 dB", "+11.3 dB", "+11.5 dB", "+11.7 dB", "+11.8 dB", "+12.0 dB", "+12.1 dB", "+12.3 dB", "+12.5 dB", "+12.6 dB", "+12.8 dB", "+12.9 dB", "+13.1 dB", "+13.2 dB", "+13.4 dB", "+13.5 dB", "+13.7 dB", "+13.8 dB", "+14.0 dB", "+14.1 dB", "+14.2 dB", "+14.4 dB", "+14.5 dB", "+14.7 dB", "+14.8 dB", "+14.9 dB", "+15.1 dB", "+15.2 dB", "+15.3 dB", "+15.5 dB", "+15.6 dB", "+15.7 dB", "+15.9 dB", "+16.0 dB", "+16.1 dB"] },
+  1024: { unit: "Hz", values: ["2.9 h", "22 min", "6 min", "3 min", "0.012 Hz", "0.021 Hz", "0.033 Hz", "0.049 Hz", "0.070 Hz", "0.095 Hz", "0.13 Hz", "0.16 Hz", "0.21 Hz", "0.26 Hz", "0.32 Hz", "0.39 Hz", "0.47 Hz", "0.56 Hz", "0.65 Hz", "0.76 Hz", "0.88 Hz", "1.02 Hz", "1.16 Hz", "1.32 Hz", "1.49 Hz", "1.68 Hz", "1.88 Hz", "2.09 Hz", "2.33 Hz", "2.57 Hz", "2.84 Hz", "3.13 Hz", "3.43 Hz", "3.75 Hz", "4.09 Hz", "4.45 Hz", "4.83 Hz", "5.23 Hz", "5.66 Hz", "6.10 Hz", "6.57 Hz", "7.07 Hz", "7.58 Hz", "8.12 Hz", "8.69 Hz", "9.28 Hz", "9.90 Hz", "10.5 Hz", "11.2 Hz", "11.9 Hz", "12.7 Hz", "13.4 Hz", "14.2 Hz", "15.0 Hz", "15.9 Hz", "16.7 Hz", "17.7 Hz", "18.6 Hz", "19.6 Hz", "20.6 Hz", "21.6 Hz", "22.7 Hz", "23.8 Hz", "25.0 Hz", "26.2 Hz", "27.4 Hz", "28.7 Hz", "30.0 Hz", "31.3 Hz", "32.7 Hz", "34.1 Hz", "35.6 Hz", "37.1 Hz", "38.6 Hz", "40.2 Hz", "41.9 Hz", "43.5 Hz", "45.3 Hz", "47.0 Hz", "48.8 Hz", "50.7 Hz", "52.6 Hz", "54.5 Hz", "56.5 Hz", "58.6 Hz", "60.7 Hz", "62.8 Hz", "65.0 Hz", "67.2 Hz", "69.5 Hz", "71.9 Hz", "74.3 Hz", "76.7 Hz", "79.2 Hz", "81.8 Hz", "84.4 Hz", "87.0 Hz", "89.8 Hz", "92.5 Hz", "95.4 Hz", "98.3 Hz", "101 Hz", "104 Hz", "107 Hz", "110 Hz", "114 Hz", "117 Hz", "120 Hz", "124 Hz", "127 Hz", "130 Hz", "134 Hz", "138 Hz", "141 Hz", "145 Hz", "149 Hz", "153 Hz", "157 Hz", "161 Hz", "165 Hz", "169 Hz", "173 Hz", "177 Hz", "182 Hz", "186 Hz", "191 Hz", "195 Hz", "200 Hz"] },
+  1026: { unit: "%", values: ["±0%", "±1%", "±2%", "±2%", "±3%", "±4%", "±5%", "±6%", "±6%", "±7%", "±8%", "±9%", "±9%", "±10%", "±11%", "±12%", "±13%", "±13%", "±14%", "±15%", "±16%", "±17%", "±17%", "±18%", "±19%", "±20%", "±20%", "±21%", "±22%", "±23%", "±24%", "±24%", "±25%", "±26%", "±27%", "±28%", "±28%", "±29%", "±30%", "±31%", "±31%", "±32%", "±33%", "±34%", "±35%", "±35%", "±36%", "±37%", "±38%", "±39%", "±39%", "±40%", "±41%", "±42%", "±43%", "±43%", "±44%", "±45%", "±46%", "±46%", "±47%", "±48%", "±49%", "±50%", "±50%", "±51%", "±52%", "±53%", "±54%", "±54%", "±55%", "±56%", "±57%", "±57%", "±58%", "±59%", "±60%", "±61%", "±61%", "±62%", "±63%", "±64%", "±65%", "±65%", "±66%", "±67%", "±68%", "±69%", "±69%", "±70%", "±71%", "±72%", "±72%", "±73%", "±74%", "±75%", "±76%", "±76%", "±77%", "±78%", "±79%", "±80%", "±80%", "±81%", "±82%", "±83%", "±83%", "±84%", "±85%", "±86%", "±87%", "±87%", "±88%", "±89%", "±90%", "±91%", "±91%", "±92%", "±93%", "±94%", "±94%", "±95%", "±96%", "±97%", "±98%", "±98%", "±99%", "±100%"] },
+  1029: { unit: "deg", values: ["0°", "3°", "6°", "9°", "11°", "14°", "17°", "20°", "23°", "26°", "28°", "31°", "34°", "37°", "40°", "43°", "45°", "48°", "51°", "54°", "57°", "60°", "62°", "65°", "68°", "71°", "74°", "77°", "79°", "82°", "85°", "88°", "91°", "94°", "96°", "99°", "102°", "105°", "108°", "111°", "113°", "116°", "119°", "122°", "125°", "128°", "130°", "133°", "136°", "139°", "142°", "145°", "147°", "150°", "153°", "156°", "159°", "162°", "164°", "167°", "170°", "173°", "176°", "179°", "181°", "184°", "187°", "190°", "193°", "196°", "198°", "201°", "204°", "207°", "210°", "213°", "215°", "218°", "221°", "224°", "227°", "230°", "232°", "235°", "238°", "241°", "244°", "247°", "249°", "252°", "255°", "258°", "261°", "264°", "266°", "269°", "272°", "275°", "278°", "281°", "283°", "286°", "289°", "292°", "295°", "298°", "300°", "303°", "306°", "309°", "312°", "315°", "317°", "320°", "323°", "326°", "329°", "332°", "334°", "337°", "340°", "343°", "346°", "349°", "351°", "354°", "357°", "360°"] },
+  1031: { unit: "dB", values: ["−∞ dB", "−42.1 dB", "−36.1 dB", "−32.5 dB", "−30.0 dB", "−28.1 dB", "−26.5 dB", "−25.2 dB", "−24.0 dB", "−23.0 dB", "−22.1 dB", "−21.2 dB", "−20.5 dB", "−19.8 dB", "−19.2 dB", "−18.6 dB", "−18.0 dB", "−17.5 dB", "−17.0 dB", "−16.5 dB", "−16.1 dB", "−15.6 dB", "−15.2 dB", "−14.8 dB", "−14.5 dB", "−14.1 dB", "−13.8 dB", "−13.4 dB", "−13.1 dB", "−12.8 dB", "−12.5 dB", "−12.2 dB", "−12.0 dB", "−11.7 dB", "−11.4 dB", "−11.2 dB", "−11.0 dB", "−10.7 dB", "−10.5 dB", "−10.3 dB", "−10.0 dB", "−9.8 dB", "−9.6 dB", "−9.4 dB", "−9.2 dB", "−9.0 dB", "−8.8 dB", "−8.6 dB", "−8.5 dB", "−8.3 dB", "−8.1 dB", "−7.9 dB", "−7.8 dB", "−7.6 dB", "−7.4 dB", "−7.3 dB", "−7.1 dB", "−7.0 dB", "−6.8 dB", "−6.7 dB", "−6.5 dB", "−6.4 dB", "−6.2 dB", "−6.1 dB", "−6.0 dB", "−5.8 dB", "−5.7 dB", "−5.6 dB", "−5.4 dB", "−5.3 dB", "−5.2 dB", "−5.1 dB", "−4.9 dB", "−4.8 dB", "−4.7 dB", "−4.6 dB", "−4.5 dB", "−4.3 dB", "−4.2 dB", "−4.1 dB", "−4.0 dB", "−3.9 dB", "−3.8 dB", "−3.7 dB", "−3.6 dB", "−3.5 dB", "−3.4 dB", "−3.3 dB", "−3.2 dB", "−3.1 dB", "−3.0 dB", "−2.9 dB", "−2.8 dB", "−2.7 dB", "−2.6 dB", "−2.5 dB", "−2.4 dB", "−2.3 dB", "−2.3 dB", "−2.2 dB", "−2.1 dB", "−2.0 dB", "−1.9 dB", "−1.8 dB", "−1.7 dB", "−1.7 dB", "−1.6 dB", "−1.5 dB", "−1.4 dB", "−1.3 dB", "−1.2 dB", "−1.2 dB", "−1.1 dB", "−1.0 dB", "−0.9 dB", "−0.9 dB", "−0.8 dB", "−0.7 dB", "−0.6 dB", "−0.6 dB", "−0.5 dB", "−0.4 dB", "−0.3 dB", "−0.3 dB", "−0.2 dB", "−0.1 dB", "−0.1 dB", "0.0 dB"] },
+  1032: { unit: "L/R", values: ["L100%", "L98%", "L97%", "L95%", "L94%", "L92%", "L90%", "L89%", "L87%", "L86%", "L84%", "L83%", "L81%", "L79%", "L78%", "L76%", "L75%", "L73%", "L71%", "L70%", "L68%", "L67%", "L65%", "L63%", "L62%", "L60%", "L59%", "L57%", "L56%", "L54%", "L52%", "L51%", "L49%", "L48%", "L46%", "L44%", "L43%", "L41%", "L40%", "L38%", "L37%", "L35%", "L33%", "L32%", "L30%", "L29%", "L27%", "L25%", "L24%", "L22%", "L21%", "L19%", "L17%", "L16%", "L14%", "L13%", "L11%", "L10%", "L8%", "L6%", "L5%", "L3%", "L2%", "C", "R2%", "R3%", "R5%", "R6%", "R8%", "R9%", "R11%", "R13%", "R14%", "R16%", "R17%", "R19%", "R20%", "R22%", "R23%", "R25%", "R27%", "R28%", "R30%", "R31%", "R33%", "R34%", "R36%", "R38%", "R39%", "R41%", "R42%", "R44%", "R45%", "R47%", "R48%", "R50%", "R52%", "R53%", "R55%", "R56%", "R58%", "R59%", "R61%", "R63%", "R64%", "R66%", "R67%", "R69%", "R70%", "R72%", "R73%", "R75%", "R77%", "R78%", "R80%", "R81%", "R83%", "R84%", "R86%", "R88%", "R89%", "R91%", "R92%", "R94%", "R95%", "R97%", "R98%", "R100%"] },
+  1033: { unit: "Hz", values: ["0 Hz", "61.8 Hz", "124 Hz", "188 Hz", "252 Hz", "317 Hz", "383 Hz", "450 Hz", "518 Hz", "586 Hz", "656 Hz", "727 Hz", "798 Hz", "871 Hz", "945 Hz", "1.02 kHz", "1.10 kHz", "1.17 kHz", "1.25 kHz", "1.33 kHz", "1.41 kHz", "1.49 kHz", "1.57 kHz", "1.66 kHz", "1.74 kHz", "1.83 kHz", "1.92 kHz", "2.01 kHz", "2.10 kHz", "2.19 kHz", "2.29 kHz", "2.38 kHz", "2.48 kHz", "2.58 kHz", "2.68 kHz", "2.78 kHz", "2.88 kHz", "2.99 kHz", "3.09 kHz", "3.20 kHz", "3.31 kHz", "3.43 kHz", "3.54 kHz", "3.66 kHz", "3.78 kHz", "3.90 kHz", "4.02 kHz", "4.15 kHz", "4.28 kHz", "4.41 kHz", "4.54 kHz", "4.67 kHz", "4.81 kHz", "4.95 kHz", "5.10 kHz", "5.24 kHz", "5.39 kHz", "5.55 kHz", "5.70 kHz", "5.86 kHz", "6.03 kHz", "6.19 kHz", "6.36 kHz", "6.53 kHz", "6.71 kHz", "6.89 kHz", "7.08 kHz", "7.27 kHz", "7.46 kHz", "7.66 kHz", "7.86 kHz", "8.07 kHz", "8.29 kHz", "8.50 kHz", "8.73 kHz", "8.96 kHz", "9.19 kHz", "9.43 kHz", "9.68 kHz", "9.94 kHz", "10.2 kHz", "10.5 kHz", "10.7 kHz", "11.0 kHz", "11.3 kHz", "11.6 kHz", "11.9 kHz", "12.2 kHz", "12.6 kHz", "12.9 kHz", "13.3 kHz", "13.6 kHz", "14.0 kHz", "14.4 kHz", "14.8 kHz", "15.2 kHz", "15.6 kHz", "16.0 kHz", "16.5 kHz", "17.0 kHz", "17.4 kHz", "18.0 kHz", "18.5 kHz", "19.0 kHz", "19.6 kHz", "20.2 kHz", "20.8 kHz", "21.4 kHz", "22.1 kHz", "22.8 kHz", "23.5 kHz", "24.3 kHz", "25.1 kHz", "25.9 kHz", "26.8 kHz", "27.7 kHz", "28.7 kHz", "29.7 kHz", "30.8 kHz", "32.0 kHz", "33.2 kHz", "34.5 kHz", "35.8 kHz", "37.3 kHz", "38.8 kHz", "40.5 kHz", "42.2 kHz", "44.1 kHz"] },
+  1034: { unit: "dB", values: ["−0.1 dB", "+0.0 dB", "+0.1 dB", "+0.3 dB", "+0.4 dB", "+0.5 dB", "+0.7 dB", "+0.8 dB", "+1.0 dB", "+1.1 dB", "+1.2 dB", "+1.4 dB", "+1.5 dB", "+1.6 dB", "+1.8 dB", "+1.9 dB", "+2.1 dB", "+2.2 dB", "+2.3 dB", "+2.5 dB", "+2.6 dB", "+2.8 dB", "+2.9 dB", "+3.0 dB", "+3.2 dB", "+3.3 dB", "+3.5 dB", "+3.6 dB", "+3.8 dB", "+3.9 dB", "+4.0 dB", "+4.2 dB", "+4.3 dB", "+4.5 dB", "+4.6 dB", "+4.8 dB", "+4.9 dB", "+5.1 dB", "+5.2 dB", "+5.4 dB", "+5.5 dB", "+5.7 dB", "+5.8 dB", "+6.0 dB", "+6.1 dB", "+6.3 dB", "+6.4 dB", "+6.6 dB", "+6.8 dB", "+6.9 dB", "+7.1 dB", "+7.2 dB", "+7.4 dB", "+7.6 dB", "+7.7 dB", "+7.9 dB", "+8.1 dB", "+8.2 dB", "+8.4 dB", "+8.6 dB", "+8.7 dB", "+8.9 dB", "+9.1 dB", "+9.3 dB", "+9.5 dB", "+9.6 dB", "+9.8 dB", "+10.0 dB", "+10.2 dB", "+10.4 dB", "+10.6 dB", "+10.8 dB", "+11.0 dB", "+11.2 dB", "+11.4 dB", "+11.6 dB", "+11.8 dB", "+12.0 dB", "+12.2 dB", "+12.4 dB", "+12.7 dB", "+12.9 dB", "+13.1 dB", "+13.3 dB", "+13.6 dB", "+13.8 dB", "+14.1 dB", "+14.3 dB", "+14.6 dB", "+14.8 dB", "+15.1 dB", "+15.4 dB", "+15.6 dB", "+15.9 dB", "+16.2 dB", "+16.5 dB", "+16.8 dB", "+17.1 dB", "+17.5 dB", "+17.8 dB", "+18.1 dB", "+18.5 dB", "+18.9 dB", "+19.2 dB", "+19.6 dB", "+20.0 dB", "+20.5 dB", "+20.9 dB", "+21.4 dB", "+21.9 dB", "+22.4 dB", "+22.9 dB", "+23.5 dB", "+24.1 dB", "+24.7 dB", "+25.4 dB", "+26.1 dB", "+26.9 dB", "+27.8 dB", "+28.7 dB", "+29.8 dB", "+31.0 dB", "+32.3 dB", "+34.0 dB", "+35.9 dB", "+38.5 dB", "+42.0 dB", "+48.1 dB"] },
+  2e3: { unit: "Hz", values: ["8.18 Hz", "8.66 Hz", "9.18 Hz", "9.72 Hz", "10.3 Hz", "10.9 Hz", "11.6 Hz", "12.2 Hz", "13.0 Hz", "13.8 Hz", "14.6 Hz", "15.4 Hz", "16.4 Hz", "17.3 Hz", "18.4 Hz", "19.4 Hz", "20.6 Hz", "21.8 Hz", "23.1 Hz", "24.5 Hz", "26.0 Hz", "27.5 Hz", "29.1 Hz", "30.9 Hz", "32.7 Hz", "34.6 Hz", "36.7 Hz", "38.9 Hz", "41.2 Hz", "43.7 Hz", "46.2 Hz", "49.0 Hz", "51.9 Hz", "55.0 Hz", "58.3 Hz", "61.7 Hz", "65.4 Hz", "69.3 Hz", "73.4 Hz", "77.8 Hz", "82.4 Hz", "87.3 Hz", "92.5 Hz", "98.0 Hz", "104 Hz", "110 Hz", "117 Hz", "123 Hz", "131 Hz", "139 Hz", "147 Hz", "156 Hz", "165 Hz", "175 Hz", "185 Hz", "196 Hz", "208 Hz", "220 Hz", "233 Hz", "247 Hz", "262 Hz", "277 Hz", "294 Hz", "311 Hz", "330 Hz", "349 Hz", "370 Hz", "392 Hz", "415 Hz", "440 Hz", "466 Hz", "494 Hz", "523 Hz", "554 Hz", "587 Hz", "622 Hz", "659 Hz", "698 Hz", "740 Hz", "784 Hz", "831 Hz", "880 Hz", "932 Hz", "988 Hz", "1.05 kHz", "1.11 kHz", "1.17 kHz", "1.24 kHz", "1.32 kHz", "1.40 kHz", "1.48 kHz", "1.57 kHz", "1.66 kHz", "1.76 kHz", "1.86 kHz", "1.98 kHz", "2.09 kHz", "2.22 kHz", "2.35 kHz", "2.49 kHz", "2.64 kHz", "2.79 kHz", "2.96 kHz", "3.14 kHz", "3.32 kHz", "3.52 kHz", "3.73 kHz", "3.95 kHz", "4.19 kHz", "4.43 kHz", "4.70 kHz", "4.98 kHz", "5.27 kHz", "5.59 kHz", "5.92 kHz", "6.27 kHz", "6.64 kHz", "7.04 kHz", "7.46 kHz", "7.90 kHz", "8.37 kHz", "8.87 kHz", "9.40 kHz", "9.96 kHz", "10.5 kHz", "11.2 kHz", "11.8 kHz", "12.5 kHz"] },
+  2001: { unit: "ct", values: ["−52.3 ct", "−51.4 ct", "−50.6 ct", "−49.7 ct", "−48.9 ct", "−48.1 ct", "−47.2 ct", "−46.4 ct", "−45.6 ct", "−44.8 ct", "−43.9 ct", "−43.1 ct", "−42.3 ct", "−41.4 ct", "−40.6 ct", "−39.8 ct", "−38.9 ct", "−38.1 ct", "−37.3 ct", "−36.5 ct", "−35.6 ct", "−34.8 ct", "−34.0 ct", "−33.1 ct", "−32.3 ct", "−31.5 ct", "−30.7 ct", "−29.8 ct", "−29.0 ct", "−28.2 ct", "−27.4 ct", "−26.5 ct", "−25.7 ct", "−24.9 ct", "−24.1 ct", "−23.3 ct", "−22.4 ct", "−21.6 ct", "−20.8 ct", "−20.0 ct", "−19.2 ct", "−18.3 ct", "−17.5 ct", "−16.7 ct", "−15.9 ct", "−15.1 ct", "−14.2 ct", "−13.4 ct", "−12.6 ct", "−11.8 ct", "−11.0 ct", "−10.2 ct", "−9.3 ct", "−8.5 ct", "−7.7 ct", "−6.9 ct", "−6.1 ct", "−5.3 ct", "−4.5 ct", "−3.7 ct", "−2.8 ct", "−2.0 ct", "−1.2 ct", "−0.4 ct", "+0.4 ct", "+1.2 ct", "+2.0 ct", "+2.8 ct", "+3.6 ct", "+4.5 ct", "+5.3 ct", "+6.1 ct", "+6.9 ct", "+7.7 ct", "+8.5 ct", "+9.3 ct", "+10.1 ct", "+10.9 ct", "+11.7 ct", "+12.5 ct", "+13.3 ct", "+14.1 ct", "+14.9 ct", "+15.7 ct", "+16.5 ct", "+17.3 ct", "+18.1 ct", "+18.9 ct", "+19.7 ct", "+20.5 ct", "+21.3 ct", "+22.1 ct", "+22.9 ct", "+23.7 ct", "+24.5 ct", "+25.3 ct", "+26.1 ct", "+26.9 ct", "+27.7 ct", "+28.5 ct", "+29.3 ct", "+30.1 ct", "+30.9 ct", "+31.7 ct", "+32.5 ct", "+33.3 ct", "+34.1 ct", "+34.9 ct", "+35.7 ct", "+36.5 ct", "+37.3 ct", "+38.1 ct", "+38.9 ct", "+39.7 ct", "+40.5 ct", "+41.2 ct", "+42.0 ct", "+42.8 ct", "+43.6 ct", "+44.4 ct", "+45.2 ct", "+46.0 ct", "+46.8 ct", "+47.6 ct", "+48.4 ct", "+49.1 ct", "+49.9 ct", "+50.7 ct"] },
+  2003: { unit: "%", values: ["0.0%", "0.4%", "0.8%", "1.2%", "1.6%", "2.0%", "2.4%", "2.8%", "3.1%", "3.5%", "3.9%", "4.3%", "4.7%", "5.1%", "5.5%", "5.9%", "6.3%", "6.7%", "7.1%", "7.5%", "7.9%", "8.3%", "8.7%", "9.1%", "9.4%", "9.8%", "10%", "11%", "11%", "11%", "12%", "12%", "13%", "13%", "13%", "14%", "14%", "15%", "15%", "15%", "16%", "16%", "17%", "17%", "17%", "18%", "18%", "19%", "19%", "19%", "20%", "20%", "20%", "21%", "21%", "22%", "22%", "22%", "23%", "23%", "24%", "24%", "24%", "25%", "25%", "26%", "26%", "26%", "27%", "27%", "28%", "28%", "28%", "29%", "29%", "30%", "30%", "30%", "31%", "31%", "31%", "32%", "32%", "33%", "33%", "33%", "34%", "34%", "35%", "35%", "35%", "36%", "36%", "37%", "37%", "37%", "38%", "38%", "39%", "39%", "39%", "40%", "40%", "41%", "41%", "41%", "42%", "42%", "43%", "43%", "43%", "44%", "44%", "44%", "45%", "45%", "46%", "46%", "46%", "47%", "47%", "48%", "48%", "48%", "49%", "49%", "50%", "50%"] },
+  2004: { unit: "ms", values: ["0 ms", "2.9 ms", "4.3 ms", "4.3 ms", "5.8 ms", "7.2 ms", "8.7 ms", "10 ms", "12 ms", "13 ms", "14 ms", "14 ms", "16 ms", "17 ms", "19 ms", "20 ms", "22 ms", "23 ms", "25 ms", "28 ms", "29 ms", "30 ms", "32 ms", "33 ms", "35 ms", "36 ms", "39 ms", "41 ms", "42 ms", "43 ms", "46 ms", "48 ms", "51 ms", "52 ms", "54 ms", "57 ms", "58 ms", "61 ms", "62 ms", "65 ms", "68 ms", "70 ms", "72 ms", "75 ms", "78 ms", "81 ms", "84 ms", "86 ms", "88 ms", "93 ms", "96 ms", "99 ms", "101 ms", "104 ms", "109 ms", "112 ms", "115 ms", "119 ms", "123 ms", "126 ms", "130 ms", "135 ms", "139 ms", "144 ms", "148 ms", "152 ms", "158 ms", "162 ms", "168 ms", "173 ms", "178 ms", "184 ms", "190 ms", "197 ms", "203 ms", "210 ms", "216 ms", "223 ms", "231 ms", "239 ms", "246 ms", "255 ms", "264 ms", "274 ms", "283 ms", "293 ms", "304 ms", "315 ms", "328 ms", "339 ms", "352 ms", "367 ms", "381 ms", "396 ms", "412 ms", "429 ms", "448 ms", "468 ms", "489 ms", "512 ms", "536 ms", "563 ms", "590 ms", "621 ms", "654 ms", "690 ms", "729 ms", "773 ms", "822 ms", "876 ms", "935 ms", "1.00 s", "1.08 s", "1.17 s", "1.27 s", "1.38 s", "1.52 s", "1.69 s", "1.89 s", "2.15 s", "2.48 s", "2.91 s", "3.52 s", "4.44 s", "5.97 s", "9.02 s", "18.2 s", "∞"] },
+  2005: { unit: "ms", values: ["1.45 ms", "13.0 ms", "24.6 ms", "36.2 ms", "49.3 ms", "60.9 ms", "73.9 ms", "85.5 ms", "98.6 ms", "112 ms", "125 ms", "139 ms", "152 ms", "167 ms", "181 ms", "196 ms", "210 ms", "225 ms", "241 ms", "257 ms", "273 ms", "289 ms", "304 ms", "322 ms", "339 ms", "357 ms", "374 ms", "393 ms", "412 ms", "431 ms", "449 ms", "470 ms", "490 ms", "510 ms", "531 ms", "552 ms", "574 ms", "597 ms", "621 ms", "644 ms", "668 ms", "693 ms", "718 ms", "744 ms", "770 ms", "797 ms", "825 ms", "853 ms", "882 ms", "912 ms", "942 ms", "974 ms", "1.01 s", "1.04 s", "1.07 s", "1.11 s", "1.14 s", "1.18 s", "1.22 s", "1.26 s", "1.30 s", "1.34 s", "1.38 s", "1.43 s", "1.47 s", "1.52 s", "1.57 s", "1.62 s", "1.67 s", "1.73 s", "1.78 s", "1.84 s", "1.90 s", "1.96 s", "2.03 s", "2.09 s", "2.16 s", "2.23 s", "2.31 s", "2.39 s", "2.47 s", "2.55 s", "2.64 s", "2.73 s", "2.83 s", "2.93 s", "3.04 s", "3.15 s", "3.27 s", "3.40 s", "3.53 s", "3.67 s", "3.81 s", "3.97 s", "4.13 s", "4.30 s", "4.49 s", "4.69 s", "4.90 s", "5.13 s", "5.37 s", "5.63 s", "5.91 s", "6.22 s", "6.55 s", "6.92 s", "7.32 s", "7.75 s", "8.24 s", "8.78 s", "9.38 s", "10.1 s", "10.8 s", "11.7 s", "12.7 s", "13.9 s", "15.3 s", "17.0 s", "19.0 s", "21.6 s", "24.8 s", "29.2 s", "35.4 s", "44.6 s", "59.9 s", "90.6 s", "183 s", "∞"] },
+  2006: { unit: "%", values: ["−100%", "−98%", "−97%", "−95%", "−94%", "−92%", "−91%", "−89%", "−87%", "−86%", "−84%", "−83%", "−81%", "−79%", "−78%", "−76%", "−75%", "−73%", "−72%", "−70%", "−68%", "−67%", "−65%", "−64%", "−62%", "−61%", "−59%", "−57%", "−56%", "−54%", "−53%", "−51%", "−50%", "−48%", "−46%", "−45%", "−43%", "−42%", "−40%", "−39%", "−37%", "−35%", "−34%", "−32%", "−31%", "−29%", "−28%", "−26%", "−24%", "−23%", "−21%", "−20%", "−18%", "−17%", "−15%", "−13%", "−12%", "−10%", "−9%", "−7%", "−6%", "−4%", "−2%", "−1%", "+1%", "+2%", "+4%", "+6%", "+7%", "+9%", "+10%", "+12%", "+13%", "+15%", "+17%", "+18%", "+20%", "+21%", "+23%", "+24%", "+26%", "+28%", "+29%", "+31%", "+32%", "+34%", "+35%", "+37%", "+39%", "+40%", "+42%", "+43%", "+45%", "+46%", "+48%", "+50%", "+51%", "+53%", "+54%", "+56%", "+57%", "+59%", "+61%", "+62%", "+64%", "+65%", "+67%", "+68%", "+70%", "+72%", "+73%", "+75%", "+76%", "+78%", "+79%", "+81%", "+83%", "+84%", "+86%", "+87%", "+89%", "+91%", "+92%", "+94%", "+95%", "+97%", "+98%", "+100%"] },
+  2007: { unit: "ms", values: ["1.45 ms", "2.90 ms", "4.35 ms", "4.35 ms", "5.80 ms", "7.25 ms", "8.70 ms", "10.1 ms", "11.6 ms", "13.0 ms", "14.5 ms", "14.5 ms", "15.9 ms", "17.4 ms", "18.8 ms", "20.3 ms", "21.7 ms", "23.2 ms", "24.6 ms", "27.5 ms", "29.0 ms", "30.4 ms", "31.9 ms", "33.3 ms", "34.8 ms", "36.2 ms", "39.1 ms", "40.6 ms", "42.0 ms", "43.5 ms", "46.4 ms", "47.8 ms", "50.7 ms", "52.2 ms", "53.6 ms", "56.5 ms", "58.0 ms", "60.9 ms", "62.3 ms", "65.2 ms", "68.1 ms", "69.6 ms", "72.5 ms", "75.4 ms", "78.3 ms", "81.2 ms", "84.1 ms", "85.5 ms", "88.4 ms", "92.8 ms", "95.7 ms", "98.6 ms", "101 ms", "104 ms", "109 ms", "112 ms", "115 ms", "119 ms", "123 ms", "126 ms", "130 ms", "135 ms", "139 ms", "144 ms", "148 ms", "152 ms", "158 ms", "162 ms", "168 ms", "173 ms", "178 ms", "184 ms", "190 ms", "197 ms", "203 ms", "210 ms", "216 ms", "223 ms", "231 ms", "239 ms", "246 ms", "255 ms", "264 ms", "274 ms", "283 ms", "293 ms", "304 ms", "315 ms", "328 ms", "339 ms", "352 ms", "367 ms", "381 ms", "396 ms", "412 ms", "429 ms", "448 ms", "468 ms", "489 ms", "512 ms", "536 ms", "563 ms", "590 ms", "621 ms", "654 ms", "690 ms", "729 ms", "773 ms", "822 ms", "876 ms", "935 ms", "1.00 s", "1.08 s", "1.17 s", "1.27 s", "1.38 s", "1.52 s", "1.69 s", "1.89 s", "2.15 s", "2.48 s", "2.91 s", "3.52 s", "4.44 s", "5.97 s", "9.02 s", "18.2 s", "∞"] },
+  2008: { unit: "%", values: ["−100%", "−98%", "−97%", "−95%", "−94%", "−92%", "−91%", "−89%", "−87%", "−86%", "−84%", "−83%", "−81%", "−80%", "−78%", "−76%", "−75%", "−73%", "−72%", "−70%", "−69%", "−67%", "−65%", "−64%", "−62%", "−61%", "−59%", "−57%", "−56%", "−54%", "−53%", "−51%", "−50%", "−48%", "−46%", "−45%", "−43%", "−42%", "−40%", "−39%", "−37%", "−35%", "−34%", "−32%", "−31%", "−29%", "−28%", "−26%", "−24%", "−23%", "−21%", "−20%", "−18%", "−17%", "−15%", "−13%", "−12%", "−10%", "−9%", "−7%", "−6%", "−4%", "−2%", "−1%", "+1%", "+2%", "+4%", "+6%", "+7%", "+9%", "+10%", "+12%", "+13%", "+15%", "+17%", "+18%", "+20%", "+21%", "+23%", "+24%", "+26%", "+28%", "+29%", "+31%", "+32%", "+34%", "+35%", "+37%", "+39%", "+40%", "+42%", "+43%", "+45%", "+46%", "+48%", "+50%", "+51%", "+53%", "+54%", "+56%", "+57%", "+59%", "+61%", "+62%", "+64%", "+65%", "+67%", "+69%", "+70%", "+72%", "+73%", "+75%", "+76%", "+78%", "+80%", "+81%", "+83%", "+84%", "+86%", "+87%", "+89%", "+91%", "+92%", "+94%", "+95%", "+97%", "+98%", "+100%"] },
+  2009: { unit: "st", values: ["0.0 st", "+0.0 st", "+0.1 st", "+0.3 st", "+0.5 st", "+0.8 st", "+1.2 st", "+1.6 st", "+2.1 st", "+2.6 st", "+3.1 st", "+3.7 st", "+4.4 st", "+5.0 st", "+5.7 st", "+6.4 st", "+7.1 st", "+7.8 st", "+8.6 st", "+9.4 st", "+10.1 st", "+10.9 st", "+11.7 st", "+12.4 st", "+13.2 st", "+14.0 st", "+14.7 st", "+15.5 st", "+16.2 st", "+17.0 st", "+17.7 st", "+18.5 st", "+19.2 st", "+19.9 st", "+20.6 st", "+21.3 st", "+22.0 st", "+22.7 st", "+23.4 st", "+24.1 st", "+24.7 st", "+25.4 st", "+26.0 st", "+26.7 st", "+27.3 st", "+27.9 st", "+28.5 st", "+29.1 st", "+29.7 st", "+30.3 st", "+30.9 st", "+31.5 st", "+32.0 st", "+32.6 st", "+33.1 st", "+33.7 st", "+34.2 st", "+34.8 st", "+35.3 st", "+35.8 st", "+36.3 st", "+36.8 st", "+37.3 st", "+37.8 st", "+38.3 st", "+38.8 st", "+39.2 st", "+39.7 st", "+40.2 st", "+40.6 st", "+41.1 st", "+41.5 st", "+42.0 st", "+42.4 st", "+42.8 st", "+43.2 st", "+43.7 st", "+44.1 st", "+44.5 st", "+44.9 st", "+45.3 st", "+45.7 st", "+46.1 st", "+46.5 st", "+46.9 st", "+47.3 st", "+47.6 st", "+48.0 st", "+48.4 st", "+48.8 st", "+49.1 st", "+49.5 st", "+49.8 st", "+50.2 st", "+50.5 st", "+50.9 st", "+51.2 st", "+51.6 st", "+51.9 st", "+52.2 st", "+52.6 st", "+52.9 st", "+53.2 st", "+53.6 st", "+53.9 st", "+54.2 st", "+54.5 st", "+54.8 st", "+55.1 st", "+55.4 st", "+55.7 st", "+56.0 st", "+56.3 st", "+56.6 st", "+56.9 st", "+57.2 st", "+57.5 st", "+57.8 st", "+58.1 st", "+58.4 st", "+58.6 st", "+58.9 st", "+59.2 st", "+59.5 st", "+59.7 st", "+60.0 st", "+60.3 st", "+60.5 st"] },
+  2011: { unit: "%", values: ["±0%", "±1%", "±2%", "±2%", "±3%", "±4%", "±5%", "±6%", "±6%", "±7%", "±8%", "±9%", "±9%", "±10%", "±11%", "±12%", "±13%", "±13%", "±14%", "±15%", "±16%", "±17%", "±17%", "±18%", "±19%", "±20%", "±20%", "±21%", "±22%", "±23%", "±24%", "±24%", "±25%", "±26%", "±27%", "±28%", "±28%", "±29%", "±30%", "±31%", "±31%", "±32%", "±33%", "±34%", "±35%", "±35%", "±36%", "±37%", "±38%", "±39%", "±39%", "±40%", "±41%", "±42%", "±43%", "±43%", "±44%", "±45%", "±46%", "±46%", "±47%", "±48%", "±49%", "±50%", "±50%", "±51%", "±52%", "±53%", "±54%", "±54%", "±55%", "±56%", "±57%", "±57%", "±58%", "±59%", "±60%", "±61%", "±61%", "±62%", "±63%", "±64%", "±65%", "±65%", "±66%", "±67%", "±68%", "±69%", "±69%", "±70%", "±71%", "±72%", "±72%", "±73%", "±74%", "±75%", "±76%", "±76%", "±77%", "±78%", "±79%", "±80%", "±80%", "±81%", "±82%", "±83%", "±83%", "±84%", "±85%", "±86%", "±87%", "±87%", "±88%", "±89%", "±90%", "±91%", "±91%", "±92%", "±93%", "±94%", "±94%", "±95%", "±96%", "±97%", "±98%", "±98%", "±99%", "±100%"] },
+  2013: { unit: "%", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  2014: { unit: "Hz", values: ["8.18 Hz", "8.66 Hz", "9.18 Hz", "9.72 Hz", "10.3 Hz", "10.9 Hz", "11.6 Hz", "12.2 Hz", "13.0 Hz", "13.8 Hz", "14.6 Hz", "15.4 Hz", "16.4 Hz", "17.3 Hz", "18.4 Hz", "19.4 Hz", "20.6 Hz", "21.8 Hz", "23.1 Hz", "24.5 Hz", "26.0 Hz", "27.5 Hz", "29.1 Hz", "30.9 Hz", "32.7 Hz", "34.6 Hz", "36.7 Hz", "38.9 Hz", "41.2 Hz", "43.7 Hz", "46.2 Hz", "49.0 Hz", "51.9 Hz", "55.0 Hz", "58.3 Hz", "61.7 Hz", "65.4 Hz", "69.3 Hz", "73.4 Hz", "77.8 Hz", "82.4 Hz", "87.3 Hz", "92.5 Hz", "98.0 Hz", "104 Hz", "110 Hz", "117 Hz", "123 Hz", "131 Hz", "139 Hz", "147 Hz", "156 Hz", "165 Hz", "175 Hz", "185 Hz", "196 Hz", "208 Hz", "220 Hz", "233 Hz", "247 Hz", "262 Hz", "277 Hz", "294 Hz", "311 Hz", "330 Hz", "349 Hz", "370 Hz", "392 Hz", "415 Hz", "440 Hz", "466 Hz", "494 Hz", "523 Hz", "554 Hz", "587 Hz", "622 Hz", "659 Hz", "698 Hz", "740 Hz", "784 Hz", "831 Hz", "880 Hz", "932 Hz", "988 Hz", "1.05 kHz", "1.11 kHz", "1.17 kHz", "1.24 kHz", "1.32 kHz", "1.40 kHz", "1.48 kHz", "1.57 kHz", "1.66 kHz", "1.76 kHz", "1.86 kHz", "1.98 kHz", "2.09 kHz", "2.22 kHz", "2.35 kHz", "2.49 kHz", "2.64 kHz", "2.79 kHz", "2.96 kHz", "3.14 kHz", "3.32 kHz", "3.52 kHz", "3.73 kHz", "3.95 kHz", "4.19 kHz", "4.43 kHz", "4.70 kHz", "4.98 kHz", "5.27 kHz", "5.59 kHz", "5.92 kHz", "6.27 kHz", "6.64 kHz", "7.04 kHz", "7.46 kHz", "7.90 kHz", "8.37 kHz", "8.87 kHz", "9.40 kHz", "9.96 kHz", "10.5 kHz", "11.2 kHz", "11.8 kHz", "12.5 kHz"] },
+  2018: { unit: "%", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  2019: { unit: "x", values: ["0.25x", "0.28x", "0.31x", "0.34x", "0.37x", "0.40x", "0.43x", "0.46x", "0.49x", "0.52x", "0.54x", "0.57x", "0.60x", "0.63x", "0.66x", "0.69x", "0.72x", "0.75x", "0.78x", "0.81x", "0.84x", "0.87x", "0.90x", "0.93x", "0.96x", "0.99x", "1.02x", "1.05x", "1.08x", "1.11x", "1.13x", "1.16x", "1.19x", "1.22x", "1.25x", "1.28x", "1.31x", "1.34x", "1.37x", "1.40x", "1.43x", "1.46x", "1.49x", "1.52x", "1.55x", "1.58x", "1.61x", "1.64x", "1.67x", "1.70x", "1.72x", "1.75x", "1.78x", "1.81x", "1.84x", "1.87x", "1.90x", "1.93x", "1.96x", "1.99x", "2.02x", "2.05x", "2.08x", "2.11x", "2.14x", "2.17x", "2.20x", "2.23x", "2.26x", "2.29x", "2.31x", "2.34x", "2.37x", "2.40x", "2.43x", "2.46x", "2.49x", "2.52x", "2.55x", "2.58x", "2.61x", "2.64x", "2.67x", "2.70x", "2.73x", "2.76x", "2.79x", "2.82x", "2.85x", "2.88x", "2.90x", "2.93x", "2.96x", "2.99x", "3.02x", "3.05x", "3.08x", "3.11x", "3.14x", "3.17x", "3.20x", "3.23x", "3.26x", "3.29x", "3.32x", "3.35x", "3.38x", "3.41x", "3.44x", "3.47x", "3.49x", "3.52x", "3.55x", "3.58x", "3.61x", "3.64x", "3.67x", "3.70x", "3.73x", "3.76x", "3.79x", "3.82x", "3.85x", "3.88x", "3.91x", "3.94x", "3.97x", "4.00x"] },
+  2020: { unit: "Hz", values: ["0 Hz", "8.30 Hz", "16.7 Hz", "25.3 Hz", "34.0 Hz", "42.8 Hz", "51.8 Hz", "60.9 Hz", "70.1 Hz", "79.5 Hz", "89.0 Hz", "98.7 Hz", "109 Hz", "119 Hz", "129 Hz", "139 Hz", "150 Hz", "160 Hz", "171 Hz", "182 Hz", "194 Hz", "205 Hz", "217 Hz", "229 Hz", "241 Hz", "253 Hz", "266 Hz", "279 Hz", "292 Hz", "305 Hz", "318 Hz", "332 Hz", "346 Hz", "361 Hz", "375 Hz", "390 Hz", "406 Hz", "421 Hz", "437 Hz", "453 Hz", "470 Hz", "487 Hz", "504 Hz", "522 Hz", "540 Hz", "558 Hz", "577 Hz", "596 Hz", "616 Hz", "636 Hz", "657 Hz", "678 Hz", "700 Hz", "722 Hz", "745 Hz", "768 Hz", "792 Hz", "817 Hz", "842 Hz", "868 Hz", "895 Hz", "922 Hz", "950 Hz", "979 Hz", "1.01 kHz", "1.04 kHz", "1.07 kHz", "1.10 kHz", "1.14 kHz", "1.17 kHz", "1.21 kHz", "1.24 kHz", "1.28 kHz", "1.32 kHz", "1.36 kHz", "1.40 kHz", "1.45 kHz", "1.49 kHz", "1.54 kHz", "1.58 kHz", "1.63 kHz", "1.69 kHz", "1.74 kHz", "1.80 kHz", "1.85 kHz", "1.91 kHz", "1.98 kHz", "2.04 kHz", "2.11 kHz", "2.18 kHz", "2.26 kHz", "2.33 kHz", "2.42 kHz", "2.50 kHz", "2.59 kHz", "2.69 kHz", "2.79 kHz", "2.89 kHz", "3.00 kHz", "3.12 kHz", "3.24 kHz", "3.37 kHz", "3.51 kHz", "3.66 kHz", "3.82 kHz", "3.99 kHz", "4.17 kHz", "4.37 kHz", "4.58 kHz", "4.80 kHz", "5.05 kHz", "5.32 kHz", "5.61 kHz", "5.93 kHz", "6.28 kHz", "6.66 kHz", "7.09 kHz", "7.57 kHz", "8.11 kHz", "8.73 kHz", "9.43 kHz", "10.2 kHz", "11.2 kHz", "12.3 kHz", "13.6 kHz", "15.2 kHz", "17.2 kHz", "19.8 kHz"] },
+  2021: { unit: "Q", values: ["Q 0.50", "Q 0.50", "Q 0.51", "Q 0.51", "Q 0.52", "Q 0.52", "Q 0.52", "Q 0.53", "Q 0.53", "Q 0.54", "Q 0.54", "Q 0.55", "Q 0.55", "Q 0.56", "Q 0.56", "Q 0.57", "Q 0.57", "Q 0.58", "Q 0.58", "Q 0.59", "Q 0.59", "Q 0.60", "Q 0.60", "Q 0.61", "Q 0.62", "Q 0.62", "Q 0.63", "Q 0.64", "Q 0.64", "Q 0.65", "Q 0.65", "Q 0.66", "Q 0.67", "Q 0.68", "Q 0.68", "Q 0.69", "Q 0.70", "Q 0.71", "Q 0.71", "Q 0.72", "Q 0.73", "Q 0.74", "Q 0.75", "Q 0.76", "Q 0.77", "Q 0.77", "Q 0.78", "Q 0.79", "Q 0.80", "Q 0.81", "Q 0.82", "Q 0.84", "Q 0.85", "Q 0.86", "Q 0.87", "Q 0.88", "Q 0.89", "Q 0.91", "Q 0.92", "Q 0.93", "Q 0.95", "Q 0.96", "Q 0.98", "Q 0.99", "Q 1.01", "Q 1.02", "Q 1.04", "Q 1.06", "Q 1.08", "Q 1.09", "Q 1.11", "Q 1.13", "Q 1.15", "Q 1.18", "Q 1.20", "Q 1.22", "Q 1.25", "Q 1.27", "Q 1.30", "Q 1.32", "Q 1.35", "Q 1.38", "Q 1.41", "Q 1.44", "Q 1.48", "Q 1.51", "Q 1.55", "Q 1.59", "Q 1.63", "Q 1.67", "Q 1.72", "Q 1.76", "Q 1.81", "Q 1.87", "Q 1.92", "Q 1.98", "Q 2.05", "Q 2.12", "Q 2.19", "Q 2.27", "Q 2.35", "Q 2.44", "Q 2.54", "Q 2.65", "Q 2.76", "Q 2.89", "Q 3.02", "Q 3.17", "Q 3.34", "Q 3.53", "Q 3.74", "Q 3.97", "Q 4.23", "Q 4.54", "Q 4.88", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25"] },
+  2023: { unit: "dB", values: ["−8.0 dB", "−8.0 dB", "−7.9 dB", "−7.9 dB", "−7.8 dB", "−7.8 dB", "−7.7 dB", "−7.6 dB", "−7.5 dB", "−7.3 dB", "−7.2 dB", "−7.0 dB", "−6.9 dB", "−6.7 dB", "−6.5 dB", "−6.3 dB", "−6.1 dB", "−5.9 dB", "−5.7 dB", "−5.4 dB", "−5.2 dB", "−5.0 dB", "−4.7 dB", "−4.5 dB", "−4.2 dB", "−4.0 dB", "−3.7 dB", "−3.5 dB", "−3.2 dB", "−2.9 dB", "−2.7 dB", "−2.4 dB", "−2.1 dB", "−1.9 dB", "−1.6 dB", "−1.4 dB", "−1.1 dB", "−0.8 dB", "−0.6 dB", "−0.3 dB", "−0.0 dB", "+0.2 dB", "+0.5 dB", "+0.7 dB", "+1.0 dB", "+1.2 dB", "+1.5 dB", "+1.7 dB", "+2.0 dB", "+2.2 dB", "+2.5 dB", "+2.7 dB", "+3.0 dB", "+3.2 dB", "+3.4 dB", "+3.7 dB", "+3.9 dB", "+4.1 dB", "+4.4 dB", "+4.6 dB", "+4.8 dB", "+5.0 dB", "+5.2 dB", "+5.5 dB", "+5.7 dB", "+5.9 dB", "+6.1 dB", "+6.3 dB", "+6.5 dB", "+6.7 dB", "+6.9 dB", "+7.1 dB", "+7.3 dB", "+7.5 dB", "+7.7 dB", "+7.9 dB", "+8.1 dB", "+8.3 dB", "+8.5 dB", "+8.7 dB", "+8.9 dB", "+9.1 dB", "+9.3 dB", "+9.4 dB", "+9.6 dB", "+9.8 dB", "+10.0 dB", "+10.1 dB", "+10.3 dB", "+10.5 dB", "+10.7 dB", "+10.8 dB", "+11.0 dB", "+11.2 dB", "+11.3 dB", "+11.5 dB", "+11.7 dB", "+11.8 dB", "+12.0 dB", "+12.1 dB", "+12.3 dB", "+12.5 dB", "+12.6 dB", "+12.8 dB", "+12.9 dB", "+13.1 dB", "+13.2 dB", "+13.4 dB", "+13.5 dB", "+13.7 dB", "+13.8 dB", "+14.0 dB", "+14.1 dB", "+14.2 dB", "+14.4 dB", "+14.5 dB", "+14.7 dB", "+14.8 dB", "+14.9 dB", "+15.1 dB", "+15.2 dB", "+15.3 dB", "+15.5 dB", "+15.6 dB", "+15.7 dB", "+15.9 dB", "+16.0 dB", "+16.1 dB"] },
+  2024: { unit: "Hz", values: ["2.9 h", "22 min", "6 min", "3 min", "0.012 Hz", "0.021 Hz", "0.033 Hz", "0.049 Hz", "0.070 Hz", "0.095 Hz", "0.13 Hz", "0.16 Hz", "0.21 Hz", "0.26 Hz", "0.32 Hz", "0.39 Hz", "0.47 Hz", "0.56 Hz", "0.65 Hz", "0.76 Hz", "0.88 Hz", "1.02 Hz", "1.16 Hz", "1.32 Hz", "1.49 Hz", "1.68 Hz", "1.88 Hz", "2.09 Hz", "2.33 Hz", "2.57 Hz", "2.84 Hz", "3.13 Hz", "3.43 Hz", "3.75 Hz", "4.09 Hz", "4.45 Hz", "4.83 Hz", "5.23 Hz", "5.66 Hz", "6.10 Hz", "6.57 Hz", "7.07 Hz", "7.58 Hz", "8.12 Hz", "8.69 Hz", "9.28 Hz", "9.90 Hz", "10.5 Hz", "11.2 Hz", "11.9 Hz", "12.7 Hz", "13.4 Hz", "14.2 Hz", "15.0 Hz", "15.9 Hz", "16.7 Hz", "17.7 Hz", "18.6 Hz", "19.6 Hz", "20.6 Hz", "21.6 Hz", "22.7 Hz", "23.8 Hz", "25.0 Hz", "26.2 Hz", "27.4 Hz", "28.7 Hz", "30.0 Hz", "31.3 Hz", "32.7 Hz", "34.1 Hz", "35.6 Hz", "37.1 Hz", "38.6 Hz", "40.2 Hz", "41.9 Hz", "43.5 Hz", "45.3 Hz", "47.0 Hz", "48.8 Hz", "50.7 Hz", "52.6 Hz", "54.5 Hz", "56.5 Hz", "58.6 Hz", "60.7 Hz", "62.8 Hz", "65.0 Hz", "67.2 Hz", "69.5 Hz", "71.9 Hz", "74.3 Hz", "76.7 Hz", "79.2 Hz", "81.8 Hz", "84.4 Hz", "87.0 Hz", "89.8 Hz", "92.5 Hz", "95.4 Hz", "98.3 Hz", "101 Hz", "104 Hz", "107 Hz", "110 Hz", "114 Hz", "117 Hz", "120 Hz", "124 Hz", "127 Hz", "130 Hz", "134 Hz", "138 Hz", "141 Hz", "145 Hz", "149 Hz", "153 Hz", "157 Hz", "161 Hz", "165 Hz", "169 Hz", "173 Hz", "177 Hz", "182 Hz", "186 Hz", "191 Hz", "195 Hz", "200 Hz"] },
+  2026: { unit: "%", values: ["±0%", "±1%", "±2%", "±2%", "±3%", "±4%", "±5%", "±6%", "±6%", "±7%", "±8%", "±9%", "±9%", "±10%", "±11%", "±12%", "±13%", "±13%", "±14%", "±15%", "±16%", "±17%", "±17%", "±18%", "±19%", "±20%", "±20%", "±21%", "±22%", "±23%", "±24%", "±24%", "±25%", "±26%", "±27%", "±28%", "±28%", "±29%", "±30%", "±31%", "±31%", "±32%", "±33%", "±34%", "±35%", "±35%", "±36%", "±37%", "±38%", "±39%", "±39%", "±40%", "±41%", "±42%", "±43%", "±43%", "±44%", "±45%", "±46%", "±46%", "±47%", "±48%", "±49%", "±50%", "±50%", "±51%", "±52%", "±53%", "±54%", "±54%", "±55%", "±56%", "±57%", "±57%", "±58%", "±59%", "±60%", "±61%", "±61%", "±62%", "±63%", "±64%", "±65%", "±65%", "±66%", "±67%", "±68%", "±69%", "±69%", "±70%", "±71%", "±72%", "±72%", "±73%", "±74%", "±75%", "±76%", "±76%", "±77%", "±78%", "±79%", "±80%", "±80%", "±81%", "±82%", "±83%", "±83%", "±84%", "±85%", "±86%", "±87%", "±87%", "±88%", "±89%", "±90%", "±91%", "±91%", "±92%", "±93%", "±94%", "±94%", "±95%", "±96%", "±97%", "±98%", "±98%", "±99%", "±100%"] },
+  2029: { unit: "deg", values: ["0°", "3°", "6°", "9°", "11°", "14°", "17°", "20°", "23°", "26°", "28°", "31°", "34°", "37°", "40°", "43°", "45°", "48°", "51°", "54°", "57°", "60°", "62°", "65°", "68°", "71°", "74°", "77°", "79°", "82°", "85°", "88°", "91°", "94°", "96°", "99°", "102°", "105°", "108°", "111°", "113°", "116°", "119°", "122°", "125°", "128°", "130°", "133°", "136°", "139°", "142°", "145°", "147°", "150°", "153°", "156°", "159°", "162°", "164°", "167°", "170°", "173°", "176°", "179°", "181°", "184°", "187°", "190°", "193°", "196°", "198°", "201°", "204°", "207°", "210°", "213°", "215°", "218°", "221°", "224°", "227°", "230°", "232°", "235°", "238°", "241°", "244°", "247°", "249°", "252°", "255°", "258°", "261°", "264°", "266°", "269°", "272°", "275°", "278°", "281°", "283°", "286°", "289°", "292°", "295°", "298°", "300°", "303°", "306°", "309°", "312°", "315°", "317°", "320°", "323°", "326°", "329°", "332°", "334°", "337°", "340°", "343°", "346°", "349°", "351°", "354°", "357°", "360°"] },
+  2031: { unit: "dB", values: ["−∞ dB", "−42.1 dB", "−36.1 dB", "−32.5 dB", "−30.0 dB", "−28.1 dB", "−26.5 dB", "−25.2 dB", "−24.0 dB", "−23.0 dB", "−22.1 dB", "−21.2 dB", "−20.5 dB", "−19.8 dB", "−19.2 dB", "−18.6 dB", "−18.0 dB", "−17.5 dB", "−17.0 dB", "−16.5 dB", "−16.1 dB", "−15.6 dB", "−15.2 dB", "−14.8 dB", "−14.5 dB", "−14.1 dB", "−13.8 dB", "−13.4 dB", "−13.1 dB", "−12.8 dB", "−12.5 dB", "−12.2 dB", "−12.0 dB", "−11.7 dB", "−11.4 dB", "−11.2 dB", "−11.0 dB", "−10.7 dB", "−10.5 dB", "−10.3 dB", "−10.0 dB", "−9.8 dB", "−9.6 dB", "−9.4 dB", "−9.2 dB", "−9.0 dB", "−8.8 dB", "−8.6 dB", "−8.5 dB", "−8.3 dB", "−8.1 dB", "−7.9 dB", "−7.8 dB", "−7.6 dB", "−7.4 dB", "−7.3 dB", "−7.1 dB", "−7.0 dB", "−6.8 dB", "−6.7 dB", "−6.5 dB", "−6.4 dB", "−6.2 dB", "−6.1 dB", "−6.0 dB", "−5.8 dB", "−5.7 dB", "−5.6 dB", "−5.4 dB", "−5.3 dB", "−5.2 dB", "−5.1 dB", "−4.9 dB", "−4.8 dB", "−4.7 dB", "−4.6 dB", "−4.5 dB", "−4.3 dB", "−4.2 dB", "−4.1 dB", "−4.0 dB", "−3.9 dB", "−3.8 dB", "−3.7 dB", "−3.6 dB", "−3.5 dB", "−3.4 dB", "−3.3 dB", "−3.2 dB", "−3.1 dB", "−3.0 dB", "−2.9 dB", "−2.8 dB", "−2.7 dB", "−2.6 dB", "−2.5 dB", "−2.4 dB", "−2.3 dB", "−2.3 dB", "−2.2 dB", "−2.1 dB", "−2.0 dB", "−1.9 dB", "−1.8 dB", "−1.7 dB", "−1.7 dB", "−1.6 dB", "−1.5 dB", "−1.4 dB", "−1.3 dB", "−1.2 dB", "−1.2 dB", "−1.1 dB", "−1.0 dB", "−0.9 dB", "−0.9 dB", "−0.8 dB", "−0.7 dB", "−0.6 dB", "−0.6 dB", "−0.5 dB", "−0.4 dB", "−0.3 dB", "−0.3 dB", "−0.2 dB", "−0.1 dB", "−0.1 dB", "0.0 dB"] },
+  2032: { unit: "L/R", values: ["L100%", "L98%", "L97%", "L95%", "L94%", "L92%", "L90%", "L89%", "L87%", "L86%", "L84%", "L83%", "L81%", "L79%", "L78%", "L76%", "L75%", "L73%", "L71%", "L70%", "L68%", "L67%", "L65%", "L63%", "L62%", "L60%", "L59%", "L57%", "L56%", "L54%", "L52%", "L51%", "L49%", "L48%", "L46%", "L44%", "L43%", "L41%", "L40%", "L38%", "L37%", "L35%", "L33%", "L32%", "L30%", "L29%", "L27%", "L25%", "L24%", "L22%", "L21%", "L19%", "L17%", "L16%", "L14%", "L13%", "L11%", "L10%", "L8%", "L6%", "L5%", "L3%", "L2%", "C", "R2%", "R3%", "R5%", "R6%", "R8%", "R9%", "R11%", "R13%", "R14%", "R16%", "R17%", "R19%", "R20%", "R22%", "R23%", "R25%", "R27%", "R28%", "R30%", "R31%", "R33%", "R34%", "R36%", "R38%", "R39%", "R41%", "R42%", "R44%", "R45%", "R47%", "R48%", "R50%", "R52%", "R53%", "R55%", "R56%", "R58%", "R59%", "R61%", "R63%", "R64%", "R66%", "R67%", "R69%", "R70%", "R72%", "R73%", "R75%", "R77%", "R78%", "R80%", "R81%", "R83%", "R84%", "R86%", "R88%", "R89%", "R91%", "R92%", "R94%", "R95%", "R97%", "R98%", "R100%"] },
+  2033: { unit: "Hz", values: ["0 Hz", "61.8 Hz", "124 Hz", "188 Hz", "252 Hz", "317 Hz", "383 Hz", "450 Hz", "518 Hz", "586 Hz", "656 Hz", "727 Hz", "798 Hz", "871 Hz", "945 Hz", "1.02 kHz", "1.10 kHz", "1.17 kHz", "1.25 kHz", "1.33 kHz", "1.41 kHz", "1.49 kHz", "1.57 kHz", "1.66 kHz", "1.74 kHz", "1.83 kHz", "1.92 kHz", "2.01 kHz", "2.10 kHz", "2.19 kHz", "2.29 kHz", "2.38 kHz", "2.48 kHz", "2.58 kHz", "2.68 kHz", "2.78 kHz", "2.88 kHz", "2.99 kHz", "3.09 kHz", "3.20 kHz", "3.31 kHz", "3.43 kHz", "3.54 kHz", "3.66 kHz", "3.78 kHz", "3.90 kHz", "4.02 kHz", "4.15 kHz", "4.28 kHz", "4.41 kHz", "4.54 kHz", "4.67 kHz", "4.81 kHz", "4.95 kHz", "5.10 kHz", "5.24 kHz", "5.39 kHz", "5.55 kHz", "5.70 kHz", "5.86 kHz", "6.03 kHz", "6.19 kHz", "6.36 kHz", "6.53 kHz", "6.71 kHz", "6.89 kHz", "7.08 kHz", "7.27 kHz", "7.46 kHz", "7.66 kHz", "7.86 kHz", "8.07 kHz", "8.29 kHz", "8.50 kHz", "8.73 kHz", "8.96 kHz", "9.19 kHz", "9.43 kHz", "9.68 kHz", "9.94 kHz", "10.2 kHz", "10.5 kHz", "10.7 kHz", "11.0 kHz", "11.3 kHz", "11.6 kHz", "11.9 kHz", "12.2 kHz", "12.6 kHz", "12.9 kHz", "13.3 kHz", "13.6 kHz", "14.0 kHz", "14.4 kHz", "14.8 kHz", "15.2 kHz", "15.6 kHz", "16.0 kHz", "16.5 kHz", "17.0 kHz", "17.4 kHz", "18.0 kHz", "18.5 kHz", "19.0 kHz", "19.6 kHz", "20.2 kHz", "20.8 kHz", "21.4 kHz", "22.1 kHz", "22.8 kHz", "23.5 kHz", "24.3 kHz", "25.1 kHz", "25.9 kHz", "26.8 kHz", "27.7 kHz", "28.7 kHz", "29.7 kHz", "30.8 kHz", "32.0 kHz", "33.2 kHz", "34.5 kHz", "35.8 kHz", "37.3 kHz", "38.8 kHz", "40.5 kHz", "42.2 kHz", "44.1 kHz"] },
+  2034: { unit: "dB", values: ["−0.1 dB", "+0.0 dB", "+0.1 dB", "+0.3 dB", "+0.4 dB", "+0.5 dB", "+0.7 dB", "+0.8 dB", "+1.0 dB", "+1.1 dB", "+1.2 dB", "+1.4 dB", "+1.5 dB", "+1.6 dB", "+1.8 dB", "+1.9 dB", "+2.1 dB", "+2.2 dB", "+2.3 dB", "+2.5 dB", "+2.6 dB", "+2.8 dB", "+2.9 dB", "+3.0 dB", "+3.2 dB", "+3.3 dB", "+3.5 dB", "+3.6 dB", "+3.8 dB", "+3.9 dB", "+4.0 dB", "+4.2 dB", "+4.3 dB", "+4.5 dB", "+4.6 dB", "+4.8 dB", "+4.9 dB", "+5.1 dB", "+5.2 dB", "+5.4 dB", "+5.5 dB", "+5.7 dB", "+5.8 dB", "+6.0 dB", "+6.1 dB", "+6.3 dB", "+6.4 dB", "+6.6 dB", "+6.8 dB", "+6.9 dB", "+7.1 dB", "+7.2 dB", "+7.4 dB", "+7.6 dB", "+7.7 dB", "+7.9 dB", "+8.1 dB", "+8.2 dB", "+8.4 dB", "+8.6 dB", "+8.7 dB", "+8.9 dB", "+9.1 dB", "+9.3 dB", "+9.5 dB", "+9.6 dB", "+9.8 dB", "+10.0 dB", "+10.2 dB", "+10.4 dB", "+10.6 dB", "+10.8 dB", "+11.0 dB", "+11.2 dB", "+11.4 dB", "+11.6 dB", "+11.8 dB", "+12.0 dB", "+12.2 dB", "+12.4 dB", "+12.7 dB", "+12.9 dB", "+13.1 dB", "+13.3 dB", "+13.6 dB", "+13.8 dB", "+14.1 dB", "+14.3 dB", "+14.6 dB", "+14.8 dB", "+15.1 dB", "+15.4 dB", "+15.6 dB", "+15.9 dB", "+16.2 dB", "+16.5 dB", "+16.8 dB", "+17.1 dB", "+17.5 dB", "+17.8 dB", "+18.1 dB", "+18.5 dB", "+18.9 dB", "+19.2 dB", "+19.6 dB", "+20.0 dB", "+20.5 dB", "+20.9 dB", "+21.4 dB", "+21.9 dB", "+22.4 dB", "+22.9 dB", "+23.5 dB", "+24.1 dB", "+24.7 dB", "+25.4 dB", "+26.1 dB", "+26.9 dB", "+27.8 dB", "+28.7 dB", "+29.8 dB", "+31.0 dB", "+32.3 dB", "+34.0 dB", "+35.9 dB", "+38.5 dB", "+42.0 dB", "+48.1 dB"] },
+  3e3: { unit: "Hz", values: ["8.18 Hz", "8.66 Hz", "9.18 Hz", "9.72 Hz", "10.3 Hz", "10.9 Hz", "11.6 Hz", "12.2 Hz", "13.0 Hz", "13.8 Hz", "14.6 Hz", "15.4 Hz", "16.4 Hz", "17.3 Hz", "18.4 Hz", "19.4 Hz", "20.6 Hz", "21.8 Hz", "23.1 Hz", "24.5 Hz", "26.0 Hz", "27.5 Hz", "29.1 Hz", "30.9 Hz", "32.7 Hz", "34.6 Hz", "36.7 Hz", "38.9 Hz", "41.2 Hz", "43.7 Hz", "46.2 Hz", "49.0 Hz", "51.9 Hz", "55.0 Hz", "58.3 Hz", "61.7 Hz", "65.4 Hz", "69.3 Hz", "73.4 Hz", "77.8 Hz", "82.4 Hz", "87.3 Hz", "92.5 Hz", "98.0 Hz", "104 Hz", "110 Hz", "117 Hz", "123 Hz", "131 Hz", "139 Hz", "147 Hz", "156 Hz", "165 Hz", "175 Hz", "185 Hz", "196 Hz", "208 Hz", "220 Hz", "233 Hz", "247 Hz", "262 Hz", "277 Hz", "294 Hz", "311 Hz", "330 Hz", "349 Hz", "370 Hz", "392 Hz", "415 Hz", "440 Hz", "466 Hz", "494 Hz", "523 Hz", "554 Hz", "587 Hz", "622 Hz", "659 Hz", "698 Hz", "740 Hz", "784 Hz", "831 Hz", "880 Hz", "932 Hz", "988 Hz", "1.05 kHz", "1.11 kHz", "1.17 kHz", "1.24 kHz", "1.32 kHz", "1.40 kHz", "1.48 kHz", "1.57 kHz", "1.66 kHz", "1.76 kHz", "1.86 kHz", "1.98 kHz", "2.09 kHz", "2.22 kHz", "2.35 kHz", "2.49 kHz", "2.64 kHz", "2.79 kHz", "2.96 kHz", "3.14 kHz", "3.32 kHz", "3.52 kHz", "3.73 kHz", "3.95 kHz", "4.19 kHz", "4.43 kHz", "4.70 kHz", "4.98 kHz", "5.27 kHz", "5.59 kHz", "5.92 kHz", "6.27 kHz", "6.64 kHz", "7.04 kHz", "7.46 kHz", "7.90 kHz", "8.37 kHz", "8.87 kHz", "9.40 kHz", "9.96 kHz", "10.5 kHz", "11.2 kHz", "11.8 kHz", "12.5 kHz"] },
+  3001: { unit: "ct", values: ["−52.3 ct", "−51.4 ct", "−50.6 ct", "−49.7 ct", "−48.9 ct", "−48.1 ct", "−47.2 ct", "−46.4 ct", "−45.6 ct", "−44.8 ct", "−43.9 ct", "−43.1 ct", "−42.3 ct", "−41.4 ct", "−40.6 ct", "−39.8 ct", "−38.9 ct", "−38.1 ct", "−37.3 ct", "−36.5 ct", "−35.6 ct", "−34.8 ct", "−34.0 ct", "−33.1 ct", "−32.3 ct", "−31.5 ct", "−30.7 ct", "−29.8 ct", "−29.0 ct", "−28.2 ct", "−27.4 ct", "−26.5 ct", "−25.7 ct", "−24.9 ct", "−24.1 ct", "−23.3 ct", "−22.4 ct", "−21.6 ct", "−20.8 ct", "−20.0 ct", "−19.2 ct", "−18.3 ct", "−17.5 ct", "−16.7 ct", "−15.9 ct", "−15.1 ct", "−14.2 ct", "−13.4 ct", "−12.6 ct", "−11.8 ct", "−11.0 ct", "−10.2 ct", "−9.3 ct", "−8.5 ct", "−7.7 ct", "−6.9 ct", "−6.1 ct", "−5.3 ct", "−4.5 ct", "−3.7 ct", "−2.8 ct", "−2.0 ct", "−1.2 ct", "−0.4 ct", "+0.4 ct", "+1.2 ct", "+2.0 ct", "+2.8 ct", "+3.6 ct", "+4.5 ct", "+5.3 ct", "+6.1 ct", "+6.9 ct", "+7.7 ct", "+8.5 ct", "+9.3 ct", "+10.1 ct", "+10.9 ct", "+11.7 ct", "+12.5 ct", "+13.3 ct", "+14.1 ct", "+14.9 ct", "+15.7 ct", "+16.5 ct", "+17.3 ct", "+18.1 ct", "+18.9 ct", "+19.7 ct", "+20.5 ct", "+21.3 ct", "+22.1 ct", "+22.9 ct", "+23.7 ct", "+24.5 ct", "+25.3 ct", "+26.1 ct", "+26.9 ct", "+27.7 ct", "+28.5 ct", "+29.3 ct", "+30.1 ct", "+30.9 ct", "+31.7 ct", "+32.5 ct", "+33.3 ct", "+34.1 ct", "+34.9 ct", "+35.7 ct", "+36.5 ct", "+37.3 ct", "+38.1 ct", "+38.9 ct", "+39.7 ct", "+40.5 ct", "+41.2 ct", "+42.0 ct", "+42.8 ct", "+43.6 ct", "+44.4 ct", "+45.2 ct", "+46.0 ct", "+46.8 ct", "+47.6 ct", "+48.4 ct", "+49.1 ct", "+49.9 ct", "+50.7 ct"] },
+  3002: { unit: "Hz", values: ["0 Hz", "173 Hz", "346 Hz", "520 Hz", "693 Hz", "866 Hz", "1.04 kHz", "1.21 kHz", "1.39 kHz", "1.56 kHz", "1.73 kHz", "1.91 kHz", "2.08 kHz", "2.25 kHz", "2.43 kHz", "2.60 kHz", "2.77 kHz", "2.94 kHz", "3.12 kHz", "3.29 kHz", "3.46 kHz", "3.64 kHz", "3.81 kHz", "3.98 kHz", "4.16 kHz", "4.33 kHz", "4.50 kHz", "4.68 kHz", "4.85 kHz", "5.02 kHz", "5.20 kHz", "5.37 kHz", "5.54 kHz", "5.72 kHz", "5.89 kHz", "6.06 kHz", "6.24 kHz", "6.41 kHz", "6.58 kHz", "6.76 kHz", "6.93 kHz", "7.10 kHz", "7.28 kHz", "7.45 kHz", "7.62 kHz", "7.80 kHz", "7.97 kHz", "8.14 kHz", "8.31 kHz", "8.49 kHz", "8.66 kHz", "8.83 kHz", "9.01 kHz", "9.18 kHz", "9.35 kHz", "9.53 kHz", "9.70 kHz", "9.87 kHz", "10.0 kHz", "10.2 kHz", "10.4 kHz", "10.6 kHz", "10.7 kHz", "10.9 kHz", "11.1 kHz", "11.3 kHz", "11.4 kHz", "11.6 kHz", "11.8 kHz", "12.0 kHz", "12.1 kHz", "12.3 kHz", "12.5 kHz", "12.6 kHz", "12.8 kHz", "13.0 kHz", "13.2 kHz", "13.3 kHz", "13.5 kHz", "13.7 kHz", "13.9 kHz", "14.0 kHz", "14.2 kHz", "14.4 kHz", "14.6 kHz", "14.7 kHz", "14.9 kHz", "15.1 kHz", "15.2 kHz", "15.4 kHz", "15.6 kHz", "15.8 kHz", "15.9 kHz", "16.1 kHz", "16.3 kHz", "16.5 kHz", "16.6 kHz", "16.8 kHz", "17.0 kHz", "17.1 kHz", "17.3 kHz", "17.5 kHz", "17.7 kHz", "17.8 kHz", "18.0 kHz", "18.2 kHz", "18.4 kHz", "18.5 kHz", "18.7 kHz", "18.9 kHz", "19.1 kHz", "19.2 kHz", "19.4 kHz", "19.6 kHz", "19.7 kHz", "19.9 kHz", "20.1 kHz", "20.3 kHz", "20.4 kHz", "20.6 kHz", "20.8 kHz", "21.0 kHz", "21.1 kHz", "21.3 kHz", "21.5 kHz", "21.7 kHz", "21.8 kHz", "22.0 kHz"] },
+  3003: { unit: "% noise", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  3005: { unit: "%", values: ["0.0%", "0.4%", "0.8%", "1.2%", "1.6%", "2.0%", "2.4%", "2.8%", "3.1%", "3.5%", "3.9%", "4.3%", "4.7%", "5.1%", "5.5%", "5.9%", "6.3%", "6.7%", "7.1%", "7.5%", "7.9%", "8.3%", "8.7%", "9.1%", "9.4%", "9.8%", "10%", "11%", "11%", "11%", "12%", "12%", "13%", "13%", "13%", "14%", "14%", "15%", "15%", "15%", "16%", "16%", "17%", "17%", "17%", "18%", "18%", "19%", "19%", "19%", "20%", "20%", "20%", "21%", "21%", "22%", "22%", "22%", "23%", "23%", "24%", "24%", "24%", "25%", "25%", "26%", "26%", "26%", "27%", "27%", "28%", "28%", "28%", "29%", "29%", "30%", "30%", "30%", "31%", "31%", "31%", "32%", "32%", "33%", "33%", "33%", "34%", "34%", "35%", "35%", "35%", "36%", "36%", "37%", "37%", "37%", "38%", "38%", "39%", "39%", "39%", "40%", "40%", "41%", "41%", "41%", "42%", "42%", "43%", "43%", "43%", "44%", "44%", "44%", "45%", "45%", "46%", "46%", "46%", "47%", "47%", "48%", "48%", "48%", "49%", "49%", "50%", "50%"] },
+  3006: { unit: "ms", values: ["0 ms", "2.9 ms", "4.3 ms", "4.3 ms", "5.8 ms", "7.2 ms", "8.7 ms", "10 ms", "12 ms", "13 ms", "14 ms", "14 ms", "16 ms", "17 ms", "19 ms", "20 ms", "22 ms", "23 ms", "25 ms", "28 ms", "29 ms", "30 ms", "32 ms", "33 ms", "35 ms", "36 ms", "39 ms", "41 ms", "42 ms", "43 ms", "46 ms", "48 ms", "51 ms", "52 ms", "54 ms", "57 ms", "58 ms", "61 ms", "62 ms", "65 ms", "68 ms", "70 ms", "72 ms", "75 ms", "78 ms", "81 ms", "84 ms", "86 ms", "88 ms", "93 ms", "96 ms", "99 ms", "101 ms", "104 ms", "109 ms", "112 ms", "115 ms", "119 ms", "123 ms", "126 ms", "130 ms", "135 ms", "139 ms", "144 ms", "148 ms", "152 ms", "158 ms", "162 ms", "168 ms", "173 ms", "178 ms", "184 ms", "190 ms", "197 ms", "203 ms", "210 ms", "216 ms", "223 ms", "231 ms", "239 ms", "246 ms", "255 ms", "264 ms", "274 ms", "283 ms", "293 ms", "304 ms", "315 ms", "328 ms", "339 ms", "352 ms", "367 ms", "381 ms", "396 ms", "412 ms", "429 ms", "448 ms", "468 ms", "489 ms", "512 ms", "536 ms", "563 ms", "590 ms", "621 ms", "654 ms", "690 ms", "729 ms", "773 ms", "822 ms", "876 ms", "935 ms", "1.00 s", "1.08 s", "1.17 s", "1.27 s", "1.38 s", "1.52 s", "1.69 s", "1.89 s", "2.15 s", "2.48 s", "2.91 s", "3.52 s", "4.44 s", "5.97 s", "9.02 s", "18.2 s", "∞"] },
+  3007: { unit: "ms", values: ["1.45 ms", "13.0 ms", "24.6 ms", "36.2 ms", "49.3 ms", "60.9 ms", "73.9 ms", "85.5 ms", "98.6 ms", "112 ms", "125 ms", "139 ms", "152 ms", "167 ms", "181 ms", "196 ms", "210 ms", "225 ms", "241 ms", "257 ms", "273 ms", "289 ms", "304 ms", "322 ms", "339 ms", "357 ms", "374 ms", "393 ms", "412 ms", "431 ms", "449 ms", "470 ms", "490 ms", "510 ms", "531 ms", "552 ms", "574 ms", "597 ms", "621 ms", "644 ms", "668 ms", "693 ms", "718 ms", "744 ms", "770 ms", "797 ms", "825 ms", "853 ms", "882 ms", "912 ms", "942 ms", "974 ms", "1.01 s", "1.04 s", "1.07 s", "1.11 s", "1.14 s", "1.18 s", "1.22 s", "1.26 s", "1.30 s", "1.34 s", "1.38 s", "1.43 s", "1.47 s", "1.52 s", "1.57 s", "1.62 s", "1.67 s", "1.73 s", "1.78 s", "1.84 s", "1.90 s", "1.96 s", "2.03 s", "2.09 s", "2.16 s", "2.23 s", "2.31 s", "2.39 s", "2.47 s", "2.55 s", "2.64 s", "2.73 s", "2.83 s", "2.93 s", "3.04 s", "3.15 s", "3.27 s", "3.40 s", "3.53 s", "3.67 s", "3.81 s", "3.97 s", "4.13 s", "4.30 s", "4.49 s", "4.69 s", "4.90 s", "5.13 s", "5.37 s", "5.63 s", "5.91 s", "6.22 s", "6.55 s", "6.92 s", "7.32 s", "7.75 s", "8.24 s", "8.78 s", "9.38 s", "10.1 s", "10.8 s", "11.7 s", "12.7 s", "13.9 s", "15.3 s", "17.0 s", "19.0 s", "21.6 s", "24.8 s", "29.2 s", "35.4 s", "44.6 s", "59.9 s", "90.6 s", "183 s", "∞"] },
+  3008: { unit: "hits", values: ["Off", "2 hits", "3 hits", "4 hits", "5 hits", "6 hits", "7 hits", "8 hits", "9 hits", "10 hits", "11 hits", "12 hits", "13 hits", "14 hits", "15 hits", "16 hits", "17 hits", "18 hits", "19 hits", "20 hits", "21 hits", "22 hits", "23 hits", "24 hits", "25 hits", "26 hits", "27 hits", "28 hits", "29 hits", "30 hits", "31 hits", "32 hits", "33 hits", "34 hits", "35 hits", "36 hits", "37 hits", "38 hits", "39 hits", "40 hits", "41 hits", "42 hits", "43 hits", "44 hits", "45 hits", "46 hits", "47 hits", "48 hits", "49 hits", "50 hits", "51 hits", "52 hits", "53 hits", "54 hits", "55 hits", "56 hits", "57 hits", "58 hits", "59 hits", "60 hits", "61 hits", "62 hits", "63 hits", "64 hits", "65 hits", "66 hits", "67 hits", "68 hits", "69 hits", "70 hits", "71 hits", "72 hits", "73 hits", "74 hits", "75 hits", "76 hits", "77 hits", "78 hits", "79 hits", "80 hits", "81 hits", "82 hits", "83 hits", "84 hits", "85 hits", "86 hits", "87 hits", "88 hits", "89 hits", "90 hits", "91 hits", "92 hits", "93 hits", "94 hits", "95 hits", "96 hits", "97 hits", "98 hits", "99 hits", "100 hits", "101 hits", "102 hits", "103 hits", "104 hits", "105 hits", "106 hits", "107 hits", "108 hits", "109 hits", "110 hits", "111 hits", "112 hits", "113 hits", "114 hits", "115 hits", "116 hits", "117 hits", "118 hits", "119 hits", "120 hits", "121 hits", "122 hits", "123 hits", "124 hits", "125 hits", "126 hits", "127 hits", "128 hits"] },
+  3009: { unit: "%", values: ["−100%", "−98%", "−97%", "−95%", "−94%", "−92%", "−91%", "−89%", "−87%", "−86%", "−84%", "−83%", "−81%", "−79%", "−78%", "−76%", "−75%", "−73%", "−72%", "−70%", "−68%", "−67%", "−65%", "−64%", "−62%", "−61%", "−59%", "−57%", "−56%", "−54%", "−53%", "−51%", "−50%", "−48%", "−46%", "−45%", "−43%", "−42%", "−40%", "−39%", "−37%", "−35%", "−34%", "−32%", "−31%", "−29%", "−28%", "−26%", "−24%", "−23%", "−21%", "−20%", "−18%", "−17%", "−15%", "−13%", "−12%", "−10%", "−9%", "−7%", "−6%", "−4%", "−2%", "−1%", "+1%", "+2%", "+4%", "+6%", "+7%", "+9%", "+10%", "+12%", "+13%", "+15%", "+17%", "+18%", "+20%", "+21%", "+23%", "+24%", "+26%", "+28%", "+29%", "+31%", "+32%", "+34%", "+35%", "+37%", "+39%", "+40%", "+42%", "+43%", "+45%", "+46%", "+48%", "+50%", "+51%", "+53%", "+54%", "+56%", "+57%", "+59%", "+61%", "+62%", "+64%", "+65%", "+67%", "+68%", "+70%", "+72%", "+73%", "+75%", "+76%", "+78%", "+79%", "+81%", "+83%", "+84%", "+86%", "+87%", "+89%", "+91%", "+92%", "+94%", "+95%", "+97%", "+98%", "+100%"] },
+  3010: { unit: "ms", values: ["1.45 ms", "2.90 ms", "4.35 ms", "4.35 ms", "5.80 ms", "7.25 ms", "8.70 ms", "10.1 ms", "11.6 ms", "13.0 ms", "14.5 ms", "14.5 ms", "15.9 ms", "17.4 ms", "18.8 ms", "20.3 ms", "21.7 ms", "23.2 ms", "24.6 ms", "27.5 ms", "29.0 ms", "30.4 ms", "31.9 ms", "33.3 ms", "34.8 ms", "36.2 ms", "39.1 ms", "40.6 ms", "42.0 ms", "43.5 ms", "46.4 ms", "47.8 ms", "50.7 ms", "52.2 ms", "53.6 ms", "56.5 ms", "58.0 ms", "60.9 ms", "62.3 ms", "65.2 ms", "68.1 ms", "69.6 ms", "72.5 ms", "75.4 ms", "78.3 ms", "81.2 ms", "84.1 ms", "85.5 ms", "88.4 ms", "92.8 ms", "95.7 ms", "98.6 ms", "101 ms", "104 ms", "109 ms", "112 ms", "115 ms", "119 ms", "123 ms", "126 ms", "130 ms", "135 ms", "139 ms", "144 ms", "148 ms", "152 ms", "158 ms", "162 ms", "168 ms", "173 ms", "178 ms", "184 ms", "190 ms", "197 ms", "203 ms", "210 ms", "216 ms", "223 ms", "231 ms", "239 ms", "246 ms", "255 ms", "264 ms", "274 ms", "283 ms", "293 ms", "304 ms", "315 ms", "328 ms", "339 ms", "352 ms", "367 ms", "381 ms", "396 ms", "412 ms", "429 ms", "448 ms", "468 ms", "489 ms", "512 ms", "536 ms", "563 ms", "590 ms", "621 ms", "654 ms", "690 ms", "729 ms", "773 ms", "822 ms", "876 ms", "935 ms", "1.00 s", "1.08 s", "1.17 s", "1.27 s", "1.38 s", "1.52 s", "1.69 s", "1.89 s", "2.15 s", "2.48 s", "2.91 s", "3.52 s", "4.44 s", "5.97 s", "9.02 s", "18.2 s", "∞"] },
+  3011: { unit: "%", values: ["−100%", "−98%", "−97%", "−95%", "−94%", "−92%", "−91%", "−89%", "−87%", "−86%", "−84%", "−83%", "−81%", "−80%", "−78%", "−76%", "−75%", "−73%", "−72%", "−70%", "−69%", "−67%", "−65%", "−64%", "−62%", "−61%", "−59%", "−57%", "−56%", "−54%", "−53%", "−51%", "−50%", "−48%", "−46%", "−45%", "−43%", "−42%", "−40%", "−39%", "−37%", "−35%", "−34%", "−32%", "−31%", "−29%", "−28%", "−26%", "−24%", "−23%", "−21%", "−20%", "−18%", "−17%", "−15%", "−13%", "−12%", "−10%", "−9%", "−7%", "−6%", "−4%", "−2%", "−1%", "+1%", "+2%", "+4%", "+6%", "+7%", "+9%", "+10%", "+12%", "+13%", "+15%", "+17%", "+18%", "+20%", "+21%", "+23%", "+24%", "+26%", "+28%", "+29%", "+31%", "+32%", "+34%", "+35%", "+37%", "+39%", "+40%", "+42%", "+43%", "+45%", "+46%", "+48%", "+50%", "+51%", "+53%", "+54%", "+56%", "+57%", "+59%", "+61%", "+62%", "+64%", "+65%", "+67%", "+69%", "+70%", "+72%", "+73%", "+75%", "+76%", "+78%", "+80%", "+81%", "+83%", "+84%", "+86%", "+87%", "+89%", "+91%", "+92%", "+94%", "+95%", "+97%", "+98%", "+100%"] },
+  3012: { unit: "st", values: ["0.0 st", "+0.0 st", "+0.1 st", "+0.3 st", "+0.5 st", "+0.8 st", "+1.2 st", "+1.6 st", "+2.1 st", "+2.6 st", "+3.1 st", "+3.7 st", "+4.4 st", "+5.0 st", "+5.7 st", "+6.4 st", "+7.1 st", "+7.8 st", "+8.6 st", "+9.4 st", "+10.1 st", "+10.9 st", "+11.7 st", "+12.4 st", "+13.2 st", "+14.0 st", "+14.7 st", "+15.5 st", "+16.2 st", "+17.0 st", "+17.7 st", "+18.5 st", "+19.2 st", "+19.9 st", "+20.6 st", "+21.3 st", "+22.0 st", "+22.7 st", "+23.4 st", "+24.1 st", "+24.7 st", "+25.4 st", "+26.0 st", "+26.7 st", "+27.3 st", "+27.9 st", "+28.5 st", "+29.1 st", "+29.7 st", "+30.3 st", "+30.9 st", "+31.5 st", "+32.0 st", "+32.6 st", "+33.1 st", "+33.7 st", "+34.2 st", "+34.8 st", "+35.3 st", "+35.8 st", "+36.3 st", "+36.8 st", "+37.3 st", "+37.8 st", "+38.3 st", "+38.8 st", "+39.2 st", "+39.7 st", "+40.2 st", "+40.6 st", "+41.1 st", "+41.5 st", "+42.0 st", "+42.4 st", "+42.8 st", "+43.2 st", "+43.7 st", "+44.1 st", "+44.5 st", "+44.9 st", "+45.3 st", "+45.7 st", "+46.1 st", "+46.5 st", "+46.9 st", "+47.3 st", "+47.6 st", "+48.0 st", "+48.4 st", "+48.8 st", "+49.1 st", "+49.5 st", "+49.8 st", "+50.2 st", "+50.5 st", "+50.9 st", "+51.2 st", "+51.6 st", "+51.9 st", "+52.2 st", "+52.6 st", "+52.9 st", "+53.2 st", "+53.6 st", "+53.9 st", "+54.2 st", "+54.5 st", "+54.8 st", "+55.1 st", "+55.4 st", "+55.7 st", "+56.0 st", "+56.3 st", "+56.6 st", "+56.9 st", "+57.2 st", "+57.5 st", "+57.8 st", "+58.1 st", "+58.4 st", "+58.6 st", "+58.9 st", "+59.2 st", "+59.5 st", "+59.7 st", "+60.0 st", "+60.3 st", "+60.5 st"] },
+  3014: { unit: "%", values: ["±0%", "±1%", "±2%", "±2%", "±3%", "±4%", "±5%", "±6%", "±6%", "±7%", "±8%", "±9%", "±9%", "±10%", "±11%", "±12%", "±13%", "±13%", "±14%", "±15%", "±16%", "±17%", "±17%", "±18%", "±19%", "±20%", "±20%", "±21%", "±22%", "±23%", "±24%", "±24%", "±25%", "±26%", "±27%", "±28%", "±28%", "±29%", "±30%", "±31%", "±31%", "±32%", "±33%", "±34%", "±35%", "±35%", "±36%", "±37%", "±38%", "±39%", "±39%", "±40%", "±41%", "±42%", "±43%", "±43%", "±44%", "±45%", "±46%", "±46%", "±47%", "±48%", "±49%", "±50%", "±50%", "±51%", "±52%", "±53%", "±54%", "±54%", "±55%", "±56%", "±57%", "±57%", "±58%", "±59%", "±60%", "±61%", "±61%", "±62%", "±63%", "±64%", "±65%", "±65%", "±66%", "±67%", "±68%", "±69%", "±69%", "±70%", "±71%", "±72%", "±72%", "±73%", "±74%", "±75%", "±76%", "±76%", "±77%", "±78%", "±79%", "±80%", "±80%", "±81%", "±82%", "±83%", "±83%", "±84%", "±85%", "±86%", "±87%", "±87%", "±88%", "±89%", "±90%", "±91%", "±91%", "±92%", "±93%", "±94%", "±94%", "±95%", "±96%", "±97%", "±98%", "±98%", "±99%", "±100%"] },
+  3017: { unit: "%", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  3018: { unit: "x", values: ["0.25x", "0.28x", "0.31x", "0.34x", "0.37x", "0.40x", "0.43x", "0.46x", "0.49x", "0.52x", "0.54x", "0.57x", "0.60x", "0.63x", "0.66x", "0.69x", "0.72x", "0.75x", "0.78x", "0.81x", "0.84x", "0.87x", "0.90x", "0.93x", "0.96x", "0.99x", "1.02x", "1.05x", "1.08x", "1.11x", "1.13x", "1.16x", "1.19x", "1.22x", "1.25x", "1.28x", "1.31x", "1.34x", "1.37x", "1.40x", "1.43x", "1.46x", "1.49x", "1.52x", "1.55x", "1.58x", "1.61x", "1.64x", "1.67x", "1.70x", "1.72x", "1.75x", "1.78x", "1.81x", "1.84x", "1.87x", "1.90x", "1.93x", "1.96x", "1.99x", "2.02x", "2.05x", "2.08x", "2.11x", "2.14x", "2.17x", "2.20x", "2.23x", "2.26x", "2.29x", "2.31x", "2.34x", "2.37x", "2.40x", "2.43x", "2.46x", "2.49x", "2.52x", "2.55x", "2.58x", "2.61x", "2.64x", "2.67x", "2.70x", "2.73x", "2.76x", "2.79x", "2.82x", "2.85x", "2.88x", "2.90x", "2.93x", "2.96x", "2.99x", "3.02x", "3.05x", "3.08x", "3.11x", "3.14x", "3.17x", "3.20x", "3.23x", "3.26x", "3.29x", "3.32x", "3.35x", "3.38x", "3.41x", "3.44x", "3.47x", "3.49x", "3.52x", "3.55x", "3.58x", "3.61x", "3.64x", "3.67x", "3.70x", "3.73x", "3.76x", "3.79x", "3.82x", "3.85x", "3.88x", "3.91x", "3.94x", "3.97x", "4.00x"] },
+  3019: { unit: "Hz", values: ["0 Hz", "8.30 Hz", "16.7 Hz", "25.3 Hz", "34.0 Hz", "42.8 Hz", "51.8 Hz", "60.9 Hz", "70.1 Hz", "79.5 Hz", "89.0 Hz", "98.7 Hz", "109 Hz", "119 Hz", "129 Hz", "139 Hz", "150 Hz", "160 Hz", "171 Hz", "182 Hz", "194 Hz", "205 Hz", "217 Hz", "229 Hz", "241 Hz", "253 Hz", "266 Hz", "279 Hz", "292 Hz", "305 Hz", "318 Hz", "332 Hz", "346 Hz", "361 Hz", "375 Hz", "390 Hz", "406 Hz", "421 Hz", "437 Hz", "453 Hz", "470 Hz", "487 Hz", "504 Hz", "522 Hz", "540 Hz", "558 Hz", "577 Hz", "596 Hz", "616 Hz", "636 Hz", "657 Hz", "678 Hz", "700 Hz", "722 Hz", "745 Hz", "768 Hz", "792 Hz", "817 Hz", "842 Hz", "868 Hz", "895 Hz", "922 Hz", "950 Hz", "979 Hz", "1.01 kHz", "1.04 kHz", "1.07 kHz", "1.10 kHz", "1.14 kHz", "1.17 kHz", "1.21 kHz", "1.24 kHz", "1.28 kHz", "1.32 kHz", "1.36 kHz", "1.40 kHz", "1.45 kHz", "1.49 kHz", "1.54 kHz", "1.58 kHz", "1.63 kHz", "1.69 kHz", "1.74 kHz", "1.80 kHz", "1.85 kHz", "1.91 kHz", "1.98 kHz", "2.04 kHz", "2.11 kHz", "2.18 kHz", "2.26 kHz", "2.33 kHz", "2.42 kHz", "2.50 kHz", "2.59 kHz", "2.69 kHz", "2.79 kHz", "2.89 kHz", "3.00 kHz", "3.12 kHz", "3.24 kHz", "3.37 kHz", "3.51 kHz", "3.66 kHz", "3.82 kHz", "3.99 kHz", "4.17 kHz", "4.37 kHz", "4.58 kHz", "4.80 kHz", "5.05 kHz", "5.32 kHz", "5.61 kHz", "5.93 kHz", "6.28 kHz", "6.66 kHz", "7.09 kHz", "7.57 kHz", "8.11 kHz", "8.73 kHz", "9.43 kHz", "10.2 kHz", "11.2 kHz", "12.3 kHz", "13.6 kHz", "15.2 kHz", "17.2 kHz", "19.8 kHz"] },
+  3020: { unit: "Q", values: ["Q 0.50", "Q 0.50", "Q 0.51", "Q 0.51", "Q 0.52", "Q 0.52", "Q 0.52", "Q 0.53", "Q 0.53", "Q 0.54", "Q 0.54", "Q 0.55", "Q 0.55", "Q 0.56", "Q 0.56", "Q 0.57", "Q 0.57", "Q 0.58", "Q 0.58", "Q 0.59", "Q 0.59", "Q 0.60", "Q 0.60", "Q 0.61", "Q 0.62", "Q 0.62", "Q 0.63", "Q 0.64", "Q 0.64", "Q 0.65", "Q 0.65", "Q 0.66", "Q 0.67", "Q 0.68", "Q 0.68", "Q 0.69", "Q 0.70", "Q 0.71", "Q 0.71", "Q 0.72", "Q 0.73", "Q 0.74", "Q 0.75", "Q 0.76", "Q 0.77", "Q 0.77", "Q 0.78", "Q 0.79", "Q 0.80", "Q 0.81", "Q 0.82", "Q 0.84", "Q 0.85", "Q 0.86", "Q 0.87", "Q 0.88", "Q 0.89", "Q 0.91", "Q 0.92", "Q 0.93", "Q 0.95", "Q 0.96", "Q 0.98", "Q 0.99", "Q 1.01", "Q 1.02", "Q 1.04", "Q 1.06", "Q 1.08", "Q 1.09", "Q 1.11", "Q 1.13", "Q 1.15", "Q 1.18", "Q 1.20", "Q 1.22", "Q 1.25", "Q 1.27", "Q 1.30", "Q 1.32", "Q 1.35", "Q 1.38", "Q 1.41", "Q 1.44", "Q 1.48", "Q 1.51", "Q 1.55", "Q 1.59", "Q 1.63", "Q 1.67", "Q 1.72", "Q 1.76", "Q 1.81", "Q 1.87", "Q 1.92", "Q 1.98", "Q 2.05", "Q 2.12", "Q 2.19", "Q 2.27", "Q 2.35", "Q 2.44", "Q 2.54", "Q 2.65", "Q 2.76", "Q 2.89", "Q 3.02", "Q 3.17", "Q 3.34", "Q 3.53", "Q 3.74", "Q 3.97", "Q 4.23", "Q 4.54", "Q 4.88", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25"] },
+  3022: { unit: "dB", values: ["−8.0 dB", "−8.0 dB", "−7.9 dB", "−7.9 dB", "−7.8 dB", "−7.8 dB", "−7.7 dB", "−7.6 dB", "−7.5 dB", "−7.3 dB", "−7.2 dB", "−7.0 dB", "−6.9 dB", "−6.7 dB", "−6.5 dB", "−6.3 dB", "−6.1 dB", "−5.9 dB", "−5.7 dB", "−5.4 dB", "−5.2 dB", "−5.0 dB", "−4.7 dB", "−4.5 dB", "−4.2 dB", "−4.0 dB", "−3.7 dB", "−3.5 dB", "−3.2 dB", "−2.9 dB", "−2.7 dB", "−2.4 dB", "−2.1 dB", "−1.9 dB", "−1.6 dB", "−1.4 dB", "−1.1 dB", "−0.8 dB", "−0.6 dB", "−0.3 dB", "−0.0 dB", "+0.2 dB", "+0.5 dB", "+0.7 dB", "+1.0 dB", "+1.2 dB", "+1.5 dB", "+1.7 dB", "+2.0 dB", "+2.2 dB", "+2.5 dB", "+2.7 dB", "+3.0 dB", "+3.2 dB", "+3.4 dB", "+3.7 dB", "+3.9 dB", "+4.1 dB", "+4.4 dB", "+4.6 dB", "+4.8 dB", "+5.0 dB", "+5.2 dB", "+5.5 dB", "+5.7 dB", "+5.9 dB", "+6.1 dB", "+6.3 dB", "+6.5 dB", "+6.7 dB", "+6.9 dB", "+7.1 dB", "+7.3 dB", "+7.5 dB", "+7.7 dB", "+7.9 dB", "+8.1 dB", "+8.3 dB", "+8.5 dB", "+8.7 dB", "+8.9 dB", "+9.1 dB", "+9.3 dB", "+9.4 dB", "+9.6 dB", "+9.8 dB", "+10.0 dB", "+10.1 dB", "+10.3 dB", "+10.5 dB", "+10.7 dB", "+10.8 dB", "+11.0 dB", "+11.2 dB", "+11.3 dB", "+11.5 dB", "+11.7 dB", "+11.8 dB", "+12.0 dB", "+12.1 dB", "+12.3 dB", "+12.5 dB", "+12.6 dB", "+12.8 dB", "+12.9 dB", "+13.1 dB", "+13.2 dB", "+13.4 dB", "+13.5 dB", "+13.7 dB", "+13.8 dB", "+14.0 dB", "+14.1 dB", "+14.2 dB", "+14.4 dB", "+14.5 dB", "+14.7 dB", "+14.8 dB", "+14.9 dB", "+15.1 dB", "+15.2 dB", "+15.3 dB", "+15.5 dB", "+15.6 dB", "+15.7 dB", "+15.9 dB", "+16.0 dB", "+16.1 dB"] },
+  3023: { unit: "Hz", values: ["2.9 h", "22 min", "6 min", "3 min", "0.012 Hz", "0.021 Hz", "0.033 Hz", "0.049 Hz", "0.070 Hz", "0.095 Hz", "0.13 Hz", "0.16 Hz", "0.21 Hz", "0.26 Hz", "0.32 Hz", "0.39 Hz", "0.47 Hz", "0.56 Hz", "0.65 Hz", "0.76 Hz", "0.88 Hz", "1.02 Hz", "1.16 Hz", "1.32 Hz", "1.49 Hz", "1.68 Hz", "1.88 Hz", "2.09 Hz", "2.33 Hz", "2.57 Hz", "2.84 Hz", "3.13 Hz", "3.43 Hz", "3.75 Hz", "4.09 Hz", "4.45 Hz", "4.83 Hz", "5.23 Hz", "5.66 Hz", "6.10 Hz", "6.57 Hz", "7.07 Hz", "7.58 Hz", "8.12 Hz", "8.69 Hz", "9.28 Hz", "9.90 Hz", "10.5 Hz", "11.2 Hz", "11.9 Hz", "12.7 Hz", "13.4 Hz", "14.2 Hz", "15.0 Hz", "15.9 Hz", "16.7 Hz", "17.7 Hz", "18.6 Hz", "19.6 Hz", "20.6 Hz", "21.6 Hz", "22.7 Hz", "23.8 Hz", "25.0 Hz", "26.2 Hz", "27.4 Hz", "28.7 Hz", "30.0 Hz", "31.3 Hz", "32.7 Hz", "34.1 Hz", "35.6 Hz", "37.1 Hz", "38.6 Hz", "40.2 Hz", "41.9 Hz", "43.5 Hz", "45.3 Hz", "47.0 Hz", "48.8 Hz", "50.7 Hz", "52.6 Hz", "54.5 Hz", "56.5 Hz", "58.6 Hz", "60.7 Hz", "62.8 Hz", "65.0 Hz", "67.2 Hz", "69.5 Hz", "71.9 Hz", "74.3 Hz", "76.7 Hz", "79.2 Hz", "81.8 Hz", "84.4 Hz", "87.0 Hz", "89.8 Hz", "92.5 Hz", "95.4 Hz", "98.3 Hz", "101 Hz", "104 Hz", "107 Hz", "110 Hz", "114 Hz", "117 Hz", "120 Hz", "124 Hz", "127 Hz", "130 Hz", "134 Hz", "138 Hz", "141 Hz", "145 Hz", "149 Hz", "153 Hz", "157 Hz", "161 Hz", "165 Hz", "169 Hz", "173 Hz", "177 Hz", "182 Hz", "186 Hz", "191 Hz", "195 Hz", "200 Hz"] },
+  3025: { unit: "%", values: ["±0%", "±1%", "±2%", "±2%", "±3%", "±4%", "±5%", "±6%", "±6%", "±7%", "±8%", "±9%", "±9%", "±10%", "±11%", "±12%", "±13%", "±13%", "±14%", "±15%", "±16%", "±17%", "±17%", "±18%", "±19%", "±20%", "±20%", "±21%", "±22%", "±23%", "±24%", "±24%", "±25%", "±26%", "±27%", "±28%", "±28%", "±29%", "±30%", "±31%", "±31%", "±32%", "±33%", "±34%", "±35%", "±35%", "±36%", "±37%", "±38%", "±39%", "±39%", "±40%", "±41%", "±42%", "±43%", "±43%", "±44%", "±45%", "±46%", "±46%", "±47%", "±48%", "±49%", "±50%", "±50%", "±51%", "±52%", "±53%", "±54%", "±54%", "±55%", "±56%", "±57%", "±57%", "±58%", "±59%", "±60%", "±61%", "±61%", "±62%", "±63%", "±64%", "±65%", "±65%", "±66%", "±67%", "±68%", "±69%", "±69%", "±70%", "±71%", "±72%", "±72%", "±73%", "±74%", "±75%", "±76%", "±76%", "±77%", "±78%", "±79%", "±80%", "±80%", "±81%", "±82%", "±83%", "±83%", "±84%", "±85%", "±86%", "±87%", "±87%", "±88%", "±89%", "±90%", "±91%", "±91%", "±92%", "±93%", "±94%", "±94%", "±95%", "±96%", "±97%", "±98%", "±98%", "±99%", "±100%"] },
+  3028: { unit: "deg", values: ["0°", "3°", "6°", "9°", "11°", "14°", "17°", "20°", "23°", "26°", "28°", "31°", "34°", "37°", "40°", "43°", "45°", "48°", "51°", "54°", "57°", "60°", "62°", "65°", "68°", "71°", "74°", "77°", "79°", "82°", "85°", "88°", "91°", "94°", "96°", "99°", "102°", "105°", "108°", "111°", "113°", "116°", "119°", "122°", "125°", "128°", "130°", "133°", "136°", "139°", "142°", "145°", "147°", "150°", "153°", "156°", "159°", "162°", "164°", "167°", "170°", "173°", "176°", "179°", "181°", "184°", "187°", "190°", "193°", "196°", "198°", "201°", "204°", "207°", "210°", "213°", "215°", "218°", "221°", "224°", "227°", "230°", "232°", "235°", "238°", "241°", "244°", "247°", "249°", "252°", "255°", "258°", "261°", "264°", "266°", "269°", "272°", "275°", "278°", "281°", "283°", "286°", "289°", "292°", "295°", "298°", "300°", "303°", "306°", "309°", "312°", "315°", "317°", "320°", "323°", "326°", "329°", "332°", "334°", "337°", "340°", "343°", "346°", "349°", "351°", "354°", "357°", "360°"] },
+  3030: { unit: "dB", values: ["−∞ dB", "−42.1 dB", "−36.1 dB", "−32.5 dB", "−30.0 dB", "−28.1 dB", "−26.5 dB", "−25.2 dB", "−24.0 dB", "−23.0 dB", "−22.1 dB", "−21.2 dB", "−20.5 dB", "−19.8 dB", "−19.2 dB", "−18.6 dB", "−18.0 dB", "−17.5 dB", "−17.0 dB", "−16.5 dB", "−16.1 dB", "−15.6 dB", "−15.2 dB", "−14.8 dB", "−14.5 dB", "−14.1 dB", "−13.8 dB", "−13.4 dB", "−13.1 dB", "−12.8 dB", "−12.5 dB", "−12.2 dB", "−12.0 dB", "−11.7 dB", "−11.4 dB", "−11.2 dB", "−11.0 dB", "−10.7 dB", "−10.5 dB", "−10.3 dB", "−10.0 dB", "−9.8 dB", "−9.6 dB", "−9.4 dB", "−9.2 dB", "−9.0 dB", "−8.8 dB", "−8.6 dB", "−8.5 dB", "−8.3 dB", "−8.1 dB", "−7.9 dB", "−7.8 dB", "−7.6 dB", "−7.4 dB", "−7.3 dB", "−7.1 dB", "−7.0 dB", "−6.8 dB", "−6.7 dB", "−6.5 dB", "−6.4 dB", "−6.2 dB", "−6.1 dB", "−6.0 dB", "−5.8 dB", "−5.7 dB", "−5.6 dB", "−5.4 dB", "−5.3 dB", "−5.2 dB", "−5.1 dB", "−4.9 dB", "−4.8 dB", "−4.7 dB", "−4.6 dB", "−4.5 dB", "−4.3 dB", "−4.2 dB", "−4.1 dB", "−4.0 dB", "−3.9 dB", "−3.8 dB", "−3.7 dB", "−3.6 dB", "−3.5 dB", "−3.4 dB", "−3.3 dB", "−3.2 dB", "−3.1 dB", "−3.0 dB", "−2.9 dB", "−2.8 dB", "−2.7 dB", "−2.6 dB", "−2.5 dB", "−2.4 dB", "−2.3 dB", "−2.3 dB", "−2.2 dB", "−2.1 dB", "−2.0 dB", "−1.9 dB", "−1.8 dB", "−1.7 dB", "−1.7 dB", "−1.6 dB", "−1.5 dB", "−1.4 dB", "−1.3 dB", "−1.2 dB", "−1.2 dB", "−1.1 dB", "−1.0 dB", "−0.9 dB", "−0.9 dB", "−0.8 dB", "−0.7 dB", "−0.6 dB", "−0.6 dB", "−0.5 dB", "−0.4 dB", "−0.3 dB", "−0.3 dB", "−0.2 dB", "−0.1 dB", "−0.1 dB", "0.0 dB"] },
+  3031: { unit: "L/R", values: ["L100%", "L98%", "L97%", "L95%", "L94%", "L92%", "L90%", "L89%", "L87%", "L86%", "L84%", "L83%", "L81%", "L79%", "L78%", "L76%", "L75%", "L73%", "L71%", "L70%", "L68%", "L67%", "L65%", "L63%", "L62%", "L60%", "L59%", "L57%", "L56%", "L54%", "L52%", "L51%", "L49%", "L48%", "L46%", "L44%", "L43%", "L41%", "L40%", "L38%", "L37%", "L35%", "L33%", "L32%", "L30%", "L29%", "L27%", "L25%", "L24%", "L22%", "L21%", "L19%", "L17%", "L16%", "L14%", "L13%", "L11%", "L10%", "L8%", "L6%", "L5%", "L3%", "L2%", "C", "R2%", "R3%", "R5%", "R6%", "R8%", "R9%", "R11%", "R13%", "R14%", "R16%", "R17%", "R19%", "R20%", "R22%", "R23%", "R25%", "R27%", "R28%", "R30%", "R31%", "R33%", "R34%", "R36%", "R38%", "R39%", "R41%", "R42%", "R44%", "R45%", "R47%", "R48%", "R50%", "R52%", "R53%", "R55%", "R56%", "R58%", "R59%", "R61%", "R63%", "R64%", "R66%", "R67%", "R69%", "R70%", "R72%", "R73%", "R75%", "R77%", "R78%", "R80%", "R81%", "R83%", "R84%", "R86%", "R88%", "R89%", "R91%", "R92%", "R94%", "R95%", "R97%", "R98%", "R100%"] },
+  3032: { unit: "Hz", values: ["0 Hz", "61.8 Hz", "124 Hz", "188 Hz", "252 Hz", "317 Hz", "383 Hz", "450 Hz", "518 Hz", "586 Hz", "656 Hz", "727 Hz", "798 Hz", "871 Hz", "945 Hz", "1.02 kHz", "1.10 kHz", "1.17 kHz", "1.25 kHz", "1.33 kHz", "1.41 kHz", "1.49 kHz", "1.57 kHz", "1.66 kHz", "1.74 kHz", "1.83 kHz", "1.92 kHz", "2.01 kHz", "2.10 kHz", "2.19 kHz", "2.29 kHz", "2.38 kHz", "2.48 kHz", "2.58 kHz", "2.68 kHz", "2.78 kHz", "2.88 kHz", "2.99 kHz", "3.09 kHz", "3.20 kHz", "3.31 kHz", "3.43 kHz", "3.54 kHz", "3.66 kHz", "3.78 kHz", "3.90 kHz", "4.02 kHz", "4.15 kHz", "4.28 kHz", "4.41 kHz", "4.54 kHz", "4.67 kHz", "4.81 kHz", "4.95 kHz", "5.10 kHz", "5.24 kHz", "5.39 kHz", "5.55 kHz", "5.70 kHz", "5.86 kHz", "6.03 kHz", "6.19 kHz", "6.36 kHz", "6.53 kHz", "6.71 kHz", "6.89 kHz", "7.08 kHz", "7.27 kHz", "7.46 kHz", "7.66 kHz", "7.86 kHz", "8.07 kHz", "8.29 kHz", "8.50 kHz", "8.73 kHz", "8.96 kHz", "9.19 kHz", "9.43 kHz", "9.68 kHz", "9.94 kHz", "10.2 kHz", "10.5 kHz", "10.7 kHz", "11.0 kHz", "11.3 kHz", "11.6 kHz", "11.9 kHz", "12.2 kHz", "12.6 kHz", "12.9 kHz", "13.3 kHz", "13.6 kHz", "14.0 kHz", "14.4 kHz", "14.8 kHz", "15.2 kHz", "15.6 kHz", "16.0 kHz", "16.5 kHz", "17.0 kHz", "17.4 kHz", "18.0 kHz", "18.5 kHz", "19.0 kHz", "19.6 kHz", "20.2 kHz", "20.8 kHz", "21.4 kHz", "22.1 kHz", "22.8 kHz", "23.5 kHz", "24.3 kHz", "25.1 kHz", "25.9 kHz", "26.8 kHz", "27.7 kHz", "28.7 kHz", "29.7 kHz", "30.8 kHz", "32.0 kHz", "33.2 kHz", "34.5 kHz", "35.8 kHz", "37.3 kHz", "38.8 kHz", "40.5 kHz", "42.2 kHz", "44.1 kHz"] },
+  3033: { unit: "dB", values: ["−0.1 dB", "+0.0 dB", "+0.1 dB", "+0.3 dB", "+0.4 dB", "+0.5 dB", "+0.7 dB", "+0.8 dB", "+1.0 dB", "+1.1 dB", "+1.2 dB", "+1.4 dB", "+1.5 dB", "+1.6 dB", "+1.8 dB", "+1.9 dB", "+2.1 dB", "+2.2 dB", "+2.3 dB", "+2.5 dB", "+2.6 dB", "+2.8 dB", "+2.9 dB", "+3.0 dB", "+3.2 dB", "+3.3 dB", "+3.5 dB", "+3.6 dB", "+3.8 dB", "+3.9 dB", "+4.0 dB", "+4.2 dB", "+4.3 dB", "+4.5 dB", "+4.6 dB", "+4.8 dB", "+4.9 dB", "+5.1 dB", "+5.2 dB", "+5.4 dB", "+5.5 dB", "+5.7 dB", "+5.8 dB", "+6.0 dB", "+6.1 dB", "+6.3 dB", "+6.4 dB", "+6.6 dB", "+6.8 dB", "+6.9 dB", "+7.1 dB", "+7.2 dB", "+7.4 dB", "+7.6 dB", "+7.7 dB", "+7.9 dB", "+8.1 dB", "+8.2 dB", "+8.4 dB", "+8.6 dB", "+8.7 dB", "+8.9 dB", "+9.1 dB", "+9.3 dB", "+9.5 dB", "+9.6 dB", "+9.8 dB", "+10.0 dB", "+10.2 dB", "+10.4 dB", "+10.6 dB", "+10.8 dB", "+11.0 dB", "+11.2 dB", "+11.4 dB", "+11.6 dB", "+11.8 dB", "+12.0 dB", "+12.2 dB", "+12.4 dB", "+12.7 dB", "+12.9 dB", "+13.1 dB", "+13.3 dB", "+13.6 dB", "+13.8 dB", "+14.1 dB", "+14.3 dB", "+14.6 dB", "+14.8 dB", "+15.1 dB", "+15.4 dB", "+15.6 dB", "+15.9 dB", "+16.2 dB", "+16.5 dB", "+16.8 dB", "+17.1 dB", "+17.5 dB", "+17.8 dB", "+18.1 dB", "+18.5 dB", "+18.9 dB", "+19.2 dB", "+19.6 dB", "+20.0 dB", "+20.5 dB", "+20.9 dB", "+21.4 dB", "+21.9 dB", "+22.4 dB", "+22.9 dB", "+23.5 dB", "+24.1 dB", "+24.7 dB", "+25.4 dB", "+26.1 dB", "+26.9 dB", "+27.8 dB", "+28.7 dB", "+29.8 dB", "+31.0 dB", "+32.3 dB", "+34.0 dB", "+35.9 dB", "+38.5 dB", "+42.0 dB", "+48.1 dB"] },
+  4e3: { unit: "Hz", values: ["8.18 Hz", "8.66 Hz", "9.18 Hz", "9.72 Hz", "10.3 Hz", "10.9 Hz", "11.6 Hz", "12.2 Hz", "13.0 Hz", "13.8 Hz", "14.6 Hz", "15.4 Hz", "16.4 Hz", "17.3 Hz", "18.4 Hz", "19.4 Hz", "20.6 Hz", "21.8 Hz", "23.1 Hz", "24.5 Hz", "26.0 Hz", "27.5 Hz", "29.1 Hz", "30.9 Hz", "32.7 Hz", "34.6 Hz", "36.7 Hz", "38.9 Hz", "41.2 Hz", "43.7 Hz", "46.2 Hz", "49.0 Hz", "51.9 Hz", "55.0 Hz", "58.3 Hz", "61.7 Hz", "65.4 Hz", "69.3 Hz", "73.4 Hz", "77.8 Hz", "82.4 Hz", "87.3 Hz", "92.5 Hz", "98.0 Hz", "104 Hz", "110 Hz", "117 Hz", "123 Hz", "131 Hz", "139 Hz", "147 Hz", "156 Hz", "165 Hz", "175 Hz", "185 Hz", "196 Hz", "208 Hz", "220 Hz", "233 Hz", "247 Hz", "262 Hz", "277 Hz", "294 Hz", "311 Hz", "330 Hz", "349 Hz", "370 Hz", "392 Hz", "415 Hz", "440 Hz", "466 Hz", "494 Hz", "523 Hz", "554 Hz", "587 Hz", "622 Hz", "659 Hz", "698 Hz", "740 Hz", "784 Hz", "831 Hz", "880 Hz", "932 Hz", "988 Hz", "1.05 kHz", "1.11 kHz", "1.17 kHz", "1.24 kHz", "1.32 kHz", "1.40 kHz", "1.48 kHz", "1.57 kHz", "1.66 kHz", "1.76 kHz", "1.86 kHz", "1.98 kHz", "2.09 kHz", "2.22 kHz", "2.35 kHz", "2.49 kHz", "2.64 kHz", "2.79 kHz", "2.96 kHz", "3.14 kHz", "3.32 kHz", "3.52 kHz", "3.73 kHz", "3.95 kHz", "4.19 kHz", "4.43 kHz", "4.70 kHz", "4.98 kHz", "5.27 kHz", "5.59 kHz", "5.92 kHz", "6.27 kHz", "6.64 kHz", "7.04 kHz", "7.46 kHz", "7.90 kHz", "8.37 kHz", "8.87 kHz", "9.40 kHz", "9.96 kHz", "10.5 kHz", "11.2 kHz", "11.8 kHz", "12.5 kHz"] },
+  4001: { unit: "ct", values: ["−52.3 ct", "−51.4 ct", "−50.6 ct", "−49.7 ct", "−48.9 ct", "−48.1 ct", "−47.2 ct", "−46.4 ct", "−45.6 ct", "−44.8 ct", "−43.9 ct", "−43.1 ct", "−42.3 ct", "−41.4 ct", "−40.6 ct", "−39.8 ct", "−38.9 ct", "−38.1 ct", "−37.3 ct", "−36.5 ct", "−35.6 ct", "−34.8 ct", "−34.0 ct", "−33.1 ct", "−32.3 ct", "−31.5 ct", "−30.7 ct", "−29.8 ct", "−29.0 ct", "−28.2 ct", "−27.4 ct", "−26.5 ct", "−25.7 ct", "−24.9 ct", "−24.1 ct", "−23.3 ct", "−22.4 ct", "−21.6 ct", "−20.8 ct", "−20.0 ct", "−19.2 ct", "−18.3 ct", "−17.5 ct", "−16.7 ct", "−15.9 ct", "−15.1 ct", "−14.2 ct", "−13.4 ct", "−12.6 ct", "−11.8 ct", "−11.0 ct", "−10.2 ct", "−9.3 ct", "−8.5 ct", "−7.7 ct", "−6.9 ct", "−6.1 ct", "−5.3 ct", "−4.5 ct", "−3.7 ct", "−2.8 ct", "−2.0 ct", "−1.2 ct", "−0.4 ct", "+0.4 ct", "+1.2 ct", "+2.0 ct", "+2.8 ct", "+3.6 ct", "+4.5 ct", "+5.3 ct", "+6.1 ct", "+6.9 ct", "+7.7 ct", "+8.5 ct", "+9.3 ct", "+10.1 ct", "+10.9 ct", "+11.7 ct", "+12.5 ct", "+13.3 ct", "+14.1 ct", "+14.9 ct", "+15.7 ct", "+16.5 ct", "+17.3 ct", "+18.1 ct", "+18.9 ct", "+19.7 ct", "+20.5 ct", "+21.3 ct", "+22.1 ct", "+22.9 ct", "+23.7 ct", "+24.5 ct", "+25.3 ct", "+26.1 ct", "+26.9 ct", "+27.7 ct", "+28.5 ct", "+29.3 ct", "+30.1 ct", "+30.9 ct", "+31.7 ct", "+32.5 ct", "+33.3 ct", "+34.1 ct", "+34.9 ct", "+35.7 ct", "+36.5 ct", "+37.3 ct", "+38.1 ct", "+38.9 ct", "+39.7 ct", "+40.5 ct", "+41.2 ct", "+42.0 ct", "+42.8 ct", "+43.6 ct", "+44.4 ct", "+45.2 ct", "+46.0 ct", "+46.8 ct", "+47.6 ct", "+48.4 ct", "+49.1 ct", "+49.9 ct", "+50.7 ct"] },
+  4003: { unit: "%", values: ["0.0%", "0.4%", "0.8%", "1.2%", "1.6%", "2.0%", "2.4%", "2.8%", "3.1%", "3.5%", "3.9%", "4.3%", "4.7%", "5.1%", "5.5%", "5.9%", "6.3%", "6.7%", "7.1%", "7.5%", "7.9%", "8.3%", "8.7%", "9.1%", "9.4%", "9.8%", "10%", "11%", "11%", "11%", "12%", "12%", "13%", "13%", "13%", "14%", "14%", "15%", "15%", "15%", "16%", "16%", "17%", "17%", "17%", "18%", "18%", "19%", "19%", "19%", "20%", "20%", "20%", "21%", "21%", "22%", "22%", "22%", "23%", "23%", "24%", "24%", "24%", "25%", "25%", "26%", "26%", "26%", "27%", "27%", "28%", "28%", "28%", "29%", "29%", "30%", "30%", "30%", "31%", "31%", "31%", "32%", "32%", "33%", "33%", "33%", "34%", "34%", "35%", "35%", "35%", "36%", "36%", "37%", "37%", "37%", "38%", "38%", "39%", "39%", "39%", "40%", "40%", "41%", "41%", "41%", "42%", "42%", "43%", "43%", "43%", "44%", "44%", "44%", "45%", "45%", "46%", "46%", "46%", "47%", "47%", "48%", "48%", "48%", "49%", "49%", "50%", "50%"] },
+  4004: { unit: "ms", values: ["0 ms", "2.9 ms", "4.3 ms", "4.3 ms", "5.8 ms", "7.2 ms", "8.7 ms", "10 ms", "12 ms", "13 ms", "14 ms", "14 ms", "16 ms", "17 ms", "19 ms", "20 ms", "22 ms", "23 ms", "25 ms", "28 ms", "29 ms", "30 ms", "32 ms", "33 ms", "35 ms", "36 ms", "39 ms", "41 ms", "42 ms", "43 ms", "46 ms", "48 ms", "51 ms", "52 ms", "54 ms", "57 ms", "58 ms", "61 ms", "62 ms", "65 ms", "68 ms", "70 ms", "72 ms", "75 ms", "78 ms", "81 ms", "84 ms", "86 ms", "88 ms", "93 ms", "96 ms", "99 ms", "101 ms", "104 ms", "109 ms", "112 ms", "115 ms", "119 ms", "123 ms", "126 ms", "130 ms", "135 ms", "139 ms", "144 ms", "148 ms", "152 ms", "158 ms", "162 ms", "168 ms", "173 ms", "178 ms", "184 ms", "190 ms", "197 ms", "203 ms", "210 ms", "216 ms", "223 ms", "231 ms", "239 ms", "246 ms", "255 ms", "264 ms", "274 ms", "283 ms", "293 ms", "304 ms", "315 ms", "328 ms", "339 ms", "352 ms", "367 ms", "381 ms", "396 ms", "412 ms", "429 ms", "448 ms", "468 ms", "489 ms", "512 ms", "536 ms", "563 ms", "590 ms", "621 ms", "654 ms", "690 ms", "729 ms", "773 ms", "822 ms", "876 ms", "935 ms", "1.00 s", "1.08 s", "1.17 s", "1.27 s", "1.38 s", "1.52 s", "1.69 s", "1.89 s", "2.15 s", "2.48 s", "2.91 s", "3.52 s", "4.44 s", "5.97 s", "9.02 s", "18.2 s", "∞"] },
+  4005: { unit: "ms", values: ["1.45 ms", "13.0 ms", "24.6 ms", "36.2 ms", "49.3 ms", "60.9 ms", "73.9 ms", "85.5 ms", "98.6 ms", "112 ms", "125 ms", "139 ms", "152 ms", "167 ms", "181 ms", "196 ms", "210 ms", "225 ms", "241 ms", "257 ms", "273 ms", "289 ms", "304 ms", "322 ms", "339 ms", "357 ms", "374 ms", "393 ms", "412 ms", "431 ms", "449 ms", "470 ms", "490 ms", "510 ms", "531 ms", "552 ms", "574 ms", "597 ms", "621 ms", "644 ms", "668 ms", "693 ms", "718 ms", "744 ms", "770 ms", "797 ms", "825 ms", "853 ms", "882 ms", "912 ms", "942 ms", "974 ms", "1.01 s", "1.04 s", "1.07 s", "1.11 s", "1.14 s", "1.18 s", "1.22 s", "1.26 s", "1.30 s", "1.34 s", "1.38 s", "1.43 s", "1.47 s", "1.52 s", "1.57 s", "1.62 s", "1.67 s", "1.73 s", "1.78 s", "1.84 s", "1.90 s", "1.96 s", "2.03 s", "2.09 s", "2.16 s", "2.23 s", "2.31 s", "2.39 s", "2.47 s", "2.55 s", "2.64 s", "2.73 s", "2.83 s", "2.93 s", "3.04 s", "3.15 s", "3.27 s", "3.40 s", "3.53 s", "3.67 s", "3.81 s", "3.97 s", "4.13 s", "4.30 s", "4.49 s", "4.69 s", "4.90 s", "5.13 s", "5.37 s", "5.63 s", "5.91 s", "6.22 s", "6.55 s", "6.92 s", "7.32 s", "7.75 s", "8.24 s", "8.78 s", "9.38 s", "10.1 s", "10.8 s", "11.7 s", "12.7 s", "13.9 s", "15.3 s", "17.0 s", "19.0 s", "21.6 s", "24.8 s", "29.2 s", "35.4 s", "44.6 s", "59.9 s", "90.6 s", "183 s", "∞"] },
+  4006: { unit: "hits", values: ["Off", "2 hits", "3 hits", "4 hits", "5 hits", "6 hits", "7 hits", "8 hits", "9 hits", "10 hits", "11 hits", "12 hits", "13 hits", "14 hits", "15 hits", "16 hits", "17 hits", "18 hits", "19 hits", "20 hits", "21 hits", "22 hits", "23 hits", "24 hits", "25 hits", "26 hits", "27 hits", "28 hits", "29 hits", "30 hits", "31 hits", "32 hits", "33 hits", "34 hits", "35 hits", "36 hits", "37 hits", "38 hits", "39 hits", "40 hits", "41 hits", "42 hits", "43 hits", "44 hits", "45 hits", "46 hits", "47 hits", "48 hits", "49 hits", "50 hits", "51 hits", "52 hits", "53 hits", "54 hits", "55 hits", "56 hits", "57 hits", "58 hits", "59 hits", "60 hits", "61 hits", "62 hits", "63 hits", "64 hits", "65 hits", "66 hits", "67 hits", "68 hits", "69 hits", "70 hits", "71 hits", "72 hits", "73 hits", "74 hits", "75 hits", "76 hits", "77 hits", "78 hits", "79 hits", "80 hits", "81 hits", "82 hits", "83 hits", "84 hits", "85 hits", "86 hits", "87 hits", "88 hits", "89 hits", "90 hits", "91 hits", "92 hits", "93 hits", "94 hits", "95 hits", "96 hits", "97 hits", "98 hits", "99 hits", "100 hits", "101 hits", "102 hits", "103 hits", "104 hits", "105 hits", "106 hits", "107 hits", "108 hits", "109 hits", "110 hits", "111 hits", "112 hits", "113 hits", "114 hits", "115 hits", "116 hits", "117 hits", "118 hits", "119 hits", "120 hits", "121 hits", "122 hits", "123 hits", "124 hits", "125 hits", "126 hits", "127 hits", "128 hits"] },
+  4007: { unit: "%", values: ["−100%", "−98%", "−97%", "−95%", "−94%", "−92%", "−91%", "−89%", "−87%", "−86%", "−84%", "−83%", "−81%", "−79%", "−78%", "−76%", "−75%", "−73%", "−72%", "−70%", "−68%", "−67%", "−65%", "−64%", "−62%", "−61%", "−59%", "−57%", "−56%", "−54%", "−53%", "−51%", "−50%", "−48%", "−46%", "−45%", "−43%", "−42%", "−40%", "−39%", "−37%", "−35%", "−34%", "−32%", "−31%", "−29%", "−28%", "−26%", "−24%", "−23%", "−21%", "−20%", "−18%", "−17%", "−15%", "−13%", "−12%", "−10%", "−9%", "−7%", "−6%", "−4%", "−2%", "−1%", "+1%", "+2%", "+4%", "+6%", "+7%", "+9%", "+10%", "+12%", "+13%", "+15%", "+17%", "+18%", "+20%", "+21%", "+23%", "+24%", "+26%", "+28%", "+29%", "+31%", "+32%", "+34%", "+35%", "+37%", "+39%", "+40%", "+42%", "+43%", "+45%", "+46%", "+48%", "+50%", "+51%", "+53%", "+54%", "+56%", "+57%", "+59%", "+61%", "+62%", "+64%", "+65%", "+67%", "+68%", "+70%", "+72%", "+73%", "+75%", "+76%", "+78%", "+79%", "+81%", "+83%", "+84%", "+86%", "+87%", "+89%", "+91%", "+92%", "+94%", "+95%", "+97%", "+98%", "+100%"] },
+  4009: { unit: "%", values: ["±0%", "±1%", "±2%", "±2%", "±3%", "±4%", "±5%", "±6%", "±6%", "±7%", "±8%", "±9%", "±9%", "±10%", "±11%", "±12%", "±13%", "±13%", "±14%", "±15%", "±16%", "±17%", "±17%", "±18%", "±19%", "±20%", "±20%", "±21%", "±22%", "±23%", "±24%", "±24%", "±25%", "±26%", "±27%", "±28%", "±28%", "±29%", "±30%", "±31%", "±31%", "±32%", "±33%", "±34%", "±35%", "±35%", "±36%", "±37%", "±38%", "±39%", "±39%", "±40%", "±41%", "±42%", "±43%", "±43%", "±44%", "±45%", "±46%", "±46%", "±47%", "±48%", "±49%", "±50%", "±50%", "±51%", "±52%", "±53%", "±54%", "±54%", "±55%", "±56%", "±57%", "±57%", "±58%", "±59%", "±60%", "±61%", "±61%", "±62%", "±63%", "±64%", "±65%", "±65%", "±66%", "±67%", "±68%", "±69%", "±69%", "±70%", "±71%", "±72%", "±72%", "±73%", "±74%", "±75%", "±76%", "±76%", "±77%", "±78%", "±79%", "±80%", "±80%", "±81%", "±82%", "±83%", "±83%", "±84%", "±85%", "±86%", "±87%", "±87%", "±88%", "±89%", "±90%", "±91%", "±91%", "±92%", "±93%", "±94%", "±94%", "±95%", "±96%", "±97%", "±98%", "±98%", "±99%", "±100%"] },
+  4011: { unit: "Hz", values: ["8.2 Hz", "8.7 Hz", "9.2 Hz", "9.7 Hz", "10.3 Hz", "10.9 Hz", "11.6 Hz", "12.3 Hz", "13.0 Hz", "13.8 Hz", "14.6 Hz", "15.4 Hz", "16.4 Hz", "17.3 Hz", "18.4 Hz", "19.4 Hz", "20.6 Hz", "21.8 Hz", "23.1 Hz", "24.5 Hz", "26.0 Hz", "27.5 Hz", "29.1 Hz", "30.9 Hz", "32.7 Hz", "34.7 Hz", "36.7 Hz", "38.9 Hz", "41.2 Hz", "43.7 Hz", "46.3 Hz", "49.0 Hz", "51.9 Hz", "55.0 Hz", "58.3 Hz", "61.7 Hz", "65.4 Hz", "69.3 Hz", "73.4 Hz", "77.8 Hz", "82.4 Hz", "87.3 Hz", "92.5 Hz", "98.0 Hz", "104 Hz", "110 Hz", "117 Hz", "123 Hz", "131 Hz", "139 Hz", "147 Hz", "156 Hz", "165 Hz", "175 Hz", "185 Hz", "196 Hz", "208 Hz", "220 Hz", "233 Hz", "247 Hz", "262 Hz", "277 Hz", "294 Hz", "311 Hz", "330 Hz", "349 Hz", "370 Hz", "392 Hz", "415 Hz", "440 Hz", "466 Hz", "494 Hz", "523 Hz", "554 Hz", "587 Hz", "622 Hz", "659 Hz", "699 Hz", "740 Hz", "784 Hz", "831 Hz", "880 Hz", "933 Hz", "988 Hz", "1.05 kHz", "1.11 kHz", "1.17 kHz", "1.24 kHz", "1.32 kHz", "1.40 kHz", "1.48 kHz", "1.57 kHz", "1.66 kHz", "1.76 kHz", "1.87 kHz", "1.98 kHz", "2.09 kHz", "2.22 kHz", "2.35 kHz", "2.49 kHz", "2.64 kHz", "2.79 kHz", "2.96 kHz", "3.14 kHz", "3.32 kHz", "3.52 kHz", "3.73 kHz", "3.95 kHz", "4.19 kHz", "4.44 kHz", "4.70 kHz", "4.98 kHz", "5.28 kHz", "5.59 kHz", "5.92 kHz", "6.27 kHz", "6.65 kHz", "7.04 kHz", "7.46 kHz", "7.90 kHz", "8.37 kHz", "8.87 kHz", "9.40 kHz", "9.96 kHz", "10.55 kHz", "11.18 kHz", "11.84 kHz", "12.55 kHz"] },
+  4012: { unit: "Hz", values: ["8.2 Hz", "8.7 Hz", "9.2 Hz", "9.7 Hz", "10.3 Hz", "10.9 Hz", "11.6 Hz", "12.3 Hz", "13.0 Hz", "13.8 Hz", "14.6 Hz", "15.4 Hz", "16.4 Hz", "17.3 Hz", "18.4 Hz", "19.4 Hz", "20.6 Hz", "21.8 Hz", "23.1 Hz", "24.5 Hz", "26.0 Hz", "27.5 Hz", "29.1 Hz", "30.9 Hz", "32.7 Hz", "34.7 Hz", "36.7 Hz", "38.9 Hz", "41.2 Hz", "43.7 Hz", "46.3 Hz", "49.0 Hz", "51.9 Hz", "55.0 Hz", "58.3 Hz", "61.7 Hz", "65.4 Hz", "69.3 Hz", "73.4 Hz", "77.8 Hz", "82.4 Hz", "87.3 Hz", "92.5 Hz", "98.0 Hz", "104 Hz", "110 Hz", "117 Hz", "123 Hz", "131 Hz", "139 Hz", "147 Hz", "156 Hz", "165 Hz", "175 Hz", "185 Hz", "196 Hz", "208 Hz", "220 Hz", "233 Hz", "247 Hz", "262 Hz", "277 Hz", "294 Hz", "311 Hz", "330 Hz", "349 Hz", "370 Hz", "392 Hz", "415 Hz", "440 Hz", "466 Hz", "494 Hz", "523 Hz", "554 Hz", "587 Hz", "622 Hz", "659 Hz", "699 Hz", "740 Hz", "784 Hz", "831 Hz", "880 Hz", "933 Hz", "988 Hz", "1.05 kHz", "1.11 kHz", "1.17 kHz", "1.24 kHz", "1.32 kHz", "1.40 kHz", "1.48 kHz", "1.57 kHz", "1.66 kHz", "1.76 kHz", "1.87 kHz", "1.98 kHz", "2.09 kHz", "2.22 kHz", "2.35 kHz", "2.49 kHz", "2.64 kHz", "2.79 kHz", "2.96 kHz", "3.14 kHz", "3.32 kHz", "3.52 kHz", "3.73 kHz", "3.95 kHz", "4.19 kHz", "4.44 kHz", "4.70 kHz", "4.98 kHz", "5.28 kHz", "5.59 kHz", "5.92 kHz", "6.27 kHz", "6.65 kHz", "7.04 kHz", "7.46 kHz", "7.90 kHz", "8.37 kHz", "8.87 kHz", "9.40 kHz", "9.96 kHz", "10.55 kHz", "11.18 kHz", "11.84 kHz", "12.55 kHz"] },
+  4013: { unit: "%", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  4014: { unit: "%", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  4018: { unit: "%", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  4019: { unit: "x", values: ["0.25x", "0.28x", "0.31x", "0.34x", "0.37x", "0.40x", "0.43x", "0.46x", "0.49x", "0.52x", "0.54x", "0.57x", "0.60x", "0.63x", "0.66x", "0.69x", "0.72x", "0.75x", "0.78x", "0.81x", "0.84x", "0.87x", "0.90x", "0.93x", "0.96x", "0.99x", "1.02x", "1.05x", "1.08x", "1.11x", "1.13x", "1.16x", "1.19x", "1.22x", "1.25x", "1.28x", "1.31x", "1.34x", "1.37x", "1.40x", "1.43x", "1.46x", "1.49x", "1.52x", "1.55x", "1.58x", "1.61x", "1.64x", "1.67x", "1.70x", "1.72x", "1.75x", "1.78x", "1.81x", "1.84x", "1.87x", "1.90x", "1.93x", "1.96x", "1.99x", "2.02x", "2.05x", "2.08x", "2.11x", "2.14x", "2.17x", "2.20x", "2.23x", "2.26x", "2.29x", "2.31x", "2.34x", "2.37x", "2.40x", "2.43x", "2.46x", "2.49x", "2.52x", "2.55x", "2.58x", "2.61x", "2.64x", "2.67x", "2.70x", "2.73x", "2.76x", "2.79x", "2.82x", "2.85x", "2.88x", "2.90x", "2.93x", "2.96x", "2.99x", "3.02x", "3.05x", "3.08x", "3.11x", "3.14x", "3.17x", "3.20x", "3.23x", "3.26x", "3.29x", "3.32x", "3.35x", "3.38x", "3.41x", "3.44x", "3.47x", "3.49x", "3.52x", "3.55x", "3.58x", "3.61x", "3.64x", "3.67x", "3.70x", "3.73x", "3.76x", "3.79x", "3.82x", "3.85x", "3.88x", "3.91x", "3.94x", "3.97x", "4.00x"] },
+  4020: { unit: "Hz", values: ["0 Hz", "8.30 Hz", "16.7 Hz", "25.3 Hz", "34.0 Hz", "42.8 Hz", "51.8 Hz", "60.9 Hz", "70.1 Hz", "79.5 Hz", "89.0 Hz", "98.7 Hz", "109 Hz", "119 Hz", "129 Hz", "139 Hz", "150 Hz", "160 Hz", "171 Hz", "182 Hz", "194 Hz", "205 Hz", "217 Hz", "229 Hz", "241 Hz", "253 Hz", "266 Hz", "279 Hz", "292 Hz", "305 Hz", "318 Hz", "332 Hz", "346 Hz", "361 Hz", "375 Hz", "390 Hz", "406 Hz", "421 Hz", "437 Hz", "453 Hz", "470 Hz", "487 Hz", "504 Hz", "522 Hz", "540 Hz", "558 Hz", "577 Hz", "596 Hz", "616 Hz", "636 Hz", "657 Hz", "678 Hz", "700 Hz", "722 Hz", "745 Hz", "768 Hz", "792 Hz", "817 Hz", "842 Hz", "868 Hz", "895 Hz", "922 Hz", "950 Hz", "979 Hz", "1.01 kHz", "1.04 kHz", "1.07 kHz", "1.10 kHz", "1.14 kHz", "1.17 kHz", "1.21 kHz", "1.24 kHz", "1.28 kHz", "1.32 kHz", "1.36 kHz", "1.40 kHz", "1.45 kHz", "1.49 kHz", "1.54 kHz", "1.58 kHz", "1.63 kHz", "1.69 kHz", "1.74 kHz", "1.80 kHz", "1.85 kHz", "1.91 kHz", "1.98 kHz", "2.04 kHz", "2.11 kHz", "2.18 kHz", "2.26 kHz", "2.33 kHz", "2.42 kHz", "2.50 kHz", "2.59 kHz", "2.69 kHz", "2.79 kHz", "2.89 kHz", "3.00 kHz", "3.12 kHz", "3.24 kHz", "3.37 kHz", "3.51 kHz", "3.66 kHz", "3.82 kHz", "3.99 kHz", "4.17 kHz", "4.37 kHz", "4.58 kHz", "4.80 kHz", "5.05 kHz", "5.32 kHz", "5.61 kHz", "5.93 kHz", "6.28 kHz", "6.66 kHz", "7.09 kHz", "7.57 kHz", "8.11 kHz", "8.73 kHz", "9.43 kHz", "10.2 kHz", "11.2 kHz", "12.3 kHz", "13.6 kHz", "15.2 kHz", "17.2 kHz", "19.8 kHz"] },
+  4021: { unit: "Q", values: ["Q 0.50", "Q 0.50", "Q 0.51", "Q 0.51", "Q 0.52", "Q 0.52", "Q 0.52", "Q 0.53", "Q 0.53", "Q 0.54", "Q 0.54", "Q 0.55", "Q 0.55", "Q 0.56", "Q 0.56", "Q 0.57", "Q 0.57", "Q 0.58", "Q 0.58", "Q 0.59", "Q 0.59", "Q 0.60", "Q 0.60", "Q 0.61", "Q 0.62", "Q 0.62", "Q 0.63", "Q 0.64", "Q 0.64", "Q 0.65", "Q 0.65", "Q 0.66", "Q 0.67", "Q 0.68", "Q 0.68", "Q 0.69", "Q 0.70", "Q 0.71", "Q 0.71", "Q 0.72", "Q 0.73", "Q 0.74", "Q 0.75", "Q 0.76", "Q 0.77", "Q 0.77", "Q 0.78", "Q 0.79", "Q 0.80", "Q 0.81", "Q 0.82", "Q 0.84", "Q 0.85", "Q 0.86", "Q 0.87", "Q 0.88", "Q 0.89", "Q 0.91", "Q 0.92", "Q 0.93", "Q 0.95", "Q 0.96", "Q 0.98", "Q 0.99", "Q 1.01", "Q 1.02", "Q 1.04", "Q 1.06", "Q 1.08", "Q 1.09", "Q 1.11", "Q 1.13", "Q 1.15", "Q 1.18", "Q 1.20", "Q 1.22", "Q 1.25", "Q 1.27", "Q 1.30", "Q 1.32", "Q 1.35", "Q 1.38", "Q 1.41", "Q 1.44", "Q 1.48", "Q 1.51", "Q 1.55", "Q 1.59", "Q 1.63", "Q 1.67", "Q 1.72", "Q 1.76", "Q 1.81", "Q 1.87", "Q 1.92", "Q 1.98", "Q 2.05", "Q 2.12", "Q 2.19", "Q 2.27", "Q 2.35", "Q 2.44", "Q 2.54", "Q 2.65", "Q 2.76", "Q 2.89", "Q 3.02", "Q 3.17", "Q 3.34", "Q 3.53", "Q 3.74", "Q 3.97", "Q 4.23", "Q 4.54", "Q 4.88", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25"] },
+  4023: { unit: "dB", values: ["−8.0 dB", "−8.0 dB", "−7.9 dB", "−7.9 dB", "−7.8 dB", "−7.8 dB", "−7.7 dB", "−7.6 dB", "−7.5 dB", "−7.3 dB", "−7.2 dB", "−7.0 dB", "−6.9 dB", "−6.7 dB", "−6.5 dB", "−6.3 dB", "−6.1 dB", "−5.9 dB", "−5.7 dB", "−5.4 dB", "−5.2 dB", "−5.0 dB", "−4.7 dB", "−4.5 dB", "−4.2 dB", "−4.0 dB", "−3.7 dB", "−3.5 dB", "−3.2 dB", "−2.9 dB", "−2.7 dB", "−2.4 dB", "−2.1 dB", "−1.9 dB", "−1.6 dB", "−1.4 dB", "−1.1 dB", "−0.8 dB", "−0.6 dB", "−0.3 dB", "−0.0 dB", "+0.2 dB", "+0.5 dB", "+0.7 dB", "+1.0 dB", "+1.2 dB", "+1.5 dB", "+1.7 dB", "+2.0 dB", "+2.2 dB", "+2.5 dB", "+2.7 dB", "+3.0 dB", "+3.2 dB", "+3.4 dB", "+3.7 dB", "+3.9 dB", "+4.1 dB", "+4.4 dB", "+4.6 dB", "+4.8 dB", "+5.0 dB", "+5.2 dB", "+5.5 dB", "+5.7 dB", "+5.9 dB", "+6.1 dB", "+6.3 dB", "+6.5 dB", "+6.7 dB", "+6.9 dB", "+7.1 dB", "+7.3 dB", "+7.5 dB", "+7.7 dB", "+7.9 dB", "+8.1 dB", "+8.3 dB", "+8.5 dB", "+8.7 dB", "+8.9 dB", "+9.1 dB", "+9.3 dB", "+9.4 dB", "+9.6 dB", "+9.8 dB", "+10.0 dB", "+10.1 dB", "+10.3 dB", "+10.5 dB", "+10.7 dB", "+10.8 dB", "+11.0 dB", "+11.2 dB", "+11.3 dB", "+11.5 dB", "+11.7 dB", "+11.8 dB", "+12.0 dB", "+12.1 dB", "+12.3 dB", "+12.5 dB", "+12.6 dB", "+12.8 dB", "+12.9 dB", "+13.1 dB", "+13.2 dB", "+13.4 dB", "+13.5 dB", "+13.7 dB", "+13.8 dB", "+14.0 dB", "+14.1 dB", "+14.2 dB", "+14.4 dB", "+14.5 dB", "+14.7 dB", "+14.8 dB", "+14.9 dB", "+15.1 dB", "+15.2 dB", "+15.3 dB", "+15.5 dB", "+15.6 dB", "+15.7 dB", "+15.9 dB", "+16.0 dB", "+16.1 dB"] },
+  4024: { unit: "Hz", values: ["2.9 h", "22 min", "6 min", "3 min", "0.012 Hz", "0.021 Hz", "0.033 Hz", "0.049 Hz", "0.070 Hz", "0.095 Hz", "0.13 Hz", "0.16 Hz", "0.21 Hz", "0.26 Hz", "0.32 Hz", "0.39 Hz", "0.47 Hz", "0.56 Hz", "0.65 Hz", "0.76 Hz", "0.88 Hz", "1.02 Hz", "1.16 Hz", "1.32 Hz", "1.49 Hz", "1.68 Hz", "1.88 Hz", "2.09 Hz", "2.33 Hz", "2.57 Hz", "2.84 Hz", "3.13 Hz", "3.43 Hz", "3.75 Hz", "4.09 Hz", "4.45 Hz", "4.83 Hz", "5.23 Hz", "5.66 Hz", "6.10 Hz", "6.57 Hz", "7.07 Hz", "7.58 Hz", "8.12 Hz", "8.69 Hz", "9.28 Hz", "9.90 Hz", "10.5 Hz", "11.2 Hz", "11.9 Hz", "12.7 Hz", "13.4 Hz", "14.2 Hz", "15.0 Hz", "15.9 Hz", "16.7 Hz", "17.7 Hz", "18.6 Hz", "19.6 Hz", "20.6 Hz", "21.6 Hz", "22.7 Hz", "23.8 Hz", "25.0 Hz", "26.2 Hz", "27.4 Hz", "28.7 Hz", "30.0 Hz", "31.3 Hz", "32.7 Hz", "34.1 Hz", "35.6 Hz", "37.1 Hz", "38.6 Hz", "40.2 Hz", "41.9 Hz", "43.5 Hz", "45.3 Hz", "47.0 Hz", "48.8 Hz", "50.7 Hz", "52.6 Hz", "54.5 Hz", "56.5 Hz", "58.6 Hz", "60.7 Hz", "62.8 Hz", "65.0 Hz", "67.2 Hz", "69.5 Hz", "71.9 Hz", "74.3 Hz", "76.7 Hz", "79.2 Hz", "81.8 Hz", "84.4 Hz", "87.0 Hz", "89.8 Hz", "92.5 Hz", "95.4 Hz", "98.3 Hz", "101 Hz", "104 Hz", "107 Hz", "110 Hz", "114 Hz", "117 Hz", "120 Hz", "124 Hz", "127 Hz", "130 Hz", "134 Hz", "138 Hz", "141 Hz", "145 Hz", "149 Hz", "153 Hz", "157 Hz", "161 Hz", "165 Hz", "169 Hz", "173 Hz", "177 Hz", "182 Hz", "186 Hz", "191 Hz", "195 Hz", "200 Hz"] },
+  4026: { unit: "%", values: ["±0%", "±1%", "±2%", "±2%", "±3%", "±4%", "±5%", "±6%", "±6%", "±7%", "±8%", "±9%", "±9%", "±10%", "±11%", "±12%", "±13%", "±13%", "±14%", "±15%", "±16%", "±17%", "±17%", "±18%", "±19%", "±20%", "±20%", "±21%", "±22%", "±23%", "±24%", "±24%", "±25%", "±26%", "±27%", "±28%", "±28%", "±29%", "±30%", "±31%", "±31%", "±32%", "±33%", "±34%", "±35%", "±35%", "±36%", "±37%", "±38%", "±39%", "±39%", "±40%", "±41%", "±42%", "±43%", "±43%", "±44%", "±45%", "±46%", "±46%", "±47%", "±48%", "±49%", "±50%", "±50%", "±51%", "±52%", "±53%", "±54%", "±54%", "±55%", "±56%", "±57%", "±57%", "±58%", "±59%", "±60%", "±61%", "±61%", "±62%", "±63%", "±64%", "±65%", "±65%", "±66%", "±67%", "±68%", "±69%", "±69%", "±70%", "±71%", "±72%", "±72%", "±73%", "±74%", "±75%", "±76%", "±76%", "±77%", "±78%", "±79%", "±80%", "±80%", "±81%", "±82%", "±83%", "±83%", "±84%", "±85%", "±86%", "±87%", "±87%", "±88%", "±89%", "±90%", "±91%", "±91%", "±92%", "±93%", "±94%", "±94%", "±95%", "±96%", "±97%", "±98%", "±98%", "±99%", "±100%"] },
+  4029: { unit: "deg", values: ["0°", "3°", "6°", "9°", "11°", "14°", "17°", "20°", "23°", "26°", "28°", "31°", "34°", "37°", "40°", "43°", "45°", "48°", "51°", "54°", "57°", "60°", "62°", "65°", "68°", "71°", "74°", "77°", "79°", "82°", "85°", "88°", "91°", "94°", "96°", "99°", "102°", "105°", "108°", "111°", "113°", "116°", "119°", "122°", "125°", "128°", "130°", "133°", "136°", "139°", "142°", "145°", "147°", "150°", "153°", "156°", "159°", "162°", "164°", "167°", "170°", "173°", "176°", "179°", "181°", "184°", "187°", "190°", "193°", "196°", "198°", "201°", "204°", "207°", "210°", "213°", "215°", "218°", "221°", "224°", "227°", "230°", "232°", "235°", "238°", "241°", "244°", "247°", "249°", "252°", "255°", "258°", "261°", "264°", "266°", "269°", "272°", "275°", "278°", "281°", "283°", "286°", "289°", "292°", "295°", "298°", "300°", "303°", "306°", "309°", "312°", "315°", "317°", "320°", "323°", "326°", "329°", "332°", "334°", "337°", "340°", "343°", "346°", "349°", "351°", "354°", "357°", "360°"] },
+  4031: { unit: "dB", values: ["−∞ dB", "−42.1 dB", "−36.1 dB", "−32.5 dB", "−30.0 dB", "−28.1 dB", "−26.5 dB", "−25.2 dB", "−24.0 dB", "−23.0 dB", "−22.1 dB", "−21.2 dB", "−20.5 dB", "−19.8 dB", "−19.2 dB", "−18.6 dB", "−18.0 dB", "−17.5 dB", "−17.0 dB", "−16.5 dB", "−16.1 dB", "−15.6 dB", "−15.2 dB", "−14.8 dB", "−14.5 dB", "−14.1 dB", "−13.8 dB", "−13.4 dB", "−13.1 dB", "−12.8 dB", "−12.5 dB", "−12.2 dB", "−12.0 dB", "−11.7 dB", "−11.4 dB", "−11.2 dB", "−11.0 dB", "−10.7 dB", "−10.5 dB", "−10.3 dB", "−10.0 dB", "−9.8 dB", "−9.6 dB", "−9.4 dB", "−9.2 dB", "−9.0 dB", "−8.8 dB", "−8.6 dB", "−8.5 dB", "−8.3 dB", "−8.1 dB", "−7.9 dB", "−7.8 dB", "−7.6 dB", "−7.4 dB", "−7.3 dB", "−7.1 dB", "−7.0 dB", "−6.8 dB", "−6.7 dB", "−6.5 dB", "−6.4 dB", "−6.2 dB", "−6.1 dB", "−6.0 dB", "−5.8 dB", "−5.7 dB", "−5.6 dB", "−5.4 dB", "−5.3 dB", "−5.2 dB", "−5.1 dB", "−4.9 dB", "−4.8 dB", "−4.7 dB", "−4.6 dB", "−4.5 dB", "−4.3 dB", "−4.2 dB", "−4.1 dB", "−4.0 dB", "−3.9 dB", "−3.8 dB", "−3.7 dB", "−3.6 dB", "−3.5 dB", "−3.4 dB", "−3.3 dB", "−3.2 dB", "−3.1 dB", "−3.0 dB", "−2.9 dB", "−2.8 dB", "−2.7 dB", "−2.6 dB", "−2.5 dB", "−2.4 dB", "−2.3 dB", "−2.3 dB", "−2.2 dB", "−2.1 dB", "−2.0 dB", "−1.9 dB", "−1.8 dB", "−1.7 dB", "−1.7 dB", "−1.6 dB", "−1.5 dB", "−1.4 dB", "−1.3 dB", "−1.2 dB", "−1.2 dB", "−1.1 dB", "−1.0 dB", "−0.9 dB", "−0.9 dB", "−0.8 dB", "−0.7 dB", "−0.6 dB", "−0.6 dB", "−0.5 dB", "−0.4 dB", "−0.3 dB", "−0.3 dB", "−0.2 dB", "−0.1 dB", "−0.1 dB", "0.0 dB"] },
+  4032: { unit: "L/R", values: ["L100%", "L98%", "L97%", "L95%", "L94%", "L92%", "L90%", "L89%", "L87%", "L86%", "L84%", "L83%", "L81%", "L79%", "L78%", "L76%", "L75%", "L73%", "L71%", "L70%", "L68%", "L67%", "L65%", "L63%", "L62%", "L60%", "L59%", "L57%", "L56%", "L54%", "L52%", "L51%", "L49%", "L48%", "L46%", "L44%", "L43%", "L41%", "L40%", "L38%", "L37%", "L35%", "L33%", "L32%", "L30%", "L29%", "L27%", "L25%", "L24%", "L22%", "L21%", "L19%", "L17%", "L16%", "L14%", "L13%", "L11%", "L10%", "L8%", "L6%", "L5%", "L3%", "L2%", "C", "R2%", "R3%", "R5%", "R6%", "R8%", "R9%", "R11%", "R13%", "R14%", "R16%", "R17%", "R19%", "R20%", "R22%", "R23%", "R25%", "R27%", "R28%", "R30%", "R31%", "R33%", "R34%", "R36%", "R38%", "R39%", "R41%", "R42%", "R44%", "R45%", "R47%", "R48%", "R50%", "R52%", "R53%", "R55%", "R56%", "R58%", "R59%", "R61%", "R63%", "R64%", "R66%", "R67%", "R69%", "R70%", "R72%", "R73%", "R75%", "R77%", "R78%", "R80%", "R81%", "R83%", "R84%", "R86%", "R88%", "R89%", "R91%", "R92%", "R94%", "R95%", "R97%", "R98%", "R100%"] },
+  4033: { unit: "Hz", values: ["0 Hz", "61.8 Hz", "124 Hz", "188 Hz", "252 Hz", "317 Hz", "383 Hz", "450 Hz", "518 Hz", "586 Hz", "656 Hz", "727 Hz", "798 Hz", "871 Hz", "945 Hz", "1.02 kHz", "1.10 kHz", "1.17 kHz", "1.25 kHz", "1.33 kHz", "1.41 kHz", "1.49 kHz", "1.57 kHz", "1.66 kHz", "1.74 kHz", "1.83 kHz", "1.92 kHz", "2.01 kHz", "2.10 kHz", "2.19 kHz", "2.29 kHz", "2.38 kHz", "2.48 kHz", "2.58 kHz", "2.68 kHz", "2.78 kHz", "2.88 kHz", "2.99 kHz", "3.09 kHz", "3.20 kHz", "3.31 kHz", "3.43 kHz", "3.54 kHz", "3.66 kHz", "3.78 kHz", "3.90 kHz", "4.02 kHz", "4.15 kHz", "4.28 kHz", "4.41 kHz", "4.54 kHz", "4.67 kHz", "4.81 kHz", "4.95 kHz", "5.10 kHz", "5.24 kHz", "5.39 kHz", "5.55 kHz", "5.70 kHz", "5.86 kHz", "6.03 kHz", "6.19 kHz", "6.36 kHz", "6.53 kHz", "6.71 kHz", "6.89 kHz", "7.08 kHz", "7.27 kHz", "7.46 kHz", "7.66 kHz", "7.86 kHz", "8.07 kHz", "8.29 kHz", "8.50 kHz", "8.73 kHz", "8.96 kHz", "9.19 kHz", "9.43 kHz", "9.68 kHz", "9.94 kHz", "10.2 kHz", "10.5 kHz", "10.7 kHz", "11.0 kHz", "11.3 kHz", "11.6 kHz", "11.9 kHz", "12.2 kHz", "12.6 kHz", "12.9 kHz", "13.3 kHz", "13.6 kHz", "14.0 kHz", "14.4 kHz", "14.8 kHz", "15.2 kHz", "15.6 kHz", "16.0 kHz", "16.5 kHz", "17.0 kHz", "17.4 kHz", "18.0 kHz", "18.5 kHz", "19.0 kHz", "19.6 kHz", "20.2 kHz", "20.8 kHz", "21.4 kHz", "22.1 kHz", "22.8 kHz", "23.5 kHz", "24.3 kHz", "25.1 kHz", "25.9 kHz", "26.8 kHz", "27.7 kHz", "28.7 kHz", "29.7 kHz", "30.8 kHz", "32.0 kHz", "33.2 kHz", "34.5 kHz", "35.8 kHz", "37.3 kHz", "38.8 kHz", "40.5 kHz", "42.2 kHz", "44.1 kHz"] },
+  4034: { unit: "dB", values: ["−0.1 dB", "+0.0 dB", "+0.1 dB", "+0.3 dB", "+0.4 dB", "+0.5 dB", "+0.7 dB", "+0.8 dB", "+1.0 dB", "+1.1 dB", "+1.2 dB", "+1.4 dB", "+1.5 dB", "+1.6 dB", "+1.8 dB", "+1.9 dB", "+2.1 dB", "+2.2 dB", "+2.3 dB", "+2.5 dB", "+2.6 dB", "+2.8 dB", "+2.9 dB", "+3.0 dB", "+3.2 dB", "+3.3 dB", "+3.5 dB", "+3.6 dB", "+3.8 dB", "+3.9 dB", "+4.0 dB", "+4.2 dB", "+4.3 dB", "+4.5 dB", "+4.6 dB", "+4.8 dB", "+4.9 dB", "+5.1 dB", "+5.2 dB", "+5.4 dB", "+5.5 dB", "+5.7 dB", "+5.8 dB", "+6.0 dB", "+6.1 dB", "+6.3 dB", "+6.4 dB", "+6.6 dB", "+6.8 dB", "+6.9 dB", "+7.1 dB", "+7.2 dB", "+7.4 dB", "+7.6 dB", "+7.7 dB", "+7.9 dB", "+8.1 dB", "+8.2 dB", "+8.4 dB", "+8.6 dB", "+8.7 dB", "+8.9 dB", "+9.1 dB", "+9.3 dB", "+9.5 dB", "+9.6 dB", "+9.8 dB", "+10.0 dB", "+10.2 dB", "+10.4 dB", "+10.6 dB", "+10.8 dB", "+11.0 dB", "+11.2 dB", "+11.4 dB", "+11.6 dB", "+11.8 dB", "+12.0 dB", "+12.2 dB", "+12.4 dB", "+12.7 dB", "+12.9 dB", "+13.1 dB", "+13.3 dB", "+13.6 dB", "+13.8 dB", "+14.1 dB", "+14.3 dB", "+14.6 dB", "+14.8 dB", "+15.1 dB", "+15.4 dB", "+15.6 dB", "+15.9 dB", "+16.2 dB", "+16.5 dB", "+16.8 dB", "+17.1 dB", "+17.5 dB", "+17.8 dB", "+18.1 dB", "+18.5 dB", "+18.9 dB", "+19.2 dB", "+19.6 dB", "+20.0 dB", "+20.5 dB", "+20.9 dB", "+21.4 dB", "+21.9 dB", "+22.4 dB", "+22.9 dB", "+23.5 dB", "+24.1 dB", "+24.7 dB", "+25.4 dB", "+26.1 dB", "+26.9 dB", "+27.8 dB", "+28.7 dB", "+29.8 dB", "+31.0 dB", "+32.3 dB", "+34.0 dB", "+35.9 dB", "+38.5 dB", "+42.0 dB", "+48.1 dB"] },
+  5e3: { unit: "Hz", values: ["8.18 Hz", "8.66 Hz", "9.18 Hz", "9.72 Hz", "10.3 Hz", "10.9 Hz", "11.6 Hz", "12.2 Hz", "13.0 Hz", "13.8 Hz", "14.6 Hz", "15.4 Hz", "16.4 Hz", "17.3 Hz", "18.4 Hz", "19.4 Hz", "20.6 Hz", "21.8 Hz", "23.1 Hz", "24.5 Hz", "26.0 Hz", "27.5 Hz", "29.1 Hz", "30.9 Hz", "32.7 Hz", "34.6 Hz", "36.7 Hz", "38.9 Hz", "41.2 Hz", "43.7 Hz", "46.2 Hz", "49.0 Hz", "51.9 Hz", "55.0 Hz", "58.3 Hz", "61.7 Hz", "65.4 Hz", "69.3 Hz", "73.4 Hz", "77.8 Hz", "82.4 Hz", "87.3 Hz", "92.5 Hz", "98.0 Hz", "104 Hz", "110 Hz", "117 Hz", "123 Hz", "131 Hz", "139 Hz", "147 Hz", "156 Hz", "165 Hz", "175 Hz", "185 Hz", "196 Hz", "208 Hz", "220 Hz", "233 Hz", "247 Hz", "262 Hz", "277 Hz", "294 Hz", "311 Hz", "330 Hz", "349 Hz", "370 Hz", "392 Hz", "415 Hz", "440 Hz", "466 Hz", "494 Hz", "523 Hz", "554 Hz", "587 Hz", "622 Hz", "659 Hz", "698 Hz", "740 Hz", "784 Hz", "831 Hz", "880 Hz", "932 Hz", "988 Hz", "1.05 kHz", "1.11 kHz", "1.17 kHz", "1.24 kHz", "1.32 kHz", "1.40 kHz", "1.48 kHz", "1.57 kHz", "1.66 kHz", "1.76 kHz", "1.86 kHz", "1.98 kHz", "2.09 kHz", "2.22 kHz", "2.35 kHz", "2.49 kHz", "2.64 kHz", "2.79 kHz", "2.96 kHz", "3.14 kHz", "3.32 kHz", "3.52 kHz", "3.73 kHz", "3.95 kHz", "4.19 kHz", "4.43 kHz", "4.70 kHz", "4.98 kHz", "5.27 kHz", "5.59 kHz", "5.92 kHz", "6.27 kHz", "6.64 kHz", "7.04 kHz", "7.46 kHz", "7.90 kHz", "8.37 kHz", "8.87 kHz", "9.40 kHz", "9.96 kHz", "10.5 kHz", "11.2 kHz", "11.8 kHz", "12.5 kHz"] },
+  5001: { unit: "ct", values: ["−52.3 ct", "−51.4 ct", "−50.6 ct", "−49.7 ct", "−48.9 ct", "−48.1 ct", "−47.2 ct", "−46.4 ct", "−45.6 ct", "−44.8 ct", "−43.9 ct", "−43.1 ct", "−42.3 ct", "−41.4 ct", "−40.6 ct", "−39.8 ct", "−38.9 ct", "−38.1 ct", "−37.3 ct", "−36.5 ct", "−35.6 ct", "−34.8 ct", "−34.0 ct", "−33.1 ct", "−32.3 ct", "−31.5 ct", "−30.7 ct", "−29.8 ct", "−29.0 ct", "−28.2 ct", "−27.4 ct", "−26.5 ct", "−25.7 ct", "−24.9 ct", "−24.1 ct", "−23.3 ct", "−22.4 ct", "−21.6 ct", "−20.8 ct", "−20.0 ct", "−19.2 ct", "−18.3 ct", "−17.5 ct", "−16.7 ct", "−15.9 ct", "−15.1 ct", "−14.2 ct", "−13.4 ct", "−12.6 ct", "−11.8 ct", "−11.0 ct", "−10.2 ct", "−9.3 ct", "−8.5 ct", "−7.7 ct", "−6.9 ct", "−6.1 ct", "−5.3 ct", "−4.5 ct", "−3.7 ct", "−2.8 ct", "−2.0 ct", "−1.2 ct", "−0.4 ct", "+0.4 ct", "+1.2 ct", "+2.0 ct", "+2.8 ct", "+3.6 ct", "+4.5 ct", "+5.3 ct", "+6.1 ct", "+6.9 ct", "+7.7 ct", "+8.5 ct", "+9.3 ct", "+10.1 ct", "+10.9 ct", "+11.7 ct", "+12.5 ct", "+13.3 ct", "+14.1 ct", "+14.9 ct", "+15.7 ct", "+16.5 ct", "+17.3 ct", "+18.1 ct", "+18.9 ct", "+19.7 ct", "+20.5 ct", "+21.3 ct", "+22.1 ct", "+22.9 ct", "+23.7 ct", "+24.5 ct", "+25.3 ct", "+26.1 ct", "+26.9 ct", "+27.7 ct", "+28.5 ct", "+29.3 ct", "+30.1 ct", "+30.9 ct", "+31.7 ct", "+32.5 ct", "+33.3 ct", "+34.1 ct", "+34.9 ct", "+35.7 ct", "+36.5 ct", "+37.3 ct", "+38.1 ct", "+38.9 ct", "+39.7 ct", "+40.5 ct", "+41.2 ct", "+42.0 ct", "+42.8 ct", "+43.6 ct", "+44.4 ct", "+45.2 ct", "+46.0 ct", "+46.8 ct", "+47.6 ct", "+48.4 ct", "+49.1 ct", "+49.9 ct", "+50.7 ct"] },
+  5003: { unit: "%", values: ["0.0%", "0.4%", "0.8%", "1.2%", "1.6%", "2.0%", "2.4%", "2.8%", "3.1%", "3.5%", "3.9%", "4.3%", "4.7%", "5.1%", "5.5%", "5.9%", "6.3%", "6.7%", "7.1%", "7.5%", "7.9%", "8.3%", "8.7%", "9.1%", "9.4%", "9.8%", "10%", "11%", "11%", "11%", "12%", "12%", "13%", "13%", "13%", "14%", "14%", "15%", "15%", "15%", "16%", "16%", "17%", "17%", "17%", "18%", "18%", "19%", "19%", "19%", "20%", "20%", "20%", "21%", "21%", "22%", "22%", "22%", "23%", "23%", "24%", "24%", "24%", "25%", "25%", "26%", "26%", "26%", "27%", "27%", "28%", "28%", "28%", "29%", "29%", "30%", "30%", "30%", "31%", "31%", "31%", "32%", "32%", "33%", "33%", "33%", "34%", "34%", "35%", "35%", "35%", "36%", "36%", "37%", "37%", "37%", "38%", "38%", "39%", "39%", "39%", "40%", "40%", "41%", "41%", "41%", "42%", "42%", "43%", "43%", "43%", "44%", "44%", "44%", "45%", "45%", "46%", "46%", "46%", "47%", "47%", "48%", "48%", "48%", "49%", "49%", "50%", "50%"] },
+  5004: { unit: "ms", values: ["0 ms", "2.9 ms", "4.3 ms", "4.3 ms", "5.8 ms", "7.2 ms", "8.7 ms", "10 ms", "12 ms", "13 ms", "14 ms", "14 ms", "16 ms", "17 ms", "19 ms", "20 ms", "22 ms", "23 ms", "25 ms", "28 ms", "29 ms", "30 ms", "32 ms", "33 ms", "35 ms", "36 ms", "39 ms", "41 ms", "42 ms", "43 ms", "46 ms", "48 ms", "51 ms", "52 ms", "54 ms", "57 ms", "58 ms", "61 ms", "62 ms", "65 ms", "68 ms", "70 ms", "72 ms", "75 ms", "78 ms", "81 ms", "84 ms", "86 ms", "88 ms", "93 ms", "96 ms", "99 ms", "101 ms", "104 ms", "109 ms", "112 ms", "115 ms", "119 ms", "123 ms", "126 ms", "130 ms", "135 ms", "139 ms", "144 ms", "148 ms", "152 ms", "158 ms", "162 ms", "168 ms", "173 ms", "178 ms", "184 ms", "190 ms", "197 ms", "203 ms", "210 ms", "216 ms", "223 ms", "231 ms", "239 ms", "246 ms", "255 ms", "264 ms", "274 ms", "283 ms", "293 ms", "304 ms", "315 ms", "328 ms", "339 ms", "352 ms", "367 ms", "381 ms", "396 ms", "412 ms", "429 ms", "448 ms", "468 ms", "489 ms", "512 ms", "536 ms", "563 ms", "590 ms", "621 ms", "654 ms", "690 ms", "729 ms", "773 ms", "822 ms", "876 ms", "935 ms", "1.00 s", "1.08 s", "1.17 s", "1.27 s", "1.38 s", "1.52 s", "1.69 s", "1.89 s", "2.15 s", "2.48 s", "2.91 s", "3.52 s", "4.44 s", "5.97 s", "9.02 s", "18.2 s", "∞"] },
+  5005: { unit: "ms", values: ["1.45 ms", "13.0 ms", "24.6 ms", "36.2 ms", "49.3 ms", "60.9 ms", "73.9 ms", "85.5 ms", "98.6 ms", "112 ms", "125 ms", "139 ms", "152 ms", "167 ms", "181 ms", "196 ms", "210 ms", "225 ms", "241 ms", "257 ms", "273 ms", "289 ms", "304 ms", "322 ms", "339 ms", "357 ms", "374 ms", "393 ms", "412 ms", "431 ms", "449 ms", "470 ms", "490 ms", "510 ms", "531 ms", "552 ms", "574 ms", "597 ms", "621 ms", "644 ms", "668 ms", "693 ms", "718 ms", "744 ms", "770 ms", "797 ms", "825 ms", "853 ms", "882 ms", "912 ms", "942 ms", "974 ms", "1.01 s", "1.04 s", "1.07 s", "1.11 s", "1.14 s", "1.18 s", "1.22 s", "1.26 s", "1.30 s", "1.34 s", "1.38 s", "1.43 s", "1.47 s", "1.52 s", "1.57 s", "1.62 s", "1.67 s", "1.73 s", "1.78 s", "1.84 s", "1.90 s", "1.96 s", "2.03 s", "2.09 s", "2.16 s", "2.23 s", "2.31 s", "2.39 s", "2.47 s", "2.55 s", "2.64 s", "2.73 s", "2.83 s", "2.93 s", "3.04 s", "3.15 s", "3.27 s", "3.40 s", "3.53 s", "3.67 s", "3.81 s", "3.97 s", "4.13 s", "4.30 s", "4.49 s", "4.69 s", "4.90 s", "5.13 s", "5.37 s", "5.63 s", "5.91 s", "6.22 s", "6.55 s", "6.92 s", "7.32 s", "7.75 s", "8.24 s", "8.78 s", "9.38 s", "10.1 s", "10.8 s", "11.7 s", "12.7 s", "13.9 s", "15.3 s", "17.0 s", "19.0 s", "21.6 s", "24.8 s", "29.2 s", "35.4 s", "44.6 s", "59.9 s", "90.6 s", "183 s", "∞"] },
+  5006: { unit: "%", values: ["−100%", "−98%", "−97%", "−95%", "−94%", "−92%", "−91%", "−89%", "−87%", "−86%", "−84%", "−83%", "−81%", "−79%", "−78%", "−76%", "−75%", "−73%", "−72%", "−70%", "−68%", "−67%", "−65%", "−64%", "−62%", "−61%", "−59%", "−57%", "−56%", "−54%", "−53%", "−51%", "−50%", "−48%", "−46%", "−45%", "−43%", "−42%", "−40%", "−39%", "−37%", "−35%", "−34%", "−32%", "−31%", "−29%", "−28%", "−26%", "−24%", "−23%", "−21%", "−20%", "−18%", "−17%", "−15%", "−13%", "−12%", "−10%", "−9%", "−7%", "−6%", "−4%", "−2%", "−1%", "+1%", "+2%", "+4%", "+6%", "+7%", "+9%", "+10%", "+12%", "+13%", "+15%", "+17%", "+18%", "+20%", "+21%", "+23%", "+24%", "+26%", "+28%", "+29%", "+31%", "+32%", "+34%", "+35%", "+37%", "+39%", "+40%", "+42%", "+43%", "+45%", "+46%", "+48%", "+50%", "+51%", "+53%", "+54%", "+56%", "+57%", "+59%", "+61%", "+62%", "+64%", "+65%", "+67%", "+68%", "+70%", "+72%", "+73%", "+75%", "+76%", "+78%", "+79%", "+81%", "+83%", "+84%", "+86%", "+87%", "+89%", "+91%", "+92%", "+94%", "+95%", "+97%", "+98%", "+100%"] },
+  5008: { unit: "%", values: ["±0%", "±1%", "±2%", "±2%", "±3%", "±4%", "±5%", "±6%", "±6%", "±7%", "±8%", "±9%", "±9%", "±10%", "±11%", "±12%", "±13%", "±13%", "±14%", "±15%", "±16%", "±17%", "±17%", "±18%", "±19%", "±20%", "±20%", "±21%", "±22%", "±23%", "±24%", "±24%", "±25%", "±26%", "±27%", "±28%", "±28%", "±29%", "±30%", "±31%", "±31%", "±32%", "±33%", "±34%", "±35%", "±35%", "±36%", "±37%", "±38%", "±39%", "±39%", "±40%", "±41%", "±42%", "±43%", "±43%", "±44%", "±45%", "±46%", "±46%", "±47%", "±48%", "±49%", "±50%", "±50%", "±51%", "±52%", "±53%", "±54%", "±54%", "±55%", "±56%", "±57%", "±57%", "±58%", "±59%", "±60%", "±61%", "±61%", "±62%", "±63%", "±64%", "±65%", "±65%", "±66%", "±67%", "±68%", "±69%", "±69%", "±70%", "±71%", "±72%", "±72%", "±73%", "±74%", "±75%", "±76%", "±76%", "±77%", "±78%", "±79%", "±80%", "±80%", "±81%", "±82%", "±83%", "±83%", "±84%", "±85%", "±86%", "±87%", "±87%", "±88%", "±89%", "±90%", "±91%", "±91%", "±92%", "±93%", "±94%", "±94%", "±95%", "±96%", "±97%", "±98%", "±98%", "±99%", "±100%"] },
+  5010: { unit: "Hz", values: ["8.2 Hz", "8.7 Hz", "9.2 Hz", "9.7 Hz", "10.3 Hz", "10.9 Hz", "11.6 Hz", "12.3 Hz", "13.0 Hz", "13.8 Hz", "14.6 Hz", "15.4 Hz", "16.4 Hz", "17.3 Hz", "18.4 Hz", "19.4 Hz", "20.6 Hz", "21.8 Hz", "23.1 Hz", "24.5 Hz", "26.0 Hz", "27.5 Hz", "29.1 Hz", "30.9 Hz", "32.7 Hz", "34.7 Hz", "36.7 Hz", "38.9 Hz", "41.2 Hz", "43.7 Hz", "46.3 Hz", "49.0 Hz", "51.9 Hz", "55.0 Hz", "58.3 Hz", "61.7 Hz", "65.4 Hz", "69.3 Hz", "73.4 Hz", "77.8 Hz", "82.4 Hz", "87.3 Hz", "92.5 Hz", "98.0 Hz", "104 Hz", "110 Hz", "117 Hz", "123 Hz", "131 Hz", "139 Hz", "147 Hz", "156 Hz", "165 Hz", "175 Hz", "185 Hz", "196 Hz", "208 Hz", "220 Hz", "233 Hz", "247 Hz", "262 Hz", "277 Hz", "294 Hz", "311 Hz", "330 Hz", "349 Hz", "370 Hz", "392 Hz", "415 Hz", "440 Hz", "466 Hz", "494 Hz", "523 Hz", "554 Hz", "587 Hz", "622 Hz", "659 Hz", "699 Hz", "740 Hz", "784 Hz", "831 Hz", "880 Hz", "933 Hz", "988 Hz", "1.05 kHz", "1.11 kHz", "1.17 kHz", "1.24 kHz", "1.32 kHz", "1.40 kHz", "1.48 kHz", "1.57 kHz", "1.66 kHz", "1.76 kHz", "1.87 kHz", "1.98 kHz", "2.09 kHz", "2.22 kHz", "2.35 kHz", "2.49 kHz", "2.64 kHz", "2.79 kHz", "2.96 kHz", "3.14 kHz", "3.32 kHz", "3.52 kHz", "3.73 kHz", "3.95 kHz", "4.19 kHz", "4.44 kHz", "4.70 kHz", "4.98 kHz", "5.28 kHz", "5.59 kHz", "5.92 kHz", "6.27 kHz", "6.65 kHz", "7.04 kHz", "7.46 kHz", "7.90 kHz", "8.37 kHz", "8.87 kHz", "9.40 kHz", "9.96 kHz", "10.55 kHz", "11.18 kHz", "11.84 kHz", "12.55 kHz"] },
+  5011: { unit: "Hz", values: ["8.2 Hz", "8.7 Hz", "9.2 Hz", "9.7 Hz", "10.3 Hz", "10.9 Hz", "11.6 Hz", "12.3 Hz", "13.0 Hz", "13.8 Hz", "14.6 Hz", "15.4 Hz", "16.4 Hz", "17.3 Hz", "18.4 Hz", "19.4 Hz", "20.6 Hz", "21.8 Hz", "23.1 Hz", "24.5 Hz", "26.0 Hz", "27.5 Hz", "29.1 Hz", "30.9 Hz", "32.7 Hz", "34.7 Hz", "36.7 Hz", "38.9 Hz", "41.2 Hz", "43.7 Hz", "46.3 Hz", "49.0 Hz", "51.9 Hz", "55.0 Hz", "58.3 Hz", "61.7 Hz", "65.4 Hz", "69.3 Hz", "73.4 Hz", "77.8 Hz", "82.4 Hz", "87.3 Hz", "92.5 Hz", "98.0 Hz", "104 Hz", "110 Hz", "117 Hz", "123 Hz", "131 Hz", "139 Hz", "147 Hz", "156 Hz", "165 Hz", "175 Hz", "185 Hz", "196 Hz", "208 Hz", "220 Hz", "233 Hz", "247 Hz", "262 Hz", "277 Hz", "294 Hz", "311 Hz", "330 Hz", "349 Hz", "370 Hz", "392 Hz", "415 Hz", "440 Hz", "466 Hz", "494 Hz", "523 Hz", "554 Hz", "587 Hz", "622 Hz", "659 Hz", "699 Hz", "740 Hz", "784 Hz", "831 Hz", "880 Hz", "933 Hz", "988 Hz", "1.05 kHz", "1.11 kHz", "1.17 kHz", "1.24 kHz", "1.32 kHz", "1.40 kHz", "1.48 kHz", "1.57 kHz", "1.66 kHz", "1.76 kHz", "1.87 kHz", "1.98 kHz", "2.09 kHz", "2.22 kHz", "2.35 kHz", "2.49 kHz", "2.64 kHz", "2.79 kHz", "2.96 kHz", "3.14 kHz", "3.32 kHz", "3.52 kHz", "3.73 kHz", "3.95 kHz", "4.19 kHz", "4.44 kHz", "4.70 kHz", "4.98 kHz", "5.28 kHz", "5.59 kHz", "5.92 kHz", "6.27 kHz", "6.65 kHz", "7.04 kHz", "7.46 kHz", "7.90 kHz", "8.37 kHz", "8.87 kHz", "9.40 kHz", "9.96 kHz", "10.55 kHz", "11.18 kHz", "11.84 kHz", "12.55 kHz"] },
+  5012: { unit: "%", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  5013: { unit: "%", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  5017: { unit: "%", values: ["0%", "1%", "2%", "2%", "3%", "4%", "5%", "6%", "6%", "7%", "8%", "9%", "9%", "10%", "11%", "12%", "13%", "13%", "14%", "15%", "16%", "17%", "17%", "18%", "19%", "20%", "20%", "21%", "22%", "23%", "24%", "24%", "25%", "26%", "27%", "28%", "28%", "29%", "30%", "31%", "31%", "32%", "33%", "34%", "35%", "35%", "36%", "37%", "38%", "39%", "39%", "40%", "41%", "42%", "43%", "43%", "44%", "45%", "46%", "46%", "47%", "48%", "49%", "50%", "50%", "51%", "52%", "53%", "54%", "54%", "55%", "56%", "57%", "57%", "58%", "59%", "60%", "61%", "61%", "62%", "63%", "64%", "65%", "65%", "66%", "67%", "68%", "69%", "69%", "70%", "71%", "72%", "72%", "73%", "74%", "75%", "76%", "76%", "77%", "78%", "79%", "80%", "80%", "81%", "82%", "83%", "83%", "84%", "85%", "86%", "87%", "87%", "88%", "89%", "90%", "91%", "91%", "92%", "93%", "94%", "94%", "95%", "96%", "97%", "98%", "98%", "99%", "100%"] },
+  5018: { unit: "x", values: ["0.25x", "0.28x", "0.31x", "0.34x", "0.37x", "0.40x", "0.43x", "0.46x", "0.49x", "0.52x", "0.54x", "0.57x", "0.60x", "0.63x", "0.66x", "0.69x", "0.72x", "0.75x", "0.78x", "0.81x", "0.84x", "0.87x", "0.90x", "0.93x", "0.96x", "0.99x", "1.02x", "1.05x", "1.08x", "1.11x", "1.13x", "1.16x", "1.19x", "1.22x", "1.25x", "1.28x", "1.31x", "1.34x", "1.37x", "1.40x", "1.43x", "1.46x", "1.49x", "1.52x", "1.55x", "1.58x", "1.61x", "1.64x", "1.67x", "1.70x", "1.72x", "1.75x", "1.78x", "1.81x", "1.84x", "1.87x", "1.90x", "1.93x", "1.96x", "1.99x", "2.02x", "2.05x", "2.08x", "2.11x", "2.14x", "2.17x", "2.20x", "2.23x", "2.26x", "2.29x", "2.31x", "2.34x", "2.37x", "2.40x", "2.43x", "2.46x", "2.49x", "2.52x", "2.55x", "2.58x", "2.61x", "2.64x", "2.67x", "2.70x", "2.73x", "2.76x", "2.79x", "2.82x", "2.85x", "2.88x", "2.90x", "2.93x", "2.96x", "2.99x", "3.02x", "3.05x", "3.08x", "3.11x", "3.14x", "3.17x", "3.20x", "3.23x", "3.26x", "3.29x", "3.32x", "3.35x", "3.38x", "3.41x", "3.44x", "3.47x", "3.49x", "3.52x", "3.55x", "3.58x", "3.61x", "3.64x", "3.67x", "3.70x", "3.73x", "3.76x", "3.79x", "3.82x", "3.85x", "3.88x", "3.91x", "3.94x", "3.97x", "4.00x"] },
+  5019: { unit: "Hz", values: ["0 Hz", "8.30 Hz", "16.7 Hz", "25.3 Hz", "34.0 Hz", "42.8 Hz", "51.8 Hz", "60.9 Hz", "70.1 Hz", "79.5 Hz", "89.0 Hz", "98.7 Hz", "109 Hz", "119 Hz", "129 Hz", "139 Hz", "150 Hz", "160 Hz", "171 Hz", "182 Hz", "194 Hz", "205 Hz", "217 Hz", "229 Hz", "241 Hz", "253 Hz", "266 Hz", "279 Hz", "292 Hz", "305 Hz", "318 Hz", "332 Hz", "346 Hz", "361 Hz", "375 Hz", "390 Hz", "406 Hz", "421 Hz", "437 Hz", "453 Hz", "470 Hz", "487 Hz", "504 Hz", "522 Hz", "540 Hz", "558 Hz", "577 Hz", "596 Hz", "616 Hz", "636 Hz", "657 Hz", "678 Hz", "700 Hz", "722 Hz", "745 Hz", "768 Hz", "792 Hz", "817 Hz", "842 Hz", "868 Hz", "895 Hz", "922 Hz", "950 Hz", "979 Hz", "1.01 kHz", "1.04 kHz", "1.07 kHz", "1.10 kHz", "1.14 kHz", "1.17 kHz", "1.21 kHz", "1.24 kHz", "1.28 kHz", "1.32 kHz", "1.36 kHz", "1.40 kHz", "1.45 kHz", "1.49 kHz", "1.54 kHz", "1.58 kHz", "1.63 kHz", "1.69 kHz", "1.74 kHz", "1.80 kHz", "1.85 kHz", "1.91 kHz", "1.98 kHz", "2.04 kHz", "2.11 kHz", "2.18 kHz", "2.26 kHz", "2.33 kHz", "2.42 kHz", "2.50 kHz", "2.59 kHz", "2.69 kHz", "2.79 kHz", "2.89 kHz", "3.00 kHz", "3.12 kHz", "3.24 kHz", "3.37 kHz", "3.51 kHz", "3.66 kHz", "3.82 kHz", "3.99 kHz", "4.17 kHz", "4.37 kHz", "4.58 kHz", "4.80 kHz", "5.05 kHz", "5.32 kHz", "5.61 kHz", "5.93 kHz", "6.28 kHz", "6.66 kHz", "7.09 kHz", "7.57 kHz", "8.11 kHz", "8.73 kHz", "9.43 kHz", "10.2 kHz", "11.2 kHz", "12.3 kHz", "13.6 kHz", "15.2 kHz", "17.2 kHz", "19.8 kHz"] },
+  5020: { unit: "Q", values: ["Q 0.50", "Q 0.50", "Q 0.51", "Q 0.51", "Q 0.52", "Q 0.52", "Q 0.52", "Q 0.53", "Q 0.53", "Q 0.54", "Q 0.54", "Q 0.55", "Q 0.55", "Q 0.56", "Q 0.56", "Q 0.57", "Q 0.57", "Q 0.58", "Q 0.58", "Q 0.59", "Q 0.59", "Q 0.60", "Q 0.60", "Q 0.61", "Q 0.62", "Q 0.62", "Q 0.63", "Q 0.64", "Q 0.64", "Q 0.65", "Q 0.65", "Q 0.66", "Q 0.67", "Q 0.68", "Q 0.68", "Q 0.69", "Q 0.70", "Q 0.71", "Q 0.71", "Q 0.72", "Q 0.73", "Q 0.74", "Q 0.75", "Q 0.76", "Q 0.77", "Q 0.77", "Q 0.78", "Q 0.79", "Q 0.80", "Q 0.81", "Q 0.82", "Q 0.84", "Q 0.85", "Q 0.86", "Q 0.87", "Q 0.88", "Q 0.89", "Q 0.91", "Q 0.92", "Q 0.93", "Q 0.95", "Q 0.96", "Q 0.98", "Q 0.99", "Q 1.01", "Q 1.02", "Q 1.04", "Q 1.06", "Q 1.08", "Q 1.09", "Q 1.11", "Q 1.13", "Q 1.15", "Q 1.18", "Q 1.20", "Q 1.22", "Q 1.25", "Q 1.27", "Q 1.30", "Q 1.32", "Q 1.35", "Q 1.38", "Q 1.41", "Q 1.44", "Q 1.48", "Q 1.51", "Q 1.55", "Q 1.59", "Q 1.63", "Q 1.67", "Q 1.72", "Q 1.76", "Q 1.81", "Q 1.87", "Q 1.92", "Q 1.98", "Q 2.05", "Q 2.12", "Q 2.19", "Q 2.27", "Q 2.35", "Q 2.44", "Q 2.54", "Q 2.65", "Q 2.76", "Q 2.89", "Q 3.02", "Q 3.17", "Q 3.34", "Q 3.53", "Q 3.74", "Q 3.97", "Q 4.23", "Q 4.54", "Q 4.88", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25", "Q 25"] },
+  5022: { unit: "dB", values: ["−8.0 dB", "−8.0 dB", "−7.9 dB", "−7.9 dB", "−7.8 dB", "−7.8 dB", "−7.7 dB", "−7.6 dB", "−7.5 dB", "−7.3 dB", "−7.2 dB", "−7.0 dB", "−6.9 dB", "−6.7 dB", "−6.5 dB", "−6.3 dB", "−6.1 dB", "−5.9 dB", "−5.7 dB", "−5.4 dB", "−5.2 dB", "−5.0 dB", "−4.7 dB", "−4.5 dB", "−4.2 dB", "−4.0 dB", "−3.7 dB", "−3.5 dB", "−3.2 dB", "−2.9 dB", "−2.7 dB", "−2.4 dB", "−2.1 dB", "−1.9 dB", "−1.6 dB", "−1.4 dB", "−1.1 dB", "−0.8 dB", "−0.6 dB", "−0.3 dB", "−0.0 dB", "+0.2 dB", "+0.5 dB", "+0.7 dB", "+1.0 dB", "+1.2 dB", "+1.5 dB", "+1.7 dB", "+2.0 dB", "+2.2 dB", "+2.5 dB", "+2.7 dB", "+3.0 dB", "+3.2 dB", "+3.4 dB", "+3.7 dB", "+3.9 dB", "+4.1 dB", "+4.4 dB", "+4.6 dB", "+4.8 dB", "+5.0 dB", "+5.2 dB", "+5.5 dB", "+5.7 dB", "+5.9 dB", "+6.1 dB", "+6.3 dB", "+6.5 dB", "+6.7 dB", "+6.9 dB", "+7.1 dB", "+7.3 dB", "+7.5 dB", "+7.7 dB", "+7.9 dB", "+8.1 dB", "+8.3 dB", "+8.5 dB", "+8.7 dB", "+8.9 dB", "+9.1 dB", "+9.3 dB", "+9.4 dB", "+9.6 dB", "+9.8 dB", "+10.0 dB", "+10.1 dB", "+10.3 dB", "+10.5 dB", "+10.7 dB", "+10.8 dB", "+11.0 dB", "+11.2 dB", "+11.3 dB", "+11.5 dB", "+11.7 dB", "+11.8 dB", "+12.0 dB", "+12.1 dB", "+12.3 dB", "+12.5 dB", "+12.6 dB", "+12.8 dB", "+12.9 dB", "+13.1 dB", "+13.2 dB", "+13.4 dB", "+13.5 dB", "+13.7 dB", "+13.8 dB", "+14.0 dB", "+14.1 dB", "+14.2 dB", "+14.4 dB", "+14.5 dB", "+14.7 dB", "+14.8 dB", "+14.9 dB", "+15.1 dB", "+15.2 dB", "+15.3 dB", "+15.5 dB", "+15.6 dB", "+15.7 dB", "+15.9 dB", "+16.0 dB", "+16.1 dB"] },
+  5023: { unit: "Hz", values: ["2.9 h", "22 min", "6 min", "3 min", "0.012 Hz", "0.021 Hz", "0.033 Hz", "0.049 Hz", "0.070 Hz", "0.095 Hz", "0.13 Hz", "0.16 Hz", "0.21 Hz", "0.26 Hz", "0.32 Hz", "0.39 Hz", "0.47 Hz", "0.56 Hz", "0.65 Hz", "0.76 Hz", "0.88 Hz", "1.02 Hz", "1.16 Hz", "1.32 Hz", "1.49 Hz", "1.68 Hz", "1.88 Hz", "2.09 Hz", "2.33 Hz", "2.57 Hz", "2.84 Hz", "3.13 Hz", "3.43 Hz", "3.75 Hz", "4.09 Hz", "4.45 Hz", "4.83 Hz", "5.23 Hz", "5.66 Hz", "6.10 Hz", "6.57 Hz", "7.07 Hz", "7.58 Hz", "8.12 Hz", "8.69 Hz", "9.28 Hz", "9.90 Hz", "10.5 Hz", "11.2 Hz", "11.9 Hz", "12.7 Hz", "13.4 Hz", "14.2 Hz", "15.0 Hz", "15.9 Hz", "16.7 Hz", "17.7 Hz", "18.6 Hz", "19.6 Hz", "20.6 Hz", "21.6 Hz", "22.7 Hz", "23.8 Hz", "25.0 Hz", "26.2 Hz", "27.4 Hz", "28.7 Hz", "30.0 Hz", "31.3 Hz", "32.7 Hz", "34.1 Hz", "35.6 Hz", "37.1 Hz", "38.6 Hz", "40.2 Hz", "41.9 Hz", "43.5 Hz", "45.3 Hz", "47.0 Hz", "48.8 Hz", "50.7 Hz", "52.6 Hz", "54.5 Hz", "56.5 Hz", "58.6 Hz", "60.7 Hz", "62.8 Hz", "65.0 Hz", "67.2 Hz", "69.5 Hz", "71.9 Hz", "74.3 Hz", "76.7 Hz", "79.2 Hz", "81.8 Hz", "84.4 Hz", "87.0 Hz", "89.8 Hz", "92.5 Hz", "95.4 Hz", "98.3 Hz", "101 Hz", "104 Hz", "107 Hz", "110 Hz", "114 Hz", "117 Hz", "120 Hz", "124 Hz", "127 Hz", "130 Hz", "134 Hz", "138 Hz", "141 Hz", "145 Hz", "149 Hz", "153 Hz", "157 Hz", "161 Hz", "165 Hz", "169 Hz", "173 Hz", "177 Hz", "182 Hz", "186 Hz", "191 Hz", "195 Hz", "200 Hz"] },
+  5025: { unit: "%", values: ["±0%", "±1%", "±2%", "±2%", "±3%", "±4%", "±5%", "±6%", "±6%", "±7%", "±8%", "±9%", "±9%", "±10%", "±11%", "±12%", "±13%", "±13%", "±14%", "±15%", "±16%", "±17%", "±17%", "±18%", "±19%", "±20%", "±20%", "±21%", "±22%", "±23%", "±24%", "±24%", "±25%", "±26%", "±27%", "±28%", "±28%", "±29%", "±30%", "±31%", "±31%", "±32%", "±33%", "±34%", "±35%", "±35%", "±36%", "±37%", "±38%", "±39%", "±39%", "±40%", "±41%", "±42%", "±43%", "±43%", "±44%", "±45%", "±46%", "±46%", "±47%", "±48%", "±49%", "±50%", "±50%", "±51%", "±52%", "±53%", "±54%", "±54%", "±55%", "±56%", "±57%", "±57%", "±58%", "±59%", "±60%", "±61%", "±61%", "±62%", "±63%", "±64%", "±65%", "±65%", "±66%", "±67%", "±68%", "±69%", "±69%", "±70%", "±71%", "±72%", "±72%", "±73%", "±74%", "±75%", "±76%", "±76%", "±77%", "±78%", "±79%", "±80%", "±80%", "±81%", "±82%", "±83%", "±83%", "±84%", "±85%", "±86%", "±87%", "±87%", "±88%", "±89%", "±90%", "±91%", "±91%", "±92%", "±93%", "±94%", "±94%", "±95%", "±96%", "±97%", "±98%", "±98%", "±99%", "±100%"] },
+  5028: { unit: "deg", values: ["0°", "3°", "6°", "9°", "11°", "14°", "17°", "20°", "23°", "26°", "28°", "31°", "34°", "37°", "40°", "43°", "45°", "48°", "51°", "54°", "57°", "60°", "62°", "65°", "68°", "71°", "74°", "77°", "79°", "82°", "85°", "88°", "91°", "94°", "96°", "99°", "102°", "105°", "108°", "111°", "113°", "116°", "119°", "122°", "125°", "128°", "130°", "133°", "136°", "139°", "142°", "145°", "147°", "150°", "153°", "156°", "159°", "162°", "164°", "167°", "170°", "173°", "176°", "179°", "181°", "184°", "187°", "190°", "193°", "196°", "198°", "201°", "204°", "207°", "210°", "213°", "215°", "218°", "221°", "224°", "227°", "230°", "232°", "235°", "238°", "241°", "244°", "247°", "249°", "252°", "255°", "258°", "261°", "264°", "266°", "269°", "272°", "275°", "278°", "281°", "283°", "286°", "289°", "292°", "295°", "298°", "300°", "303°", "306°", "309°", "312°", "315°", "317°", "320°", "323°", "326°", "329°", "332°", "334°", "337°", "340°", "343°", "346°", "349°", "351°", "354°", "357°", "360°"] },
+  5030: { unit: "dB", values: ["−∞ dB", "−42.1 dB", "−36.1 dB", "−32.5 dB", "−30.0 dB", "−28.1 dB", "−26.5 dB", "−25.2 dB", "−24.0 dB", "−23.0 dB", "−22.1 dB", "−21.2 dB", "−20.5 dB", "−19.8 dB", "−19.2 dB", "−18.6 dB", "−18.0 dB", "−17.5 dB", "−17.0 dB", "−16.5 dB", "−16.1 dB", "−15.6 dB", "−15.2 dB", "−14.8 dB", "−14.5 dB", "−14.1 dB", "−13.8 dB", "−13.4 dB", "−13.1 dB", "−12.8 dB", "−12.5 dB", "−12.2 dB", "−12.0 dB", "−11.7 dB", "−11.4 dB", "−11.2 dB", "−11.0 dB", "−10.7 dB", "−10.5 dB", "−10.3 dB", "−10.0 dB", "−9.8 dB", "−9.6 dB", "−9.4 dB", "−9.2 dB", "−9.0 dB", "−8.8 dB", "−8.6 dB", "−8.5 dB", "−8.3 dB", "−8.1 dB", "−7.9 dB", "−7.8 dB", "−7.6 dB", "−7.4 dB", "−7.3 dB", "−7.1 dB", "−7.0 dB", "−6.8 dB", "−6.7 dB", "−6.5 dB", "−6.4 dB", "−6.2 dB", "−6.1 dB", "−6.0 dB", "−5.8 dB", "−5.7 dB", "−5.6 dB", "−5.4 dB", "−5.3 dB", "−5.2 dB", "−5.1 dB", "−4.9 dB", "−4.8 dB", "−4.7 dB", "−4.6 dB", "−4.5 dB", "−4.3 dB", "−4.2 dB", "−4.1 dB", "−4.0 dB", "−3.9 dB", "−3.8 dB", "−3.7 dB", "−3.6 dB", "−3.5 dB", "−3.4 dB", "−3.3 dB", "−3.2 dB", "−3.1 dB", "−3.0 dB", "−2.9 dB", "−2.8 dB", "−2.7 dB", "−2.6 dB", "−2.5 dB", "−2.4 dB", "−2.3 dB", "−2.3 dB", "−2.2 dB", "−2.1 dB", "−2.0 dB", "−1.9 dB", "−1.8 dB", "−1.7 dB", "−1.7 dB", "−1.6 dB", "−1.5 dB", "−1.4 dB", "−1.3 dB", "−1.2 dB", "−1.2 dB", "−1.1 dB", "−1.0 dB", "−0.9 dB", "−0.9 dB", "−0.8 dB", "−0.7 dB", "−0.6 dB", "−0.6 dB", "−0.5 dB", "−0.4 dB", "−0.3 dB", "−0.3 dB", "−0.2 dB", "−0.1 dB", "−0.1 dB", "0.0 dB"] },
+  5031: { unit: "L/R", values: ["L100%", "L98%", "L97%", "L95%", "L94%", "L92%", "L90%", "L89%", "L87%", "L86%", "L84%", "L83%", "L81%", "L79%", "L78%", "L76%", "L75%", "L73%", "L71%", "L70%", "L68%", "L67%", "L65%", "L63%", "L62%", "L60%", "L59%", "L57%", "L56%", "L54%", "L52%", "L51%", "L49%", "L48%", "L46%", "L44%", "L43%", "L41%", "L40%", "L38%", "L37%", "L35%", "L33%", "L32%", "L30%", "L29%", "L27%", "L25%", "L24%", "L22%", "L21%", "L19%", "L17%", "L16%", "L14%", "L13%", "L11%", "L10%", "L8%", "L6%", "L5%", "L3%", "L2%", "C", "R2%", "R3%", "R5%", "R6%", "R8%", "R9%", "R11%", "R13%", "R14%", "R16%", "R17%", "R19%", "R20%", "R22%", "R23%", "R25%", "R27%", "R28%", "R30%", "R31%", "R33%", "R34%", "R36%", "R38%", "R39%", "R41%", "R42%", "R44%", "R45%", "R47%", "R48%", "R50%", "R52%", "R53%", "R55%", "R56%", "R58%", "R59%", "R61%", "R63%", "R64%", "R66%", "R67%", "R69%", "R70%", "R72%", "R73%", "R75%", "R77%", "R78%", "R80%", "R81%", "R83%", "R84%", "R86%", "R88%", "R89%", "R91%", "R92%", "R94%", "R95%", "R97%", "R98%", "R100%"] },
+  5032: { unit: "Hz", values: ["0 Hz", "61.8 Hz", "124 Hz", "188 Hz", "252 Hz", "317 Hz", "383 Hz", "450 Hz", "518 Hz", "586 Hz", "656 Hz", "727 Hz", "798 Hz", "871 Hz", "945 Hz", "1.02 kHz", "1.10 kHz", "1.17 kHz", "1.25 kHz", "1.33 kHz", "1.41 kHz", "1.49 kHz", "1.57 kHz", "1.66 kHz", "1.74 kHz", "1.83 kHz", "1.92 kHz", "2.01 kHz", "2.10 kHz", "2.19 kHz", "2.29 kHz", "2.38 kHz", "2.48 kHz", "2.58 kHz", "2.68 kHz", "2.78 kHz", "2.88 kHz", "2.99 kHz", "3.09 kHz", "3.20 kHz", "3.31 kHz", "3.43 kHz", "3.54 kHz", "3.66 kHz", "3.78 kHz", "3.90 kHz", "4.02 kHz", "4.15 kHz", "4.28 kHz", "4.41 kHz", "4.54 kHz", "4.67 kHz", "4.81 kHz", "4.95 kHz", "5.10 kHz", "5.24 kHz", "5.39 kHz", "5.55 kHz", "5.70 kHz", "5.86 kHz", "6.03 kHz", "6.19 kHz", "6.36 kHz", "6.53 kHz", "6.71 kHz", "6.89 kHz", "7.08 kHz", "7.27 kHz", "7.46 kHz", "7.66 kHz", "7.86 kHz", "8.07 kHz", "8.29 kHz", "8.50 kHz", "8.73 kHz", "8.96 kHz", "9.19 kHz", "9.43 kHz", "9.68 kHz", "9.94 kHz", "10.2 kHz", "10.5 kHz", "10.7 kHz", "11.0 kHz", "11.3 kHz", "11.6 kHz", "11.9 kHz", "12.2 kHz", "12.6 kHz", "12.9 kHz", "13.3 kHz", "13.6 kHz", "14.0 kHz", "14.4 kHz", "14.8 kHz", "15.2 kHz", "15.6 kHz", "16.0 kHz", "16.5 kHz", "17.0 kHz", "17.4 kHz", "18.0 kHz", "18.5 kHz", "19.0 kHz", "19.6 kHz", "20.2 kHz", "20.8 kHz", "21.4 kHz", "22.1 kHz", "22.8 kHz", "23.5 kHz", "24.3 kHz", "25.1 kHz", "25.9 kHz", "26.8 kHz", "27.7 kHz", "28.7 kHz", "29.7 kHz", "30.8 kHz", "32.0 kHz", "33.2 kHz", "34.5 kHz", "35.8 kHz", "37.3 kHz", "38.8 kHz", "40.5 kHz", "42.2 kHz", "44.1 kHz"] },
+  5033: { unit: "dB", values: ["−0.1 dB", "+0.0 dB", "+0.1 dB", "+0.3 dB", "+0.4 dB", "+0.5 dB", "+0.7 dB", "+0.8 dB", "+1.0 dB", "+1.1 dB", "+1.2 dB", "+1.4 dB", "+1.5 dB", "+1.6 dB", "+1.8 dB", "+1.9 dB", "+2.1 dB", "+2.2 dB", "+2.3 dB", "+2.5 dB", "+2.6 dB", "+2.8 dB", "+2.9 dB", "+3.0 dB", "+3.2 dB", "+3.3 dB", "+3.5 dB", "+3.6 dB", "+3.8 dB", "+3.9 dB", "+4.0 dB", "+4.2 dB", "+4.3 dB", "+4.5 dB", "+4.6 dB", "+4.8 dB", "+4.9 dB", "+5.1 dB", "+5.2 dB", "+5.4 dB", "+5.5 dB", "+5.7 dB", "+5.8 dB", "+6.0 dB", "+6.1 dB", "+6.3 dB", "+6.4 dB", "+6.6 dB", "+6.8 dB", "+6.9 dB", "+7.1 dB", "+7.2 dB", "+7.4 dB", "+7.6 dB", "+7.7 dB", "+7.9 dB", "+8.1 dB", "+8.2 dB", "+8.4 dB", "+8.6 dB", "+8.7 dB", "+8.9 dB", "+9.1 dB", "+9.3 dB", "+9.5 dB", "+9.6 dB", "+9.8 dB", "+10.0 dB", "+10.2 dB", "+10.4 dB", "+10.6 dB", "+10.8 dB", "+11.0 dB", "+11.2 dB", "+11.4 dB", "+11.6 dB", "+11.8 dB", "+12.0 dB", "+12.2 dB", "+12.4 dB", "+12.7 dB", "+12.9 dB", "+13.1 dB", "+13.3 dB", "+13.6 dB", "+13.8 dB", "+14.1 dB", "+14.3 dB", "+14.6 dB", "+14.8 dB", "+15.1 dB", "+15.4 dB", "+15.6 dB", "+15.9 dB", "+16.2 dB", "+16.5 dB", "+16.8 dB", "+17.1 dB", "+17.5 dB", "+17.8 dB", "+18.1 dB", "+18.5 dB", "+18.9 dB", "+19.2 dB", "+19.6 dB", "+20.0 dB", "+20.5 dB", "+20.9 dB", "+21.4 dB", "+21.9 dB", "+22.4 dB", "+22.9 dB", "+23.5 dB", "+24.1 dB", "+24.7 dB", "+25.4 dB", "+26.1 dB", "+26.9 dB", "+27.8 dB", "+28.7 dB", "+29.8 dB", "+31.0 dB", "+32.3 dB", "+34.0 dB", "+35.9 dB", "+38.5 dB", "+42.0 dB", "+48.1 dB"] }
+}, ga = [{ id: 0, symbol: "voice", name: "Voice", kind: "enum", min: 0, max: 4, default: 0, labels: ["Kick", "Tom", "Snare", "Cymbal", "HiHat"] }, { id: 1, symbol: "key_track", name: "Key Track", kind: "toggle", min: 0, max: 1, default: 1, labels: ["Off", "On"] }, { id: 2, symbol: "gain", name: "Gain", kind: "int", min: -24, max: 12, default: 0, unit: "dB" }, { id: 3, symbol: "tempo", name: "Tempo", kind: "int", min: 20, max: 300, default: 120, unit: "BPM" }], va = /* @__PURE__ */ JSON.parse('[{"index":0,"id":"kick","name":"Kick","params":[{"id":1000,"symbol":"osc_coarse","name":"Coarse","section":"osc","page":0,"kind":"int","min":-60,"max":67,"default":-29},{"id":1001,"symbol":"osc_fine","name":"Fine","section":"osc","page":0,"kind":"int","min":-63,"max":64,"default":0},{"id":1002,"symbol":"osc_wave","name":"Wave","section":"osc","page":0,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":1003,"symbol":"osc_pwm","name":"PWM","section":"osc","page":0,"kind":"int","min":0,"max":127,"default":0},{"id":1004,"symbol":"amp_attack","name":"Attack","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":1005,"symbol":"amp_decay","name":"Decay","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":21},{"id":1006,"symbol":"amp_slope","name":"Slope","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":46},{"id":1007,"symbol":"pitch_decay","name":"Pitch Dec","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":26},{"id":1008,"symbol":"pitch_slope","name":"Pitch Slp","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":22},{"id":1009,"symbol":"pitch_amount","name":"Pitch Amt","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":44},{"id":1010,"symbol":"velo_dest","name":"Velo Dest","section":"velocity","page":2,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","FM Amount","FM Freq","FM Wave","FM Mode","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":1011,"symbol":"velo_amount","name":"Velo Amt","section":"velocity","page":2,"kind":"int","min":0,"max":127,"default":0},{"id":1012,"symbol":"velo_volume","name":"Velo>Vol","section":"velocity","page":2,"kind":"toggle","min":0,"max":1,"default":1,"labels":["Off","On"]},{"id":1013,"symbol":"fm_amount","name":"FM Amt","section":"fm","page":3,"kind":"int","min":0,"max":127,"default":0},{"id":1014,"symbol":"fm_freq","name":"FM Freq","section":"fm","page":3,"kind":"int","min":-60,"max":67,"default":-60},{"id":1015,"symbol":"fm_wave","name":"FM Wave","section":"fm","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":1016,"symbol":"fm_mode","name":"FM Mode","section":"fm","page":3,"kind":"enum","min":0,"max":1,"default":0,"labels":["FM","Mix"]},{"id":1017,"symbol":"trans_wave","name":"T Wave","section":"click","page":4,"kind":"enum","min":0,"max":13,"default":0,"labels":["Snap","Offset","Click","Click 2","Tick","Kick","Rim","Drop","Hat","Clap","Kick 2","Snare","Tom","Snap 2"]},{"id":1018,"symbol":"trans_volume","name":"T Vol","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":1019,"symbol":"trans_freq","name":"T Freq","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":1020,"symbol":"filter_freq","name":"Cutoff","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":127},{"id":1021,"symbol":"filter_reso","name":"Reso","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":1022,"symbol":"filter_type","name":"Flt Type","section":"filter","page":5,"kind":"enum","min":0,"max":7,"default":0,"labels":["Lowpass","Highpass","Bandpass","Unity BP","Notch","Peak","Lowpass 2","Off"]},{"id":1023,"symbol":"filter_drive","name":"Flt Drive","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":1024,"symbol":"lfo_rate","name":"LFO Rate","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":1025,"symbol":"lfo_sync","name":"LFO Sync","section":"lfo","page":6,"kind":"enum","min":0,"max":11,"default":0,"labels":["Off","4/1","2/1","1/1","1/2","1/3","1/4","1/6","1/8","1/12","1/16","1/32"]},{"id":1026,"symbol":"lfo_amount","name":"LFO Amt","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":1027,"symbol":"lfo_wave","name":"LFO Wave","section":"lfo","page":6,"kind":"enum","min":0,"max":7,"default":0,"labels":["Sine","Triangle","Saw Up","Saw Down","Square","Random","Exp Up","Exp Down"]},{"id":1028,"symbol":"lfo_retrigger","name":"LFO Retrg","section":"lfo","page":6,"kind":"toggle","min":0,"max":1,"default":0,"labels":["Off","On"]},{"id":1029,"symbol":"lfo_offset","name":"LFO Phase","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":1030,"symbol":"lfo_target","name":"LFO Dest","section":"lfo","page":6,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","FM Amount","FM Freq","FM Wave","FM Mode","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":1031,"symbol":"volume","name":"Volume","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":1032,"symbol":"pan","name":"Pan","section":"mix","page":7,"kind":"int","min":-63,"max":64,"default":0},{"id":1033,"symbol":"decimation","name":"Decimate","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":1034,"symbol":"drive","name":"Drive","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":63}]},{"index":1,"id":"tom","name":"Tom","params":[{"id":2000,"symbol":"osc_coarse","name":"Coarse","section":"osc","page":0,"kind":"int","min":-60,"max":67,"default":-19},{"id":2001,"symbol":"osc_fine","name":"Fine","section":"osc","page":0,"kind":"int","min":-63,"max":64,"default":0},{"id":2002,"symbol":"osc_wave","name":"Wave","section":"osc","page":0,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":2003,"symbol":"osc_pwm","name":"PWM","section":"osc","page":0,"kind":"int","min":0,"max":127,"default":0},{"id":2004,"symbol":"amp_attack","name":"Attack","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":2005,"symbol":"amp_decay","name":"Decay","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":13},{"id":2006,"symbol":"amp_slope","name":"Slope","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":11},{"id":2007,"symbol":"pitch_decay","name":"Pitch Dec","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":93},{"id":2008,"symbol":"pitch_slope","name":"Pitch Slp","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":10},{"id":2009,"symbol":"pitch_amount","name":"Pitch Amt","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":14},{"id":2010,"symbol":"velo_dest","name":"Velo Dest","section":"velocity","page":2,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","FM Amount","FM Freq","FM Wave","FM Mode","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":2011,"symbol":"velo_amount","name":"Velo Amt","section":"velocity","page":2,"kind":"int","min":0,"max":127,"default":0},{"id":2012,"symbol":"velo_volume","name":"Velo>Vol","section":"velocity","page":2,"kind":"toggle","min":0,"max":1,"default":1,"labels":["Off","On"]},{"id":2013,"symbol":"fm_amount","name":"FM Amt","section":"fm","page":3,"kind":"int","min":0,"max":127,"default":0},{"id":2014,"symbol":"fm_freq","name":"FM Freq","section":"fm","page":3,"kind":"int","min":-60,"max":67,"default":-60},{"id":2015,"symbol":"fm_wave","name":"FM Wave","section":"fm","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":2016,"symbol":"fm_mode","name":"FM Mode","section":"fm","page":3,"kind":"enum","min":0,"max":1,"default":0,"labels":["FM","Mix"]},{"id":2017,"symbol":"trans_wave","name":"T Wave","section":"click","page":4,"kind":"enum","min":0,"max":13,"default":0,"labels":["Snap","Offset","Click","Click 2","Tick","Kick","Rim","Drop","Hat","Clap","Kick 2","Snare","Tom","Snap 2"]},{"id":2018,"symbol":"trans_volume","name":"T Vol","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":2019,"symbol":"trans_freq","name":"T Freq","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":2020,"symbol":"filter_freq","name":"Cutoff","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":127},{"id":2021,"symbol":"filter_reso","name":"Reso","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":2022,"symbol":"filter_type","name":"Flt Type","section":"filter","page":5,"kind":"enum","min":0,"max":7,"default":0,"labels":["Lowpass","Highpass","Bandpass","Unity BP","Notch","Peak","Lowpass 2","Off"]},{"id":2023,"symbol":"filter_drive","name":"Flt Drive","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":2024,"symbol":"lfo_rate","name":"LFO Rate","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":2025,"symbol":"lfo_sync","name":"LFO Sync","section":"lfo","page":6,"kind":"enum","min":0,"max":11,"default":0,"labels":["Off","4/1","2/1","1/1","1/2","1/3","1/4","1/6","1/8","1/12","1/16","1/32"]},{"id":2026,"symbol":"lfo_amount","name":"LFO Amt","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":2027,"symbol":"lfo_wave","name":"LFO Wave","section":"lfo","page":6,"kind":"enum","min":0,"max":7,"default":0,"labels":["Sine","Triangle","Saw Up","Saw Down","Square","Random","Exp Up","Exp Down"]},{"id":2028,"symbol":"lfo_retrigger","name":"LFO Retrg","section":"lfo","page":6,"kind":"toggle","min":0,"max":1,"default":0,"labels":["Off","On"]},{"id":2029,"symbol":"lfo_offset","name":"LFO Phase","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":2030,"symbol":"lfo_target","name":"LFO Dest","section":"lfo","page":6,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","FM Amount","FM Freq","FM Wave","FM Mode","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":2031,"symbol":"volume","name":"Volume","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":2032,"symbol":"pan","name":"Pan","section":"mix","page":7,"kind":"int","min":-63,"max":64,"default":0},{"id":2033,"symbol":"decimation","name":"Decimate","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":2034,"symbol":"drive","name":"Drive","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":63}]},{"index":2,"id":"snare","name":"Snare","params":[{"id":3000,"symbol":"osc_coarse","name":"Coarse","section":"osc","page":0,"kind":"int","min":-60,"max":67,"default":-15},{"id":3001,"symbol":"osc_fine","name":"Fine","section":"osc","page":0,"kind":"int","min":-63,"max":64,"default":1},{"id":3002,"symbol":"noise_freq","name":"Noise Frq","section":"noise","page":0,"kind":"int","min":0,"max":127,"default":127},{"id":3003,"symbol":"noise_mix","name":"Noise Mix","section":"noise","page":0,"kind":"int","min":0,"max":127,"default":61},{"id":3004,"symbol":"osc_wave","name":"Wave","section":"osc","page":0,"kind":"enum","min":0,"max":5,"default":1,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":3005,"symbol":"osc_pwm","name":"PWM","section":"osc","page":0,"kind":"int","min":0,"max":127,"default":0},{"id":3006,"symbol":"amp_attack","name":"Attack","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":3007,"symbol":"amp_decay","name":"Decay","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":10},{"id":3008,"symbol":"amp_repeat","name":"Repeat","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":3009,"symbol":"amp_slope","name":"Slope","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":10},{"id":3010,"symbol":"pitch_decay","name":"Pitch Dec","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":14},{"id":3011,"symbol":"pitch_slope","name":"Pitch Slp","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":15},{"id":3012,"symbol":"pitch_amount","name":"Pitch Amt","section":"pitch","page":2,"kind":"int","min":0,"max":127,"default":81},{"id":3013,"symbol":"velo_dest","name":"Velo Dest","section":"velocity","page":2,"kind":"enum","min":0,"max":33,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Noise Freq","Noise Mix","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Repeat","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":3014,"symbol":"velo_amount","name":"Velo Amt","section":"velocity","page":2,"kind":"int","min":0,"max":127,"default":0},{"id":3015,"symbol":"velo_volume","name":"Velo>Vol","section":"velocity","page":2,"kind":"toggle","min":0,"max":1,"default":1,"labels":["Off","On"]},{"id":3016,"symbol":"trans_wave","name":"T Wave","section":"click","page":4,"kind":"enum","min":0,"max":13,"default":0,"labels":["Snap","Offset","Click","Click 2","Tick","Kick","Rim","Drop","Hat","Clap","Kick 2","Snare","Tom","Snap 2"]},{"id":3017,"symbol":"trans_volume","name":"T Vol","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":3018,"symbol":"trans_freq","name":"T Freq","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":3019,"symbol":"filter_freq","name":"Cutoff","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":127},{"id":3020,"symbol":"filter_reso","name":"Reso","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":3021,"symbol":"filter_type","name":"Flt Type","section":"filter","page":5,"kind":"enum","min":0,"max":7,"default":0,"labels":["Lowpass","Highpass","Bandpass","Unity BP","Notch","Peak","Lowpass 2","Off"]},{"id":3022,"symbol":"filter_drive","name":"Flt Drive","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":3023,"symbol":"lfo_rate","name":"LFO Rate","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":3024,"symbol":"lfo_sync","name":"LFO Sync","section":"lfo","page":6,"kind":"enum","min":0,"max":11,"default":0,"labels":["Off","4/1","2/1","1/1","1/2","1/3","1/4","1/6","1/8","1/12","1/16","1/32"]},{"id":3025,"symbol":"lfo_amount","name":"LFO Amt","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":3026,"symbol":"lfo_wave","name":"LFO Wave","section":"lfo","page":6,"kind":"enum","min":0,"max":7,"default":0,"labels":["Sine","Triangle","Saw Up","Saw Down","Square","Random","Exp Up","Exp Down"]},{"id":3027,"symbol":"lfo_retrigger","name":"LFO Retrg","section":"lfo","page":6,"kind":"toggle","min":0,"max":1,"default":0,"labels":["Off","On"]},{"id":3028,"symbol":"lfo_offset","name":"LFO Phase","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":3029,"symbol":"lfo_target","name":"LFO Dest","section":"lfo","page":6,"kind":"enum","min":0,"max":33,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Noise Freq","Noise Mix","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Repeat","Amp Slope","Pitch Decay","Pitch Slope","Pitch Amount","Velocity Dest","Velocity Amount","Velocity > Vol","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":3030,"symbol":"volume","name":"Volume","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":3031,"symbol":"pan","name":"Pan","section":"mix","page":7,"kind":"int","min":-63,"max":64,"default":0},{"id":3032,"symbol":"decimation","name":"Decimate","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":3033,"symbol":"drive","name":"Drive","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":63}]},{"index":3,"id":"cymbal","name":"Cymbal","params":[{"id":4000,"symbol":"osc_coarse","name":"Coarse","section":"osc","page":0,"kind":"int","min":-60,"max":67,"default":67},{"id":4001,"symbol":"osc_fine","name":"Fine","section":"osc","page":0,"kind":"int","min":-63,"max":64,"default":0},{"id":4002,"symbol":"osc_wave","name":"Wave","section":"osc","page":0,"kind":"enum","min":0,"max":5,"default":4,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":4003,"symbol":"osc_pwm","name":"PWM","section":"osc","page":0,"kind":"int","min":0,"max":127,"default":0},{"id":4004,"symbol":"amp_attack","name":"Attack","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":4005,"symbol":"amp_decay","name":"Decay","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":107},{"id":4006,"symbol":"amp_repeat","name":"Repeat","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":4007,"symbol":"amp_slope","name":"Slope","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":4008,"symbol":"velo_dest","name":"Velo Dest","section":"velocity","page":2,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Repeat","Amp Slope","Velocity Dest","Velocity Amount","Velocity > Vol","Mod1 Freq","Mod2 Freq","Mod1 Gain","Mod2 Gain","Mod1 Wave","Mod2 Wave","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":4009,"symbol":"velo_amount","name":"Velo Amt","section":"velocity","page":2,"kind":"int","min":0,"max":127,"default":0},{"id":4010,"symbol":"velo_volume","name":"Velo>Vol","section":"velocity","page":2,"kind":"toggle","min":0,"max":1,"default":1,"labels":["Off","On"]},{"id":4011,"symbol":"mod1_freq","name":"1 Freq","section":"modosc","page":3,"kind":"int","min":-60,"max":67,"default":-60},{"id":4012,"symbol":"mod2_freq","name":"2 Freq","section":"modosc","page":3,"kind":"int","min":-60,"max":67,"default":-60},{"id":4013,"symbol":"mod1_gain","name":"1 Gain","section":"modosc","page":3,"kind":"int","min":0,"max":127,"default":0},{"id":4014,"symbol":"mod2_gain","name":"2 Gain","section":"modosc","page":3,"kind":"int","min":0,"max":127,"default":0},{"id":4015,"symbol":"mod1_wave","name":"1 Wave","section":"modosc","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":4016,"symbol":"mod2_wave","name":"2 Wave","section":"modosc","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":4017,"symbol":"trans_wave","name":"T Wave","section":"click","page":4,"kind":"enum","min":0,"max":13,"default":0,"labels":["Snap","Offset","Click","Click 2","Tick","Kick","Rim","Drop","Hat","Clap","Kick 2","Snare","Tom","Snap 2"]},{"id":4018,"symbol":"trans_volume","name":"T Vol","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":4019,"symbol":"trans_freq","name":"T Freq","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":4020,"symbol":"filter_freq","name":"Cutoff","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":68},{"id":4021,"symbol":"filter_reso","name":"Reso","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":4022,"symbol":"filter_type","name":"Flt Type","section":"filter","page":5,"kind":"enum","min":0,"max":7,"default":1,"labels":["Lowpass","Highpass","Bandpass","Unity BP","Notch","Peak","Lowpass 2","Off"]},{"id":4023,"symbol":"filter_drive","name":"Flt Drive","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":4024,"symbol":"lfo_rate","name":"LFO Rate","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":4025,"symbol":"lfo_sync","name":"LFO Sync","section":"lfo","page":6,"kind":"enum","min":0,"max":11,"default":0,"labels":["Off","4/1","2/1","1/1","1/2","1/3","1/4","1/6","1/8","1/12","1/16","1/32"]},{"id":4026,"symbol":"lfo_amount","name":"LFO Amt","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":4027,"symbol":"lfo_wave","name":"LFO Wave","section":"lfo","page":6,"kind":"enum","min":0,"max":7,"default":0,"labels":["Sine","Triangle","Saw Up","Saw Down","Square","Random","Exp Up","Exp Down"]},{"id":4028,"symbol":"lfo_retrigger","name":"LFO Retrg","section":"lfo","page":6,"kind":"toggle","min":0,"max":1,"default":0,"labels":["Off","On"]},{"id":4029,"symbol":"lfo_offset","name":"LFO Phase","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":4030,"symbol":"lfo_target","name":"LFO Dest","section":"lfo","page":6,"kind":"enum","min":0,"max":34,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Repeat","Amp Slope","Velocity Dest","Velocity Amount","Velocity > Vol","Mod1 Freq","Mod2 Freq","Mod1 Gain","Mod2 Gain","Mod1 Wave","Mod2 Wave","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":4031,"symbol":"volume","name":"Volume","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":4032,"symbol":"pan","name":"Pan","section":"mix","page":7,"kind":"int","min":-63,"max":64,"default":0},{"id":4033,"symbol":"decimation","name":"Decimate","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":4034,"symbol":"drive","name":"Drive","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":63}]},{"index":4,"id":"hihat","name":"HiHat","params":[{"id":5000,"symbol":"osc_coarse","name":"Coarse","section":"osc","page":0,"kind":"int","min":-60,"max":67,"default":-10},{"id":5001,"symbol":"osc_fine","name":"Fine","section":"osc","page":0,"kind":"int","min":-63,"max":64,"default":0},{"id":5002,"symbol":"osc_wave","name":"Wave","section":"osc","page":0,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":5003,"symbol":"osc_pwm","name":"PWM","section":"osc","page":0,"kind":"int","min":0,"max":127,"default":0},{"id":5004,"symbol":"amp_attack","name":"Attack","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":0},{"id":5005,"symbol":"amp_decay","name":"Decay","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":5},{"id":5006,"symbol":"amp_slope","name":"Slope","section":"aeg","page":1,"kind":"int","min":0,"max":127,"default":6},{"id":5007,"symbol":"velo_dest","name":"Velo Dest","section":"velocity","page":2,"kind":"enum","min":0,"max":33,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Velocity Dest","Velocity Amount","Velocity > Vol","Mod1 Freq","Mod2 Freq","Mod1 Gain","Mod2 Gain","Mod1 Wave","Mod2 Wave","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":5008,"symbol":"velo_amount","name":"Velo Amt","section":"velocity","page":2,"kind":"int","min":0,"max":127,"default":0},{"id":5009,"symbol":"velo_volume","name":"Velo>Vol","section":"velocity","page":2,"kind":"toggle","min":0,"max":1,"default":1,"labels":["Off","On"]},{"id":5010,"symbol":"mod1_freq","name":"1 Freq","section":"modosc","page":3,"kind":"int","min":-60,"max":67,"default":-4},{"id":5011,"symbol":"mod2_freq","name":"2 Freq","section":"modosc","page":3,"kind":"int","min":-60,"max":67,"default":67},{"id":5012,"symbol":"mod1_gain","name":"1 Gain","section":"modosc","page":3,"kind":"int","min":0,"max":127,"default":127},{"id":5013,"symbol":"mod2_gain","name":"2 Gain","section":"modosc","page":3,"kind":"int","min":0,"max":127,"default":127},{"id":5014,"symbol":"mod1_wave","name":"1 Wave","section":"modosc","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":5015,"symbol":"mod2_wave","name":"2 Wave","section":"modosc","page":3,"kind":"enum","min":0,"max":5,"default":0,"labels":["Sine","Triangle","Saw","Square","Noise","PWM"]},{"id":5016,"symbol":"trans_wave","name":"T Wave","section":"click","page":4,"kind":"enum","min":0,"max":13,"default":0,"labels":["Snap","Offset","Click","Click 2","Tick","Kick","Rim","Drop","Hat","Clap","Kick 2","Snare","Tom","Snap 2"]},{"id":5017,"symbol":"trans_volume","name":"T Vol","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":5018,"symbol":"trans_freq","name":"T Freq","section":"click","page":4,"kind":"int","min":0,"max":127,"default":0},{"id":5019,"symbol":"filter_freq","name":"Cutoff","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":104},{"id":5020,"symbol":"filter_reso","name":"Reso","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":5021,"symbol":"filter_type","name":"Flt Type","section":"filter","page":5,"kind":"enum","min":0,"max":7,"default":1,"labels":["Lowpass","Highpass","Bandpass","Unity BP","Notch","Peak","Lowpass 2","Off"]},{"id":5022,"symbol":"filter_drive","name":"Flt Drive","section":"filter","page":5,"kind":"int","min":0,"max":127,"default":0},{"id":5023,"symbol":"lfo_rate","name":"LFO Rate","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":5024,"symbol":"lfo_sync","name":"LFO Sync","section":"lfo","page":6,"kind":"enum","min":0,"max":11,"default":0,"labels":["Off","4/1","2/1","1/1","1/2","1/3","1/4","1/6","1/8","1/12","1/16","1/32"]},{"id":5025,"symbol":"lfo_amount","name":"LFO Amt","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":5026,"symbol":"lfo_wave","name":"LFO Wave","section":"lfo","page":6,"kind":"enum","min":0,"max":7,"default":0,"labels":["Sine","Triangle","Saw Up","Saw Down","Square","Random","Exp Up","Exp Down"]},{"id":5027,"symbol":"lfo_retrigger","name":"LFO Retrg","section":"lfo","page":6,"kind":"toggle","min":0,"max":1,"default":0,"labels":["Off","On"]},{"id":5028,"symbol":"lfo_offset","name":"LFO Phase","section":"lfo","page":6,"kind":"int","min":0,"max":127,"default":0},{"id":5029,"symbol":"lfo_target","name":"LFO Dest","section":"lfo","page":6,"kind":"enum","min":0,"max":33,"default":0,"labels":["Off","Osc Coarse","Osc Fine","Osc Wave","Osc PWM","Amp Attack","Amp Decay","Amp Slope","Velocity Dest","Velocity Amount","Velocity > Vol","Mod1 Freq","Mod2 Freq","Mod1 Gain","Mod2 Gain","Mod1 Wave","Mod2 Wave","Transient Wave","Transient Vol","Transient Freq","Filter Freq","Filter Reso","Filter Type","Filter Drive","LFO Rate","LFO Sync","LFO Amount","LFO Wave","LFO Retrigger","LFO Phase","Volume","Pan","Sample Rate","Drive"]},{"id":5030,"symbol":"volume","name":"Volume","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":5031,"symbol":"pan","name":"Pan","section":"mix","page":7,"kind":"int","min":-63,"max":64,"default":0},{"id":5032,"symbol":"decimation","name":"Decimate","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":127},{"id":5033,"symbol":"drive","name":"Drive","section":"mix","page":7,"kind":"int","min":0,"max":127,"default":63}]}]'), Mn = {
+  global: ga,
+  voices: va
+}, Be = { voice: 0, keyTrack: 1, gain: 2, tempo: 3 }, xa = Mn.global, ft = Mn.voices, w1 = [...xa, ...ft.flatMap((e) => e.params)], Yt = new Map(w1.map((e) => [e.id, e]));
+function Q1() {
   const e = {};
-  for (const t of So) e[t.id] = t.default;
+  for (const t of w1) e[t.id] = t.default;
   return e;
 }
-function lo(e, t) {
-  const i = Zt.get(e);
-  return !i || !Number.isFinite(t) ? NaN : Math.min(i.max, Math.max(i.min, Math.round(t)));
+function c1(e, t) {
+  const s = Yt.get(e);
+  return !s || !Number.isFinite(t) ? NaN : Math.min(s.max, Math.max(s.min, Math.round(t)));
 }
-function xl(e) {
-  const t = typeof e == "string" ? JSON.parse(e) : e, i = t && typeof t == "object" && "values" in t ? t.values : t;
-  if (!i || typeof i != "object") throw new Error("LXR state must be an object of parameter values");
-  const o = Oo();
-  for (const [n, s] of Object.entries(i)) {
-    const a = lo(Number(n), Number(s));
-    Number.isNaN(a) || (o[Number(n)] = a);
+function ya(e) {
+  const t = typeof e == "string" ? JSON.parse(e) : e, s = t && typeof t == "object" && "values" in t ? t.values : t;
+  if (!s || typeof s != "object") throw new Error("LXR state must be an object of parameter values");
+  const i = Q1();
+  for (const [n, o] of Object.entries(s)) {
+    const a = c1(Number(n), Number(o));
+    Number.isNaN(a) || (i[Number(n)] = a);
   }
-  return o;
+  return i;
 }
-function hn(e, t) {
-  const i = {};
-  for (const o of So) {
-    const n = e[o.id];
-    n !== void 0 && n !== o.default && (i[String(o.id)] = n);
+function fi(e, t) {
+  const s = {};
+  for (const i of w1) {
+    const n = e[i.id];
+    n !== void 0 && n !== i.default && (s[String(i.id)] = n);
   }
-  return { format: "lxr-browser", version: 1, ...t ? { name: t } : {}, values: i };
+  return { format: "lxr-browser", version: 1, ...t ? { name: t } : {}, values: s };
 }
-function gn(e, t) {
+const Pn = Ba;
+function Gs(e, t) {
+  var n;
   if (e.labels && e.kind !== "int") return e.labels[t] ?? String(t);
+  const s = (n = Pn[e.id]) == null ? void 0 : n.values[t - e.min];
+  if (s !== void 0) return s;
   const i = e.min < 0 && t > 0 ? `+${t}` : String(t);
   return e.unit ? `${i} ${e.unit}` : i;
 }
-const _l = (e, t) => e.kind === "param" ? t.kind === "param" && e.id === t.id : t.kind === "algorithm" && e.voice === t.voice, Qt = Symbol("lxr-editor");
-function wl(e) {
-  const t = /* @__PURE__ */ Oi(Oo()), i = /* @__PURE__ */ et("Init"), o = /* @__PURE__ */ et(0), n = /* @__PURE__ */ et(null), s = /* @__PURE__ */ et(null), a = /* @__PURE__ */ new Map();
-  let r = !1, l = 1, d = null;
-  function u() {
+function ba(e, t, s) {
+  var l, H;
+  const i = (l = Pn[e.id]) == null ? void 0 : l.values;
+  if (!i) return Number.parseFloat(t);
+  const n = ((H = Js(i[s - e.min] ?? "")) == null ? void 0 : H.unit) ?? "", o = Js(t, n);
+  if (!o) return NaN;
+  let a = NaN, r = 1 / 0;
+  return i.forEach((c, z) => {
+    const u = Js(c);
+    if (!u) return;
+    const k = Math.abs(u.base - o.base);
+    k < r && (r = k, a = e.min + z);
+  }), a;
+}
+const _a = { ms: 1e-3, s: 1, hz: 1, khz: 1e3 };
+function Js(e, t = "") {
+  const s = /^\s*([+-]?\d*\.?\d+)\s*([a-z%]*)/i.exec(e.replace(/\u2212/g, "-"));
+  if (!s) return null;
+  const i = (s[2] || t).toLowerCase(), n = Number.parseFloat(s[1]) * (_a[i] ?? 1);
+  return Number.isFinite(n) ? { base: n, unit: i } : null;
+}
+const wa = (e, t) => e.kind === "param" ? t.kind === "param" && e.id === t.id : t.kind === "algorithm" && e.voice === t.voice, Zt = Symbol("lxr-editor");
+function Qa(e) {
+  const t = /* @__PURE__ */ ws(Q1()), s = /* @__PURE__ */ et("Init"), i = /* @__PURE__ */ et(0), n = /* @__PURE__ */ et(null), o = /* @__PURE__ */ et(null), a = /* @__PURE__ */ new Map();
+  let r = !1, l = 1, H = null;
+  function c() {
     if (r = !1, !a.size) return;
-    const p = [...a].map(([b, S]) => ({ id: b, value: S }));
-    a.clear(), e.parameters(p, d ?? l++);
+    const u = [...a].map(([k, _]) => ({ id: k, value: _ }));
+    a.clear(), e.parameters(u, H ?? l++);
   }
-  function m(p) {
-    for (const [b, S] of Object.entries(p)) t[Number(b)] = S;
+  function z(u) {
+    for (const [k, _] of Object.entries(u)) t[Number(k)] = _;
   }
   return {
     values: t,
-    presetName: i,
-    activity: o,
+    presetName: s,
+    activity: i,
     history: n,
-    hover: s,
-    setHover(p, b = !1) {
-      if (b) {
-        s.value && p && _l(s.value, p) && (s.value = null);
+    hover: o,
+    setHover(u, k = !1) {
+      if (k) {
+        o.value && u && wa(o.value, u) && (o.value = null);
         return;
       }
-      s.value = p;
+      o.value = u;
     },
-    requestHistory: (p) => e.history(p),
+    requestHistory: (u) => e.history(u),
     beginGesture() {
-      u(), d = l++;
+      c(), H = l++;
     },
     endGesture() {
-      u(), d = null;
+      c(), H = null;
     },
     /** A user edit: stored and reported to the host (batched per task). */
-    set(p, b) {
-      const S = lo(p, b);
-      Number.isNaN(S) || t[p] === S || (t[p] = S, a.set(p, S), r || (r = !0, queueMicrotask(u)));
+    set(u, k) {
+      const _ = c1(u, k);
+      Number.isNaN(_) || t[u] === _ || (t[u] = _, a.set(u, _), r || (r = !0, queueMicrotask(c)));
     },
     /** A user-chosen whole patch (preset, Init): replaces everything and reports it. */
-    applyValues(p, b) {
-      a.clear(), m(p), i.value = b, e.preset(hn(t, b));
+    applyValues(u, k) {
+      a.clear(), z(u), s.value = k, e.preset(fi(t, k));
     },
     // Host-facing, silent.
-    loadState(p) {
-      m(xl(p));
-      const b = typeof p == "string" ? JSON.parse(p) : p;
-      i.value = b && typeof b.name == "string" ? b.name : "Untitled";
+    loadState(u) {
+      z(ya(u));
+      const k = typeof u == "string" ? JSON.parse(u) : u;
+      s.value = k && typeof k.name == "string" ? k.name : "Untitled";
     },
-    setParameters(p) {
-      for (const { id: b, value: S } of p) {
-        if (!Zt.has(b)) continue;
-        const T = lo(b, S);
-        Number.isNaN(T) || (t[b] = T);
+    setParameters(u) {
+      for (const { id: k, value: _ } of u) {
+        if (!Yt.has(k)) continue;
+        const R = c1(k, _);
+        Number.isNaN(R) || (t[k] = R);
       }
     },
     getState() {
-      return hn(t, i.value);
+      return fi(t, s.value);
     },
     getParameterValues() {
-      const p = {};
-      for (const [b, S] of Object.entries(t)) p[b] = S;
-      return p;
+      const u = {};
+      for (const [k, _] of Object.entries(t)) u[k] = _;
+      return u;
     }
   };
 }
-const kl = { class: "visual" }, Fl = {
+const La = { class: "visual" }, Ra = {
   key: 0,
   class: "seg"
-}, Sl = ["aria-pressed", "onClick"], Ol = ["aria-label", "value"], Al = ["value"], Ml = { class: "kname" }, vn = /* @__PURE__ */ Ti({
+}, Fa = ["aria-pressed", "onClick"], Sa = ["aria-label", "value"], Oa = ["value"], Ma = { class: "kname" }, hi = /* @__PURE__ */ Rs({
   __name: "Choice",
   props: {
     id: {},
@@ -4317,111 +4463,111 @@ const kl = { class: "visual" }, Fl = {
     width: {}
   },
   setup(e) {
-    const t = e, i = ot(Qt), o = se(() => Zt.get(t.id)), n = se(() => t.name ?? o.value.name), s = se(() => o.value.labels ?? []), a = se(() => s.value.length === 2 && s.value.every((l) => l.length <= 4)), r = () => ({ kind: "param", id: t.id, name: n.value });
-    return (l, d) => (N(), K("div", {
+    const t = e, s = it(Zt), i = oe(() => Yt.get(t.id)), n = oe(() => t.name ?? i.value.name), o = oe(() => i.value.labels ?? []), a = oe(() => o.value.length === 2 && o.value.every((l) => l.length <= 4)), r = () => ({ kind: "param", id: t.id, name: n.value });
+    return (l, H) => (q(), I("div", {
       class: "ctl choice",
-      style: Gt(e.width ? { width: `${e.width}px` } : void 0),
-      onPointerenter: d[1] || (d[1] = (u) => R(i).setHover(r())),
-      onPointerleave: d[2] || (d[2] = (u) => R(i).setHover(r(), !0)),
-      onFocusin: d[3] || (d[3] = (u) => R(i).setHover(r()))
+      style: Ut(e.width ? { width: `${e.width}px` } : void 0),
+      onPointerenter: H[1] || (H[1] = (c) => M(s).setHover(r())),
+      onPointerleave: H[2] || (H[2] = (c) => M(s).setHover(r(), !0)),
+      onFocusin: H[3] || (H[3] = (c) => M(s).setHover(r()))
     }, [
-      H("div", kl, [
-        a.value ? (N(), K("span", Fl, [
-          (N(!0), K(ie, null, Qe(s.value, (u, m) => (N(), K("button", {
-            key: m,
-            "aria-pressed": R(i).values[e.id] === m,
-            onClick: (p) => R(i).set(e.id, m)
-          }, re(u), 9, Sl))), 128))
-        ])) : (N(), K("select", {
+      T("div", La, [
+        a.value ? (q(), I("span", Ra, [
+          (q(!0), I(se, null, Ze(o.value, (c, z) => (q(), I("button", {
+            key: z,
+            "aria-pressed": M(s).values[e.id] === z,
+            onClick: (u) => M(s).set(e.id, z)
+          }, re(c), 9, Fa))), 128))
+        ])) : (q(), I("select", {
           key: 1,
           "aria-label": n.value,
-          value: R(i).values[e.id],
-          onChange: d[0] || (d[0] = (u) => R(i).set(e.id, Number(u.target.value)))
+          value: M(s).values[e.id],
+          onChange: H[0] || (H[0] = (c) => M(s).set(e.id, Number(c.target.value)))
         }, [
-          (N(!0), K(ie, null, Qe(s.value, (u, m) => (N(), K("option", {
-            key: m,
-            value: m
-          }, re(u), 9, Al))), 128))
-        ], 40, Ol))
+          (q(!0), I(se, null, Ze(o.value, (c, z) => (q(), I("option", {
+            key: z,
+            value: z
+          }, re(c), 9, Oa))), 128))
+        ], 40, Sa))
       ]),
-      H("div", Ml, re(n.value), 1)
+      T("div", Ma, re(n.value), 1)
     ], 36));
   }
-}), Tl = /* @__PURE__ */ JSON.parse(`{"kick":{"algorithm":"A pitched oscillator with a decaying pitch sweep, plus a second oscillator that either frequency-modulates it (with depth fading along the pitch envelope) or is mixed alongside it. An optional transient (a pitch snap, a phase offset or a short recorded click) is added, the mix passes through a resonant multimode filter, then an amp envelope, velocity, waveshaping drive and volume. Its defaults give a low sine with a strong downward sweep.","params":{"osc_coarse":"Main oscillator pitch in semitones; 0 is middle C (about 262 Hz) when played from C4, covering roughly 8 Hz to 12.5 kHz. Notes transpose it from C4.","osc_fine":"Fine tune of the main oscillator, about plus or minus half a semitone around Coarse.","osc_wave":"Main oscillator waveform: Sine, Triangle, Saw, Square, Noise (sample-and-hold noise pitched by Coarse, not affected by FM) or PWM (pulse set by the PWM knob).","osc_pwm":"Pulse width for the PWM waveform (made from two offset saws), on both the main and FM oscillators. Near 0 the pulse thins out to silence; 127 is close to square.","amp_attack":"Amp envelope rise time: 0 is instant, about 13 ms at 10, about 150 ms at 64, several seconds near the top. Its curve is the mirror of Slope.","amp_decay":"Amp envelope fall time: about 1.4 ms at 0, 0.5 s at 32, 1.5 s at 64, 4.5 s at 96. At 127 the sound never decays. Slope shapes the curve.","amp_slope":"Curve of the amp envelope. Around 64 the fade is linear; lower values drop fast with a long tail (snappy), higher values hold the level then fall away sharply (boxy, gated).","pitch_decay":"Pitch sweep fall time: about 1.4 ms at 0, 150 ms at 64, 450 ms at 96; at 127 it never falls. Also sets how fast FM depth fades.","pitch_slope":"Curve of the pitch sweep and FM fade. Low values drop fast then tail off; high values hold the pitch up longer. At 0 the sweep (and FM) disappears.","pitch_amount":"Depth of the pitch sweep at the start of each hit, on a square-law curve: up to 33x the set frequency (about 5 octaves) at 127, about 9x at 64.","velo_dest":"Chooses which parameter of this kick velocity modulates, by Velo Amt. The modulation is bipolar around the knob setting: hard hits push it up, soft hits pull it down.","velo_amount":"Depth of velocity modulation on Velo Dest. At full, a maximum-velocity hit adds up to the whole parameter range and a very soft hit subtracts it; velocity around 64 leaves it unchanged.","velo_volume":"When On, the hit's loudness follows velocity linearly. When Off every hit plays at the same level (velocity can still modulate Velo Dest).","fm_amount":"FM mode: modulation depth, growing with the square of the knob and fading along the pitch envelope. Mix mode: crossfade from main oscillator (0) to FM oscillator (127).","fm_freq":"Pitch of the second (FM) oscillator in semitones, same scale as Coarse (-60 is about 8 Hz). It follows played notes but has no pitch sweep or fine tune.","fm_wave":"Waveform of the second (FM) oscillator: Sine, Triangle, Saw, Square, Noise (pitched sample-and-hold noise) or PWM (shares the PWM knob).","fm_mode":"FM: the second oscillator frequency-modulates the main one, with depth fading along the pitch envelope. Mix: the two oscillators are simply added, balanced by FM Amt.","trans_wave":"Attack transient. Snap flicks the main oscillator's pitch upward; Offset shifts its start phase; the rest are short recorded clicks and hits (about 50 ms), mixed in before the filter and amp envelope.","trans_volume":"Transient amount: the recorded transient's level, or Snap's pitch-flick depth. For Offset it moves the main oscillator's start from its peak (0, clicky) to the zero crossing (127, soft).","trans_freq":"Playback speed of the recorded transients, from 0.25x at 0 to about 4x at 127 (normal speed near 25). For Snap it sets how quickly the pitch flick dies away; it does nothing for Offset.","filter_freq":"Filter cutoff on an exponential curve: about 150 Hz at 16, 1 kHz at 64, 5.6 kHz at 112, up to about 20 kHz. Filters the whole oscillator and transient mix before the amp envelope.","filter_reso":"Filter resonance. Rises with the knob, then from about 115 upward jumps to a very sharp, nearly self-oscillating peak. Except in Lowpass 2, resonance switches off with Cutoff at its very top.","filter_type":"Filter mode: Lowpass, Highpass, Bandpass, Unity BP (constant peak level), Notch, Peak, Lowpass 2 (a simpler alternative two-pole lowpass), or Off (bypassed). Filters the whole oscillator and transient mix before the amp envelope.","filter_drive":"Input gain into a soft saturator before the filter, about 0.4x at 0 to 6.4x at 127 (square-law), adding warmth and grit. Does nothing when the filter is Off.","lfo_rate":"Free-running LFO speed on a cubic curve: nearly stopped at 0, about 3.4 Hz at 32, 26 Hz at 64, up to 200 Hz. Ignored when LFO Sync is set to a division.","lfo_sync":"Locks the LFO to the host tempo. Off uses LFO Rate; otherwise one cycle per 4 bars (4/1), 2 bars, 1 bar (1/1), or 1/2, 1/3, 1/4, 1/6, 1/8, 1/12, 1/16, 1/32 of a bar.","lfo_amount":"LFO depth on LFO Dest. Bipolar: the target swings above and below its knob setting, up to the full parameter range at maximum, clipped at the ends.","lfo_wave":"LFO shape: Sine, Triangle, Saw Up, Saw Down, Square, Random (a new random level each cycle), Exp Up and Exp Down (cubic ramps).","lfo_retrigger":"When On, every hit of the kick restarts the LFO at the LFO Phase position. When Off the LFO runs freely.","lfo_offset":"Start position of the LFO cycle (0 to 127 covers the full cycle) used when Retrigger is On. Has no effect while Retrigger is Off.","lfo_target":"Chooses which parameter of this kick the LFO modulates. The value is updated every 64 samples (about 1.5 ms), so very fast rates step slightly.","volume":"Output level, linear from silent (0) to full (127).","pan":"Stereo position with an equal-power law, -63 hard left to 64 hard right. The position is captured at each hit, so changes take effect on the next hit.","decimation":"Reduces this voice's sample rate by sample-and-hold, adding aliasing and grit: 127 is the full rate, about 15.6 kHz at 96, 6.7 kHz at 64, 2.5 kHz at 32; at 0 the output freezes.","drive":"Waveshaping saturation after the amp envelope and before Volume. 0 is clean, the default 63 is moderate, 127 approaches hard clipping."}},"tom":{"algorithm":"A pitched oscillator with a decaying pitch sweep, plus a second oscillator that either frequency-modulates it (with depth fading along the pitch envelope) or is mixed alongside it. An optional transient (a pitch snap, a phase offset or a short recorded click) is added, the mix passes through a resonant multimode filter, then an amp envelope, velocity, waveshaping drive and volume. It is the same engine as the kick, with defaults tuned higher and a slower sweep.","params":{"osc_coarse":"Main oscillator pitch in semitones; 0 is middle C (about 262 Hz) when played from C4, covering roughly 8 Hz to 12.5 kHz. Notes transpose it from C4.","osc_fine":"Fine tune of the main oscillator, about plus or minus half a semitone around Coarse.","osc_wave":"Main oscillator waveform: Sine, Triangle, Saw, Square, Noise (sample-and-hold noise pitched by Coarse, not affected by FM) or PWM (pulse set by the PWM knob).","osc_pwm":"Pulse width for the PWM waveform (made from two offset saws), on both the main and FM oscillators. Near 0 the pulse thins out to silence; 127 is close to square.","amp_attack":"Amp envelope rise time: 0 is instant, about 13 ms at 10, about 150 ms at 64, several seconds near the top. Its curve is the mirror of Slope.","amp_decay":"Amp envelope fall time: about 1.4 ms at 0, 0.5 s at 32, 1.5 s at 64, 4.5 s at 96. At 127 the sound never decays. Slope shapes the curve.","amp_slope":"Curve of the amp envelope. Around 64 the fade is linear; lower values drop fast with a long tail (snappy), higher values hold the level then fall away sharply (boxy, gated).","pitch_decay":"Pitch sweep fall time: about 1.4 ms at 0, 150 ms at 64, 450 ms at 96; at 127 it never falls. Also sets how fast FM depth fades.","pitch_slope":"Curve of the pitch sweep and FM fade. Low values drop fast then tail off; high values hold the pitch up longer. At 0 the sweep (and FM) disappears.","pitch_amount":"Depth of the pitch sweep at the start of each hit, on a square-law curve: up to 33x the set frequency (about 5 octaves) at 127, about 9x at 64.","velo_dest":"Chooses which parameter of this tom velocity modulates, by Velo Amt. The modulation is bipolar around the knob setting: hard hits push it up, soft hits pull it down.","velo_amount":"Depth of velocity modulation on Velo Dest. At full, a maximum-velocity hit adds up to the whole parameter range and a very soft hit subtracts it; velocity around 64 leaves it unchanged.","velo_volume":"When On, the hit's loudness follows velocity linearly. When Off every hit plays at the same level (velocity can still modulate Velo Dest).","fm_amount":"FM mode: modulation depth, growing with the square of the knob and fading along the pitch envelope. Mix mode: crossfade from main oscillator (0) to FM oscillator (127).","fm_freq":"Pitch of the second (FM) oscillator in semitones, same scale as Coarse (-60 is about 8 Hz). It follows played notes but has no pitch sweep or fine tune.","fm_wave":"Waveform of the second (FM) oscillator: Sine, Triangle, Saw, Square, Noise (pitched sample-and-hold noise) or PWM (shares the PWM knob).","fm_mode":"FM: the second oscillator frequency-modulates the main one, with depth fading along the pitch envelope. Mix: the two oscillators are simply added, balanced by FM Amt.","trans_wave":"Attack transient. Snap flicks the main oscillator's pitch upward; Offset shifts its start phase; the rest are short recorded clicks and hits (about 50 ms), mixed in before the filter and amp envelope.","trans_volume":"Transient amount: the recorded transient's level, or Snap's pitch-flick depth. For Offset it moves the main oscillator's start from its peak (0, clicky) to the zero crossing (127, soft).","trans_freq":"Playback speed of the recorded transients, from 0.25x at 0 to about 4x at 127 (normal speed near 25). For Snap it sets how quickly the pitch flick dies away; it does nothing for Offset.","filter_freq":"Filter cutoff on an exponential curve: about 150 Hz at 16, 1 kHz at 64, 5.6 kHz at 112, up to about 20 kHz. Filters the whole oscillator and transient mix before the amp envelope.","filter_reso":"Filter resonance. Rises with the knob, then from about 115 upward jumps to a very sharp, nearly self-oscillating peak. Except in Lowpass 2, resonance switches off with Cutoff at its very top.","filter_type":"Filter mode: Lowpass, Highpass, Bandpass, Unity BP (constant peak level), Notch, Peak, Lowpass 2 (a simpler alternative two-pole lowpass), or Off (bypassed). Filters the whole oscillator and transient mix before the amp envelope.","filter_drive":"Input gain into a soft saturator before the filter, about 0.4x at 0 to 6.4x at 127 (square-law), adding warmth and grit. Does nothing when the filter is Off.","lfo_rate":"Free-running LFO speed on a cubic curve: nearly stopped at 0, about 3.4 Hz at 32, 26 Hz at 64, up to 200 Hz. Ignored when LFO Sync is set to a division.","lfo_sync":"Locks the LFO to the host tempo. Off uses LFO Rate; otherwise one cycle per 4 bars (4/1), 2 bars, 1 bar (1/1), or 1/2, 1/3, 1/4, 1/6, 1/8, 1/12, 1/16, 1/32 of a bar.","lfo_amount":"LFO depth on LFO Dest. Bipolar: the target swings above and below its knob setting, up to the full parameter range at maximum, clipped at the ends.","lfo_wave":"LFO shape: Sine, Triangle, Saw Up, Saw Down, Square, Random (a new random level each cycle), Exp Up and Exp Down (cubic ramps).","lfo_retrigger":"When On, every hit of the tom restarts the LFO at the LFO Phase position. When Off the LFO runs freely.","lfo_offset":"Start position of the LFO cycle (0 to 127 covers the full cycle) used when Retrigger is On. Has no effect while Retrigger is Off.","lfo_target":"Chooses which parameter of this tom the LFO modulates. The value is updated every 64 samples (about 1.5 ms), so very fast rates step slightly.","volume":"Output level, linear from silent (0) to full (127).","pan":"Stereo position with an equal-power law, -63 hard left to 64 hard right. The position is captured at each hit, so changes take effect on the next hit.","decimation":"Reduces this voice's sample rate by sample-and-hold, adding aliasing and grit: 127 is the full rate, about 15.6 kHz at 96, 6.7 kHz at 64, 2.5 kHz at 32; at 0 the output freezes.","drive":"Waveshaping saturation after the amp envelope and before Volume. 0 is clean, the default 63 is moderate, 127 approaches hard clipping."}},"snare":{"algorithm":"A tone oscillator with a decaying pitch sweep is crossfaded with sample-and-hold white noise at an adjustable rate; only the noise goes through the resonant multimode filter. An optional transient is added, then everything is shaped by an amp envelope that can repeat for flams and claps, velocity and volume, and finally a waveshaping drive.","params":{"osc_coarse":"Tone oscillator pitch in semitones; 0 is middle C (about 262 Hz) when played from C4. Notes transpose the tone; the noise does not follow notes.","osc_fine":"Fine tune of the tone oscillator, about plus or minus half a semitone around Coarse.","noise_freq":"Rate at which new random noise values are drawn, from 0 up to 22 kHz: high is bright hiss, low is grainy and dark. At 0 the noise stops.","noise_mix":"Balance between tone and noise: 0 is all tone oscillator, 127 is all noise, in between a linear crossfade.","osc_wave":"Tone oscillator waveform: Sine, Triangle, Saw, Square, Noise (pitched sample-and-hold noise) or PWM (pulse set by the PWM knob).","osc_pwm":"Pulse width when the tone waveform is PWM (made from two offset saws). Near 0 the pulse thins out to silence; 127 is close to square.","amp_attack":"Amp envelope rise time: 0 is instant, about 150 ms at 64, seconds near the top. When Repeat is above 0 there is no rise; Attack instead sets the length of each repeated burst.","amp_decay":"Amp envelope fall time for tone, noise and transient: about 1.4 ms at 0, 0.5 s at 32, 1.5 s at 64, 4.5 s at 96. At 127 it never decays.","amp_repeat":"Number of quick re-hits of the amp envelope before the main decay, for flams and claps; 0 is a single hit. Each burst lasts the Attack time.","amp_slope":"Curve of the amp envelope. Around 64 the fade is linear; lower values drop fast with a long tail (snappy), higher values hold the level then fall away sharply (boxy, gated).","pitch_decay":"Tone pitch sweep fall time: about 1.4 ms at 0, 150 ms at 64, 450 ms at 96; at 127 it never falls. The noise is not swept.","pitch_slope":"Curve of the tone's pitch sweep. Low values drop quickly then tail off; high values hold the pitch up longer before falling. At 0 the sweep is flattened to nothing.","pitch_amount":"Depth of the tone's pitch sweep at the start of each hit, on a square-law curve: up to 33x the set frequency (about 5 octaves) at 127, about 9x at 64.","velo_dest":"Chooses which parameter of this snare velocity modulates, by Velo Amt. The modulation is bipolar around the knob setting: hard hits push it up, soft hits pull it down.","velo_amount":"Depth of velocity modulation on Velo Dest. At full, a maximum-velocity hit adds up to the whole parameter range and a very soft hit subtracts it; velocity around 64 leaves it unchanged.","velo_volume":"When On, the hit's loudness follows velocity linearly. When Off every hit plays at the same level (velocity can still modulate Velo Dest).","trans_wave":"Attack transient. Snap flicks the tone oscillator's pitch upward; Offset shifts its start phase; the rest are short recorded clicks and hits (about 50 ms), added after the filter, under the amp envelope.","trans_volume":"Transient amount: the recorded transient's level, or Snap's pitch-flick depth. For Offset it moves the tone oscillator's start from its peak (0, clicky) to the zero crossing (127, soft).","trans_freq":"Playback speed of the recorded transients, from 0.25x at 0 to about 4x at 127 (normal speed near 25). For Snap it sets how quickly the pitch flick dies away; it does nothing for Offset.","filter_freq":"Filter cutoff on an exponential curve: about 150 Hz at 16, 1 kHz at 64, 5.6 kHz at 112, up to about 20 kHz. Filters the noise only; the tone and transient bypass it.","filter_reso":"Filter resonance. Rises with the knob, then from about 115 upward jumps to a very sharp, nearly self-oscillating peak. Except in Lowpass 2, resonance switches off with Cutoff at its very top.","filter_type":"Filter mode: Lowpass, Highpass, Bandpass, Unity BP (constant peak level), Notch, Peak, Lowpass 2 (a simpler alternative two-pole lowpass), or Off (bypassed). Filters the noise only; the tone and transient bypass it.","filter_drive":"Input gain into a soft saturator before the filter, about 0.4x at 0 to 6.4x at 127 (square-law), adding warmth and grit. Does nothing when the filter is Off.","lfo_rate":"Free-running LFO speed on a cubic curve: nearly stopped at 0, about 3.4 Hz at 32, 26 Hz at 64, up to 200 Hz. Ignored when LFO Sync is set to a division.","lfo_sync":"Locks the LFO to the host tempo. Off uses LFO Rate; otherwise one cycle per 4 bars (4/1), 2 bars, 1 bar (1/1), or 1/2, 1/3, 1/4, 1/6, 1/8, 1/12, 1/16, 1/32 of a bar.","lfo_amount":"LFO depth on LFO Dest. Bipolar: the target swings above and below its knob setting, up to the full parameter range at maximum, clipped at the ends.","lfo_wave":"LFO shape: Sine, Triangle, Saw Up, Saw Down, Square, Random (a new random level each cycle), Exp Up and Exp Down (cubic ramps).","lfo_retrigger":"When On, every hit of the snare restarts the LFO at the LFO Phase position. When Off the LFO runs freely.","lfo_offset":"Start position of the LFO cycle (0 to 127 covers the full cycle) used when Retrigger is On. Has no effect while Retrigger is Off.","lfo_target":"Chooses which parameter of this snare the LFO modulates. The value is updated every 64 samples (about 1.5 ms), so very fast rates step slightly.","volume":"Output level, linear from silent (0) to full (127). It sits before Drive, so lower Volume also drives the saturator less.","pan":"Stereo position with an equal-power law, -63 hard left to 64 hard right. The position is captured at each hit, so changes take effect on the next hit.","decimation":"Reduces this voice's sample rate by sample-and-hold, adding aliasing and grit: 127 is the full rate, about 15.6 kHz at 96, 6.7 kHz at 64, 2.5 kHz at 32; at 0 the output freezes.","drive":"Waveshaping saturation at the very end of the voice, after Volume. 0 is clean, the default 63 is moderate, 127 approaches hard clipping."}},"cymbal":{"algorithm":"Two modulator oscillators are summed and frequency-modulate a carrier oscillator, giving clangorous metallic spectra. The FM tone passes through a resonant multimode filter, an optional transient is added, and an amp envelope (with optional repeats), velocity and volume shape it before a final waveshaping drive.","params":{"osc_coarse":"Carrier oscillator pitch in semitones; 0 is middle C (about 262 Hz) when played from C4. Notes transpose the carrier and both modulators from C4.","osc_fine":"Fine tune of the carrier oscillator (the modulators are not affected), about plus or minus half a semitone around Coarse.","osc_wave":"Carrier waveform, the oscillator the two modulators frequency-modulate: Sine, Triangle, Saw, Square, Noise (pitched sample-and-hold noise, which ignores FM) or PWM.","osc_pwm":"Pulse width shared by the carrier and both modulators whenever their wave is PWM. Near 0 the pulse thins out to silence; 127 is close to square.","amp_attack":"Amp envelope rise time: 0 is instant, about 150 ms at 64, seconds near the top. When Repeat is above 0 there is no rise; Attack instead sets the length of each repeated burst.","amp_decay":"Amp envelope fall time: about 1.4 ms at 0, 0.5 s at 32, 1.5 s at 64, 4.5 s at 96, around 9 s at 110. At 127 it never decays.","amp_repeat":"Number of quick re-hits of the amp envelope before the main decay, for flams and clap-like bursts; 0 is a single hit. Each burst lasts the Attack time.","amp_slope":"Curve of the amp envelope. Around 64 the fade is linear; lower values drop fast with a long tail (snappy), higher values hold the level then fall away sharply (boxy, gated).","velo_dest":"Chooses which parameter of this cymbal velocity modulates, by Velo Amt. The modulation is bipolar around the knob setting: hard hits push it up, soft hits pull it down.","velo_amount":"Depth of velocity modulation on Velo Dest. At full, a maximum-velocity hit adds up to the whole parameter range and a very soft hit subtracts it; velocity around 64 leaves it unchanged.","velo_volume":"When On, the hit's loudness follows velocity linearly. When Off every hit plays at the same level (velocity can still modulate Velo Dest).","mod1_freq":"Pitch of modulator 1 in semitones (same scale as Coarse, -60 is about 8 Hz); follows played notes. Its ratio to the carrier sets how metallic or noisy the tone is.","mod2_freq":"Pitch of modulator 2 in semitones (same scale as Coarse); follows played notes. Summed with modulator 1 to frequency-modulate the carrier.","mod1_gain":"Level of modulator 1, and so how strongly it frequency-modulates the carrier. 0 removes its contribution.","mod2_gain":"Level of modulator 2, and so how strongly it frequency-modulates the carrier. 0 removes its contribution.","mod1_wave":"Waveform of modulator 1: Sine, Triangle, Saw, Square, Noise (pitched sample-and-hold noise, for noisy FM) or PWM.","mod2_wave":"Waveform of modulator 2: Sine, Triangle, Saw, Square, Noise (pitched sample-and-hold noise, for noisy FM) or PWM.","trans_wave":"Attack transient. Snap flicks the carrier oscillator's pitch upward; Offset shifts its start phase; the rest are short recorded clicks and hits (about 50 ms), added after the filter, under the amp envelope.","trans_volume":"Transient amount: the recorded transient's level, or Snap's pitch-flick depth. For Offset it moves the carrier's start from its peak (0, clicky) to the zero crossing (127, soft).","trans_freq":"Playback speed of the recorded transients, from 0.25x at 0 to about 4x at 127 (normal speed near 25). For Snap it sets how quickly the pitch flick dies away; it does nothing for Offset.","filter_freq":"Filter cutoff on an exponential curve: about 150 Hz at 16, 1 kHz at 64, 5.6 kHz at 112, up to about 20 kHz. Filters the FM tone only; the transient bypasses it.","filter_reso":"Filter resonance. Rises with the knob, then from about 115 upward jumps to a very sharp, nearly self-oscillating peak. Except in Lowpass 2, resonance switches off with Cutoff at its very top.","filter_type":"Filter mode: Lowpass, Highpass, Bandpass, Unity BP (constant peak level), Notch, Peak, Lowpass 2 (a simpler alternative two-pole lowpass), or Off (bypassed). Filters the FM tone only; the transient bypasses it.","filter_drive":"Input gain into a soft saturator before the filter, about 0.4x at 0 to 6.4x at 127 (square-law), adding warmth and grit. Does nothing when the filter is Off.","lfo_rate":"Free-running LFO speed on a cubic curve: nearly stopped at 0, about 3.4 Hz at 32, 26 Hz at 64, up to 200 Hz. Ignored when LFO Sync is set to a division.","lfo_sync":"Locks the LFO to the host tempo. Off uses LFO Rate; otherwise one cycle per 4 bars (4/1), 2 bars, 1 bar (1/1), or 1/2, 1/3, 1/4, 1/6, 1/8, 1/12, 1/16, 1/32 of a bar.","lfo_amount":"LFO depth on LFO Dest. Bipolar: the target swings above and below its knob setting, up to the full parameter range at maximum, clipped at the ends.","lfo_wave":"LFO shape: Sine, Triangle, Saw Up, Saw Down, Square, Random (a new random level each cycle), Exp Up and Exp Down (cubic ramps).","lfo_retrigger":"When On, every hit of the cymbal restarts the LFO at the LFO Phase position. When Off the LFO runs freely.","lfo_offset":"Start position of the LFO cycle (0 to 127 covers the full cycle) used when Retrigger is On. Has no effect while Retrigger is Off.","lfo_target":"Chooses which parameter of this cymbal the LFO modulates. The value is updated every 64 samples (about 1.5 ms), so very fast rates step slightly.","volume":"Output level, linear from silent (0) to full (127). It sits before Drive, so lower Volume also drives the saturator less.","pan":"Stereo position with an equal-power law, -63 hard left to 64 hard right. The position is captured at each hit, so changes take effect on the next hit.","decimation":"Reduces this voice's sample rate by sample-and-hold, adding aliasing and grit: 127 is the full rate, about 15.6 kHz at 96, 6.7 kHz at 64, 2.5 kHz at 32; at 0 the output freezes.","drive":"Waveshaping saturation at the very end of the voice, after Volume. 0 is clean, the default 63 is moderate, 127 approaches hard clipping."}},"hihat":{"algorithm":"Two modulator oscillators are summed and frequency-modulate a carrier oscillator (at half the cymbal's output level), giving metallic, noisy spectra. The FM tone passes through a resonant multimode filter, an optional transient is added, and an amp envelope, velocity and volume shape it before a final waveshaping drive.","params":{"osc_coarse":"Carrier oscillator pitch in semitones; 0 is middle C (about 262 Hz) when played from C4. Notes transpose the carrier and both modulators from C4.","osc_fine":"Fine tune of the carrier oscillator (the modulators are not affected), about plus or minus half a semitone around Coarse.","osc_wave":"Carrier waveform, the oscillator the two modulators frequency-modulate: Sine, Triangle, Saw, Square, Noise (pitched sample-and-hold noise, which ignores FM) or PWM.","osc_pwm":"Pulse width shared by the carrier and both modulators whenever their wave is PWM. Near 0 the pulse thins out to silence; 127 is close to square.","amp_attack":"Amp envelope rise time: 0 is instant, about 13 ms at 10, about 150 ms at 64, several seconds near the top. Its curve is the mirror of Slope.","amp_decay":"Amp envelope fall time (this plays the closed-hat trigger): about 1.4 ms at 0, 125 ms at 10, 0.5 s at 32, 1.5 s at 64. At 127 it never decays.","amp_slope":"Curve of the amp envelope. Around 64 the fade is linear; lower values drop fast with a long tail (snappy), higher values hold the level then fall away sharply (boxy, gated).","velo_dest":"Chooses which parameter of this hihat velocity modulates, by Velo Amt. The modulation is bipolar around the knob setting: hard hits push it up, soft hits pull it down.","velo_amount":"Depth of velocity modulation on Velo Dest. At full, a maximum-velocity hit adds up to the whole parameter range and a very soft hit subtracts it; velocity around 64 leaves it unchanged.","velo_volume":"When On, the hit's loudness follows velocity linearly. When Off every hit plays at the same level (velocity can still modulate Velo Dest).","mod1_freq":"Pitch of modulator 1 in semitones (same scale as Coarse, -60 is about 8 Hz); follows played notes. Its ratio to the carrier sets how metallic or noisy the tone is.","mod2_freq":"Pitch of modulator 2 in semitones (same scale as Coarse); follows played notes. Summed with modulator 1 to frequency-modulate the carrier.","mod1_gain":"Level of modulator 1, and so how strongly it frequency-modulates the carrier. 0 removes its contribution.","mod2_gain":"Level of modulator 2, and so how strongly it frequency-modulates the carrier. 0 removes its contribution.","mod1_wave":"Waveform of modulator 1: Sine, Triangle, Saw, Square, Noise (pitched sample-and-hold noise, for noisy FM) or PWM.","mod2_wave":"Waveform of modulator 2: Sine, Triangle, Saw, Square, Noise (pitched sample-and-hold noise, for noisy FM) or PWM.","trans_wave":"Attack transient. Snap flicks the carrier oscillator's pitch upward; Offset shifts its start phase; the rest are short recorded clicks and hits (about 50 ms), added after the filter, under the amp envelope.","trans_volume":"Transient amount: the recorded transient's level, or Snap's pitch-flick depth. For Offset it moves the carrier's start from its peak (0, clicky) to the zero crossing (127, soft).","trans_freq":"Playback speed of the recorded transients, from 0.25x at 0 to about 4x at 127 (normal speed near 25). For Snap it sets how quickly the pitch flick dies away; it does nothing for Offset.","filter_freq":"Filter cutoff on an exponential curve: about 150 Hz at 16, 1 kHz at 64, 5.6 kHz at 112, up to about 20 kHz. Filters the FM tone only; the transient bypasses it.","filter_reso":"Filter resonance. Rises with the knob, then from about 115 upward jumps to a very sharp, nearly self-oscillating peak. Except in Lowpass 2, resonance switches off with Cutoff at its very top.","filter_type":"Filter mode: Lowpass, Highpass, Bandpass, Unity BP (constant peak level), Notch, Peak, Lowpass 2 (a simpler alternative two-pole lowpass), or Off (bypassed). Filters the FM tone only; the transient bypasses it.","filter_drive":"Input gain into a soft saturator before the filter, about 0.4x at 0 to 6.4x at 127 (square-law), adding warmth and grit. Does nothing when the filter is Off.","lfo_rate":"Free-running LFO speed on a cubic curve: nearly stopped at 0, about 3.4 Hz at 32, 26 Hz at 64, up to 200 Hz. Ignored when LFO Sync is set to a division.","lfo_sync":"Locks the LFO to the host tempo. Off uses LFO Rate; otherwise one cycle per 4 bars (4/1), 2 bars, 1 bar (1/1), or 1/2, 1/3, 1/4, 1/6, 1/8, 1/12, 1/16, 1/32 of a bar.","lfo_amount":"LFO depth on LFO Dest. Bipolar: the target swings above and below its knob setting, up to the full parameter range at maximum, clipped at the ends.","lfo_wave":"LFO shape: Sine, Triangle, Saw Up, Saw Down, Square, Random (a new random level each cycle), Exp Up and Exp Down (cubic ramps).","lfo_retrigger":"When On, every hit of the hihat restarts the LFO at the LFO Phase position. When Off the LFO runs freely.","lfo_offset":"Start position of the LFO cycle (0 to 127 covers the full cycle) used when Retrigger is On. Has no effect while Retrigger is Off.","lfo_target":"Chooses which parameter of this hihat the LFO modulates. The value is updated every 64 samples (about 1.5 ms), so very fast rates step slightly.","volume":"Output level, linear from silent (0) to full (127). It sits before Drive, so lower Volume also drives the saturator less.","pan":"Stereo position with an equal-power law, -63 hard left to 64 hard right. The position is captured at each hit, so changes take effect on the next hit.","decimation":"Reduces this voice's sample rate by sample-and-hold, adding aliasing and grit: 127 is the full rate, about 15.6 kHz at 96, 6.7 kHz at 64, 2.5 kHz at 32; at 0 the output freezes.","drive":"Waveshaping saturation at the very end of the voice, after Volume. 0 is clean, the default 63 is moderate, 127 approaches hard clipping."}}}`), Pl = {
-  voices: Tl
-}, yn = Pl.voices, bn = {
-  [be.voice]: "Which drum voice this instrument plays. Each voice keeps its own settings, so you can switch back and forth without losing a sound.",
-  [be.keyTrack]: "On: the played note transposes the voice around C4, so a piano roll can play it melodically. Off: every note plays the voice at its set pitch.",
-  [be.gain]: "Output level after the voice, in dB. A mixing control: presets do not change it.",
-  [be.tempo]: "Tempo for tempo-synced LFO rates (LFO Sync). Hosts usually set this to the transport tempo."
+}), Pa = /* @__PURE__ */ JSON.parse(`{"kick":{"algorithm":"A main oscillator (Coarse/Fine, key-tracked) is swept down from a higher start pitch by a decaying pitch envelope; that falling sweep into a low, steady tone is what makes it a kick. A second FM oscillator either frequency-modulates it (depth fading with the pitch envelope) or is mixed in, and a transient (sampled click or a pitch Snap) is added on the attack. The sum goes through a drivable multimode filter, then the amp envelope, velocity, the Drive waveshaper, Volume, sample-rate reduction and pan.","params":{"osc_coarse":"Base pitch of the main oscillator in semitone steps (tracks the played note around C4). Set it low (around 40–60 Hz) for the body of the kick; the pitch sweep falls back to this pitch.","osc_fine":"Detunes the main oscillator by up to about half a semitone either way. Use it to tune the kick's body to the track's key.","osc_wave":"Waveform of the main oscillator. Sine gives a clean, round 808-style body; Triangle, Saw, Square and PWM add harmonics and buzz; Noise turns the pitch sweep into a noisy burst.","osc_pwm":"Pulse width of the PWM waveform, used by both the main and the FM oscillator. Only heard when a wave is set to PWM; near zero the pulse thins out to silence.","amp_attack":"Fade-in time of the amp envelope before the decay starts. Keep it at minimum for a hard kick hit; longer values soften the attack and swallow the pitch sweep. At maximum the voice never opens.","amp_decay":"Length of the amp envelope's fade-out, which sets how long the kick rings: short for a tight thump, long for a booming 808 tail. At maximum the note holds forever.","amp_slope":"Shape of the amp decay curve, not its length. Negative drops fast then trails off (snappy, exponential); positive holds the level and then falls off sharply near the end (punchy, gated).","pitch_decay":"How long the pitch sweep takes to fall back to the base pitch: short for a tight thump, long for a laser-like zap. In FM mode it also sets how fast the FM fades.","pitch_slope":"Curve of the pitch sweep. Negative drops quickly then glides into the base pitch (classic kick punch); positive holds the high pitch longer and then drops abruptly.","pitch_amount":"How far above the base pitch each hit starts before sweeping down: the thump and punch of the kick. Zero gives a flat, tonal hit.","velo_dest":"Which parameter note velocity modulates (in addition to Velo>Vol). Off disables velocity modulation.","velo_amount":"Depth of velocity modulation on the Velo Dest parameter: hard hits push it up and soft hits pull it down around the knob setting, by up to this fraction of its range.","velo_volume":"When On, note velocity also scales the kick's level, so soft hits are quieter.","fm_amount":"FM mode: depth of the FM oscillator's modulation of the main oscillator, fading with the pitch envelope for a bright, metallic attack. Mix mode: crossfade from main to FM oscillator.","fm_freq":"Pitch of the FM oscillator in semitone steps (tracks the played note but is not swept by the pitch envelope). Low settings give a growling wobble; higher ones add clangy overtones to the attack.","fm_wave":"Waveform of the FM oscillator. Sine gives smooth FM; harsher waves give noisier, grittier modulation.","fm_mode":"FM: the FM oscillator modulates the main oscillator and is not heard directly. Mix: both oscillators are added together, with FM Amt setting the balance.","trans_wave":"Attack transient added to each hit. Snap adds a brief extra pitch spike; Offset starts the oscillator mid-cycle for a click; the rest mix in a short sampled click or hit before the filter.","trans_volume":"Level of the transient: loudness of a sampled transient, depth of the Snap pitch spike, or how far the Offset mode shifts the oscillator's start phase.","trans_freq":"Playback speed of the transient sample (higher is shorter and brighter); for Snap it sets how fast the pitch spike dies away.","filter_freq":"Cutoff of the filter that the oscillators and transient pass through, before the amp envelope. Lower it to darken the click and attack; for highpass, raise it to thin out the body.","filter_reso":"Resonance of the filter: emphasizes frequencies near the cutoff. High settings make the filter ring at the cutoff pitch.","filter_type":"Filter response. Lowpass, Highpass, Bandpass, Unity BP, Notch and Peak are state-variable filter outputs; Lowpass 2 is a simpler 2-pole lowpass that handles kick transients more gently; Off bypasses the filter.","filter_drive":"Gain into the filter's soft clipper. Low values keep it clean (slightly quieter); high values saturate before filtering for a thicker, rounder kick.","lfo_rate":"Speed of the voice's LFO when LFO Sync is Off. When Sync is on, the tempo division sets the speed and this knob is ignored.","lfo_sync":"Locks the LFO speed to the tempo as a note division; Off uses LFO Rate.","lfo_amount":"How far the LFO pushes its destination parameter up and down around the knob's setting, as a fraction of that parameter's range.","lfo_wave":"Shape of the LFO cycle (sine, triangle, ramps, square, random steps, exponential ramps).","lfo_retrigger":"When On, every kick hit restarts the LFO at LFO Phase, so the modulation is the same on each hit; Off lets it run free.","lfo_offset":"Where in its cycle the LFO restarts on each hit. Only matters when LFO Retrg is On.","lfo_target":"Which kick parameter the LFO modulates. Off disables the LFO.","volume":"Output level of the kick, applied after the amp envelope and Drive.","pan":"Stereo position (equal-power). A change takes effect on the next hit.","decimation":"Sample-rate reduction after Volume: holds samples to lower the effective sample rate, adding aliasing grit. Full is clean; very low settings turn the kick into crushed, buzzy steps.","drive":"Waveshaping distortion after the amp envelope: boosts quiet parts and rounds off peaks, making the kick louder, fatter and longer-sounding. The display shows the boost for quiet signals."}},"tom":{"algorithm":"One oscillator (Sine, Triangle, Saw, Square, Noise or PWM) is the drum's body; at each hit a pitch envelope throws its pitch up and sweeps it back down, the falling 'doom' that makes it a tom, while a second oscillator either FM-modulates the body (with depth fading on that same envelope) or is mixed in, and a transient generator adds a click sample, pitch snap or phase offset. The sum goes through a driven resonant filter, then the amp envelope (attack, decay, slope), velocity, a waveshaping Drive and Volume, and finally a sample-rate decimator and the pan.","params":{"osc_coarse":"Base pitch of the body oscillator in semitone steps: the note the pitch sweep falls back to. With Key Track on, played notes transpose it from C4.","osc_fine":"Detunes the body oscillator by up to about half a semitone either way, for tuning the tom between Coarse steps.","osc_wave":"Body oscillator shape: Sine for a round, deep tom; Triangle, Saw and Square add harmonics for a brighter, synthetic tone; Noise gives pitched digital noise; PWM is a pulse set by PWM.","osc_pwm":"Pulse width of the PWM waveform (body and FM oscillators); only heard when a wave is set to PWM. Near zero the pulse thins to silence; 50% is a square.","amp_attack":"Fade-in of the amp envelope before the decay starts. Zero gives the instant strike a tom needs; longer values soften or swell the hit.","amp_decay":"Length of the amp envelope's fall from full level to silence: how long the tom rings. At maximum it never fades.","amp_slope":"Curve of the amp decay over the same length: negative drops fast and leaves a long quiet tail (snappy, natural); positive holds the level and falls late (boomy, gated).","pitch_decay":"How long the pitch sweep takes to fall from its peak back to the Coarse pitch. FM depth fades on the same envelope, so this also times the FM bite.","pitch_slope":"Curve of the pitch sweep: negative gives a quick drop with a slow glide at the end, positive holds the high pitch longer before it falls.","pitch_amount":"How far above the base pitch each hit starts before sweeping down over Pitch Decay. A little gives the classic tom drop; a lot gives a laser-like zap.","velo_dest":"Which parameter key velocity modulates: hard hits push it above its knob setting, soft hits below, by Velo Amt.","velo_amount":"Depth of velocity modulation on Velo Dest, as a share of that parameter's full range: hard hits add, soft hits subtract.","velo_volume":"On: velocity scales the voice's loudness (proportional to velocity). Off: every hit plays at full level.","fm_amount":"FM mode: how hard the FM oscillator bends the body's waveform (brighter, more metallic), fading with the pitch envelope. Mix mode: a crossfade from body to FM oscillator.","fm_freq":"Pitch of the FM oscillator; it follows the keyboard like Coarse but is not swept by the pitch envelope. Its ratio to the body pitch sets the FM timbre, or the second tone in Mix.","fm_wave":"Waveform of the FM oscillator; richer shapes give harsher FM sidebands, or a brighter second tone in Mix mode.","fm_mode":"FM: the second oscillator modulates the body's phase. Mix: the two oscillators are summed, balanced by FM Amt, for two-tone toms.","trans_wave":"Attack transient: Snap adds a brief upward pitch spike to the body, Offset starts the body mid-cycle for a click, the rest add a short one-shot sample (click, rim, kick...) before the filter.","trans_volume":"Strength of the transient: the sample's level, the depth of the Snap pitch spike, or how far into the cycle Offset starts the body.","trans_freq":"Playback speed of the transient sample (slower is longer and duller, faster is shorter and sharper); with Snap, how quickly the pitch spike dies away.","filter_freq":"Cutoff of the voice filter, which sits after the oscillators and transient and before the amp envelope. Lower it to darken the tom; with Highpass or Bandpass it thins it.","filter_reso":"Resonance of the filter: boosts and rings at the cutoff, whistling at high settings. Has no effect while Cutoff is fully open, or on Lowpass 2 as a Q.","filter_type":"Filter mode: Lowpass, Highpass, Bandpass, Unity-gain Bandpass, Notch, Peak, Lowpass 2 (a simpler 2-pole lowpass that keeps punchy attacks clean), or Off to bypass.","filter_drive":"Input gain into the filter's soft clipper: higher values saturate the tom on its way into the filter, thickening it and squashing the attack.","lfo_rate":"Free-running speed of the voice's LFO; used only when LFO Sync is Off.","lfo_sync":"Locks the LFO to the tempo as a note length (4 bars down to 1/32); Off uses LFO Rate.","lfo_amount":"How far the LFO moves its destination above and below the knob setting, as a share of that parameter's full range.","lfo_wave":"LFO shape: Sine, Triangle, Saw Up/Down, Square, Random (a new value each cycle) or Exp Up/Down (curved ramps).","lfo_retrigger":"On: each hit restarts the LFO at LFO Phase, so every tom hit gets the same movement. Off: it runs freely across hits.","lfo_offset":"Where in its cycle the LFO restarts on each hit; only matters with LFO Retrg On.","lfo_target":"The parameter the LFO modulates.","volume":"Output level of the voice, applied after Drive and before the decimator and pan.","pan":"Equal-power stereo position, latched at each hit: moving it affects the next hit, not one already ringing.","decimation":"Sample-rate reducer at the very end of the chain: lower settings hold each sample longer, adding aliasing grit and lo-fi buzz. Fully up is clean.","drive":"Waveshaper after the amp envelope and velocity: lifts quiet parts and rounds the peaks, so the tom gets fatter and its tail rings louder. Shown as gain on quiet signal."}},"snare":{"algorithm":"Two sources: a tuned tone oscillator (the drum body) whose pitch starts high and sweeps down onto Coarse via the pitch envelope, and a sample-and-hold white-noise generator (the snare wires) that alone passes through the multimode filter. Noise Mix crossfades the two, an optional click/snap transient is added on top, then one amp envelope (with Repeat for multi-hit claps) and Volume shape the sum before the Drive waveshaper, sample-rate reduction (Decimate) and pan. The bright, filtered noise burst over a short pitched thump is what reads as a snare; short Attack-spaced repeats on mostly-noise make it a clap.","params":{"osc_coarse":"Base pitch of the tone oscillator (the snare's body), in semitones from the played note; the pitch envelope sweeps down onto this pitch. The noise is not tuned by it.","osc_fine":"Detunes the tone oscillator by up to about half a semitone either way, for tuning the body against other drums.","noise_freq":"How often the noise generator picks a new random value: high gives bright, full-band snare wires, low darker and grainier noise. Not transposed by the played note.","noise_mix":"Balance between tone oscillator and filtered noise: low is all body, high is all wires. The two are crossfaded before the click transient and amp envelope are applied.","osc_wave":"Waveform of the tone oscillator. Sine gives a clean drum body; brighter waves add harmonics; Noise turns the body into a second, unfiltered noise source; PWM uses the PWM control.","osc_pwm":"Pulse width of the tone oscillator when Wave is PWM (no effect otherwise). Fully down the pulse cancels to silence; up gives a square-like hollow tone.","amp_attack":"Fade-in time of the amp envelope shared by tone, noise and transient. With Repeat on it instead sets the length of (and spacing between) the repeated hits.","amp_decay":"Length of the amp envelope's decay for the whole voice: short for tight snares, long for ringing ones. Slope decides how much of that time is audible.","amp_repeat":"Retriggers the amp envelope several times before the main decay, each hit lasting the Attack time: the classic clap. Shown as the total number of hits including the final decay.","amp_slope":"Curve of the amp envelope: negative drops quickly then tails off (snappy, exponential), centre is linear, positive holds loud and cuts off near the end (gated).","pitch_decay":"How long the tone oscillator takes to fall from its raised start pitch down to Coarse. Short gives a click-like snap, long a falling 'pew'.","pitch_slope":"Curve of the pitch sweep: negative drops fast then settles (natural drum), positive stays high and falls late. Centre is a straight sweep.","pitch_amount":"How far above Coarse the tone oscillator starts on each hit before Pitch Decay pulls it down; this is the snap/punch of the drum body. No effect on the noise.","velo_dest":"Which parameter velocity modulates (in addition to Velo>Vol). The chosen control is pushed up by hard hits and down by soft ones.","velo_amount":"How far velocity moves the Velo Dest parameter, either side of its knob setting: a hard hit raises it, a soft hit lowers it, a medium hit leaves it.","velo_volume":"When on, playing velocity scales the voice's loudness; when off every hit plays at full level.","trans_wave":"Attack transient: Snap briefly kicks the tone oscillator's pitch up; Offset starts it mid-cycle for a click; the rest are short one-shot samples added unfiltered on top.","trans_volume":"Strength of the transient: sample level for the sample types, depth of the pitch kick for Snap, start-phase offset for Offset.","trans_freq":"Playback speed of the transient: higher plays the sample faster (higher, shorter); for Snap it makes the pitch kick shorter.","filter_freq":"Cutoff of the multimode filter, which acts only on the noise (the tone oscillator and transient bypass it). Use it to darken or thin out the snare wires.","filter_reso":"Resonance of the noise filter: emphasises noise around Cutoff so it rings or whistles. Jumps to a very sharp peak near the top; ignored with Cutoff fully open.","filter_type":"Response of the noise filter: lowpass darkens, highpass thins, bandpass/peak/notch focus or carve a band of the noise. Off passes the noise unfiltered.","filter_drive":"Gain into the noise filter's soft clipper: low settings attenuate, high settings saturate the noise before filtering for a dirtier, denser wire sound.","lfo_rate":"Speed of the voice's LFO when LFO Sync is Off (with a sync division chosen, the tempo sets the speed instead).","lfo_sync":"Locks the LFO to the tempo at the chosen note length; Off uses LFO Rate.","lfo_amount":"How far the LFO sweeps the LFO Dest parameter either side of its knob setting.","lfo_wave":"Shape of the LFO's movement (smooth, ramps, square, random steps, exponential ramps).","lfo_retrigger":"When on, every snare hit restarts the LFO at LFO Phase, so each hit gets the same modulation; off lets it run freely.","lfo_offset":"Point in the LFO cycle where it restarts on each hit (only matters with LFO Retrg on).","lfo_target":"Which parameter the LFO modulates.","volume":"Overall level of the snare voice, applied together with the amp envelope before Drive, so lowering it also drives the shaper less.","pan":"Stereo position of the snare (equal-power), fixed at the moment each hit starts.","decimation":"Sample-rate reduction of the whole voice, for lo-fi grit and aliasing; fully up is clean, turning it down holds each sample longer.","drive":"Waveshaping distortion on the whole voice after the amp envelope: adds bite and loudness at moderate settings, heavy squashed fuzz near the top."}},"cymbal":{"algorithm":"Two modulator oscillators are summed and frequency-modulate a single carrier oscillator; because the three pitches are unrelated, FM spreads the sound into dense, inharmonic metallic sidebands (or, with a Noise carrier, pitched sample-and-hold hiss). That signal goes through a resonant multimode filter, a transient (click sample or pitch snap) is mixed in, then the amp envelope (attack/decay/slope, optional repeats) and volume shape it, and a final waveshaper adds drive. Per-voice LFO, velocity modulation, sample-rate reduction and pan follow in the mixer.","params":{"osc_coarse":"Pitch of the carrier, the oscillator you actually hear. With a Noise carrier it sets the sample-and-hold clock instead, so higher values give brighter, finer hiss.","osc_fine":"Detunes the carrier by up to about half a semitone either way. Small shifts move every FM sideband, so this subtly changes the clang's inharmonic beating.","osc_wave":"Carrier waveform. Sine gives the purest FM bell/metal tones; Triangle, Saw, Square and PWM add harmonics that the modulators smear further; Noise ignores the modulators entirely and gives pitched, sample-and-hold hiss.","osc_pwm":"Pulse width for any oscillator set to PWM, shared by the carrier and both modulators. It is built from two offset saws, so near zero the pulse thins out and goes quiet; at maximum it is a square.","amp_attack":"Fade-in time of the amp envelope; Slope bends its curve. When Repeat is on there is no fade-in: this time becomes the length of each repeated short hit. At maximum the envelope never opens.","amp_decay":"Length of the cymbal's ring-out. The underlying ramp runs this long; with a negative Slope most of the audible tail is gone well before it ends. Maximum holds forever.","amp_repeat":"Re-strikes the voice: a number of short hits (each lasting the Attack time) before the final Decay, like a flam or a sizzle roll. Attack fade-in is skipped while this is on.","amp_slope":"Curve of the amp envelope. Negative: sharp hit, fast drop, long faint tail. Positive: holds near full level then cuts off, like a gated crash. The attack bends the opposite way.","velo_dest":"Which parameter note velocity pushes around, for example Mod Gain for harder hits that are more clangy, or Filter Freq for brighter hard hits.","velo_amount":"How far velocity moves the Velo Dest parameter, up or down from its knob setting: full velocity pushes it up by this much of its range, the softest notes pull it down by the same.","velo_volume":"When On, softer notes play quieter (velocity scales the output level along with the amp envelope). Off plays every hit at full level.","mod1_freq":"Frequency of modulator 1, which wobbles the carrier's phase (FM). Its spacing from the carrier sets where the sidebands land: simple ratios sound bell-like, odd ratios clangy and metallic. Key-tracked like the carrier.","mod2_freq":"Frequency of modulator 2. Its output is summed with modulator 1 before hitting the carrier, so two unrelated frequencies multiply the sidebands into the dense, inharmonic spectrum of a cymbal.","mod1_gain":"FM depth from modulator 1. Low settings add a few sidebands (bell, gong); high settings scatter energy across the spectrum toward noisy crash/trash.","mod2_gain":"FM depth from modulator 2, added to modulator 1's. When both are up the combined signal can saturate, which roughens the tone further.","mod1_wave":"Waveform of modulator 1. Sine gives clean sidebands; harmonic-rich shapes spread more of them; Noise makes the carrier's phase jitter randomly for a hissy, washy shimmer.","mod2_wave":"Waveform of modulator 2, same choices as modulator 1. Noise here plus a tonal modulator 1 is a classic way to get a ride's ping inside a noise wash.","trans_wave":"The attack transient. Snap is a fast downward pitch blip on the carrier; Offset starts the carrier mid-cycle for a click; the rest are short samples mixed in after the filter, before the amp envelope.","trans_volume":"Strength of the transient: the level of the sample, the depth of the Snap pitch blip, or how far into the cycle Offset starts the carrier.","trans_freq":"Playback speed of the transient sample; for Snap, how fast the pitch blip falls (higher is shorter and tighter).","filter_freq":"Cutoff of the voice filter, which shapes the FM/noise mix after the oscillators. With the default Highpass it thins the body away so only the sizzle remains.","filter_reso":"Resonance: emphasises frequencies around the cutoff, giving a whistling, ringing band on top of the cymbal. Near the top it jumps to a sharp peak.","filter_type":"Filter response: Highpass for thin, sizzling cymbals; Bandpass/Peak to focus the clang; Lowpass for darker gongs; Off bypasses it.","filter_drive":"Input gain into the filter's soft saturator. Higher values thicken and compress the cymbal before filtering; low values keep it clean but quieter.","lfo_rate":"Speed of the voice's LFO when LFO Sync is Off; slow rates for evolving shimmer, audio-ish rates for rough tremolo or extra FM-like grit.","lfo_sync":"Locks the LFO to the tempo in note lengths; when not Off, LFO Rate is ignored.","lfo_amount":"How far the LFO moves its destination, up and down around the knob setting.","lfo_wave":"LFO shape. Random gives a stepped, ever-changing variation, nice on Mod Freq or Filter Freq for a cymbal that never sounds the same twice.","lfo_retrigger":"When On, each cymbal hit restarts the LFO at the LFO Phase point, so every hit gets the same movement.","lfo_offset":"Where in its cycle the LFO restarts when retriggered by a hit.","lfo_target":"Which parameter the LFO modulates, for example Mod1 Freq for a shifting clang or Filter Freq for a swirling sweep.","volume":"Output level of the voice, applied together with the amp envelope before the final drive.","pan":"Stereo position (equal-power).","decimation":"Sample-rate reduction of the voice's output: lower settings hold samples longer for gritty, aliased, lo-fi metallic sizzle.","drive":"Waveshaping distortion at the very end of the voice. Raises quiet parts toward the loud ones, making the tail sustain louder and the tone harsher."}},"hihat":{"algorithm":"A carrier oscillator is phase-modulated (FM) by the sum of two modulator oscillators; tuning the modulators to non-harmonic ratios of the carrier, and turning their depth up, turns the tone into a dense cluster of inharmonic sidebands — the metallic clang of a hat (a Noise modulator adds sizzle). That FM tone goes through a multimode filter (high-pass by default, stripping the body), a short transient click is added, then the amp envelope (attack, closed-hat decay, slope curve), volume and velocity shape it before a Drive waveshaper, a sample-rate decimator and the pan.","params":{"osc_coarse":"Pitch of the carrier, the oscillator you actually hear. Its frequency against the two modulators' frequencies decides whether the hat rings tuned or clangs metallic; the played note transposes it (Key Track).","osc_fine":"Detunes the carrier by up to about half a semitone. Small shifts move the carrier off an exact ratio with the modulators, which changes how the metallic sidebands beat against each other.","osc_wave":"Carrier waveform. Sine gives the cleanest FM clang; triangle, saw, square and PWM add harmonics and react more strongly to FM; Noise makes pitched sample-and-hold noise that ignores the modulators.","osc_pwm":"Pulse width for any of the three oscillators set to the PWM wave (carrier or modulators). Near zero the pulse vanishes and goes silent; at the top it becomes a square.","amp_attack":"Fade-in time of the amplitude envelope. Hats usually want it at minimum; longer values soften the stick hit and can swallow the transient click, which passes through this envelope too.","amp_decay":"Length of the closed-hat decay, from full level to silence. Short is a tight tick, long rings out like a half-open hat; the end of a long linear ramp tails off audibly.","amp_slope":"Curve of the decay without changing its length. Negative drops fast then trails (snappy, natural hat); around centre it fades linearly; positive holds the level and cuts off late (gated).","velo_dest":"Parameter that note velocity pushes. Velocity moves it up for hard hits and down for soft ones, around the knob's set value.","velo_amount":"How far velocity moves the Velo Dest parameter, as a share of that parameter's full range; mid velocity leaves it unchanged, hard hits push up, soft hits pull down.","velo_volume":"When on, velocity also scales the hat's output level, so soft notes are quieter. Off makes every hit equally loud.","mod1_freq":"Frequency of modulator 1, which wobbles the carrier's phase. Non-integer ratios to the carrier spread sidebands into an inharmonic, metallic cluster; simple ratios sound tuned and bell-like.","mod2_freq":"Frequency of modulator 2, summed with modulator 1 before hitting the carrier. A second unrelated ratio multiplies the sidebands into the dense, noisy shimmer of a cymbal-like hat.","mod1_gain":"Depth of modulator 1 on the carrier. At zero the carrier is a plain tone; raising it adds more and wider sidebands, from bell to clang to near-noise.","mod2_gain":"Depth of modulator 2 on the carrier. Combined with modulator 1 it sets how dense and bright the metallic spectrum gets; high values of both saturate the summed modulation and get harsher.","mod1_wave":"Waveform of modulator 1. Sine gives the cleanest sidebands, saw/square/PWM add many more, and Noise makes it a sample-and-hold noise source at its frequency, turning the clang into hiss.","mod2_wave":"Waveform of modulator 2. Same choices as modulator 1; Noise here is the classic way to add sizzle while modulator 1 supplies the metallic tone.","trans_wave":"Attack transient. Snap gives the carrier a sharp upward pitch blip at the hit, Offset shifts the carrier's start phase for a click; the rest are short click samples added after the filter.","trans_volume":"Level of the transient: snap blip depth, start-phase offset, or click sample loudness. It rides the amp envelope and Drive but is not filtered, so it cuts through a dark filter.","trans_freq":"Playback rate of the transient sample (higher is shorter and brighter); for Snap it is how fast the pitch blip falls back. Unused with Offset.","filter_freq":"Cutoff of the multimode filter on the FM tone. With the default high-pass it strips the low body so only the bright metallic top stays — the hat's main brightness control.","filter_reso":"Resonance of the filter. Higher values put a ringing peak at the cutoff, adding a whistling, tuned edge to the hat; near the top it rings strongly.","filter_type":"Filter response. High-pass is the hat default (removes body), band-pass isolates a metallic band, low-pass darkens it, notch/peak carve or boost around the cutoff; Off bypasses it.","filter_drive":"Input gain into the filter's soft clipper. Low values sit clean and a bit quieter; higher values get louder and saturate the FM tone before filtering, adding grit.","lfo_rate":"Speed of the hat's LFO when LFO Sync is Off; with sync on the tempo division sets the rate instead.","lfo_sync":"Locks the LFO to the tempo at the chosen note division; Off uses the free LFO Rate.","lfo_amount":"How far the LFO swings its destination, up and down around the knob's set value, as a share of that parameter's full range.","lfo_wave":"LFO shape: smooth sine/triangle, ramps, square, random steps, or exponential ramps.","lfo_retrigger":"When on, each hat hit restarts the LFO at LFO Phase, so every hit gets the same modulation; off lets it run freely across hits.","lfo_offset":"Starting point in the LFO cycle used when Retrigger restarts it, setting where each hit's modulation begins.","lfo_target":"Parameter the LFO modulates. Cutoff, modulator frequencies or decay are typical for movement across a hat pattern.","volume":"Output level of the hat, applied with the amp envelope before the Drive waveshaper, so it also sets how hard Drive is hit.","pan":"Stereo position, equal-power. It is read at each hit, so modulating it places successive hits differently.","decimation":"Sample-and-hold rate reduction after the voice. Full rate is clean; lowering it folds aliasing into the hat for lo-fi crunch, and at the bottom the output freezes into silence.","drive":"Waveshaper on the final hat signal, after volume and envelope. Low is nearly clean, the middle fattens and compresses, high squashes it toward a hard, loud, buzzy clip."}}}`), Aa = {
+  voices: Pa
+}, pi = Aa.voices, ki = {
+  [Be.voice]: "Which drum voice this instrument plays. Each voice keeps its own settings, so you can switch back and forth without losing a sound.",
+  [Be.keyTrack]: "On: the played note transposes the voice around C4, so a piano roll can play it melodically. Off: every note plays the voice at its set pitch.",
+  [Be.gain]: "Output level after the voice, in dB. A mixing control: presets do not change it.",
+  [Be.tempo]: "Tempo for tempo-synced LFO rates (LFO Sync). Hosts usually set this to the transport tempo."
 };
-function Cl(e) {
-  var o, n;
+function Ta(e) {
+  var i, n;
   if (e.kind === "algorithm") {
-    const s = ht[e.voice];
-    return s ? { title: s.name, text: ((o = yn[s.id]) == null ? void 0 : o.algorithm) ?? "" } : null;
+    const o = ft[e.voice];
+    return o ? { title: o.name, text: ((i = pi[o.id]) == null ? void 0 : i.algorithm) ?? "" } : null;
   }
-  if (e.id in bn) return { title: e.name, text: bn[e.id] };
-  const t = Zt.get(e.id), i = ht[Math.floor(e.id / 1e3) - 1];
-  return !t || !i ? null : { title: e.name, text: ((n = yn[i.id]) == null ? void 0 : n.params[t.symbol]) ?? "" };
+  if (e.id in ki) return { title: e.name, text: ki[e.id] };
+  const t = Yt.get(e.id), s = ft[Math.floor(e.id / 1e3) - 1];
+  return !t || !s ? null : { title: e.name, text: ((n = pi[s.id]) == null ? void 0 : n.params[t.symbol]) ?? "" };
 }
-const Ll = {
+const Ca = {
   class: "info",
   "aria-live": "polite"
-}, Rl = {
+}, Da = {
   key: 1,
   class: "hint"
-}, Dl = /* @__PURE__ */ Ti({
+}, Wa = /* @__PURE__ */ Rs({
   __name: "InfoBox",
   props: {
     placeholder: {}
   },
   setup(e) {
-    const t = ot(Qt), i = se(() => t.hover.value ? Cl(t.hover.value) : null);
-    return (o, n) => (N(), K("div", Ll, [
-      i.value ? (N(), K(ie, { key: 0 }, [
-        H("b", null, re(i.value.title), 1),
-        As(" " + re(i.value.text), 1)
-      ], 64)) : (N(), K("span", Rl, re(e.placeholder), 1))
+    const t = it(Zt), s = oe(() => t.hover.value ? Ta(t.hover.value) : null);
+    return (i, n) => (q(), I("div", Ca, [
+      s.value ? (q(), I(se, { key: 0 }, [
+        T("b", null, re(s.value.title), 1),
+        Qn(" " + re(s.value.text), 1)
+      ], 64)) : (q(), I("span", Da, re(e.placeholder), 1))
     ]));
   }
-}), El = 200, Hl = 10;
-function ql(e, t, i) {
+}), qa = 200, Ea = 10;
+function Va(e, t, s) {
   if (e.button !== 0) return;
   e.preventDefault();
-  const o = e.currentTarget;
+  const i = e.currentTarget;
   try {
-    o == null || o.setPointerCapture(e.pointerId);
+    i == null || i.setPointerCapture(e.pointerId);
   } catch {
   }
-  let n = e.clientY, s = 0;
+  let n = e.clientY, o = 0;
   const a = (l) => {
     if (l.pointerId !== e.pointerId) return;
-    const d = n - l.clientY;
-    n = l.clientY, s += (l.shiftKey ? d / Hl : d) / El, t(s);
+    const H = n - l.clientY;
+    n = l.clientY, o += (l.shiftKey ? H / Ea : H) / qa, t(o);
   }, r = (l) => {
     if (!(l instanceof PointerEvent && l.pointerId !== e.pointerId)) {
       window.removeEventListener("pointermove", a, !0), window.removeEventListener("pointerup", r, !0), window.removeEventListener("pointercancel", r, !0), window.removeEventListener("blur", r);
       try {
-        o != null && o.hasPointerCapture(e.pointerId) && o.releasePointerCapture(e.pointerId);
+        i != null && i.hasPointerCapture(e.pointerId) && i.releasePointerCapture(e.pointerId);
       } catch {
       }
-      i == null || i();
+      s == null || s();
     }
   };
   window.addEventListener("pointermove", a, !0), window.addEventListener("pointerup", r, !0), window.addEventListener("pointercancel", r, !0), window.addEventListener("blur", r);
 }
-const bt = -135, Xi = 135;
-function bi(e, t, i, o) {
-  const n = (o - 90) * Math.PI / 180;
-  return [e + i * Math.cos(n), t + i * Math.sin(n)];
+const Bt = -135, Xs = 135;
+function Bs(e, t, s, i) {
+  const n = (i - 90) * Math.PI / 180;
+  return [e + s * Math.cos(n), t + s * Math.sin(n)];
 }
-function xn(e, t, i, o, n) {
-  n < o && ([o, n] = [n, o]), n - o < 0.5 && (n = o + 0.5);
-  const [s, a] = bi(e, t, i, o), [r, l] = bi(e, t, i, n);
-  return `M${s.toFixed(2)} ${a.toFixed(2)}A${i} ${i} 0 ${n - o > 180 ? 1 : 0} 1 ${r.toFixed(2)} ${l.toFixed(2)}`;
+function Bi(e, t, s, i, n) {
+  n < i && ([i, n] = [n, i]), n - i < 0.5 && (n = i + 0.5);
+  const [o, a] = Bs(e, t, s, i), [r, l] = Bs(e, t, s, n);
+  return `M${o.toFixed(2)} ${a.toFixed(2)}A${s} ${s} 0 ${n - i > 180 ? 1 : 0} 1 ${r.toFixed(2)} ${l.toFixed(2)}`;
 }
-const Wl = { class: "visual" }, Vl = ["width", "height", "viewBox", "aria-label", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"], Nl = ["stroke-width", "d"], Il = ["stroke-width", "d"], $l = ["cx", "cy", "r"], zl = ["x1", "y1", "x2", "y2"], Kl = { class: "kname" }, Bl = ["aria-label", "onKeydown"], _n = /* @__PURE__ */ Ti({
+const Na = { class: "visual" }, Ia = ["width", "height", "viewBox", "aria-label", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"], $a = ["stroke-width", "d"], Ka = ["stroke-width", "d"], ja = ["cx", "cy", "r"], Ua = ["x1", "y1", "x2", "y2"], Ga = { class: "kname" }, Ja = ["aria-label", "onKeydown"], gi = /* @__PURE__ */ Rs({
   __name: "Knob",
   props: {
     id: {},
@@ -4429,145 +4575,145 @@ const Wl = { class: "visual" }, Vl = ["width", "height", "viewBox", "aria-label"
     size: {}
   },
   setup(e) {
-    const t = e, i = ot(Qt), o = se(() => Zt.get(t.id)), n = se(() => t.name ?? o.value.name), s = se(() => i.values[t.id]), a = (P) => (P - o.value.min) / (o.value.max - o.value.min), r = (P) => o.value.min + (o.value.max - o.value.min) * Math.min(1, Math.max(0, P)), l = se(() => t.size === "big" ? 46 : t.size === "small" ? 26 : 32), d = se(() => l.value + 8), u = se(() => t.size === "big" ? 4 : 3), m = se(() => bt + Math.min(1, Math.max(0, a(s.value))) * (Xi - bt)), p = se(() => {
-      const P = d.value / 2, W = l.value / 2, te = u.value, Ke = o.value.min < 0 && o.value.max > 0 ? bt + a(0) * (Xi - bt) : bt, [at, gt] = bi(P, P, W * 0.55, m.value), [vt, St] = bi(P, P, W - te, m.value);
-      return { c: P, r: W, w: te, track: xn(P, P, W, bt, Xi), value: xn(P, P, W, Ke, m.value), ptr: { x1: at, y1: gt, x2: vt, y2: St } };
-    }), b = () => ({ kind: "param", id: t.id, name: n.value }), S = /* @__PURE__ */ et(!1);
-    function T(P) {
-      if (P.button !== 0) return;
-      if (P.altKey) {
-        i.set(t.id, o.value.default);
+    const t = e, s = it(Zt), i = oe(() => Yt.get(t.id)), n = oe(() => t.name ?? i.value.name), o = oe(() => s.values[t.id]), a = (F) => (F - i.value.min) / (i.value.max - i.value.min), r = (F) => i.value.min + (i.value.max - i.value.min) * Math.min(1, Math.max(0, F)), l = oe(() => t.size === "big" ? 46 : t.size === "small" ? 26 : 32), H = oe(() => l.value + 8), c = oe(() => t.size === "big" ? 4 : 3), z = oe(() => Bt + Math.min(1, Math.max(0, a(o.value))) * (Xs - Bt)), u = oe(() => {
+      const F = H.value / 2, D = l.value / 2, te = c.value, Ie = i.value.min < 0 && i.value.max > 0 ? Bt + a(0) * (Xs - Bt) : Bt, [at, ht] = Bs(F, F, D * 0.55, z.value), [pt, _t] = Bs(F, F, D - te, z.value);
+      return { c: F, r: D, w: te, track: Bi(F, F, D, Bt, Xs), value: Bi(F, F, D, Ie, z.value), ptr: { x1: at, y1: ht, x2: pt, y2: _t } };
+    }), k = () => ({ kind: "param", id: t.id, name: n.value }), _ = /* @__PURE__ */ et(!1);
+    function R(F) {
+      if (F.button !== 0) return;
+      if (F.altKey) {
+        s.set(t.id, i.value.default);
         return;
       }
-      const W = a(s.value);
-      S.value = !0, i.beginGesture();
-      const te = P.currentTarget;
-      ql(P, (Ce) => i.set(t.id, r(W + Ce)), () => {
-        var Ce;
-        S.value = !1, (Ce = te.closest(".knob")) != null && Ce.matches(":hover") || i.setHover(b(), !0), i.endGesture();
+      const D = a(o.value);
+      _.value = !0, s.beginGesture();
+      const te = F.currentTarget;
+      Va(F, (Se) => s.set(t.id, r(D + Se)), () => {
+        var Se;
+        _.value = !1, (Se = te.closest(".knob")) != null && Se.matches(":hover") || s.setHover(k(), !0), s.endGesture();
       });
     }
-    function Q(P) {
-      const W = P.key === "PageUp" || P.key === "PageDown", te = P.key === "ArrowUp" || P.key === "ArrowRight" || P.key === "PageUp" ? 1 : P.key === "ArrowDown" || P.key === "ArrowLeft" || P.key === "PageDown" ? -1 : 0;
-      if (te) i.set(t.id, s.value + te * (W ? 10 : 1));
-      else if (P.key === "Home") i.set(t.id, o.value.min);
-      else if (P.key === "End") i.set(t.id, o.value.max);
-      else if (P.key === "Delete" || P.key === "Backspace") i.set(t.id, o.value.default);
-      else if (P.key === "Enter") M();
+    function Z(F) {
+      const D = F.key === "PageUp" || F.key === "PageDown", te = F.key === "ArrowUp" || F.key === "ArrowRight" || F.key === "PageUp" ? 1 : F.key === "ArrowDown" || F.key === "ArrowLeft" || F.key === "PageDown" ? -1 : 0;
+      if (te) s.set(t.id, o.value + te * (D ? 10 : 1));
+      else if (F.key === "Home") s.set(t.id, i.value.min);
+      else if (F.key === "End") s.set(t.id, i.value.max);
+      else if (F.key === "Delete" || F.key === "Backspace") s.set(t.id, i.value.default);
+      else if (F.key === "Enter") L();
       else return;
-      P.preventDefault();
+      F.preventDefault();
     }
-    const z = /* @__PURE__ */ et(!1), q = /* @__PURE__ */ et(""), $ = /* @__PURE__ */ et();
-    async function M() {
-      var P, W;
-      q.value = String(s.value), z.value = !0, await Jn(), (P = $.value) == null || P.focus(), (W = $.value) == null || W.select();
+    const N = /* @__PURE__ */ et(!1), C = /* @__PURE__ */ et(""), V = /* @__PURE__ */ et();
+    async function L() {
+      var F, D;
+      C.value = Gs(i.value, o.value), N.value = !0, await Gi(), (F = V.value) == null || F.focus(), (D = V.value) == null || D.select();
     }
     function ee() {
-      if (!z.value) return;
-      z.value = !1;
-      const P = Number.parseFloat(q.value);
-      Number.isFinite(P) && i.set(t.id, P);
+      if (!N.value) return;
+      N.value = !1;
+      const F = ba(i.value, C.value, o.value);
+      Number.isFinite(F) && s.set(t.id, F);
     }
-    return (P, W) => (N(), K("div", {
-      class: Xt(["ctl knob", { big: e.size === "big", dragging: S.value }]),
-      onPointerenter: W[2] || (W[2] = (te) => R(i).setHover(b())),
-      onPointerleave: W[3] || (W[3] = (te) => !S.value && R(i).setHover(b(), !0)),
-      onFocusin: W[4] || (W[4] = (te) => R(i).setHover(b()))
+    return (F, D) => (q(), I("div", {
+      class: Gt(["ctl knob", { big: e.size === "big", dragging: _.value }]),
+      onPointerenter: D[2] || (D[2] = (te) => M(s).setHover(k())),
+      onPointerleave: D[3] || (D[3] = (te) => !_.value && M(s).setHover(k(), !0)),
+      onFocusin: D[4] || (D[4] = (te) => M(s).setHover(k()))
     }, [
-      H("div", Wl, [
-        (N(), K("svg", {
+      T("div", Na, [
+        (q(), I("svg", {
           class: "dial",
-          width: d.value,
-          height: d.value,
-          viewBox: `0 0 ${d.value} ${d.value}`,
+          width: H.value,
+          height: H.value,
+          viewBox: `0 0 ${H.value} ${H.value}`,
           tabindex: "0",
           role: "slider",
           "aria-label": n.value,
-          "aria-valuemin": o.value.min,
-          "aria-valuemax": o.value.max,
-          "aria-valuenow": s.value,
-          "aria-valuetext": R(gn)(o.value, s.value),
-          onPointerdown: T,
-          onDblclick: M,
-          onKeydown: Q
+          "aria-valuemin": i.value.min,
+          "aria-valuemax": i.value.max,
+          "aria-valuenow": o.value,
+          "aria-valuetext": M(Gs)(i.value, o.value),
+          onPointerdown: R,
+          onDblclick: L,
+          onKeydown: Z
         }, [
-          H("path", {
+          T("path", {
             class: "trk",
-            "stroke-width": p.value.w,
-            d: p.value.track
-          }, null, 8, Nl),
-          H("path", {
+            "stroke-width": u.value.w,
+            d: u.value.track
+          }, null, 8, $a),
+          T("path", {
             class: "val",
-            "stroke-width": p.value.w,
-            d: p.value.value
-          }, null, 8, Il),
-          H("circle", {
+            "stroke-width": u.value.w,
+            d: u.value.value
+          }, null, 8, Ka),
+          T("circle", {
             class: "cap",
-            cx: p.value.c,
-            cy: p.value.c,
-            r: p.value.r - p.value.w - 2
-          }, null, 8, $l),
-          H("line", {
+            cx: u.value.c,
+            cy: u.value.c,
+            r: u.value.r - u.value.w - 2
+          }, null, 8, ja),
+          T("line", {
             class: "ptr",
-            x1: p.value.ptr.x1,
-            y1: p.value.ptr.y1,
-            x2: p.value.ptr.x2,
-            y2: p.value.ptr.y2
-          }, null, 8, zl)
-        ], 40, Vl))
+            x1: u.value.ptr.x1,
+            y1: u.value.ptr.y1,
+            x2: u.value.ptr.x2,
+            y2: u.value.ptr.y2
+          }, null, 8, Ua)
+        ], 40, Ia))
       ]),
-      H("div", Kl, re(n.value), 1),
-      z.value ? Pa((N(), K("input", {
+      T("div", Ga, re(n.value), 1),
+      N.value ? S0((q(), I("input", {
         key: 0,
         ref_key: "input",
-        ref: $,
-        "onUpdate:modelValue": W[0] || (W[0] = (te) => q.value = te),
+        ref: V,
+        "onUpdate:modelValue": D[0] || (D[0] = (te) => C.value = te),
         class: "kval kedit",
         "aria-label": `${n.value} value`,
         onKeydown: [
-          mn(dn(ee, ["prevent"]), ["enter"]),
-          W[1] || (W[1] = mn(dn((te) => z.value = !1, ["prevent"]), ["escape"]))
+          zi(Hi(ee, ["prevent"]), ["enter"]),
+          D[1] || (D[1] = zi(Hi((te) => N.value = !1, ["prevent"]), ["escape"]))
         ],
         onBlur: ee
-      }, null, 40, Bl)), [
-        [rl, q.value]
-      ]) : (N(), K("div", {
+      }, null, 40, Ja)), [
+        [da, C.value]
+      ]) : (q(), I("div", {
         key: 1,
         class: "kval",
-        onDblclick: M
-      }, re(R(gn)(o.value, s.value)), 33))
+        onDblclick: L
+      }, re(M(Gs)(i.value, o.value)), 33))
     ], 34));
   }
-}), D = (e, t, i = !1) => ({ symbol: e, label: t, wide: i }), jl = [
+}), P = (e, t, s = !1) => ({ symbol: e, label: t, wide: s }), Xa = [
   {
     title: "Source",
     sections: [
-      { key: "osc", title: "Oscillator", controls: [D("osc_wave", "Wave"), D("osc_coarse", "Coarse"), D("osc_fine", "Fine"), D("osc_pwm", "PWM")] },
-      { key: "noise", title: "Noise", controls: [D("noise_freq", "Freq"), D("noise_mix", "Mix")] },
+      { key: "osc", title: "Oscillator", controls: [P("osc_wave", "Wave"), P("osc_coarse", "Coarse"), P("osc_fine", "Fine"), P("osc_pwm", "PWM")] },
+      { key: "noise", title: "Noise", controls: [P("noise_freq", "Freq"), P("noise_mix", "Mix")] },
       {
         key: "modosc",
         title: "Mod Oscillators",
         breaks: ["mod2_wave"],
         controls: [
-          D("mod1_wave", "1 Wave"),
-          D("mod1_freq", "1 Freq"),
-          D("mod1_gain", "1 Gain"),
-          D("mod2_wave", "2 Wave"),
-          D("mod2_freq", "2 Freq"),
-          D("mod2_gain", "2 Gain")
+          P("mod1_wave", "1 Wave"),
+          P("mod1_freq", "1 Freq"),
+          P("mod1_gain", "1 Gain"),
+          P("mod2_wave", "2 Wave"),
+          P("mod2_freq", "2 Freq"),
+          P("mod2_gain", "2 Gain")
         ]
       },
-      { key: "pitch", title: "Pitch Env", controls: [D("pitch_amount", "Amount"), D("pitch_decay", "Decay"), D("pitch_slope", "Slope")] },
-      { key: "fm", title: "FM", controls: [D("fm_mode", "Mode"), D("fm_wave", "Wave"), D("fm_amount", "Amount"), D("fm_freq", "Freq")] },
-      { key: "click", title: "Click", controls: [D("trans_wave", "Wave"), D("trans_volume", "Level"), D("trans_freq", "Speed")] }
+      { key: "pitch", title: "Pitch Env", controls: [P("pitch_amount", "Amount"), P("pitch_decay", "Decay"), P("pitch_slope", "Slope")] },
+      { key: "fm", title: "FM", controls: [P("fm_mode", "Mode"), P("fm_wave", "Wave"), P("fm_amount", "Amount"), P("fm_freq", "Freq")] },
+      { key: "click", title: "Click", controls: [P("trans_wave", "Wave"), P("trans_volume", "Level"), P("trans_freq", "Speed")] }
     ]
   },
   {
     title: "Shape",
     sections: [
-      { key: "aeg", title: "Amp Env", controls: [D("amp_attack", "Attack"), D("amp_decay", "Decay"), D("amp_repeat", "Repeat"), D("amp_slope", "Slope")] },
-      { key: "filter", title: "Filter", controls: [D("filter_type", "Type"), D("filter_freq", "Cutoff"), D("filter_reso", "Reso"), D("filter_drive", "Drive")] },
-      { key: "mix", title: "Output", controls: [D("drive", "Drive"), D("decimation", "Decimate"), D("pan", "Pan"), D("volume", "Volume")] }
+      { key: "aeg", title: "Amp Env", controls: [P("amp_attack", "Attack"), P("amp_decay", "Decay"), P("amp_repeat", "Repeat"), P("amp_slope", "Slope")] },
+      { key: "filter", title: "Filter", controls: [P("filter_type", "Type"), P("filter_freq", "Cutoff"), P("filter_reso", "Reso"), P("filter_drive", "Drive")] },
+      { key: "mix", title: "Output", controls: [P("drive", "Drive"), P("decimation", "Decimate"), P("pan", "Pan"), P("volume", "Volume")] }
     ]
   },
   {
@@ -4577,236 +4723,236 @@ const Wl = { class: "visual" }, Vl = ["width", "height", "viewBox", "aria-label"
         key: "lfo",
         title: "LFO",
         controls: [
-          D("lfo_wave", "Wave"),
-          D("lfo_sync", "Sync"),
-          D("lfo_rate", "Rate"),
-          D("lfo_amount", "Amount"),
-          D("lfo_target", "Destination", !0),
-          D("lfo_retrigger", "Retrig"),
-          D("lfo_offset", "Phase")
+          P("lfo_wave", "Wave"),
+          P("lfo_sync", "Sync"),
+          P("lfo_rate", "Rate"),
+          P("lfo_amount", "Amount"),
+          P("lfo_target", "Destination", !0),
+          P("lfo_retrigger", "Retrig"),
+          P("lfo_offset", "Phase")
         ]
       },
-      { key: "velocity", title: "Velocity", controls: [D("velo_volume", "→ Volume"), D("velo_dest", "Destination", !0), D("velo_amount", "Amount")] }
+      { key: "velocity", title: "Velocity", controls: [P("velo_volume", "→ Volume"), P("velo_dest", "Destination", !0), P("velo_amount", "Amount")] }
     ]
   }
 ];
-function Ds(e) {
+function An(e) {
   return e.wide ? 128 : e.param.kind === "enum" ? 80 : 58;
 }
-function Ul(e) {
-  const t = new Map(e.params.map((n) => [n.symbol, n])), i = /* @__PURE__ */ new Set(), o = jl.map((n) => ({
+function Ya(e) {
+  const t = new Map(e.params.map((n) => [n.symbol, n])), s = /* @__PURE__ */ new Set(), i = Xa.map((n) => ({
     title: n.title,
-    sections: n.sections.map((s) => {
+    sections: n.sections.map((o) => {
       var r;
       const a = [];
-      for (const l of s.controls) {
-        const d = t.get(l.symbol);
-        d && (i.add(l.symbol), a.push({ param: d, label: l.label, wide: !!l.wide, breakBefore: !!((r = s.breaks) != null && r.includes(l.symbol)) }));
+      for (const l of o.controls) {
+        const H = t.get(l.symbol);
+        H && (s.add(l.symbol), a.push({ param: H, label: l.label, wide: !!l.wide, breakBefore: !!((r = o.breaks) != null && r.includes(l.symbol)) }));
       }
-      return { key: s.key, title: s.title, controls: a, units: 0 };
+      return { key: o.key, title: o.title, controls: a, units: 0 };
     })
   }));
   for (const n of e.params) {
-    if (i.has(n.symbol)) continue;
-    const s = o.flatMap((r) => r.sections);
-    (s.find((r) => r.key === n.section && r.controls.length) ?? s.find((r) => r.key === "mix")).controls.push({ param: n, label: n.name, wide: !1, breakBefore: !1 });
+    if (s.has(n.symbol)) continue;
+    const o = i.flatMap((r) => r.sections);
+    (o.find((r) => r.key === n.section && r.controls.length) ?? o.find((r) => r.key === "mix")).controls.push({ param: n, label: n.name, wide: !1, breakBefore: !1 });
   }
-  for (const n of o) {
-    n.sections = n.sections.filter((s) => s.controls.length);
-    for (const s of n.sections) s.units = s.controls.reduce((a, r) => a + Ds(r) + 6, -6);
+  for (const n of i) {
+    n.sections = n.sections.filter((o) => o.controls.length);
+    for (const o of n.sections) o.units = o.controls.reduce((a, r) => a + An(r) + 6, -6);
   }
-  return o;
+  return i;
 }
-const Gl = /* @__PURE__ */ JSON.parse('[{"voice":0,"name":"808 Long Boom","category":"808","tags":["long","boomy","clean"],"values":{"1000":-31,"1002":0,"1005":58,"1006":55,"1007":22,"1008":30,"1009":40}},{"voice":0,"name":"808 Short Thump","category":"808","tags":["short","punchy","clean"],"values":{"1000":-29,"1005":30,"1006":46,"1007":18,"1009":45,"1017":2,"1018":40,"1019":90}},{"voice":0,"name":"909 Hard","category":"909","tags":["punchy","bright","dirty"],"values":{"1000":-26,"1002":1,"1005":30,"1007":20,"1009":85,"1017":3,"1018":110,"1019":60,"1023":50,"1034":100}},{"voice":0,"name":"909 Punch","category":"909","tags":["punchy","short"],"values":{"1000":-27,"1002":1,"1005":26,"1006":40,"1007":16,"1008":20,"1009":75,"1017":2,"1018":90,"1019":70,"1034":85}},{"voice":0,"name":"Acoustic Felt","category":"Acoustic","tags":["short","soft","dark"],"values":{"1000":-24,"1005":20,"1006":35,"1007":12,"1009":25,"1017":5,"1018":80,"1019":100,"1020":70,"1021":10}},{"voice":0,"name":"Acoustic Room","category":"Acoustic","tags":["long","soft"],"values":{"1000":-25,"1005":38,"1007":14,"1009":30,"1013":15,"1015":4,"1016":1,"1017":10,"1018":70,"1019":90,"1020":95}},{"voice":0,"name":"Crunch","category":"Lo-Fi","tags":["lo-fi","dirty","short"],"values":{"1000":-27,"1005":25,"1007":16,"1009":60,"1033":75,"1034":90}},{"voice":0,"name":"Driven 808","category":"Distorted","tags":["long","dirty","boomy"],"values":{"1000":-31,"1005":55,"1006":55,"1007":22,"1009":40,"1020":90,"1023":70,"1031":110,"1034":120}},{"voice":0,"name":"Dusty","category":"Lo-Fi","tags":["lo-fi","dark","soft"],"values":{"1000":-28,"1005":30,"1007":15,"1009":35,"1020":60,"1033":95}},{"voice":0,"name":"FM Metal Kick","category":"FM","tags":["metallic","bright"],"values":{"1000":-26,"1005":25,"1007":15,"1009":55,"1013":80,"1014":7,"1015":3}},{"voice":0,"name":"FM Thump","category":"FM","tags":["punchy","pitched"],"values":{"1000":-27,"1005":28,"1007":18,"1009":50,"1013":45,"1014":-10}},{"voice":0,"name":"Gabber","category":"Distorted","tags":["dirty","punchy"],"values":{"1000":-24,"1002":3,"1005":35,"1007":22,"1009":90,"1020":75,"1023":110,"1031":105,"1034":127}},{"voice":0,"name":"Kick Herm 01 Key Locked","category":"909","tags":["punchy","short","clean"],"values":{"1000":-27,"1002":0,"1004":0,"1005":24,"1006":25,"1007":16,"1008":25,"1009":60,"1017":2,"1018":55,"1019":70,"1034":0}},{"voice":0,"name":"Kick Herm 02 FM Hard","category":"FM","tags":["punchy","short","bright"],"values":{"1000":-27,"1002":0,"1004":0,"1005":17,"1006":30,"1007":11,"1008":25,"1009":65,"1013":95,"1014":10,"1017":2,"1018":60,"1019":75,"1034":0}},{"voice":0,"name":"Kick Herm 03 Click Forward","category":"909","tags":["short","punchy","clean"],"values":{"1000":-28,"1002":0,"1004":0,"1005":14,"1006":20,"1007":10,"1008":25,"1009":70,"1017":0,"1018":90,"1019":85,"1034":0}},{"voice":0,"name":"Kick Herm 04 Sub Drop","category":"Sub","tags":["boomy","long","clean"],"values":{"1000":-31,"1002":0,"1004":0,"1005":60,"1006":60,"1007":38,"1008":20,"1009":100,"1017":2,"1018":35,"1019":60,"1034":0}},{"voice":0,"name":"Kick Herm 05 Light Drive","category":"Distorted","tags":["soft","dirty"],"values":{"1000":-27,"1002":0,"1004":0,"1005":26,"1006":25,"1007":16,"1008":25,"1009":60,"1017":2,"1018":55,"1019":70,"1020":90,"1023":40,"1034":30}},{"voice":0,"name":"Laser Zap","category":"FX","tags":["pitched","bright"],"values":{"1000":-12,"1005":40,"1007":45,"1008":60,"1009":127}},{"voice":0,"name":"Maquina Kick 01 Punch","category":"909","tags":["punchy","clean"],"values":{"1000":-28,"1002":0,"1004":0,"1005":25,"1006":25,"1007":20,"1008":25,"1009":60,"1017":2,"1018":50}},{"voice":0,"name":"Maquina Kick 02 Rumble","category":"Sub","tags":["long","boomy"],"values":{"1000":-32,"1002":0,"1004":0,"1005":66,"1006":60,"1007":30,"1008":20,"1009":30,"1017":2,"1018":30}},{"voice":0,"name":"Maquina Kick 03 Driven","category":"Distorted","tags":["dirty","punchy"],"values":{"1000":-24,"1002":3,"1004":0,"1005":30,"1006":20,"1007":20,"1009":90,"1020":75,"1023":110,"1031":105,"1034":70}},{"voice":0,"name":"Recipe 808 Boom","category":"808","tags":["long","boomy","clean"],"values":{"1000":-30,"1002":0,"1004":0,"1005":58,"1006":25,"1007":25,"1008":25,"1009":35,"1017":2,"1018":25}},{"voice":0,"name":"Recipe FM Attack","category":"FM","tags":["punchy","bright"],"values":{"1000":-28,"1002":0,"1004":0,"1005":25,"1006":25,"1007":25,"1008":25,"1009":45,"1013":45,"1014":10,"1015":0,"1016":0}},{"voice":0,"name":"Recipe Kick","category":"909","tags":["punchy","clean"],"values":{"1000":-28,"1002":0,"1004":0,"1005":25,"1006":25,"1007":25,"1008":25,"1009":45,"1017":2,"1018":55}},{"voice":0,"name":"Recipe Peak Click","category":"909","tags":["punchy","bright"],"values":{"1000":-28,"1002":0,"1004":0,"1005":25,"1006":25,"1007":25,"1008":25,"1009":45,"1017":2,"1018":80,"1020":100,"1021":70,"1022":5}},{"voice":0,"name":"Recipe Soft Kick","category":"Acoustic","tags":["soft"],"values":{"1000":-27,"1002":0,"1004":7,"1005":28,"1006":25,"1007":22,"1008":25,"1009":30}},{"voice":0,"name":"SOS 808","category":"808","tags":["long","boomy"],"values":{"1000":-31,"1002":0,"1004":0,"1005":65,"1006":20,"1007":70,"1008":40,"1009":3,"1010":10,"1011":10,"1012":1,"1017":2,"1018":20}},{"voice":0,"name":"SOS 909","category":"909","tags":["punchy"],"values":{"1000":-28,"1002":0,"1004":0,"1005":30,"1006":30,"1007":35,"1008":30,"1009":50,"1010":10,"1011":40,"1012":1,"1017":2,"1018":70}},{"voice":0,"name":"Sub Drop","category":"Sub","tags":["long","boomy","clean"],"values":{"1000":-35,"1005":66,"1006":65,"1007":35,"1009":20}},{"voice":0,"name":"Sub Pulse","category":"Sub","tags":["short","boomy"],"values":{"1000":-32,"1005":40,"1007":15,"1009":30,"1020":60}},{"voice":0,"name":"Wobble","category":"FX","tags":["modulated","long"],"values":{"1000":-29,"1005":55,"1006":55,"1024":90,"1026":40,"1027":0,"1028":1,"1030":1}},{"voice":1,"name":"808 Tom High","category":"808","tags":["pitched","clean","short"],"values":{"2000":-10,"2005":30,"2007":20,"2009":35}},{"voice":1,"name":"808 Tom Low","category":"808","tags":["long","boomy","clean"],"values":{"2000":-22,"2005":40,"2007":25,"2009":35}},{"voice":1,"name":"808 Tom Mid","category":"808","tags":["pitched","clean"],"values":{"2000":-16,"2005":35,"2007":22,"2009":35}},{"voice":1,"name":"909 Tom","category":"909","tags":["punchy"],"values":{"2000":-15,"2002":1,"2005":30,"2007":18,"2009":60,"2013":15,"2015":4,"2016":1,"2017":2,"2018":60,"2019":60}},{"voice":1,"name":"Bongo","category":"Perc","tags":["short","bright"],"values":{"2000":0,"2005":12,"2007":6,"2009":25,"2017":3,"2018":60}},{"voice":1,"name":"Conga","category":"Perc","tags":["short","pitched"],"values":{"2000":-7,"2005":18,"2007":8,"2009":30,"2017":0,"2018":70}},{"voice":1,"name":"Cowbell","category":"Perc","tags":["metallic","pitched"],"values":{"2000":5,"2002":3,"2005":22,"2013":64,"2014":13,"2015":3,"2016":1,"2020":95,"2021":40,"2022":2}},{"voice":1,"name":"Floor Tom","category":"Acoustic","tags":["long","dark"],"values":{"2000":-20,"2002":1,"2005":42,"2007":30,"2009":20,"2013":12,"2015":4,"2016":1,"2017":12,"2018":90,"2019":100,"2020":85}},{"voice":1,"name":"FM Bell Tom","category":"FM","tags":["metallic","pitched","long"],"values":{"2000":-5,"2005":45,"2006":55,"2013":60,"2014":7}},{"voice":1,"name":"Maquina Tom 01 Low","category":"808","tags":["long","boomy","dark"],"values":{"2000":-22,"2005":40,"2006":30,"2007":25,"2009":35}},{"voice":1,"name":"Rack Tom","category":"Acoustic","tags":["punchy"],"values":{"2000":-13,"2002":1,"2005":32,"2007":22,"2009":25,"2013":10,"2015":4,"2016":1,"2017":12,"2018":80,"2019":80}},{"voice":1,"name":"Recipe 808 Cowbell","category":"Perc","tags":["metallic","pitched"],"values":{"2000":11,"2002":3,"2004":0,"2005":35,"2006":3,"2009":0,"2013":63,"2014":18,"2015":3,"2016":1,"2020":92,"2021":70,"2022":2}},{"voice":1,"name":"Siren Drop","category":"FX","tags":["modulated","long"],"values":{"2000":-8,"2005":50,"2007":60,"2009":127,"2024":100,"2026":30,"2030":2}},{"voice":1,"name":"SOS Claves","category":"Perc","tags":["short","pitched","clean"],"values":{"2000":40,"2002":1,"2004":0,"2005":9,"2006":12,"2009":0,"2020":100,"2021":0,"2022":2}},{"voice":1,"name":"SOS Cowbell","category":"Perc","tags":["metallic","pitched"],"values":{"2000":13,"2001":60,"2002":3,"2004":0,"2005":45,"2006":3,"2009":0,"2013":70,"2014":20,"2015":3,"2016":1,"2020":80,"2021":30,"2022":2}},{"voice":1,"name":"SOS FM Shell","category":"FM","tags":["short","dirty"],"values":{"2000":-5,"2002":5,"2003":32,"2004":0,"2005":22,"2006":15,"2009":0,"2013":55,"2014":-38,"2015":0,"2016":0}},{"voice":1,"name":"Wood Block","category":"Perc","tags":["short","bright","pitched"],"values":{"2000":12,"2002":1,"2005":6,"2017":4,"2018":60}},{"voice":2,"name":"808 Snappy","category":"808","tags":["bright","short"],"values":{"3000":-6,"3002":127,"3003":95,"3007":16,"3019":40,"3021":1}},{"voice":2,"name":"808 Snare","category":"808","tags":["short","clean"],"values":{"3000":-6,"3002":110,"3003":70,"3004":0,"3007":14,"3009":20,"3010":10,"3012":50}},{"voice":2,"name":"909 Fat","category":"909","tags":["long","punchy"],"values":{"3000":-5,"3002":115,"3003":80,"3004":1,"3007":20,"3010":10,"3012":55,"3019":105,"3033":80}},{"voice":2,"name":"909 Snare","category":"909","tags":["punchy","bright"],"values":{"3000":-4,"3002":120,"3003":85,"3004":1,"3007":13,"3010":9,"3012":60,"3016":0,"3017":80,"3033":85}},{"voice":2,"name":"Acoustic Snare","category":"Acoustic","tags":["punchy"],"values":{"3000":-8,"3002":100,"3003":75,"3004":1,"3007":18,"3010":8,"3012":40,"3016":11,"3017":100,"3018":100,"3019":110}},{"voice":2,"name":"Brush","category":"Acoustic","tags":["soft","noisy","dark"],"values":{"3002":80,"3003":120,"3006":8,"3007":20,"3019":85,"3030":110}},{"voice":2,"name":"Clap Tight","category":"Clap","tags":["noisy","short"],"values":{"3002":105,"3003":127,"3006":4,"3007":10,"3008":3,"3016":9,"3017":90,"3019":100,"3020":15,"3021":2}},{"voice":2,"name":"Clap","category":"Clap","tags":["noisy"],"values":{"3002":100,"3003":127,"3006":7,"3007":18,"3008":4,"3016":9,"3017":100,"3019":95,"3020":20,"3021":2}},{"voice":2,"name":"Lo-Fi Snare","category":"Lo-Fi","tags":["lo-fi","dirty"],"values":{"3000":-6,"3003":80,"3007":15,"3010":10,"3012":50,"3032":80,"3033":100}},{"voice":2,"name":"Maquina Snare 01 Dry","category":"909","tags":["short","clean","bright"],"values":{"3000":-4,"3002":120,"3003":90,"3004":1,"3006":0,"3007":10,"3009":20,"3010":8,"3012":40,"3016":0,"3017":70,"3033":60}},{"voice":2,"name":"Maquina Snare 02 Room","category":"Acoustic","tags":["long","soft"],"values":{"3000":-6,"3002":127,"3003":100,"3004":0,"3006":0,"3007":45,"3009":7,"3010":15,"3011":20,"3012":25,"3019":72,"3020":40,"3021":1}},{"voice":2,"name":"Maquina Snare 03 Zap","category":"FX","tags":["pitched","bright","noisy"],"values":{"3000":0,"3003":50,"3004":1,"3006":0,"3007":14,"3010":28,"3012":127}},{"voice":2,"name":"Noise Burst","category":"Noise","tags":["noisy","bright","short"],"values":{"3003":127,"3007":15,"3019":60,"3021":1}},{"voice":2,"name":"Noise Tail","category":"Noise","tags":["noisy","long"],"values":{"3002":110,"3003":127,"3007":30,"3009":40,"3019":100}},{"voice":2,"name":"Recipe Clap","category":"Clap","tags":["noisy"],"values":{"3002":127,"3003":127,"3004":4,"3006":6,"3007":22,"3008":4,"3009":6,"3012":0,"3019":70,"3020":100,"3021":2}},{"voice":2,"name":"Recipe Dry Snare","category":"909","tags":["short","punchy"],"values":{"3000":-7,"3002":127,"3003":100,"3004":0,"3006":0,"3007":24,"3009":40,"3010":15,"3011":20,"3012":25,"3019":72,"3020":40,"3021":1}},{"voice":2,"name":"Recipe Robot Zap","category":"FX","tags":["pitched"],"values":{"3000":0,"3003":0,"3004":0,"3006":0,"3007":30,"3009":20,"3010":30,"3011":20,"3012":110}},{"voice":2,"name":"Recipe Room Snare","category":"Acoustic","tags":["long"],"values":{"3000":-7,"3002":127,"3003":100,"3004":0,"3006":0,"3007":50,"3009":7,"3010":15,"3011":20,"3012":25,"3019":72,"3020":40,"3021":1}},{"voice":2,"name":"Rim Click","category":"Rim","tags":["short","clean"],"values":{"3000":12,"3003":10,"3007":3,"3016":4,"3017":90}},{"voice":2,"name":"Rim Shot","category":"Rim","tags":["short","bright"],"values":{"3000":5,"3003":20,"3004":1,"3007":5,"3010":4,"3012":40,"3016":6,"3017":100,"3019":100,"3020":30,"3021":2}},{"voice":2,"name":"SOS Snare","category":"Acoustic","tags":["punchy","clean"],"values":{"3000":-7,"3001":10,"3002":127,"3003":95,"3004":1,"3006":0,"3007":35,"3009":15,"3010":10,"3011":20,"3012":8,"3013":20,"3014":40,"3019":95,"3020":45,"3021":2}},{"voice":2,"name":"Zap Snare","category":"FX","tags":["pitched","bright"],"values":{"3000":0,"3003":50,"3007":16,"3010":30,"3012":127}},{"voice":3,"name":"Acoustic Crash","category":"Acoustic","tags":["bright","metallic"],"values":{"4000":30,"4002":3,"4005":62,"4007":30,"4011":10,"4012":23,"4013":100,"4014":100,"4015":3,"4016":3,"4017":8,"4018":70,"4020":70}},{"voice":3,"name":"Analog Crash","category":"Analog","tags":["bright","metallic"],"values":{"4000":40,"4002":3,"4005":60,"4007":30,"4011":10,"4012":23,"4013":100,"4014":100,"4015":3,"4016":3,"4020":70}},{"voice":3,"name":"Analog Ride","category":"Analog","tags":["metallic"],"values":{"4000":30,"4002":3,"4005":50,"4007":30,"4011":17,"4012":31,"4013":60,"4014":60,"4015":3,"4016":3,"4020":85}},{"voice":3,"name":"China","category":"Acoustic","tags":["dirty","metallic"],"values":{"4000":40,"4002":3,"4005":50,"4007":30,"4011":47,"4012":23,"4013":110,"4014":90,"4015":3,"4016":3,"4020":95,"4021":40,"4022":5,"4034":110}},{"voice":3,"name":"Gong","category":"Metallic","tags":["dark","long","metallic"],"values":{"4000":-5,"4002":0,"4005":65,"4007":30,"4011":2,"4012":9,"4013":80,"4014":60,"4015":0,"4016":0,"4020":90,"4022":0}},{"voice":3,"name":"Lo-Fi Crash","category":"Lo-Fi","tags":["lo-fi","metallic"],"values":{"4000":40,"4002":3,"4005":55,"4007":30,"4011":10,"4012":23,"4013":100,"4014":100,"4015":3,"4016":3,"4020":70,"4033":70}},{"voice":3,"name":"Maquina Cymbal 01 Ride","category":"Metallic","tags":["metallic","long","dark"],"values":{"4000":30,"4002":3,"4004":0,"4005":55,"4007":8,"4011":17,"4012":31,"4013":60,"4014":60,"4015":3,"4016":3,"4020":110,"4021":80,"4022":2}},{"voice":3,"name":"Recipe Bell","category":"FX","tags":["long","metallic","pitched"],"values":{"4000":20,"4002":0,"4004":0,"4005":70,"4007":10,"4011":27,"4012":41,"4013":70,"4014":40,"4015":0,"4016":0,"4020":95,"4021":60,"4022":2,"4033":90}},{"voice":3,"name":"Recipe Ride","category":"Metallic","tags":["long","metallic","modulated"],"values":{"4000":50,"4002":3,"4004":0,"4005":80,"4007":5,"4011":40,"4012":58,"4013":120,"4014":120,"4015":3,"4016":3,"4020":115,"4021":100,"4022":2,"4024":12,"4026":20,"4027":0,"4030":21,"4031":90}},{"voice":3,"name":"Reverse Swell","category":"FX","tags":["modulated","metallic"],"values":{"4000":40,"4002":3,"4004":90,"4005":40,"4007":30,"4011":10,"4012":23,"4013":100,"4014":100,"4015":3,"4016":3,"4020":60,"4024":70,"4026":30,"4030":21}},{"voice":3,"name":"Ride Bell","category":"Metallic","tags":["metallic","pitched"],"values":{"4000":24,"4002":3,"4005":40,"4007":30,"4011":31,"4012":17,"4013":50,"4014":30,"4015":0,"4016":0,"4020":100,"4021":30,"4022":2}},{"voice":3,"name":"Sizzle Crash","category":"Noise","tags":["bright","noisy","metallic"],"values":{"4000":40,"4002":3,"4005":60,"4007":30,"4011":10,"4012":23,"4013":100,"4014":40,"4015":3,"4016":4,"4020":75}},{"voice":3,"name":"SOS 808 Cymbal","category":"Analog","tags":["long","metallic"],"values":{"4000":12,"4002":3,"4004":0,"4005":85,"4007":8,"4011":19,"4012":6,"4013":110,"4014":110,"4015":3,"4016":3,"4020":110,"4021":30,"4022":2,"4031":95}},{"voice":3,"name":"Splash","category":"Acoustic","tags":["short","bright","metallic"],"values":{"4000":40,"4002":3,"4005":30,"4007":30,"4011":17,"4012":31,"4013":100,"4014":100,"4015":3,"4016":3,"4020":80}},{"voice":4,"name":"Acoustic Hat","category":"Acoustic","tags":["bright"],"values":{"5000":67,"5002":4,"5005":6,"5010":50,"5012":80,"5013":0,"5014":3,"5016":8,"5017":80,"5019":100}},{"voice":4,"name":"Analog Bright","category":"Analog","tags":["bright","short"],"values":{"5000":30,"5002":3,"5005":4,"5010":40,"5011":55,"5014":3,"5015":3,"5019":110,"5020":20}},{"voice":4,"name":"Analog Hat","category":"Analog","tags":["short","metallic"],"values":{"5000":30,"5002":3,"5005":5,"5010":40,"5011":55,"5014":3,"5015":3,"5019":100}},{"voice":4,"name":"Hat Sweep","category":"FX","tags":["modulated"],"values":{"5000":67,"5002":4,"5005":10,"5012":0,"5013":0,"5019":90,"5020":50,"5021":3,"5023":60,"5025":50,"5027":1,"5029":20}},{"voice":4,"name":"Lo-Fi Hat","category":"Lo-Fi","tags":["lo-fi","short"],"values":{"5000":30,"5002":3,"5005":5,"5010":40,"5011":55,"5014":3,"5015":3,"5019":100,"5032":70}},{"voice":4,"name":"Maquina Hat 01 Closed","category":"Metallic","tags":["short","metallic","bright"],"values":{"5000":50,"5002":3,"5004":0,"5005":6,"5006":4,"5010":40,"5011":58,"5012":120,"5013":120,"5014":3,"5015":3,"5019":125,"5020":10,"5021":1}},{"voice":4,"name":"Maquina Hat 02 Open","category":"Metallic","tags":["long","metallic","bright"],"values":{"5000":50,"5002":3,"5004":0,"5005":40,"5006":6,"5010":40,"5011":58,"5012":120,"5013":120,"5014":3,"5015":3,"5019":115,"5020":10,"5021":1}},{"voice":4,"name":"Metallic Hat","category":"Metallic","tags":["metallic"],"values":{"5000":33,"5002":3,"5005":6,"5010":45,"5011":26,"5014":3,"5015":3,"5019":110,"5020":50,"5021":2}},{"voice":4,"name":"Metallic Tick","category":"Metallic","tags":["short","metallic"],"values":{"5000":38,"5002":3,"5005":2,"5010":50,"5014":3,"5019":105}},{"voice":4,"name":"Noise Hat","category":"Noise","tags":["noisy","bright"],"values":{"5000":67,"5002":4,"5005":4,"5012":0,"5013":0,"5019":105}},{"voice":4,"name":"Pedal Hat","category":"Acoustic","tags":["dark","soft","short"],"values":{"5000":55,"5002":4,"5005":4,"5010":45,"5012":60,"5013":0,"5014":3,"5019":110,"5021":0}},{"voice":4,"name":"Recipe Closed Hat","category":"Metallic","tags":["short","metallic","bright"],"values":{"5000":50,"5002":3,"5004":0,"5005":8,"5006":5,"5010":40,"5011":58,"5012":120,"5013":120,"5014":3,"5015":3,"5019":120,"5020":10,"5021":1}},{"voice":4,"name":"Recipe Noise Hat","category":"Noise","tags":["short","noisy"],"values":{"5000":67,"5002":4,"5004":0,"5005":10,"5006":5,"5012":0,"5013":0,"5019":120,"5020":10,"5021":1}},{"voice":4,"name":"Recipe Open Hat","category":"Metallic","tags":["long","metallic","bright"],"values":{"5000":50,"5002":3,"5004":0,"5005":40,"5006":6,"5010":40,"5011":58,"5012":120,"5013":120,"5014":3,"5015":3,"5019":120,"5020":10,"5021":1}},{"voice":4,"name":"Shaker","category":"Noise","tags":["soft","noisy"],"values":{"5000":60,"5002":4,"5004":10,"5005":8,"5012":0,"5013":0,"5019":105,"5021":2}},{"voice":4,"name":"SOS 808 Hat","category":"Analog","tags":["short","metallic"],"values":{"5000":12,"5002":3,"5004":0,"5005":10,"5006":5,"5010":19,"5011":6,"5012":110,"5013":110,"5014":3,"5015":3,"5019":118,"5020":15,"5021":1}}]'), Xl = {
-  presets: Gl
-}, Es = Xl.presets;
-function wn(e) {
+const Za = /* @__PURE__ */ JSON.parse('[{"voice":0,"name":"808 Long Boom","category":"808","tags":["long","boomy","clean"],"values":{"1000":-31,"1002":0,"1005":58,"1006":55,"1007":22,"1008":30,"1009":40}},{"voice":0,"name":"808 Short Thump","category":"808","tags":["short","punchy","clean"],"values":{"1000":-29,"1005":30,"1006":46,"1007":18,"1009":45,"1017":2,"1018":40,"1019":90}},{"voice":0,"name":"909 Hard","category":"909","tags":["punchy","bright","dirty"],"values":{"1000":-26,"1002":1,"1005":30,"1007":20,"1009":85,"1017":3,"1018":110,"1019":60,"1023":50,"1034":100}},{"voice":0,"name":"909 Punch","category":"909","tags":["punchy","short"],"values":{"1000":-27,"1002":1,"1005":26,"1006":40,"1007":16,"1008":20,"1009":75,"1017":2,"1018":90,"1019":70,"1034":85}},{"voice":0,"name":"Acoustic Felt","category":"Acoustic","tags":["short","soft","dark"],"values":{"1000":-24,"1005":20,"1006":35,"1007":12,"1009":25,"1017":5,"1018":80,"1019":100,"1020":70,"1021":10}},{"voice":0,"name":"Acoustic Room","category":"Acoustic","tags":["long","soft"],"values":{"1000":-25,"1005":38,"1007":14,"1009":30,"1013":15,"1015":4,"1016":1,"1017":10,"1018":70,"1019":90,"1020":95}},{"voice":0,"name":"Crunch","category":"Lo-Fi","tags":["lo-fi","dirty","short"],"values":{"1000":-27,"1005":25,"1007":16,"1009":60,"1033":75,"1034":90}},{"voice":0,"name":"Driven 808","category":"Distorted","tags":["long","dirty","boomy"],"values":{"1000":-31,"1005":55,"1006":55,"1007":22,"1009":40,"1020":90,"1023":70,"1031":110,"1034":120}},{"voice":0,"name":"Dusty","category":"Lo-Fi","tags":["lo-fi","dark","soft"],"values":{"1000":-28,"1005":30,"1007":15,"1009":35,"1020":60,"1033":95}},{"voice":0,"name":"FM Metal Kick","category":"FM","tags":["metallic","bright"],"values":{"1000":-26,"1005":25,"1007":15,"1009":55,"1013":80,"1014":7,"1015":3}},{"voice":0,"name":"FM Thump","category":"FM","tags":["punchy","pitched"],"values":{"1000":-27,"1005":28,"1007":18,"1009":50,"1013":45,"1014":-10}},{"voice":0,"name":"Gabber","category":"Distorted","tags":["dirty","punchy"],"values":{"1000":-24,"1002":3,"1005":35,"1007":22,"1009":90,"1020":75,"1023":110,"1031":105,"1034":127}},{"voice":0,"name":"Kick Herm 01 Key Locked","category":"909","tags":["punchy","short","clean"],"values":{"1000":-27,"1002":0,"1004":0,"1005":24,"1006":25,"1007":16,"1008":25,"1009":60,"1017":2,"1018":55,"1019":70,"1034":0}},{"voice":0,"name":"Kick Herm 02 FM Hard","category":"FM","tags":["punchy","short","bright"],"values":{"1000":-27,"1002":0,"1004":0,"1005":17,"1006":30,"1007":11,"1008":25,"1009":65,"1013":95,"1014":10,"1017":2,"1018":60,"1019":75,"1034":0}},{"voice":0,"name":"Kick Herm 03 Click Forward","category":"909","tags":["short","punchy","clean"],"values":{"1000":-28,"1002":0,"1004":0,"1005":14,"1006":20,"1007":10,"1008":25,"1009":70,"1017":0,"1018":90,"1019":85,"1034":0}},{"voice":0,"name":"Kick Herm 04 Sub Drop","category":"Sub","tags":["boomy","long","clean"],"values":{"1000":-31,"1002":0,"1004":0,"1005":60,"1006":60,"1007":38,"1008":20,"1009":100,"1017":2,"1018":35,"1019":60,"1034":0}},{"voice":0,"name":"Kick Herm 05 Light Drive","category":"Distorted","tags":["soft","dirty"],"values":{"1000":-27,"1002":0,"1004":0,"1005":26,"1006":25,"1007":16,"1008":25,"1009":60,"1017":2,"1018":55,"1019":70,"1020":90,"1023":40,"1034":30}},{"voice":0,"name":"Laser Zap","category":"FX","tags":["pitched","bright"],"values":{"1000":-12,"1005":40,"1007":45,"1008":60,"1009":127}},{"voice":0,"name":"Maquina Kick 01 Punch","category":"909","tags":["punchy","clean"],"values":{"1000":-28,"1002":0,"1004":0,"1005":25,"1006":25,"1007":20,"1008":25,"1009":60,"1017":2,"1018":50}},{"voice":0,"name":"Maquina Kick 02 Rumble","category":"Sub","tags":["long","boomy"],"values":{"1000":-32,"1002":0,"1004":0,"1005":66,"1006":60,"1007":30,"1008":20,"1009":30,"1017":2,"1018":30}},{"voice":0,"name":"Maquina Kick 03 Driven","category":"Distorted","tags":["dirty","punchy"],"values":{"1000":-24,"1002":3,"1004":0,"1005":30,"1006":20,"1007":20,"1009":90,"1020":75,"1023":110,"1031":105,"1034":70}},{"voice":0,"name":"Recipe 808 Boom","category":"808","tags":["long","boomy","clean"],"values":{"1000":-30,"1002":0,"1004":0,"1005":58,"1006":25,"1007":25,"1008":25,"1009":35,"1017":2,"1018":25}},{"voice":0,"name":"Recipe FM Attack","category":"FM","tags":["punchy","bright"],"values":{"1000":-28,"1002":0,"1004":0,"1005":25,"1006":25,"1007":25,"1008":25,"1009":45,"1013":45,"1014":10,"1015":0,"1016":0}},{"voice":0,"name":"Recipe Kick","category":"909","tags":["punchy","clean"],"values":{"1000":-28,"1002":0,"1004":0,"1005":25,"1006":25,"1007":25,"1008":25,"1009":45,"1017":2,"1018":55}},{"voice":0,"name":"Recipe Peak Click","category":"909","tags":["punchy","bright"],"values":{"1000":-28,"1002":0,"1004":0,"1005":25,"1006":25,"1007":25,"1008":25,"1009":45,"1017":2,"1018":80,"1020":100,"1021":70,"1022":5}},{"voice":0,"name":"Recipe Soft Kick","category":"Acoustic","tags":["soft"],"values":{"1000":-27,"1002":0,"1004":7,"1005":28,"1006":25,"1007":22,"1008":25,"1009":30}},{"voice":0,"name":"SOS 808","category":"808","tags":["long","boomy"],"values":{"1000":-31,"1002":0,"1004":0,"1005":65,"1006":20,"1007":70,"1008":40,"1009":3,"1010":10,"1011":10,"1012":1,"1017":2,"1018":20}},{"voice":0,"name":"SOS 909","category":"909","tags":["punchy"],"values":{"1000":-28,"1002":0,"1004":0,"1005":30,"1006":30,"1007":35,"1008":30,"1009":50,"1010":10,"1011":40,"1012":1,"1017":2,"1018":70}},{"voice":0,"name":"Sub Drop","category":"Sub","tags":["long","boomy","clean"],"values":{"1000":-35,"1005":66,"1006":65,"1007":35,"1009":20}},{"voice":0,"name":"Sub Pulse","category":"Sub","tags":["short","boomy"],"values":{"1000":-32,"1005":40,"1007":15,"1009":30,"1020":60}},{"voice":0,"name":"Wobble","category":"FX","tags":["modulated","long"],"values":{"1000":-29,"1005":55,"1006":55,"1024":90,"1026":40,"1027":0,"1028":1,"1030":1}},{"voice":1,"name":"808 Tom High","category":"808","tags":["pitched","clean","short"],"values":{"2000":-10,"2005":30,"2007":20,"2009":35}},{"voice":1,"name":"808 Tom Low","category":"808","tags":["long","boomy","clean"],"values":{"2000":-22,"2005":40,"2007":25,"2009":35}},{"voice":1,"name":"808 Tom Mid","category":"808","tags":["pitched","clean"],"values":{"2000":-16,"2005":35,"2007":22,"2009":35}},{"voice":1,"name":"909 Tom","category":"909","tags":["punchy"],"values":{"2000":-15,"2002":1,"2005":30,"2007":18,"2009":60,"2013":15,"2015":4,"2016":1,"2017":2,"2018":60,"2019":60}},{"voice":1,"name":"Bongo","category":"Perc","tags":["short","bright"],"values":{"2000":0,"2005":12,"2007":6,"2009":25,"2017":3,"2018":60}},{"voice":1,"name":"Conga","category":"Perc","tags":["short","pitched"],"values":{"2000":-7,"2005":18,"2007":8,"2009":30,"2017":0,"2018":70}},{"voice":1,"name":"Cowbell","category":"Perc","tags":["metallic","pitched"],"values":{"2000":5,"2002":3,"2005":22,"2013":64,"2014":13,"2015":3,"2016":1,"2020":95,"2021":40,"2022":2}},{"voice":1,"name":"Floor Tom","category":"Acoustic","tags":["long","dark"],"values":{"2000":-20,"2002":1,"2005":42,"2007":30,"2009":20,"2013":12,"2015":4,"2016":1,"2017":12,"2018":90,"2019":100,"2020":85}},{"voice":1,"name":"FM Bell Tom","category":"FM","tags":["metallic","pitched","long"],"values":{"2000":-5,"2005":45,"2006":55,"2013":60,"2014":7}},{"voice":1,"name":"Maquina Tom 01 Low","category":"808","tags":["long","boomy","dark"],"values":{"2000":-22,"2005":40,"2006":30,"2007":25,"2009":35}},{"voice":1,"name":"Rack Tom","category":"Acoustic","tags":["punchy"],"values":{"2000":-13,"2002":1,"2005":32,"2007":22,"2009":25,"2013":10,"2015":4,"2016":1,"2017":12,"2018":80,"2019":80}},{"voice":1,"name":"Recipe 808 Cowbell","category":"Perc","tags":["metallic","pitched"],"values":{"2000":11,"2002":3,"2004":0,"2005":35,"2006":3,"2009":0,"2013":63,"2014":18,"2015":3,"2016":1,"2020":92,"2021":70,"2022":2}},{"voice":1,"name":"Siren Drop","category":"FX","tags":["modulated","long"],"values":{"2000":-8,"2005":50,"2007":60,"2009":127,"2024":100,"2026":30,"2030":2}},{"voice":1,"name":"SOS Claves","category":"Perc","tags":["short","pitched","clean"],"values":{"2000":40,"2002":1,"2004":0,"2005":9,"2006":12,"2009":0,"2020":100,"2021":0,"2022":2}},{"voice":1,"name":"SOS Cowbell","category":"Perc","tags":["metallic","pitched"],"values":{"2000":13,"2001":60,"2002":3,"2004":0,"2005":45,"2006":3,"2009":0,"2013":70,"2014":20,"2015":3,"2016":1,"2020":80,"2021":30,"2022":2}},{"voice":1,"name":"SOS FM Shell","category":"FM","tags":["short","dirty"],"values":{"2000":-5,"2002":5,"2003":32,"2004":0,"2005":22,"2006":15,"2009":0,"2013":55,"2014":-38,"2015":0,"2016":0}},{"voice":1,"name":"Wood Block","category":"Perc","tags":["short","bright","pitched"],"values":{"2000":12,"2002":1,"2005":6,"2017":4,"2018":60}},{"voice":2,"name":"808 Snappy","category":"808","tags":["bright","short"],"values":{"3000":-6,"3002":127,"3003":95,"3007":16,"3019":40,"3021":1}},{"voice":2,"name":"808 Snare","category":"808","tags":["short","clean"],"values":{"3000":-6,"3002":110,"3003":70,"3004":0,"3007":14,"3009":20,"3010":10,"3012":50}},{"voice":2,"name":"909 Fat","category":"909","tags":["long","punchy"],"values":{"3000":-5,"3002":115,"3003":80,"3004":1,"3007":20,"3010":10,"3012":55,"3019":105,"3033":80}},{"voice":2,"name":"909 Snare","category":"909","tags":["punchy","bright"],"values":{"3000":-4,"3002":120,"3003":85,"3004":1,"3007":13,"3010":9,"3012":60,"3016":0,"3017":80,"3033":85}},{"voice":2,"name":"Acoustic Snare","category":"Acoustic","tags":["punchy"],"values":{"3000":-8,"3002":100,"3003":75,"3004":1,"3007":18,"3010":8,"3012":40,"3016":11,"3017":100,"3018":100,"3019":110}},{"voice":2,"name":"Brush","category":"Acoustic","tags":["soft","noisy","dark"],"values":{"3002":80,"3003":120,"3006":8,"3007":20,"3019":85,"3030":110}},{"voice":2,"name":"Clap Tight","category":"Clap","tags":["noisy","short"],"values":{"3002":105,"3003":127,"3006":4,"3007":10,"3008":3,"3016":9,"3017":90,"3019":100,"3020":15,"3021":2}},{"voice":2,"name":"Clap","category":"Clap","tags":["noisy"],"values":{"3002":100,"3003":127,"3006":7,"3007":18,"3008":4,"3016":9,"3017":100,"3019":95,"3020":20,"3021":2}},{"voice":2,"name":"Lo-Fi Snare","category":"Lo-Fi","tags":["lo-fi","dirty"],"values":{"3000":-6,"3003":80,"3007":15,"3010":10,"3012":50,"3032":80,"3033":100}},{"voice":2,"name":"Maquina Snare 01 Dry","category":"909","tags":["short","clean","bright"],"values":{"3000":-4,"3002":120,"3003":90,"3004":1,"3006":0,"3007":10,"3009":20,"3010":8,"3012":40,"3016":0,"3017":70,"3033":60}},{"voice":2,"name":"Maquina Snare 02 Room","category":"Acoustic","tags":["long","soft"],"values":{"3000":-6,"3002":127,"3003":100,"3004":0,"3006":0,"3007":45,"3009":7,"3010":15,"3011":20,"3012":25,"3019":72,"3020":40,"3021":1}},{"voice":2,"name":"Maquina Snare 03 Zap","category":"FX","tags":["pitched","bright","noisy"],"values":{"3000":0,"3003":50,"3004":1,"3006":0,"3007":14,"3010":28,"3012":127}},{"voice":2,"name":"Noise Burst","category":"Noise","tags":["noisy","bright","short"],"values":{"3003":127,"3007":15,"3019":60,"3021":1}},{"voice":2,"name":"Noise Tail","category":"Noise","tags":["noisy","long"],"values":{"3002":110,"3003":127,"3007":30,"3009":40,"3019":100}},{"voice":2,"name":"Recipe Clap","category":"Clap","tags":["noisy"],"values":{"3002":127,"3003":127,"3004":4,"3006":6,"3007":22,"3008":4,"3009":6,"3012":0,"3019":70,"3020":100,"3021":2}},{"voice":2,"name":"Recipe Dry Snare","category":"909","tags":["short","punchy"],"values":{"3000":-7,"3002":127,"3003":100,"3004":0,"3006":0,"3007":24,"3009":40,"3010":15,"3011":20,"3012":25,"3019":72,"3020":40,"3021":1}},{"voice":2,"name":"Recipe Robot Zap","category":"FX","tags":["pitched"],"values":{"3000":0,"3003":0,"3004":0,"3006":0,"3007":30,"3009":20,"3010":30,"3011":20,"3012":110}},{"voice":2,"name":"Recipe Room Snare","category":"Acoustic","tags":["long"],"values":{"3000":-7,"3002":127,"3003":100,"3004":0,"3006":0,"3007":50,"3009":7,"3010":15,"3011":20,"3012":25,"3019":72,"3020":40,"3021":1}},{"voice":2,"name":"Rim Click","category":"Rim","tags":["short","clean"],"values":{"3000":12,"3003":10,"3007":3,"3016":4,"3017":90}},{"voice":2,"name":"Rim Shot","category":"Rim","tags":["short","bright"],"values":{"3000":5,"3003":20,"3004":1,"3007":5,"3010":4,"3012":40,"3016":6,"3017":100,"3019":100,"3020":30,"3021":2}},{"voice":2,"name":"SOS Snare","category":"Acoustic","tags":["punchy","clean"],"values":{"3000":-7,"3001":10,"3002":127,"3003":95,"3004":1,"3006":0,"3007":35,"3009":15,"3010":10,"3011":20,"3012":8,"3013":20,"3014":40,"3019":95,"3020":45,"3021":2}},{"voice":2,"name":"Zap Snare","category":"FX","tags":["pitched","bright"],"values":{"3000":0,"3003":50,"3007":16,"3010":30,"3012":127}},{"voice":3,"name":"Acoustic Crash","category":"Acoustic","tags":["bright","metallic"],"values":{"4000":30,"4002":3,"4005":62,"4007":30,"4011":10,"4012":23,"4013":100,"4014":100,"4015":3,"4016":3,"4017":8,"4018":70,"4020":70}},{"voice":3,"name":"Analog Crash","category":"Analog","tags":["bright","metallic"],"values":{"4000":40,"4002":3,"4005":60,"4007":30,"4011":10,"4012":23,"4013":100,"4014":100,"4015":3,"4016":3,"4020":70}},{"voice":3,"name":"Analog Ride","category":"Analog","tags":["metallic"],"values":{"4000":30,"4002":3,"4005":50,"4007":30,"4011":17,"4012":31,"4013":60,"4014":60,"4015":3,"4016":3,"4020":85}},{"voice":3,"name":"China","category":"Acoustic","tags":["dirty","metallic"],"values":{"4000":40,"4002":3,"4005":50,"4007":30,"4011":47,"4012":23,"4013":110,"4014":90,"4015":3,"4016":3,"4020":95,"4021":40,"4022":5,"4034":110}},{"voice":3,"name":"Gong","category":"Metallic","tags":["dark","long","metallic"],"values":{"4000":-5,"4002":0,"4005":65,"4007":30,"4011":2,"4012":9,"4013":80,"4014":60,"4015":0,"4016":0,"4020":90,"4022":0}},{"voice":3,"name":"Lo-Fi Crash","category":"Lo-Fi","tags":["lo-fi","metallic"],"values":{"4000":40,"4002":3,"4005":55,"4007":30,"4011":10,"4012":23,"4013":100,"4014":100,"4015":3,"4016":3,"4020":70,"4033":70}},{"voice":3,"name":"Maquina Cymbal 01 Ride","category":"Metallic","tags":["metallic","long","dark"],"values":{"4000":30,"4002":3,"4004":0,"4005":55,"4007":8,"4011":17,"4012":31,"4013":60,"4014":60,"4015":3,"4016":3,"4020":110,"4021":80,"4022":2}},{"voice":3,"name":"Recipe Bell","category":"FX","tags":["long","metallic","pitched"],"values":{"4000":20,"4002":0,"4004":0,"4005":70,"4007":10,"4011":27,"4012":41,"4013":70,"4014":40,"4015":0,"4016":0,"4020":95,"4021":60,"4022":2,"4033":90}},{"voice":3,"name":"Recipe Ride","category":"Metallic","tags":["long","metallic","modulated"],"values":{"4000":50,"4002":3,"4004":0,"4005":80,"4007":5,"4011":40,"4012":58,"4013":120,"4014":120,"4015":3,"4016":3,"4020":115,"4021":100,"4022":2,"4024":12,"4026":20,"4027":0,"4030":21,"4031":90}},{"voice":3,"name":"Reverse Swell","category":"FX","tags":["modulated","metallic"],"values":{"4000":40,"4002":3,"4004":90,"4005":40,"4007":30,"4011":10,"4012":23,"4013":100,"4014":100,"4015":3,"4016":3,"4020":60,"4024":70,"4026":30,"4030":21}},{"voice":3,"name":"Ride Bell","category":"Metallic","tags":["metallic","pitched"],"values":{"4000":24,"4002":3,"4005":40,"4007":30,"4011":31,"4012":17,"4013":50,"4014":30,"4015":0,"4016":0,"4020":100,"4021":30,"4022":2}},{"voice":3,"name":"Sizzle Crash","category":"Noise","tags":["bright","noisy","metallic"],"values":{"4000":40,"4002":3,"4005":60,"4007":30,"4011":10,"4012":23,"4013":100,"4014":40,"4015":3,"4016":4,"4020":75}},{"voice":3,"name":"SOS 808 Cymbal","category":"Analog","tags":["long","metallic"],"values":{"4000":12,"4002":3,"4004":0,"4005":85,"4007":8,"4011":19,"4012":6,"4013":110,"4014":110,"4015":3,"4016":3,"4020":110,"4021":30,"4022":2,"4031":95}},{"voice":3,"name":"Splash","category":"Acoustic","tags":["short","bright","metallic"],"values":{"4000":40,"4002":3,"4005":30,"4007":30,"4011":17,"4012":31,"4013":100,"4014":100,"4015":3,"4016":3,"4020":80}},{"voice":4,"name":"Acoustic Hat","category":"Acoustic","tags":["bright"],"values":{"5000":67,"5002":4,"5005":6,"5010":50,"5012":80,"5013":0,"5014":3,"5016":8,"5017":80,"5019":100}},{"voice":4,"name":"Analog Bright","category":"Analog","tags":["bright","short"],"values":{"5000":30,"5002":3,"5005":4,"5010":40,"5011":55,"5014":3,"5015":3,"5019":110,"5020":20}},{"voice":4,"name":"Analog Hat","category":"Analog","tags":["short","metallic"],"values":{"5000":30,"5002":3,"5005":5,"5010":40,"5011":55,"5014":3,"5015":3,"5019":100}},{"voice":4,"name":"Hat Sweep","category":"FX","tags":["modulated"],"values":{"5000":67,"5002":4,"5005":10,"5012":0,"5013":0,"5019":90,"5020":50,"5021":3,"5023":60,"5025":50,"5027":1,"5029":20}},{"voice":4,"name":"Lo-Fi Hat","category":"Lo-Fi","tags":["lo-fi","short"],"values":{"5000":30,"5002":3,"5005":5,"5010":40,"5011":55,"5014":3,"5015":3,"5019":100,"5032":70}},{"voice":4,"name":"Maquina Hat 01 Closed","category":"Metallic","tags":["short","metallic","bright"],"values":{"5000":50,"5002":3,"5004":0,"5005":6,"5006":4,"5010":40,"5011":58,"5012":120,"5013":120,"5014":3,"5015":3,"5019":125,"5020":10,"5021":1}},{"voice":4,"name":"Maquina Hat 02 Open","category":"Metallic","tags":["long","metallic","bright"],"values":{"5000":50,"5002":3,"5004":0,"5005":40,"5006":6,"5010":40,"5011":58,"5012":120,"5013":120,"5014":3,"5015":3,"5019":115,"5020":10,"5021":1}},{"voice":4,"name":"Metallic Hat","category":"Metallic","tags":["metallic"],"values":{"5000":33,"5002":3,"5005":6,"5010":45,"5011":26,"5014":3,"5015":3,"5019":110,"5020":50,"5021":2}},{"voice":4,"name":"Metallic Tick","category":"Metallic","tags":["short","metallic"],"values":{"5000":38,"5002":3,"5005":2,"5010":50,"5014":3,"5019":105}},{"voice":4,"name":"Noise Hat","category":"Noise","tags":["noisy","bright"],"values":{"5000":67,"5002":4,"5005":4,"5012":0,"5013":0,"5019":105}},{"voice":4,"name":"Pedal Hat","category":"Acoustic","tags":["dark","soft","short"],"values":{"5000":55,"5002":4,"5005":4,"5010":45,"5012":60,"5013":0,"5014":3,"5019":110,"5021":0}},{"voice":4,"name":"Recipe Closed Hat","category":"Metallic","tags":["short","metallic","bright"],"values":{"5000":50,"5002":3,"5004":0,"5005":8,"5006":5,"5010":40,"5011":58,"5012":120,"5013":120,"5014":3,"5015":3,"5019":120,"5020":10,"5021":1}},{"voice":4,"name":"Recipe Noise Hat","category":"Noise","tags":["short","noisy"],"values":{"5000":67,"5002":4,"5004":0,"5005":10,"5006":5,"5012":0,"5013":0,"5019":120,"5020":10,"5021":1}},{"voice":4,"name":"Recipe Open Hat","category":"Metallic","tags":["long","metallic","bright"],"values":{"5000":50,"5002":3,"5004":0,"5005":40,"5006":6,"5010":40,"5011":58,"5012":120,"5013":120,"5014":3,"5015":3,"5019":120,"5020":10,"5021":1}},{"voice":4,"name":"Shaker","category":"Noise","tags":["soft","noisy"],"values":{"5000":60,"5002":4,"5004":10,"5005":8,"5012":0,"5013":0,"5019":105,"5021":2}},{"voice":4,"name":"SOS 808 Hat","category":"Analog","tags":["short","metallic"],"values":{"5000":12,"5002":3,"5004":0,"5005":10,"5006":5,"5010":19,"5011":6,"5012":110,"5013":110,"5014":3,"5015":3,"5019":118,"5020":15,"5021":1}}]'), e2 = {
+  presets: Za
+}, Tn = e2.presets;
+function vi(e) {
   const t = /* @__PURE__ */ new Map();
-  for (const i of Es) {
-    if (i.voice !== e) continue;
-    const o = t.get(i.category) ?? [];
-    o.push(i), t.set(i.category, o);
+  for (const s of Tn) {
+    if (s.voice !== e) continue;
+    const i = t.get(s.category) ?? [];
+    i.push(s), t.set(s.category, i);
   }
   return [...t];
 }
-function Jl(e, t) {
-  const i = { ...e, [be.voice]: t.voice };
-  for (const o of ht[t.voice].params) i[o.id] = t.values[o.id] ?? o.default;
-  return i;
+function t2(e, t) {
+  const s = { ...e, [Be.voice]: t.voice };
+  for (const i of ft[t.voice].params) s[i.id] = t.values[i.id] ?? i.default;
+  return s;
 }
-const Yl = { class: "device" }, Zl = { class: "titlebar" }, Ql = { class: "lbl" }, ec = {
+const s2 = { class: "device" }, i2 = { class: "titlebar" }, n2 = { class: "lbl" }, o2 = {
   key: 0,
   selected: ""
-}, tc = ["label"], ic = ["value", "selected"], oc = {
+}, a2 = ["label"], r2 = ["value", "selected"], l2 = {
   class: "voicedots",
   "aria-hidden": "true"
-}, nc = ["disabled", "title"], sc = ["disabled", "title"], ac = { class: "editor lxr" }, rc = { class: "sec" }, lc = { class: "voices" }, cc = ["aria-pressed", "onPointerenter", "onPointerleave", "onClick"], uc = { class: "engname" }, fc = ["aria-label"], dc = { class: "row spread globals" }, mc = { class: "visual" }, pc = ["value"], hc = { class: "sec panel" }, gc = { class: "rowtitle" }, vc = { class: "cards" }, yc = { class: "controls" }, bc = {
+}, d2 = ["disabled", "title"], c2 = ["disabled", "title"], m2 = { class: "editor lxr" }, H2 = { class: "sec" }, z2 = { class: "voices" }, u2 = ["aria-pressed", "onPointerenter", "onPointerleave", "onClick"], f2 = { class: "engname" }, h2 = ["aria-label"], p2 = { class: "row spread globals" }, k2 = { class: "visual" }, B2 = ["value"], g2 = { class: "sec panel" }, v2 = { class: "rowtitle" }, x2 = { class: "cards" }, y2 = { class: "controls" }, b2 = {
   key: 0,
   class: "divider",
   "aria-hidden": "true"
-}, xc = /* @__PURE__ */ Ti({
+}, _2 = /* @__PURE__ */ Rs({
   __name: "LxrEditor",
   setup(e) {
-    const t = ot(Qt), i = se(() => t.values[be.voice]), o = se(() => ht[i.value]), n = se(() => Ul(o.value)), s = se(() => wn(i.value)), a = se(() => Es.some((u) => u.voice === i.value && u.name === t.presetName.value));
-    function r(u) {
-      const [m, p] = u.target.value.split(":").map(Number), b = wn(m).flatMap(([, S]) => S)[p];
-      b && t.applyValues(Jl(t.values, b), b.name);
+    const t = it(Zt), s = oe(() => t.values[Be.voice]), i = oe(() => ft[s.value]), n = oe(() => Ya(i.value)), o = oe(() => vi(s.value)), a = oe(() => Tn.some((c) => c.voice === s.value && c.name === t.presetName.value));
+    function r(c) {
+      const [z, u] = c.target.value.split(":").map(Number), k = vi(z).flatMap(([, _]) => _)[u];
+      k && t.applyValues(t2(t.values, k), k.name);
     }
     function l() {
-      const u = Oo(), m = { ...t.values };
-      for (const p of o.value.params) m[p.id] = u[p.id];
-      t.applyValues(m, "Init");
+      const c = Q1(), z = { ...t.values };
+      for (const u of i.value.params) z[u.id] = c[u.id];
+      t.applyValues(z, "Init");
     }
-    function d(u) {
-      if (!(u.metaKey || u.ctrlKey) || u.altKey) return;
-      const m = u.key.toLowerCase(), p = m === "z" ? u.shiftKey ? "redo" : "undo" : m === "y" && u.ctrlKey && !u.metaKey ? "redo" : null;
-      if (!p) return;
-      const b = u.target;
-      b && (b.tagName === "INPUT" || b.tagName === "TEXTAREA" || b.isContentEditable) || (u.preventDefault(), t.requestHistory(p));
+    function H(c) {
+      if (!(c.metaKey || c.ctrlKey) || c.altKey) return;
+      const z = c.key.toLowerCase(), u = z === "z" ? c.shiftKey ? "redo" : "undo" : z === "y" && c.ctrlKey && !c.metaKey ? "redo" : null;
+      if (!u) return;
+      const k = c.target;
+      k && (k.tagName === "INPUT" || k.tagName === "TEXTAREA" || k.isContentEditable) || (c.preventDefault(), t.requestHistory(u));
     }
-    return (u, m) => (N(), K("div", {
+    return (c, z) => (q(), I("div", {
       class: "scroller",
-      onKeydown: d
+      onKeydown: H
     }, [
-      H("div", Yl, [
-        H("div", Zl, [
-          m[9] || (m[9] = H("span", {
+      T("div", s2, [
+        T("div", i2, [
+          z[9] || (z[9] = T("span", {
             class: "onoff",
             "aria-hidden": "true"
           }, null, -1)),
-          m[10] || (m[10] = H("h1", null, "LXR Drums", -1)),
-          H("span", Ql, re(o.value.name) + " · LXR-02 drum voice", 1),
-          m[11] || (m[11] = H("span", { class: "sp" }, null, -1)),
-          H("select", {
+          z[10] || (z[10] = T("h1", null, "LXR Drums", -1)),
+          T("span", n2, re(i.value.name) + " · LXR-02 drum voice", 1),
+          z[11] || (z[11] = T("span", { class: "sp" }, null, -1)),
+          T("select", {
             "aria-label": "Preset",
             onChange: r
           }, [
-            a.value ? Bi("", !0) : (N(), K("option", ec, re(R(t).presetName.value), 1)),
-            (N(!0), K(ie, null, Qe(s.value, ([p, b]) => (N(), K("optgroup", {
-              key: p,
-              label: p
+            a.value ? $s("", !0) : (q(), I("option", o2, re(M(t).presetName.value), 1)),
+            (q(!0), I(se, null, Ze(o.value, ([u, k]) => (q(), I("optgroup", {
+              key: u,
+              label: u
             }, [
-              (N(!0), K(ie, null, Qe(b, (S) => (N(), K("option", {
-                key: S.name,
-                value: `${i.value}:${s.value.flatMap(([, T]) => T).indexOf(S)}`,
-                selected: a.value && S.name === R(t).presetName.value
-              }, re(S.name), 9, ic))), 128))
-            ], 8, tc))), 128))
+              (q(!0), I(se, null, Ze(k, (_) => (q(), I("option", {
+                key: _.name,
+                value: `${s.value}:${o.value.flatMap(([, R]) => R).indexOf(_)}`,
+                selected: a.value && _.name === M(t).presetName.value
+              }, re(_.name), 9, r2))), 128))
+            ], 8, a2))), 128))
           ], 32),
-          H("span", oc, [
-            H("i", {
-              class: Xt({ on: R(t).activity.value > 0 })
+          T("span", l2, [
+            T("i", {
+              class: Gt({ on: M(t).activity.value > 0 })
             }, null, 2)
           ]),
-          R(t).history.value ? (N(), K(ie, { key: 0 }, [
-            H("button", {
+          M(t).history.value ? (q(), I(se, { key: 0 }, [
+            T("button", {
               class: "pill",
-              disabled: !R(t).history.value.canUndo,
+              disabled: !M(t).history.value.canUndo,
               "aria-label": "Undo",
-              title: R(t).history.value.undoLabel ? `Undo ${R(t).history.value.undoLabel}` : "Undo",
-              onClick: m[0] || (m[0] = (p) => R(t).requestHistory("undo"))
-            }, "↶", 8, nc),
-            H("button", {
+              title: M(t).history.value.undoLabel ? `Undo ${M(t).history.value.undoLabel}` : "Undo",
+              onClick: z[0] || (z[0] = (u) => M(t).requestHistory("undo"))
+            }, "↶", 8, d2),
+            T("button", {
               class: "pill",
-              disabled: !R(t).history.value.canRedo,
+              disabled: !M(t).history.value.canRedo,
               "aria-label": "Redo",
-              title: R(t).history.value.redoLabel ? `Redo ${R(t).history.value.redoLabel}` : "Redo",
-              onClick: m[1] || (m[1] = (p) => R(t).requestHistory("redo"))
-            }, "↷", 8, sc)
-          ], 64)) : Bi("", !0),
-          H("button", {
+              title: M(t).history.value.redoLabel ? `Redo ${M(t).history.value.redoLabel}` : "Redo",
+              onClick: z[1] || (z[1] = (u) => M(t).requestHistory("redo"))
+            }, "↷", 8, c2)
+          ], 64)) : $s("", !0),
+          T("button", {
             class: "pill",
             title: "Reset this voice to the Initkit",
             onClick: l
           }, "Init")
         ]),
-        H("div", ac, [
-          H("section", rc, [
-            H("h2", null, [
-              m[12] || (m[12] = H("span", null, "Voice", -1)),
-              H("span", null, re(i.value + 1) + " / " + re(R(ht).length), 1)
+        T("div", m2, [
+          T("section", H2, [
+            T("h2", null, [
+              z[12] || (z[12] = T("span", null, "Voice", -1)),
+              T("span", null, re(s.value + 1) + " / " + re(M(ft).length), 1)
             ]),
-            H("div", lc, [
-              (N(!0), K(ie, null, Qe(R(ht), (p) => (N(), K("button", {
-                key: p.id,
+            T("div", z2, [
+              (q(!0), I(se, null, Ze(M(ft), (u) => (q(), I("button", {
+                key: u.id,
                 class: "eb",
-                "aria-pressed": p.index === i.value,
-                onPointerenter: (b) => R(t).setHover({ kind: "algorithm", voice: p.index }),
-                onPointerleave: (b) => R(t).setHover({ kind: "algorithm", voice: p.index }, !0),
-                onClick: (b) => R(t).set(R(be).voice, p.index)
-              }, re(p.name), 41, cc))), 128))
+                "aria-pressed": u.index === s.value,
+                onPointerenter: (k) => M(t).setHover({ kind: "algorithm", voice: u.index }),
+                onPointerleave: (k) => M(t).setHover({ kind: "algorithm", voice: u.index }, !0),
+                onClick: (k) => M(t).set(M(Be).voice, u.index)
+              }, re(u.name), 41, u2))), 128))
             ]),
-            H("div", uc, [
-              H("b", null, re(o.value.name), 1),
-              H("span", {
+            T("div", f2, [
+              T("b", null, re(i.value.name), 1),
+              T("span", {
                 class: "infoicon",
                 tabindex: "0",
                 role: "img",
-                "aria-label": `How the ${o.value.name} voice works`,
-                onPointerenter: m[2] || (m[2] = (p) => R(t).setHover({ kind: "algorithm", voice: i.value })),
-                onPointerleave: m[3] || (m[3] = (p) => R(t).setHover({ kind: "algorithm", voice: i.value }, !0)),
-                onFocus: m[4] || (m[4] = (p) => R(t).setHover({ kind: "algorithm", voice: i.value })),
-                onBlur: m[5] || (m[5] = (p) => R(t).setHover({ kind: "algorithm", voice: i.value }, !0))
-              }, "i", 40, fc)
+                "aria-label": `How the ${i.value.name} voice works`,
+                onPointerenter: z[2] || (z[2] = (u) => M(t).setHover({ kind: "algorithm", voice: s.value })),
+                onPointerleave: z[3] || (z[3] = (u) => M(t).setHover({ kind: "algorithm", voice: s.value }, !0)),
+                onFocus: z[4] || (z[4] = (u) => M(t).setHover({ kind: "algorithm", voice: s.value })),
+                onBlur: z[5] || (z[5] = (u) => M(t).setHover({ kind: "algorithm", voice: s.value }, !0))
+              }, "i", 40, h2)
             ]),
-            H("div", dc, [
-              fe(vn, {
-                id: R(be).keyTrack
+            T("div", p2, [
+              me(hi, {
+                id: M(Be).keyTrack
               }, null, 8, ["id"]),
-              fe(_n, {
-                id: R(be).gain
+              me(gi, {
+                id: M(Be).gain
               }, null, 8, ["id"]),
-              H("div", {
+              T("div", {
                 class: "ctl",
-                onPointerenter: m[7] || (m[7] = (p) => R(t).setHover({ kind: "param", id: R(be).tempo, name: "Tempo" })),
-                onPointerleave: m[8] || (m[8] = (p) => R(t).setHover({ kind: "param", id: R(be).tempo, name: "Tempo" }, !0))
+                onPointerenter: z[7] || (z[7] = (u) => M(t).setHover({ kind: "param", id: M(Be).tempo, name: "Tempo" })),
+                onPointerleave: z[8] || (z[8] = (u) => M(t).setHover({ kind: "param", id: M(Be).tempo, name: "Tempo" }, !0))
               }, [
-                H("div", mc, [
-                  H("input", {
+                T("div", k2, [
+                  T("input", {
                     class: "num",
                     type: "number",
                     min: "20",
                     max: "300",
                     step: "1",
-                    value: R(t).values[R(be).tempo],
+                    value: M(t).values[M(Be).tempo],
                     "aria-label": "Tempo",
-                    onChange: m[6] || (m[6] = (p) => R(t).set(R(be).tempo, Number(p.target.value)))
-                  }, null, 40, pc)
+                    onChange: z[6] || (z[6] = (u) => M(t).set(M(Be).tempo, Number(u.target.value)))
+                  }, null, 40, B2)
                 ]),
-                m[13] || (m[13] = H("div", { class: "kname" }, "Tempo", -1))
+                z[13] || (z[13] = T("div", { class: "kname" }, "Tempo", -1))
               ], 32)
             ]),
-            fe(Dl, {
-              placeholder: `Hover a control for what it does on the ${o.value.name}, or the i for how the voice works.`
+            me(Wa, {
+              placeholder: `Hover a control for what it does on the ${i.value.name}, or the i for how the voice works.`
             }, null, 8, ["placeholder"])
           ]),
-          H("section", hc, [
-            (N(!0), K(ie, null, Qe(n.value, (p) => (N(), K("div", {
-              key: p.title,
+          T("section", g2, [
+            (q(!0), I(se, null, Ze(n.value, (u) => (q(), I("div", {
+              key: u.title,
               class: "panelrow"
             }, [
-              H("div", gc, re(p.title), 1),
-              H("div", vc, [
-                (N(!0), K(ie, null, Qe(p.sections, (b) => (N(), K("div", {
-                  key: b.key,
+              T("div", v2, re(u.title), 1),
+              T("div", x2, [
+                (q(!0), I(se, null, Ze(u.sections, (k) => (q(), I("div", {
+                  key: k.key,
                   class: "card",
-                  style: Gt({ flexGrow: b.units, minWidth: `${b.units + 20}px` })
+                  style: Ut({ flexGrow: k.units, minWidth: `${k.units + 20}px` })
                 }, [
-                  H("h3", null, re(b.title), 1),
-                  H("div", yc, [
-                    (N(!0), K(ie, null, Qe(b.controls, (S) => (N(), K(ie, {
-                      key: S.param.id
+                  T("h3", null, re(k.title), 1),
+                  T("div", y2, [
+                    (q(!0), I(se, null, Ze(k.controls, (_) => (q(), I(se, {
+                      key: _.param.id
                     }, [
-                      S.breakBefore ? (N(), K("span", bc)) : Bi("", !0),
-                      S.param.kind === "int" ? (N(), ao(_n, {
+                      _.breakBefore ? (q(), I("span", b2)) : $s("", !0),
+                      _.param.kind === "int" ? (q(), l1(gi, {
                         key: 1,
-                        id: S.param.id,
-                        name: S.label
-                      }, null, 8, ["id", "name"])) : (N(), ao(vn, {
+                        id: _.param.id,
+                        name: _.label
+                      }, null, 8, ["id", "name"])) : (q(), l1(hi, {
                         key: 2,
-                        id: S.param.id,
-                        name: S.label,
-                        width: R(Ds)(S)
+                        id: _.param.id,
+                        name: _.label,
+                        width: M(An)(_)
                       }, null, 8, ["id", "name", "width"]))
                     ], 64))), 128))
                   ])
@@ -4819,23 +4965,23 @@ const Yl = { class: "device" }, Zl = { class: "titlebar" }, Ql = { class: "lbl" 
     ], 32));
   }
 });
-class kn extends HTMLElement {
+class xi extends HTMLElement {
   constructor() {
     super();
-    Ri(this, "app");
-    Ri(this, "store", wl({
-      parameters: (i, o) => this.dispatchEvent(new CustomEvent("parameters-change", {
-        detail: { changes: i, gesture: o },
+    Ms(this, "app");
+    Ms(this, "store", Qa({
+      parameters: (s, i) => this.dispatchEvent(new CustomEvent("parameters-change", {
+        detail: { changes: s, gesture: i },
         bubbles: !0,
         composed: !0
       })),
-      history: (i) => this.dispatchEvent(new CustomEvent("history-request", {
-        detail: { action: i },
+      history: (s) => this.dispatchEvent(new CustomEvent("history-request", {
+        detail: { action: s },
         bubbles: !0,
         composed: !0
       })),
-      preset: (i) => this.dispatchEvent(new CustomEvent("preset-change", {
-        detail: { state: i, values: this.store.getParameterValues() },
+      preset: (s) => this.dispatchEvent(new CustomEvent("preset-change", {
+        detail: { state: s, values: this.store.getParameterValues() },
         bubbles: !0,
         composed: !0
       }))
@@ -4844,17 +4990,17 @@ class kn extends HTMLElement {
   }
   connectedCallback() {
     if (this.app) return;
-    const i = document.createElement("style");
-    i.textContent = gl;
-    const o = document.createElement("div");
-    this.shadowRoot.replaceChildren(i, o);
+    const s = document.createElement("style");
+    s.textContent = ka;
+    const i = document.createElement("div");
+    this.shadowRoot.replaceChildren(s, i);
     const n = this.store;
-    this.app = ml({ render: () => Hr(xc) }), this.app.provide(Qt, n), this.app.mount(o);
+    this.app = fa({ render: () => Do(_2) }), this.app.provide(Zt, n), this.app.mount(i);
   }
   disconnectedCallback() {
     queueMicrotask(() => {
-      var i;
-      this.isConnected || ((i = this.app) == null || i.unmount(), this.app = void 0);
+      var s;
+      this.isConnected || ((s = this.app) == null || s.unmount(), this.app = void 0);
     });
   }
   getState() {
@@ -4864,33 +5010,33 @@ class kn extends HTMLElement {
     return this.store.getParameterValues();
   }
   /** Silent hydration. Accepts a LxrState, a value map, or JSON text. Throws on bad input without mutating. */
-  loadState(i) {
-    this.store.loadState(i);
+  loadState(s) {
+    this.store.loadState(s);
   }
   /** Silent value updates; unknown ids and non-finite values are ignored. */
-  setParameters(i) {
-    this.store.setParameters(i);
+  setParameters(s) {
+    this.store.setParameters(s);
   }
   /** A host history's availability: shows undo/redo buttons in the title bar; null hides them. */
-  set historyState(i) {
-    this.store.history.value = i ? { ...i } : null;
+  set historyState(s) {
+    this.store.history.value = s ? { ...s } : null;
   }
   get historyState() {
     return this.store.history.value;
   }
   /** 1 while the drum sounds, shown in the title bar. */
-  set voiceActivity(i) {
-    this.store.activity.value = i;
+  set voiceActivity(s) {
+    this.store.activity.value = s;
   }
   get voiceActivity() {
     return this.store.activity.value;
   }
 }
-function kc() {
+function L2() {
   const e = customElements.get("lxr-editor");
-  return e || (customElements.define("lxr-editor", kn), kn);
+  return e || (customElements.define("lxr-editor", xi), xi);
 }
 export {
-  kn as LxrEditorElement,
-  kc as registerLxrEditor
+  xi as LxrEditorElement,
+  L2 as registerLxrEditor
 };
