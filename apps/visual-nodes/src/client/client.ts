@@ -3,13 +3,18 @@
 // tools. It knows nothing about any UI toolkit; hand it the objects to keep
 // up to date (a UI passes reactive ones) and listen for what changed.
 import { applyCommands, emptyDoc, type Command, type GraphDoc, type ParamValue } from "../runtime/doc.ts";
-import type { NodeInfo, RuntimeStats } from "../runtime/runtime.ts";
+import type { ChannelValue } from "../runtime/ops/kit.ts";
+import type { NodeInfo, RuntimeStats, TypeInfo } from "../runtime/runtime.ts";
 import type { RpcMessage, Transport } from "../runtime/transport.ts";
 
 export interface ClientState {
   ready: boolean;
   doc: GraphDoc;
   info: Record<string, NodeInfo>;
+  /** The operator types there are; changes when a script type file does. */
+  types: TypeInfo[];
+  /** Script type files that did not load, by type. */
+  typeProblems: Record<string, string>;
 }
 
 export interface MonitorFrame {
@@ -17,11 +22,13 @@ export interface MonitorFrame {
   signals: Record<string, number>;
   /** Resolved values of params driven by expressions, by node. */
   exprs: Record<string, Record<string, ParamValue>>;
+  /** Script nodes' channel values, by node. */
+  channels: Record<string, Record<string, ChannelValue>>;
   history: { undo: number; redo: number };
 }
 
 export function emptyClientState(): ClientState {
-  return { ready: false, doc: emptyDoc(), info: {} };
+  return { ready: false, doc: emptyDoc(), info: {}, types: [], typeProblems: {} };
 }
 
 export class RuntimeClient {
@@ -39,7 +46,8 @@ export class RuntimeClient {
   }
 
   async connect(topics: string[] = ["doc", "info", "monitor"]): Promise<void> {
-    const hello = (await this.request("initialize", { subscribe: topics })) as { doc: GraphDoc; info: Record<string, NodeInfo> };
+    const hello = (await this.request("initialize", { subscribe: topics })) as { doc: GraphDoc; info: Record<string, NodeInfo>; types: TypeInfo[] };
+    this.state.types = hello.types;
     this.reset(hello.doc, hello.info);
     this.state.ready = true;
   }
@@ -106,6 +114,10 @@ export class RuntimeClient {
           if (info) this.state.info[id] = info;
           else delete this.state.info[id];
         }
+        break;
+      case "notifications/types/changed":
+        this.state.types = params!.types as TypeInfo[];
+        this.state.typeProblems = params!.problems as Record<string, string>;
         break;
       case "notifications/monitor":
         for (const listener of this.monitorListeners) listener(params as unknown as MonitorFrame);

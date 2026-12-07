@@ -28,6 +28,7 @@
   --c-warn: #e6c84a;
   --c-on-tone: #111;
   --c-wire: #9a9a9a;
+  --c-read: #5fd4d0;
 
   --h-control: 26px;
   --h-row: 31px;
@@ -137,6 +138,11 @@ input.ui-number--typing { font: inherit; color: var(--c-text); text-align: cente
 .vn-node__flags { margin-left: auto; display: flex; align-items: center; gap: 2px; flex: none; }
 .vn-node__lamp { width: 6px; height: 6px; border-radius: 50%; background: var(--c-live); margin-right: 4px; }
 .vn-node__preview { display: block; width: 100%; height: calc(100% - 26px); background: #000; border-radius: 0 0 2px 2px; }
+.vn-node.is-script .vn-node__header { border-bottom: 1px solid var(--c-read); }
+.vn-node__channels { height: calc(100% - 26px); padding: 4px 8px; overflow: hidden; background: var(--c-surface-1); border-radius: 0 0 2px 2px; }
+.vn-channel { display: flex; justify-content: space-between; gap: 8px; height: 19px; align-items: center; font-family: var(--mono); font-size: 12px; }
+.vn-channel__name { color: var(--c-read); }
+.vn-channel__value { color: var(--c-text); }
 .vn-node__error { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; background: rgba(40, 0, 0, 0.85); color: var(--c-error); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .vn-flag { pointer-events: all; font: inherit; font-size: 11px; font-weight: 700; width: 20px; height: 18px; padding: 0; border: 1px solid var(--c-line); border-radius: var(--radius); background: var(--c-surface-4); color: var(--c-text-dim); cursor: pointer; }
@@ -159,6 +165,8 @@ input.ui-number--typing { font: inherit; color: var(--c-text); text-align: cente
 .vn-wire.is-delayed .vn-wire__line { stroke-dasharray: 7 5; stroke: var(--c-live); }
 .vn-wire__hit { stroke: transparent; stroke-width: 12; pointer-events: stroke; }
 .vn-wire:hover .vn-wire__line { stroke: #fff; stroke-width: 3; }
+.vn-read path { stroke: var(--c-read); stroke-width: 2.5; stroke-dasharray: 0.1 7; stroke-linecap: round; }
+.vn-read circle { fill: var(--c-read); }
 .vn-wire__band { stroke: var(--c-select); stroke-width: 2; stroke-dasharray: 4 4; }
 
 /* ---------- viewer ---------- */
@@ -219,3 +227,24 @@ input.ui-number--typing { font: inherit; color: var(--c-text); text-align: cente
 .vn-palette__type { font-weight: 600; flex: none; }
 .vn-palette__summary { color: var(--c-text-faint); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vn-palette__none { padding: 10px; color: var(--c-text-faint); }
+
+.vn-code__editor { border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); max-height: 60vh; overflow: auto; }
+.vn-code__editor .cm-editor { min-height: 180px; }
+
+/* ---------- comments ---------- */
+.vn-node.vn-comment { pointer-events: all; background: rgba(48, 44, 30, 0.82); border: 1px solid #5d5433; border-radius: 4px; overflow: hidden; color: #e9e2c8; }
+.vn-comment__body { padding: 8px 12px; font-size: 14px; line-height: 1.45; height: 100%; box-sizing: border-box; overflow: hidden; }
+.vn-comment__body.is-plain { white-space: pre-wrap; }
+.vn-comment__body > :first-child { margin-top: 0; }
+.vn-comment__body > :last-child { margin-bottom: 0; }
+.vn-comment__body h1 { font-size: 20px; margin: 0 0 6px; }
+.vn-comment__body h2 { font-size: 16px; margin: 8px 0 4px; }
+.vn-comment__body h3 { font-size: 14px; margin: 8px 0 4px; }
+.vn-comment__body p, .vn-comment__body ul, .vn-comment__body ol { margin: 0 0 6px; }
+.vn-comment__body ul, .vn-comment__body ol { padding-left: 20px; }
+.vn-comment__body code { font-family: var(--mono); font-size: 12.5px; background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 3px; color: #fff; }
+.vn-comment__body pre { background: rgba(0, 0, 0, 0.35); padding: 6px 8px; border-radius: 3px; overflow: hidden; }
+.vn-comment__body pre code { background: none; padding: 0; }
+.vn-comment__body a { color: var(--c-select); }
+.vn-comment__edit { pointer-events: all; width: 100%; height: 100%; box-sizing: border-box; resize: none; border: none; outline: 1px solid var(--c-select); background: var(--c-base); color: var(--c-text); font-family: var(--mono); font-size: 13px; line-height: 1.45; padding: 8px 12px; }
+.vn-comment__source { display: block; width: calc(100% - 20px); margin: 0 10px; min-height: 160px; box-sizing: border-box; resize: vertical; border: 1px solid var(--c-line); background: var(--c-base); color: var(--c-text); font-family: var(--mono); font-size: 12.5px; line-height: 1.45; padding: 6px 8px; }

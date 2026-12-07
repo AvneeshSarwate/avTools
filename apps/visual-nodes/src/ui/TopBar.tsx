@@ -40,6 +40,9 @@ function History() {
       <button ref={redo} type="button" className="ui-button" title="redo (Shift+Cmd/Ctrl+Z)" onClick={() => void call("history_redo")}>
         Redo
       </button>
+      <button type="button" className="ui-button" title="tidy the layout: columns left to right by what feeds what (one undo step)" onClick={() => void call("layout_tidy")}>
+        Tidy
+      </button>
     </>
   );
 }

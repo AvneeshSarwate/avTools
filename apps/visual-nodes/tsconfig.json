@@ -14,7 +14,10 @@
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@vn/script": ["./src/runtime/script.ts"]
+    }
   },
-  "include": ["src", "server", "tools", "vite.config.ts"]
+  "include": ["src", "nodes", "server", "tools", "vite.config.ts"]
 }

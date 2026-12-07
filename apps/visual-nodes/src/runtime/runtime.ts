@@ -7,13 +7,19 @@
 // render in dependency order, and only when something they depend on changed:
 // a param value, an input's content, or (for ops that read time) the clock. A
 // still graph costs nothing per frame.
+//
+// Script nodes have no picture: they keep channels, numbers that expressions
+// on other nodes read by the script node's name (`lfo1.rise`). Such a read is
+// a dependency like a wire: it orders the frame and may not form a loop.
 import { common, d, tgpu, type TgpuRoot } from "typegpu";
 import { createBlitter, type BlitSource, type Blitter } from "./blit.ts";
-import { applyCommands, cloneJson, emptyDoc, freeId, normalizeDoc, type Command, type GraphDoc, type NodeDoc, type ParamValue } from "./doc.ts";
-import { compileExpr, type CompiledExpr, type ExprScope } from "./expr.ts";
+import { applyCommand, applyCommands, cloneJson, emptyDoc, freeId, normalizeDoc, type Command, type GraphDoc, type NodeDoc, type ParamValue } from "./doc.ts";
+import { compileExpr, SCOPE_NAMES, type CompiledExpr, type ExprScope } from "./expr.ts";
 import { History } from "./history.ts";
-import { coerceParam, defaultOf, fragmentShell, Globals, schemaOfKind, uniformValue, type ParamSpec, type ShaderTop, type TopDefinition } from "./ops/kit.ts";
+import { coerceParam, defaultOf, fragmentShell, Globals, hasPicture, schemaOfKind, uniformValue, type ChannelValue, type ParamSpec, type ScriptTop, type ShaderTop, type TopDefinition } from "./ops/kit.ts";
 import { OPS } from "./ops/registry.ts";
+import { analyzeExpr, renameFree } from "./refs.ts";
+import { startTimed } from "./script.ts";
 import { buildWgslModule, MAX_WGSL_INPUTS, parseWgsl, type ParsedWgsl } from "./wgslTop.ts";
 
 /** Float, so feedback loops and stacked blends neither clip nor band. */
@@ -33,6 +39,27 @@ export interface NodeInfo {
   diagnostics: { line: number; message: string }[];
   /** Expression errors by param; such a param falls back to its value. */
   exprErrors: Record<string, string>;
+  /** Script nodes whose channels this node's expressions read. */
+  refs: string[];
+  /** A script node's channel names. */
+  channels: string[];
+  /** A script node's type file. */
+  source?: string;
+}
+
+/** An operator type as UIs and agents see it. */
+export interface TypeInfo {
+  type: string;
+  kind: TopDefinition["kind"];
+  category: TopDefinition["category"];
+  summary: string;
+  inputs: string[];
+  params: ParamSpec[];
+  /** False for script nodes: nothing to wire, show or capture. */
+  picture: boolean;
+  channels?: Record<string, ChannelValue>;
+  source?: string;
+  defaultCode?: string;
 }
 
 export interface RuntimeStats {
@@ -49,14 +76,28 @@ export interface RuntimeStats {
 interface ExprState {
   source: string;
   fn: CompiledExpr | null;
+  /** Ids of the script nodes it reads, in the order the function takes them. */
+  refs: string[];
+}
+
+interface ScriptState {
+  ch: Record<string, ChannelValue>;
+  /** What readers get: read-only, and a missing channel is an error that names it. */
+  view: object;
+  frame: ((clock: ExprScope) => unknown) | null;
+  started: boolean;
+  timed: { cancel(): void }[];
+  /** The current error came from the frame function, so a good frame clears it. */
+  frameFailed: boolean;
 }
 
 interface NodeState {
   id: string;
   type: string;
   def: TopDefinition | null;
-  texture: GPUTexture;
-  view: GPUTextureView;
+  /** Null for a script node. */
+  texture: GPUTexture | null;
+  view: GPUTextureView | null;
   /** Bumped whenever the texture's content changes. */
   version: number;
   /** Must render next frame. */
@@ -85,6 +126,7 @@ interface NodeState {
   copiedFrom: NodeState | null;
   copiedVersion: number;
   blit: BlitSource | null;
+  script: ScriptState | null;
   info: NodeInfo;
 }
 
@@ -109,6 +151,11 @@ export class VisualRuntime {
   readonly signals = new Map<string, number>();
   readonly stats: RuntimeStats = { fps: 0, cooked: 0, frameMs: 0, time: 0, frame: 0, playing: true };
 
+  /** Operator types by name: the built-in ops, plus the script types the host loads. */
+  readonly types = new Map<string, TopDefinition>(Object.entries(OPS));
+  /** Script type files that did not load, by type name. */
+  typeProblems: Record<string, string> = {};
+
   private states = new Map<string, NodeState>();
   private order: NodeState[] = [];
   private orderStale = true;
@@ -128,6 +175,7 @@ export class VisualRuntime {
   private resetListeners = new Set<Listener<[]>>();
   private infoListeners = new Set<Listener<[ids: string[]]>>();
   private frameListeners = new Set<Listener<[]>>();
+  private typesListeners = new Set<Listener<[]>>();
 
   private readonly scope: ExprScope = {
     t: 0,
@@ -173,6 +221,70 @@ export class VisualRuntime {
     return () => this.frameListeners.delete(listener);
   }
 
+  /** The set of operator types changed (a script type file was added, edited or removed). */
+  onTypes(listener: Listener<[]>): () => void {
+    this.typesListeners.add(listener);
+    return () => this.typesListeners.delete(listener);
+  }
+
+  // ---------- operator types ----------
+
+  /**
+   * Replace the script types (the host calls this at start and whenever a
+   * type file changes). Nodes of a type that changed start over with the new
+   * code; everything else keeps running.
+   */
+  setScriptTypes(defs: readonly ScriptTop[], problems: Record<string, string> = {}): void {
+    const next = new Map<string, ScriptTop>();
+    const refused: Record<string, string> = { ...problems };
+    for (const def of defs) {
+      if (OPS[def.type]) refused[def.type] = `"${def.type}" is a built-in op; name the file something else`;
+      else if (SCOPE_NAMES.has(def.type)) refused[def.type] = `"${def.type}" is a name expressions use; name the file something else`;
+      else next.set(def.type, def);
+    }
+    const touched = new Set<string>();
+    for (const [type, def] of this.types) {
+      if (def.kind !== "script" || next.get(type) === def) continue;
+      touched.add(type);
+      this.types.delete(type);
+    }
+    for (const [type, def] of next) {
+      if (this.types.get(type) === def) continue;
+      touched.add(type);
+      this.types.set(type, def);
+    }
+    this.typeProblems = refused;
+    for (const node of Object.values(this.doc.nodes)) {
+      if (!touched.has(node.type)) continue;
+      const old = this.states.get(node.id);
+      if (old) this.dropState(old);
+      this.addState(node);
+    }
+    this.rewired();
+    this.rebindExprs();
+    for (const listener of this.typesListeners) listener();
+    this.flushInfo();
+  }
+
+  describeTypes(): TypeInfo[] {
+    return [...this.types.values()].map((def) => ({
+      type: def.type,
+      kind: def.kind,
+      category: def.category,
+      summary: def.summary,
+      inputs: [...def.inputs],
+      params: def.params,
+      picture: hasPicture(def),
+      ...(def.kind === "script" ? { channels: def.channels, source: def.source } : {}),
+      ...(def.kind === "wgsl" ? { defaultCode: def.defaultCode } : {}),
+    }));
+  }
+
+  /** Whether nodes of this type have a texture (script nodes do not). */
+  hasPicture(type: string): boolean {
+    return hasPicture(this.types.get(type));
+  }
+
   // ---------- document ----------
 
   /**
@@ -180,16 +292,25 @@ export class VisualRuntime {
    * first; the commands returned are the ones applied (params coerced).
    */
   apply(commands: readonly Command[], options: { gesture?: string; origin?: string } = {}): Command[] {
-    const checked = commands.map((command) => this.check(command));
-    const undo = applyCommands(this.doc, checked);
-    const loop = this.findLoop();
-    if (loop) {
-      applyCommands(this.doc, undo);
-      throw new Error(`that would make a loop (${loop.join(" -> ")}); loops must pass through a feedback node`);
+    const applied: Command[] = [];
+    const undo: Command[] = [];
+    try {
+      // One at a time, so each is checked against the document the ones before it made.
+      for (const command of commands) {
+        for (const step of this.prepare(command)) {
+          undo.unshift(...applyCommand(this.doc, step));
+          applied.push(step);
+        }
+      }
+      const loop = this.findLoop();
+      if (loop) throw new Error(`that would make a loop (${loop.join(" -> ")}); only a wire into a feedback node may close one`);
+    } catch (error) {
+      for (const command of undo) applyCommand(this.doc, command);
+      throw error;
     }
-    this.history.record(checked, undo, options.gesture);
-    this.committed(checked, options.origin);
-    return checked;
+    this.history.record(applied, undo, options.gesture);
+    this.committed(applied, options.origin);
+    return applied;
   }
 
   undo(origin?: string): boolean {
@@ -220,7 +341,7 @@ export class VisualRuntime {
 
   /** A new node of `type` with default params, ready for an addNode command. */
   newNode(type: string, at: { x: number; y: number }, id?: string, taken?: Set<string>): NodeDoc {
-    const def = OPS[type];
+    const def = this.types.get(type);
     if (!def) throw new Error(`unknown op type "${type}" (see ops_list)`);
     return {
       id: id ?? freeId(this.doc, type, taken),
@@ -234,44 +355,119 @@ export class VisualRuntime {
     };
   }
 
-  private check(command: Command): Command {
+  private kindOf(id: string | null | undefined): TopDefinition["kind"] | undefined {
+    const node = id ? this.doc.nodes[id] : undefined;
+    return node ? this.types.get(node.type)?.kind : undefined;
+  }
+
+  /**
+   * Check a command against the op types and the document as it stands, and
+   * return what to apply for it: the command itself (params coerced), plus,
+   * for a rename, the expressions that named the node rewritten to follow.
+   */
+  private prepare(command: Command): Command[] {
     switch (command.op) {
       case "addNode": {
-        if (!OPS[command.node.type]) throw new Error(`unknown op type "${command.node.type}" (see ops_list)`);
-        return command;
+        if (!this.types.has(command.node.type)) throw new Error(`unknown op type "${command.node.type}" (see ops_list)`);
+        if (SCOPE_NAMES.has(command.node.id)) throw new Error(`a node cannot be called "${command.node.id}": expressions use that name`);
+        return [command];
+      }
+      case "renameNode": {
+        const node = this.doc.nodes[command.id];
+        if (!node || command.to === command.id) return [command];
+        if (SCOPE_NAMES.has(command.to)) throw new Error(`a node cannot be called "${command.to}": expressions use that name`);
+        if (this.kindOf(node.id) !== "script") return [command];
+        const follow: Command[] = [];
+        for (const other of Object.values(this.doc.nodes)) {
+          for (const [param, source] of Object.entries(other.exprs)) {
+            let renamed = source;
+            try {
+              renamed = renameFree(source, node.id, command.to);
+            } catch {
+              // An expression that does not parse reads nothing.
+            }
+            if (renamed !== source) follow.push({ op: "setExpr", id: other.id, param, expr: renamed });
+          }
+        }
+        return [...follow, command];
       }
       case "setParam": {
-        if (command.value === null) return command;
-        const spec = this.states.get(command.id)?.specs.find((s) => s.name === command.param);
-        if (spec) return { ...command, value: coerceParam(spec, command.value) };
+        if (command.value === null) return [command];
         const node = this.doc.nodes[command.id];
+        const def = node ? this.types.get(node.type) : undefined;
+        // A node added earlier in the same step has no state yet: its op's list will do.
+        const specs = this.states.get(command.id)?.specs ?? (def && def.kind !== "wgsl" ? def.params : undefined);
+        const spec = specs?.find((s) => s.name === command.param);
+        if (spec) return [{ ...command, value: coerceParam(spec, command.value) }];
         // A wgsl node's params come and go with its code; other ops have a fixed list.
-        if (node && OPS[node.type]?.kind !== "wgsl") throw new Error(`${node.type} has no param "${command.param}"`);
-        return command;
+        if (node && def?.kind !== "wgsl") throw new Error(`${node.type} has no param "${command.param}"`);
+        return [command];
       }
       case "setExpr": {
         if (command.expr !== null && command.expr.trim() !== "") {
           try {
-            compileExpr(command.expr);
+            this.bindExpr(command.expr);
           } catch (error) {
             throw new Error(`expression: ${(error as Error).message}`);
           }
         }
-        return command;
+        return [command];
       }
       case "setInput": {
         const node = this.doc.nodes[command.id];
-        const def = node ? OPS[node.type] : undefined;
+        const def = node ? this.types.get(node.type) : undefined;
         const limit = !def ? 0 : def.kind === "wgsl" ? MAX_WGSL_INPUTS : def.inputs.length;
         if (node && command.from !== null && command.index >= limit) throw new Error(`${node.id} (${node.type}) has ${limit} input${limit === 1 ? "" : "s"}`);
-        return command;
+        if (this.kindOf(command.from) === "script") throw new Error(`${command.from} is a script node: it has channels, not a picture. Read one in a param's expression: ${command.from}.<channel>`);
+        if (this.kindOf(command.from) === "comment") throw new Error(`${command.from} is a comment: it has no picture`);
+        return [command];
       }
+      case "setOutput":
+        if (command.id && !hasPicture(this.types.get(this.doc.nodes[command.id]?.type ?? "")) && this.doc.nodes[command.id]) throw new Error(`${command.id} is a ${this.kindOf(command.id)} node: it has no picture to show`);
+        return [command];
+      case "setBypass":
+        if (command.bypass && (this.kindOf(command.id) === "script" || this.kindOf(command.id) === "comment")) throw new Error(`${command.id} is a ${this.kindOf(command.id)} node: there is nothing to pass through`);
+        return [command];
       default:
-        return command;
+        return [command];
     }
   }
 
-  /** A cycle of wires that does not pass through a feedback node, if any. */
+  /**
+   * Compile an expression against the document: free names that are script
+   * nodes become references to their channels. Throws for source that does
+   * not parse, or that names a node with no channels.
+   */
+  private bindExpr(source: string): { fn: CompiledExpr; refs: string[] } {
+    const refs: string[] = [];
+    for (const name of analyzeExpr(source).free.keys()) {
+      if (SCOPE_NAMES.has(name)) continue;
+      const node = this.doc.nodes[name];
+      if (!node) continue;
+      if (this.kindOf(name) !== "script") throw new Error(`${name} is a ${node.type} node; only script nodes have channels to read`);
+      refs.push(name);
+    }
+    return { fn: compileExpr(source, refs), refs };
+  }
+
+  /** Script nodes a node's expressions read, from the document alone. */
+  private docRefs(node: NodeDoc): string[] {
+    let refs: string[] | null = null;
+    for (const source of Object.values(node.exprs)) {
+      let names: Iterable<string>;
+      try {
+        names = analyzeExpr(source).free.keys();
+      } catch {
+        continue;
+      }
+      for (const name of names) {
+        if (!SCOPE_NAMES.has(name) && this.kindOf(name) === "script" && !(refs ??= []).includes(name)) refs.push(name);
+      }
+    }
+    return refs ?? [];
+  }
+
+  /** A cycle of wires and channel reads, if any. A wire into a feedback node does not count: it reads last frame. */
   private findLoop(): string[] | null {
     const done = new Set<string>();
     const path: string[] = [];
@@ -283,11 +479,15 @@ export class VisualRuntime {
       if (!node) return null;
       onPath.add(id);
       path.push(id);
-      if (OPS[node.type]?.kind !== "feedback") {
+      if (this.types.get(node.type)?.kind !== "feedback") {
         for (const from of node.inputs) {
           const found = from ? visit(from) : null;
           if (found) return found;
         }
+      }
+      for (const from of this.docRefs(node)) {
+        const found = visit(from);
+        if (found) return found;
       }
       path.pop();
       onPath.delete(id);
@@ -303,6 +503,8 @@ export class VisualRuntime {
 
   private committed(commands: Command[], origin: string | undefined): void {
     for (const command of commands) this.follow(command);
+    // Which names are nodes changed, so what every expression reads may have too.
+    if (commands.some((command) => command.op === "addNode" || command.op === "removeNode" || command.op === "renameNode")) this.rebindExprs();
     this.revision += 1;
     for (const listener of this.appliedListeners) listener(commands, origin);
     this.flushInfo();
@@ -354,11 +556,12 @@ export class VisualRuntime {
       }
       case "setCode": {
         const state = this.states.get(command.id);
-        if (state) this.compileWgsl(state);
+        if (state?.def?.kind === "wgsl") this.compileWgsl(state);
         break;
       }
       case "setResolution":
         for (const state of this.states.values()) {
+          if (!state.texture) continue;
           state.texture.destroy();
           this.makeTexture(state);
         }
@@ -395,13 +598,13 @@ export class VisualRuntime {
   }
 
   private addState(node: NodeDoc): void {
-    const def = OPS[node.type] ?? null;
+    const def = this.types.get(node.type) ?? null;
     const state: NodeState = {
       id: node.id,
       type: node.type,
       def,
-      texture: null as unknown as GPUTexture,
-      view: null as unknown as GPUTextureView,
+      texture: null,
+      view: null,
       version: 0,
       dirty: true,
       paramsDirty: true,
@@ -423,6 +626,7 @@ export class VisualRuntime {
       copiedFrom: null,
       copiedVersion: -1,
       blit: null,
+      script: null,
       info: {
         type: node.type,
         kind: def?.kind ?? "unknown",
@@ -432,9 +636,13 @@ export class VisualRuntime {
         error: def ? null : `unknown op type "${node.type}"`,
         diagnostics: [],
         exprErrors: {},
+        refs: [],
+        channels: def?.kind === "script" ? Object.keys(def.channels) : [],
+        ...(def?.kind === "script" && def.source ? { source: def.source } : {}),
       },
     };
-    this.makeTexture(state);
+    if (def?.kind === "script") state.script = this.makeScript(state, def);
+    else if (def?.kind !== "comment") this.makeTexture(state);
     if (def?.kind === "shader") state.buffer = this.root.createBuffer(def.struct as d.WgslStruct<{ x: d.F32 }>).$usage("uniform") as unknown as NodeState["buffer"];
     this.states.set(node.id, state);
     this.readExprs(state);
@@ -444,23 +652,126 @@ export class VisualRuntime {
 
   private dropState(state: NodeState): void {
     state.compileToken += 1;
-    state.texture.destroy();
+    state.texture?.destroy();
     state.buffer?.destroy();
+    if (state.script) this.stopScript(state.script);
+  }
+
+  // ---------- script nodes ----------
+
+  private makeScript(state: NodeState, def: ScriptTop): ScriptState {
+    const script: ScriptState = { ch: Object.seal(cloneJson(def.channels)), view: {}, frame: null, started: false, timed: [], frameFailed: false };
+    const names = () => Object.keys(script.ch).join(", ") || "none";
+    script.view = new Proxy(
+      {},
+      {
+        get: (_target, key) => {
+          if (typeof key !== "string") return undefined;
+          if (key in script.ch) return script.ch[key];
+          throw new Error(`${state.id} has no channel "${key}" (it has: ${names()})`);
+        },
+        set: () => {
+          throw new Error(`${state.id}'s channels are set by its own script`);
+        },
+        has: (_target, key) => typeof key === "string" && key in script.ch,
+        ownKeys: () => Object.keys(script.ch),
+        getOwnPropertyDescriptor: (_target, key) => (typeof key === "string" && key in script.ch ? { value: script.ch[key], enumerable: true, configurable: true, writable: false } : undefined),
+      },
+    );
+    return script;
+  }
+
+  private setError(state: NodeState, error: string | null): void {
+    if (state.info.error === error) return;
+    state.info = { ...state.info, error };
+    this.infoChanged.add(state.id);
+  }
+
+  /** Run a script node's setup. Its params are resolved by now, and so are the nodes it depends on. */
+  private startScript(state: NodeState, def: ScriptTop, script: ScriptState): void {
+    script.started = true;
+    const failed = (where: string) => (error: Error) => {
+      if (this.states.get(state.id) !== state || state.script !== script) return;
+      script.frameFailed = false;
+      this.setError(state, `${where}: ${error?.message ?? String(error)}`);
+      this.flushInfo();
+    };
+    try {
+      const out = (def.setup as (context: unknown) => unknown)({
+        ch: script.ch,
+        params: state.live,
+        clock: this.scope,
+        sig: this.scope.sig,
+        launch: (block: Parameters<typeof startTimed>[0], options?: Parameters<typeof startTimed>[1]) => {
+          const handle = startTimed(block, options, failed("in launch"));
+          script.timed.push(handle);
+          return handle;
+        },
+      });
+      script.frame = typeof out === "function" ? (out as ScriptState["frame"]) : null;
+      this.setError(state, null);
+    } catch (error) {
+      failed("in setup")(error as Error);
+    }
+  }
+
+  private stopScript(script: ScriptState): void {
+    for (const handle of script.timed) handle.cancel();
+    script.timed.length = 0;
+    script.frame = null;
+  }
+
+  private runScript(state: NodeState, def: ScriptTop, script: ScriptState): void {
+    if (state.paramsDirty || state.exprs.size > 0) this.updateParams(state);
+    if (!script.started) this.startScript(state, def, script);
+    if (!script.frame) return;
+    try {
+      const out = script.frame(this.scope);
+      if (out && typeof out === "object") {
+        for (const [name, value] of Object.entries(out as Record<string, ChannelValue>)) script.ch[name] = value;
+      }
+      if (script.frameFailed) {
+        script.frameFailed = false;
+        this.setError(state, null);
+      }
+    } catch (error) {
+      script.frameFailed = true;
+      this.setError(state, `each frame: ${(error as Error)?.message ?? String(error)}`);
+    }
+  }
+
+  // ---------- expressions ----------
+
+  /** Read every node's expressions again: which names are nodes has changed. */
+  private rebindExprs(): void {
+    for (const state of this.states.values()) {
+      const node = this.doc.nodes[state.id];
+      if (state.exprs.size > 0 || (node && Object.keys(node.exprs).length > 0)) this.readExprs(state);
+    }
+    this.orderStale = true;
   }
 
   private readExprs(state: NodeState): void {
     const node = this.doc.nodes[state.id];
     state.exprs.clear();
     const errors: Record<string, string> = {};
+    const refs: string[] = [];
     for (const [param, source] of Object.entries(node?.exprs ?? {})) {
       try {
-        state.exprs.set(param, { source, fn: compileExpr(source) });
+        const bound = this.bindExpr(source);
+        state.exprs.set(param, { source, ...bound });
+        for (const id of bound.refs) if (!refs.includes(id)) refs.push(id);
       } catch (error) {
-        state.exprs.set(param, { source, fn: null });
+        state.exprs.set(param, { source, fn: null, refs: [] });
         errors[param] = (error as Error).message;
       }
     }
     state.paramsDirty = true;
+    this.orderStale = true;
+    if (refs.join("|") !== state.info.refs.join("|")) {
+      state.info = { ...state.info, refs };
+      this.infoChanged.add(state.id);
+    }
     this.setExprErrors(state, errors);
   }
 
@@ -470,6 +781,15 @@ export class VisualRuntime {
     if (keys.length === Object.keys(before).length && keys.every((key) => before[key] === errors[key])) return;
     state.info = { ...state.info, exprErrors: errors };
     this.infoChanged.add(state.id);
+  }
+
+  private refArgs: unknown[] = [];
+  private channelsOf(refs: readonly string[]): readonly unknown[] {
+    if (refs.length === 0) return refs;
+    const args = this.refArgs;
+    args.length = refs.length;
+    for (let i = 0; i < refs.length; i += 1) args[i] = this.states.get(refs[i])?.script?.view;
+    return args;
   }
 
   /** Resolve values (expressions applied) and upload the ones that changed. */
@@ -488,7 +808,7 @@ export class VisualRuntime {
       const expr = state.exprs.get(spec.name);
       if (expr?.fn) {
         try {
-          value = coerceParam(spec, expr.fn(this.scope, value));
+          value = coerceParam(spec, expr.fn(this.scope, value, this.channelsOf(expr.refs)));
         } catch (error) {
           (errors ??= {})[spec.name] = (error as Error).message;
         }
@@ -616,7 +936,8 @@ export class VisualRuntime {
     const node = this.doc.nodes[id];
     if (!node) return null;
     if (node.bypass) return this.effective(node.inputs[0], depth + 1);
-    return this.states.get(id) ?? null;
+    const state = this.states.get(id);
+    return state?.texture ? state : null;
   }
 
   private sortNodes(): void {
@@ -630,6 +951,8 @@ export class VisualRuntime {
       if (!node || !state) return;
       // A feedback node reads last frame, so it does not wait for its input.
       if (state.def?.kind !== "feedback") for (const from of node.inputs) if (from) visit(from);
+      // A channel read needs this frame's value, whatever kind of node reads it.
+      for (const from of this.docRefs(node)) visit(from);
       order.push(state);
     };
     for (const id of Object.keys(this.doc.nodes)) visit(id);
@@ -668,7 +991,12 @@ export class VisualRuntime {
     for (const state of this.order) {
       const node = this.doc.nodes[state.id];
       const def = state.def;
-      if (!node || !def || node.bypass) continue;
+      if (!node || !def || def.kind === "comment") continue;
+      if (def.kind === "script") {
+        if (state.script) this.runScript(state, def, state.script);
+        continue;
+      }
+      if (node.bypass) continue;
       if (def.kind === "feedback") {
         feedbacks.push(state);
         continue;
@@ -689,7 +1017,7 @@ export class VisualRuntime {
       if (!stale) continue;
 
       encoder ??= this.device.createCommandEncoder();
-      const pass = encoder.beginRenderPass({ colorAttachments: [{ view: state.view, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }] });
+      const pass = encoder.beginRenderPass({ colorAttachments: [{ view: state.view!, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }] });
       if (def.kind === "shader") {
         if (!state.bindGroup) {
           const entries: Record<string, unknown> = { globals: this.globals, params: state.buffer, smp: this.sampler };
@@ -730,9 +1058,9 @@ export class VisualRuntime {
       if (source === state.copiedFrom && (source === null || source.version === state.copiedVersion) && !state.dirty) continue;
       encoder ??= this.device.createCommandEncoder();
       if (source) {
-        encoder.copyTextureToTexture({ texture: source.texture }, { texture: state.texture }, [width, height]);
+        encoder.copyTextureToTexture({ texture: source.texture! }, { texture: state.texture! }, [width, height]);
       } else {
-        encoder.beginRenderPass({ colorAttachments: [{ view: state.view, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }] }).end();
+        encoder.beginRenderPass({ colorAttachments: [{ view: state.view!, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }] }).end();
       }
       state.copiedFrom = source;
       state.copiedVersion = source?.version ?? -1;
@@ -778,6 +1106,13 @@ export class VisualRuntime {
     return out;
   }
 
+  /** Every script node's channels, by node. */
+  channelValues(): Record<string, Record<string, ChannelValue>> {
+    const out: Record<string, Record<string, ChannelValue>> = {};
+    for (const state of this.states.values()) if (state.script) out[state.id] = { ...state.script.ch };
+    return out;
+  }
+
   allInfo(): Record<string, NodeInfo> {
     const out: Record<string, NodeInfo> = {};
     for (const state of this.states.values()) out[state.id] = state.info;
@@ -793,14 +1128,14 @@ export class VisualRuntime {
   blitSource(id: string | null): { source: BlitSource; version: number; key: unknown } | null {
     const state = this.effective(id);
     if (!state) return null;
-    state.blit ??= this.blitter.bind(state.view);
+    state.blit ??= this.blitter.bind(state.view!);
     return { source: state.blit, version: state.version, key: state.texture };
   }
 
   /** Read a node's picture back as 8-bit RGBA, scaled to at most `maxWidth` wide. */
   async capture(id: string, maxWidth = 512): Promise<{ width: number; height: number; rgba: Uint8Array }> {
     const picture = this.blitSource(id);
-    if (!picture) throw new Error(`no node "${id}"`);
+    if (!picture) throw new Error(this.states.has(id) ? `${id} has no picture to capture` : `no node "${id}"`);
     const [fullWidth, fullHeight] = this.doc.resolution;
     const width = Math.max(1, Math.min(fullWidth, Math.round(maxWidth)));
     const height = Math.max(1, Math.round((width * fullHeight) / fullWidth));

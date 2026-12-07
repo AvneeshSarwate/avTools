@@ -3,6 +3,7 @@
 //   t, dt, frame        seconds, seconds since last frame, frame count
 //   v                   the param's own value (so `v * sig("midi/cc/1")` scales the knob)
 //   sig(name, or = 0)   a signal's latest value (see runtime signals)
+//   <script node id>    that node's channels: `lfo1.rise * 2` (see refs.ts)
 //   everything in Math  sin, cos, abs, PI, ...
 //   lerp, clamp, fract, smoothstep, tri, pulse
 // A scalar param takes a number; a vector or colour takes an array (or one
@@ -16,7 +17,8 @@ export interface ExprScope {
   sig: (name: string, fallback?: number) => number;
 }
 
-export type CompiledExpr = (scope: ExprScope, v: ParamValue) => unknown;
+/** `refs` are the channel objects of the nodes named at compile time, in that order. */
+export type CompiledExpr = (scope: ExprScope, v: ParamValue, refs: readonly unknown[]) => unknown;
 
 const MATH_NAMES = Object.getOwnPropertyNames(Math);
 
@@ -37,8 +39,14 @@ const HELPER_NAMES = Object.keys(HELPERS);
 const HELPER_VALUES = Object.values(HELPERS);
 const MATH_VALUES = MATH_NAMES.map((name) => (Math as unknown as Record<string, unknown>)[name]);
 
-/** Compile an expression, throwing a SyntaxError for bad source. */
-export function compileExpr(source: string): CompiledExpr {
-  const fn = new Function(...MATH_NAMES, ...HELPER_NAMES, "t", "dt", "frame", "sig", "v", `"use strict"; return (${source}\n);`) as (...args: unknown[]) => unknown;
-  return (scope, v) => fn(...MATH_VALUES, ...HELPER_VALUES, scope.t, scope.dt, scope.frame, scope.sig, v);
+/** Names an expression already has a meaning for; a node cannot be called one of these. */
+export const SCOPE_NAMES: ReadonlySet<string> = new Set([...MATH_NAMES, ...HELPER_NAMES, "t", "dt", "frame", "sig", "v"]);
+
+/**
+ * Compile an expression, throwing a SyntaxError for bad source. `refNames`
+ * are the node ids it reads; their channel objects are passed at each call.
+ */
+export function compileExpr(source: string, refNames: readonly string[] = []): CompiledExpr {
+  const fn = new Function(...MATH_NAMES, ...HELPER_NAMES, "t", "dt", "frame", "sig", "v", ...refNames, `"use strict"; return (${source}\n);`) as (...args: unknown[]) => unknown;
+  return (scope, v, refs) => fn(...MATH_VALUES, ...HELPER_VALUES, scope.t, scope.dt, scope.frame, scope.sig, v, ...refs);
 }

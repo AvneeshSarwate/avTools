@@ -1,7 +1,7 @@
 {
  "app": "visual-nodes",
  "name": "default",
- "savedAt": 1796641221222,
+ "savedAt": 1796665740618,
  "doc": {
   "version": 1,
   "resolution": [
@@ -9,6 +9,18 @@
    720
   ],
   "nodes": {
+   "beat1": {
+    "id": "beat1",
+    "type": "beat",
+    "x": -300,
+    "y": 0,
+    "inputs": [],
+    "params": {
+     "bpm": 100,
+     "decay": 14.765799999999999
+    },
+    "exprs": {}
+   },
    "shape1": {
     "id": "shape1",
     "type": "shape",
@@ -27,7 +39,8 @@
     },
     "exprs": {
      "center": "[0.35 * cos(t * 0.7), 0.25 * sin(t * 1.1)]",
-     "rotate": "t * 0.5"
+     "rotate": "t * 0.5",
+     "size": "v * (1 + 0.6 * beat1.pulse)"
     }
    },
    "noise1": {
@@ -97,41 +110,134 @@
    "composite1": {
     "id": "composite1",
     "type": "composite",
-    "x": 1120,
-    "y": 220,
+    "x": 957,
+    "y": 176,
     "inputs": [
      "level2",
-     "wgsl1"
+     "shape1"
     ],
     "params": {
      "mode": "over"
     },
     "exprs": {}
    },
-   "level1": {
-    "id": "level1",
-    "type": "level",
+   "wgsl1": {
+    "id": "wgsl1",
+    "type": "wgsl",
+    "x": 1120,
+    "y": -40,
+    "inputs": [],
+    "params": {},
+    "exprs": {},
+    "code": "struct Params {\n  speed: f32,      // @min 0 @max 4 @default 1\n  rings: f32,      // @min 1 @max 40 @default 12\n  tint: vec4f,     // @color @default 1,0.55,0.2,1\n}\n\nfn top(uv: vec2f) -> vec4f {\n  let p = (uv - 0.5) * vec2f(globals.resolution.x / globals.resolution.y, 1.0);\n  let wave = 0.5 + 0.5 * sin(length(p) * params.rings - globals.time * params.speed * 4.0);\n  return params.tint * wave;\n}\n"
+   },
+   "composite2": {
+    "id": "composite2",
+    "type": "composite",
     "x": 1400,
     "y": 220,
     "inputs": [
-     "composite1"
+     "composite1",
+     "wgsl1"
+    ],
+    "params": {
+     "mode": "multiply",
+     "mix": 0.5
+    },
+    "exprs": {
+     "mix": "sig(\"mouse/x\")"
+    }
+   },
+   "lfo1": {
+    "id": "lfo1",
+    "type": "lfo",
+    "x": 1400,
+    "y": -40,
+    "inputs": [],
+    "params": {
+     "rate": 0.05
+    },
+    "exprs": {}
+   },
+   "hsv1": {
+    "id": "hsv1",
+    "type": "hsv",
+    "x": 1680,
+    "y": 220,
+    "inputs": [
+     "composite2"
+    ],
+    "params": {},
+    "exprs": {
+     "hue": "lfo1.ramp"
+    }
+   },
+   "level1": {
+    "id": "level1",
+    "type": "level",
+    "x": 1960,
+    "y": 220,
+    "inputs": [
+     "hsv1"
     ],
     "params": {
      "contrast": 1.1
     },
     "exprs": {}
    },
-   "wgsl1": {
-    "id": "wgsl1",
-    "type": "wgsl",
-    "x": 560,
-    "y": -200,
+   "comment1": {
+    "id": "comment1",
+    "type": "comment",
+    "x": -300,
+    "y": -330,
     "inputs": [],
-    "params": {},
-    "exprs": {},
-    "code": "struct Params {\n  speed: f32,      // @min 0 @max 4 @default 1\n  rings: f32,      // @min 1 @max 40 @default 12\n  tint: vec4f,     // @color @default 1,0.55,0.2,1\n}\n\nfn top(uv: vec2f) -> vec4f {\n  let p = (uv - 0.5) * vec2f(globals.resolution.x / globals.resolution.y, 1.0);\n  let wave = 0.5 + 0.5 * sin(length(p) * params.rings - globals.time * params.speed * 4.0);\n  return params.tint * wave;\n}\n"
+    "params": {
+     "text": "# visual-nodes\n\n- **Tab** or double-click the canvas: add a node\n- Drag from a port to another node: wire them. Right-click a wire: remove it\n- Select a node: its params, and its code, are on the right\n- **O** on a node: show it in the viewer. **B**: bypass it\n- Cmd/Ctrl+Z undoes anything, including what an agent did",
+     "width": 560,
+     "height": 250
+    },
+    "exprs": {}
+   },
+   "comment2": {
+    "id": "comment2",
+    "type": "comment",
+    "x": -300,
+    "y": 160,
+    "inputs": [],
+    "params": {
+     "text": "**Script node.** `beat1` keeps *channels*. `shape1`'s size is\n\n`v * (1 + 0.6 * beat1.pulse)`\n\nSelect `shape1` and press **fx** on a param to see it. The dotted line is that read.",
+     "width": 250,
+     "height": 220
+    },
+    "exprs": {}
+   },
+   "comment3": {
+    "id": "comment3",
+    "type": "comment",
+    "x": 280,
+    "y": 610,
+    "inputs": [],
+    "params": {
+     "text": "**Feedback loop.** `feedback1` shows `composite1` as it was one frame ago (the dashed wire), so each frame is drawn over a nudged, warped copy of the last. Try `transform1`'s scale and rotate.",
+     "width": 760,
+     "height": 100
+    },
+    "exprs": {}
+   },
+   "comment4": {
+    "id": "comment4",
+    "type": "comment",
+    "x": 1120,
+    "y": -230,
+    "inputs": [],
+    "params": {
+     "text": "**Mapping.** `wgsl1` is WGSL you edit in the app; its `struct Params` fields become params. `composite2`'s mix is `sig(\"mouse/x\")`: move the pointer left and right. `hsv1`'s hue follows `lfo1.ramp`.",
+     "width": 480,
+     "height": 160
+    },
+    "exprs": {}
    }
   },
-  "output": null
+  "output": "composite1"
  }
 }

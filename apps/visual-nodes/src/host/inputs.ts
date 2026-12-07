@@ -164,3 +164,18 @@ export async function encodePng(rgba: Uint8Array, width: number, height: number)
   canvas.getContext("2d")!.putImageData(pixels, 0, 0);
   return new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
 }
+
+/** Draw an SVG document to a PNG (for layout_picture). */
+export async function svgToPng(svg: string, width: number, height: number): Promise<Uint8Array> {
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext("2d")!.drawImage(image, 0, 0, width, height);
+    return new Uint8Array(await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer());
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

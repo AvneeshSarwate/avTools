@@ -5,7 +5,7 @@
 // has no real GPU). Works in its own project, "e2e", which it resets.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,9 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(path.resolve(here, "../../../node_modules/playwright"));
 
 rmSync(path.join(here, "../projects/e2e"), { recursive: true, force: true });
+// A script type this run writes through the app, removed again at the end.
+const scratchType = path.join(here, "../nodes/e2e_probe.ts");
+rmSync(scratchType, { force: true });
 const URL = "http://localhost:5195/?project=e2e";
 const shots = path.join(here, "screenshots");
 const MOD = process.platform === "darwin" ? "Meta" : "Control";
@@ -52,11 +55,11 @@ await page.waitForSelector(".vn-node");
 await sleep(1500);
 
 // ---- boot
-assert.equal(await page.locator(".vn-node").count(), 9, "starter nodes on the canvas");
+assert.equal(await page.locator(".vn-node").count(), 17, "starter nodes on the canvas");
 const stats = await tool("status_get");
 assert.ok(stats.stats.fps > 30, `fps ${stats.stats.fps}`);
 assert.deepEqual(stats.errors, {});
-step(`boots: 9 nodes, ${stats.stats.fps.toFixed(0)} fps`);
+step(`boots: 17 nodes, ${stats.stats.fps.toFixed(0)} fps`);
 
 // ---- a running graph re-renders nothing in React
 const before = await renders();
@@ -144,13 +147,13 @@ await page.keyboard.press("Delete");
 await sleep(300);
 now = await doc();
 assert.equal(now.nodes.composite1, undefined);
-assert.equal(now.nodes.level1.inputs[0] ?? null, null, "its wires went with it");
+assert.equal(now.nodes.composite2.inputs[0] ?? null, null, "its wires went with it");
 assert.equal(await page.locator('.vn-node[data-vn-node="composite1"]').count(), 0);
 await page.keyboard.press(`${MOD}+KeyZ`);
 await sleep(300);
 now = await doc();
 assert.deepEqual(now.nodes.composite1.inputs, ["level2", "shape1"]);
-assert.equal(now.nodes.level1.inputs[0], "composite1");
+assert.equal(now.nodes.composite2.inputs[0], "composite1");
 assert.equal(now.nodes.feedback1.inputs[0], "composite1");
 assert.equal(await page.locator('.vn-node[data-vn-node="composite1"]').count(), 1);
 step("delete, undo restores node and wires");
@@ -206,6 +209,203 @@ const png = path.join(shots, "e2e-capture.png");
 execFileSync("node", [path.join(here, "../tools/vn.mjs"), "node_capture", '{"node":"noise1","width":320}', "--out", png]);
 step(`capture (mean ${shot.mean.slice(0, 3).join(", ")}), and over the WebSocket hub from the CLI`);
 
+// ---- script nodes: channels read by name in expressions
+const liveOf = (id) => page.evaluate((id) => ({ ...window.__vn.runtime.liveParams(id) }), id);
+const channels = () => page.evaluate(() => window.__vn.runtime.channelValues());
+const errorsNow = async () => (await tool("status_get")).errors;
+const refusal = (promise) => promise.then(() => "accepted", (error) => error.message);
+
+assert.deepEqual((await tool("graph_get")).info.shape1.refs, ["beat1"], "the starter's shape reads the beat node");
+assert.ok((await page.locator('[data-read="beat1~shape1"] path').getAttribute("d"))?.startsWith("M"), "and a dotted line shows it");
+assert.equal(await page.locator('.vn-node[data-vn-node="beat1"] [data-vn-port]').count(), 0, "a script node has no ports");
+assert.ok((await channels()).beat1.count >= 1, "the timing-library loop is counting beats");
+
+// A script made after its reader still runs before it: the reader sees this frame's value.
+await tool("node_add", { type: "lfo", id: "osc1", params: { rate: 2 } });
+await tool("param_expr", { node: "noise1", param: "speed", expr: "osc1.ramp * 3 + osc1.sine" });
+await sleep(300);
+const sameFrame = await page.evaluate(() => {
+  const ch = window.__vn.runtime.channelValues().osc1;
+  return { got: window.__vn.runtime.liveParams("noise1").speed, want: ch.ramp * 3 + ch.sine };
+});
+assert.ok(Math.abs(sameFrame.got - sameFrame.want) < 1e-9, `reader is a frame behind (${sameFrame.got} vs ${sameFrame.want})`);
+assert.equal(await page.locator('[data-read="osc1~noise1"]').count(), 1);
+step("an expression reads a script node's channels, in the same frame");
+
+// What cannot work is refused when asked for, with the reason.
+assert.match(await refusal(tool("param_expr", { node: "osc1", param: "rate", expr: "osc1.sine" })), /loop \(osc1 -> osc1\)/);
+await tool("node_add", { type: "lfo", id: "osc2", exprs: { rate: "1 + osc1.tri" } });
+assert.match(await refusal(tool("param_expr", { node: "osc1", param: "rate", expr: "osc2.sine" })), /loop/);
+assert.match(await refusal(tool("param_expr", { node: "shape1", param: "size", expr: "noise1.scale" })), /only script nodes have channels/);
+assert.match(await refusal(tool("node_connect", { from: "osc1", to: "level1" })), /channels, not a picture/);
+assert.match(await refusal(tool("output_set", { node: "osc1" })), /no picture/);
+assert.match(await refusal(tool("node_rename", { id: "osc2", to: "sin" })), /expressions use that name/);
+step("loops of reads, reads of picture nodes and wires from script nodes are refused");
+
+// A channel that is not there is an error on the param, which keeps its own value.
+await tool("param_expr", { node: "noise1", param: "scale", expr: "osc1.wobble" });
+await sleep(200);
+assert.match((await errorsNow()).noise1.exprErrors.scale, /osc1 has no channel "wobble" \(it has: sine, tri, ramp, square\)/);
+await tool("param_expr", { node: "noise1", param: "scale", expr: null });
+await sleep(200);
+assert.equal((await errorsNow()).noise1, undefined);
+
+// Renaming a script node rewrites the expressions that read it, as one undo step.
+const undoDepth = (await history()).undo;
+await tool("node_rename", { id: "osc1", to: "wobble" });
+now = await doc();
+assert.equal(now.nodes.noise1.exprs.speed, "wobble.ramp * 3 + wobble.sine");
+assert.equal(now.nodes.osc2.exprs.rate, "1 + wobble.tri");
+assert.equal((await history()).undo, undoDepth + 1);
+await sleep(200);
+assert.equal((await errorsNow()).noise1, undefined, "still reading after the rename");
+assert.equal(await page.locator('[data-read="wobble~noise1"]').count(), 1);
+await tool("history_undo");
+now = await doc();
+assert.equal(now.nodes.noise1.exprs.speed, "osc1.ramp * 3 + osc1.sine");
+assert.ok(now.nodes.osc1 && !now.nodes.wobble);
+step("rename follows through expressions; one undo puts it all back");
+
+// Deleting a script node leaves its readers with an error, and undo mends them.
+await tool("node_remove", { ids: ["osc2"] });
+await tool("node_remove", { ids: ["osc1"] });
+await sleep(200);
+assert.match((await errorsNow()).noise1.exprErrors.speed, /osc1 is not defined/);
+assert.equal((await liveOf("noise1")).speed, (await doc()).nodes.noise1.params.speed, "the param falls back to its own value");
+assert.equal(await page.locator('[data-read="osc1~noise1"]').count(), 0);
+await tool("history_undo");
+await sleep(200);
+assert.equal((await errorsNow()).noise1, undefined);
+assert.equal(await page.locator('[data-read="osc1~noise1"]').count(), 1);
+step("deleting a script node, and undoing it");
+
+// ---- script types are TypeScript files: written, type-checked and swapped in without a reload
+await page.evaluate(() => (window.__e2eMark = "same page"));
+const probe = (value, extra = "") => `import { defineScript, p } from "@vn/script";
+
+export default defineScript({
+  summary: "e2e probe",
+  channels: { value: 0, pair: [0, 0] },
+  params: { gain: p.float(1, { min: 0, max: 4 }) },
+  setup({ ch, params }) {${extra}
+    return ({ frame }) => {
+      ch.value = ${value} * params.gain;
+      ch.pair = [frame % 2, 1];
+    };
+  },
+});
+`;
+const wrong = await tool("script_type_write", { type: "e2e_probe", code: probe(1, "\n    ch.missing = 2;\n    const n: number = params.gain.toFixed(1);") });
+assert.equal(wrong.created, true);
+assert.equal(wrong.diagnostics.length, 2, JSON.stringify(wrong.diagnostics));
+assert.match(wrong.diagnostics[0].message, /'missing' does not exist/);
+assert.equal(wrong.diagnostics[0].line, 8);
+assert.match(wrong.diagnostics[1].message, /not assignable to type 'number'/);
+const right = await tool("script_type_write", { type: "e2e_probe", code: probe(5) });
+assert.deepEqual(right.diagnostics, []);
+assert.equal(right.loaded, true, right.problem);
+assert.deepEqual(Object.keys(right.type.channels), ["value", "pair"]);
+assert.ok((await tool("ops_list")).some((type) => type.type === "e2e_probe" && type.picture === false && type.source === "nodes/e2e_probe.ts"));
+await tool("node_add", { type: "e2e_probe", params: { gain: 2 } });
+await tool("param_expr", { node: "shape1", param: "sides", expr: "e2e_probe1.value" });
+await tool("param_expr", { node: "shape1", param: "center", expr: "e2e_probe1.pair" });
+await sleep(300);
+assert.equal((await liveOf("shape1")).sides, 10);
+assert.equal((await liveOf("shape1")).center[1], 1, "an array channel drives a vector param");
+// Edit the type: its node starts over with the new code, and nothing else does.
+const frameBefore = (await tool("status_get")).stats.frame;
+const edited = await tool("script_type_write", { type: "e2e_probe", code: probe(3) });
+assert.equal(edited.loaded, true, edited.problem);
+await sleep(300);
+assert.equal((await liveOf("shape1")).sides, 6, "the reader follows the new code");
+assert.equal(await page.evaluate(() => window.__e2eMark), "same page", "the page did not reload");
+assert.ok((await tool("status_get")).stats.frame > frameBefore, "the graph kept running");
+assert.equal((await tool("script_type_read", { type: "e2e_probe" })).code, probe(3));
+// Without the file the type is gone: its node says so and the reader falls back.
+rmSync(scratchType);
+await page.waitForFunction(() => !window.__vn.runtime.types.has("e2e_probe"), null, { timeout: 5000 });
+await sleep(200);
+assert.match((await errorsNow()).e2e_probe1.error, /unknown op type/);
+await tool("node_remove", { ids: ["e2e_probe1"] });
+await tool("param_expr", { node: "shape1", param: "sides", expr: null });
+await tool("param_expr", { node: "shape1", param: "center", expr: null });
+await sleep(200);
+assert.deepEqual(await errorsNow(), {});
+step("a script type written through the app: type errors reported, hot-swapped, removed");
+
+// The code of a script node's type is shown, highlighted, in the inspector.
+await clickNode("beat1");
+await page.waitForSelector(".vn-code__editor .cm-content");
+assert.match(await page.locator(".vn-code__editor .cm-content").innerText(), /export default defineScript/);
+assert.ok((await page.locator(".vn-code__editor .cm-content span[class]").count()) > 10, "tokens are coloured");
+await page.keyboard.press("Escape");
+step("the inspector shows a script type's source with syntax highlighting");
+
+// ---- comments: Markdown notes, edited in place, resized like a box
+const note = page.locator('.vn-comment[data-vn-node="comment1"]');
+assert.equal(await note.locator("h1").innerText(), "visual-nodes", "the note's Markdown is rendered");
+assert.ok((await note.locator("li").count()) >= 4);
+assert.equal(await note.locator("[data-vn-port]").count(), 0);
+await tool("node_add", { type: "comment", id: "memo", x: -300, y: 900, params: { text: "plain **stars** <b>tag</b>", format: "plain" } });
+const memo = page.locator('.vn-comment[data-vn-node="memo"]');
+await memo.waitFor();
+assert.equal(await memo.innerText(), "plain **stars** <b>tag</b>", "plain format shows the text as it is");
+await tool("param_set", { node: "memo", params: { format: "markdown" } });
+await sleep(150);
+assert.equal(await memo.locator("strong").innerText(), "stars");
+assert.equal(await memo.locator("b").count(), 0, "HTML in a note is shown as text, not run");
+await page.evaluate(() => window.__vn.client.call("status_get")); // settle
+const memoBox = await memo.boundingBox();
+const depth = (await history()).undo;
+await page.mouse.dblclick(memoBox.x + memoBox.width / 2, memoBox.y + memoBox.height / 2);
+await page.waitForSelector(".vn-comment__edit");
+await page.keyboard.press(`${MOD}+KeyA`);
+await page.keyboard.type("## typed here");
+await page.keyboard.press(`${MOD}+Enter`);
+await sleep(200);
+assert.equal((await doc()).nodes.memo.params.text, "## typed here");
+assert.equal(await memo.locator("h2").innerText(), "typed here");
+assert.equal((await history()).undo, depth + 1, "an edit in place is one undo step");
+// Drag the note's corner: its width and height params follow.
+await page.keyboard.press("Escape");
+await page.mouse.click(memoBox.x + memoBox.width / 2, memoBox.y + memoBox.height / 2);
+await sleep(150);
+await page.mouse.move(memoBox.x + memoBox.width, memoBox.y + memoBox.height);
+await page.mouse.down();
+await page.mouse.move(memoBox.x + memoBox.width + 60, memoBox.y + memoBox.height + 40, { steps: 6 });
+await page.mouse.up();
+await sleep(400);
+const sized = (await doc()).nodes.memo.params;
+assert.ok(sized.width > 300 && sized.height > 140, `resized to ${sized.width} x ${sized.height}`);
+assert.match(await refusal(tool("node_connect", { from: "memo", to: "level1" })), /comment/);
+await tool("node_remove", { ids: ["memo"] });
+step(`comments: Markdown, plain, edited in place, resized (${sized.width} x ${sized.height})`);
+
+// ---- layout: a picture of it without the browser's screen, and a tidy-up
+const pictureFile = path.join(shots, "e2e-layout.png");
+const pictureJson = execFileSync("node", [path.join(here, "../tools/vn.mjs"), "layout_picture", '{"width":1200}', "--out", pictureFile]).toString();
+assert.ok(existsSync(pictureFile) && pictureJson.includes('"issues"'));
+const scattered = (await doc()).nodes;
+await tool("node_move", { moves: [{ id: "hsv1", x: scattered.level2.x + 40, y: scattered.level2.y + 20 }, { id: "level1", x: -900, y: 900 }] });
+let seen = await tool("layout_picture", {});
+assert.ok(seen.issues.some((issue) => issue.kind === "overlap" && issue.nodes.includes("hsv1")), "an overlap is reported");
+assert.ok(seen.issues.some((issue) => issue.kind === "backward-wire" && issue.nodes.includes("level1")), "a wire running backwards is reported");
+const dry = await tool("layout_tidy", { dryRun: true });
+assert.ok(dry.moves.length > 0 && dry.moved === 0);
+const tidied = await tool("layout_tidy", {});
+assert.deepEqual(tidied.moves, dry.moves, "the tidy-up is deterministic");
+assert.deepEqual(tidied.issues.filter((issue) => issue.kind !== "covered-by-comment"), [], JSON.stringify(tidied.issues));
+now = await doc();
+for (const [from, to] of [["shape1", "composite1"], ["composite1", "composite2"], ["composite2", "hsv1"], ["hsv1", "level1"], ["beat1", "shape1"], ["lfo1", "hsv1"]]) {
+  assert.ok(now.nodes[from].x < now.nodes[to].x, `${from} is left of ${to}`);
+}
+assert.deepEqual((await tool("layout_tidy", {})).moves, [], "tidying a tidy layout moves nothing");
+await page.screenshot({ path: path.join(shots, "e2e-tidy.png") });
+await tool("history_undo");
+await tool("history_undo");
+assert.deepEqual((await doc()).nodes.level1, scattered.level1, "one undo each for the tidy-up and the scatter");
+step(`layout: picture over the hub, problems reported, tidy-up (${tidied.moves.length} moves) and undo`);
+
 // ---- rename, bypass and a new resolution keep the graph rendering
 await tool("node_rename", { id: "level2", to: "fade" });
 now = await doc();
@@ -231,6 +431,7 @@ assert.deepEqual(await history(), { undo: 0, redo: 0 });
 step("autosave and reload");
 
 await page.screenshot({ path: path.join(shots, "e2e-final.png") });
+assert.equal(existsSync(scratchType), false);
 assert.deepEqual(problems, [], "page errors");
 console.log("all checks passed");
 await browser.close();

@@ -17,7 +17,7 @@ cd apps/visual-nodes
 npm install
 npm run dev            # http://localhost:5195  (needs a browser with WebGPU)
 npm run type-check
-npm test               # document, history and WGSL-parser tests (Node, no GPU)
+npm test               # document, history, expression and WGSL-parser tests (Node, no GPU)
 npm run check-shaders  # every op resolved to WGSL and validated with naga
 node demo/e2e.mjs      # headed Chrome run of the whole app (dev server up)
 ```
@@ -50,6 +50,21 @@ JSON files by hand.
   `dt`, `frame`, `v` (the param's own value), `sig(name, fallback)`,
   everything in `Math`, and `lerp`, `clamp`, `fract`, `smoothstep`, `tri`,
   `pulse` (`src/runtime/expr.ts`).
+- **Script nodes** (`lfo`, `beat`, and whatever is in `nodes/`) have no
+  picture. They keep **channels**, numbers that any param's expression reads
+  by the node's name: `lfo1.sine`, `0.2 + 0.1 * beat1.pulse`. A dotted line
+  joins a script node to each node that reads it; the script node runs first
+  each frame, and a read that would make a loop is refused. Renaming a script
+  node rewrites the expressions that read it.
+- **Comments** (`comment` in the palette) are notes on the canvas, in Markdown
+  by default (the `format` param switches to plain text). Double-click one to
+  edit it in place (Cmd/Ctrl+Enter or clicking away keeps the text, Escape
+  drops it); drag its corners to resize it. They are nodes in the document, so
+  they save, undo and can be written by an agent like anything else.
+- **Tidy** in the top bar lays the graph out left to right by what feeds what,
+  as one undo step (see "Layout" below).
+- **Code** of the selected node is at the bottom of the side column: editable
+  for `wgsl` nodes and script types, read-only for built-in ops.
 - **Signals** are named live numbers that expressions read with `sig`. The
   browser provides `mouse/x`, `mouse/y`, `mouse/down`, and with **MIDI** on,
   `midi/cc/<n>`, `midi/note/<n>`, `midi/note`, `midi/velocity`, `midi/bend`.
@@ -61,6 +76,71 @@ JSON files by hand.
 - **Feedback**: a `feedback` node outputs its input as it was one frame ago,
   and is the only node a wire may loop back into (drawn dashed, amber). Any
   other loop is refused with the reason in the top bar.
+
+## Script nodes
+
+A script node type is one TypeScript file in `nodes/`, the folder beside
+`src/`: the tool is in `src/`, what you make with it is in `nodes/` and
+`projects/`. The file's name is the type's name.
+
+```ts
+// nodes/beat.ts
+import { defineScript, p } from "@vn/script";
+
+export default defineScript({
+  summary: "Beat counter and a decaying pulse on each beat.",
+  channels: { count: 0, pulse: 0 },                  // names and starting values
+  params: { bpm: p.float(120, { min: 20, max: 300 }), decay: p.float(4, { min: 0.1, max: 20 }) },
+  setup({ ch, params, launch }) {                    // once per node
+    launch(async (ctx) => {                          // packages/core-timing
+      while (true) {
+        ctx.setBpm(params.bpm);
+        await ctx.wait(1);
+        ch.count += 1;
+        ch.pulse = 1;
+      }
+    });
+    return ({ dt }) => {                             // every frame (optional)
+      ch.pulse *= Math.exp(-params.decay * dt);
+    };
+  },
+});
+```
+
+- `channels` are declared, so `ch` is typed (a misspelt channel is a type
+  error, and an error at run time), and readers know what is there before the
+  first frame. A channel is a number, or an array of numbers for a vector
+  param (`shape1.center = "mover1.pos"`).
+- `params` are ordinary params: controls in the inspector, saved in the
+  project, mappable with expressions. That is also how one script reads
+  another: give it a param and map it (`lfo2.rate = "1 + lfo1.tri"`).
+- `setup` also gets `clock` (`t`, `dt`, `frame`, current whenever read) and
+  `sig(name)`. Blocks started with `launch` are cancelled when the node goes
+  away or the file is edited; they run on wall-clock time and do not pause
+  with the transport.
+- The project file holds only the node (its type, params and expressions).
+  The code is the file, shared by every node of the type in every project.
+
+**Editing.** Save the file, from your editor, from the code view in the
+inspector (select a script node; Cmd/Ctrl+Enter applies), or from an agent
+with `script_type_write`. Vite hot-updates the page: nodes of that type start
+over with the new code, and nothing else reloads (pictures, feedback, undo
+history and other scripts carry on). Deleting the file leaves its nodes
+saying "unknown op type" until it is back.
+
+**Type checking.** `npm run type-check` covers `nodes/`. Writing through the
+inspector or `script_type_write` also returns the checker's errors for that
+file (line, column, message) from a language service the dev server keeps
+warm. The code runs whether or not it type-checks, as with any Vite module.
+
+**Why files and not code in the project.** These are TypeScript with imports,
+written mostly by agents: as files they get the real compiler, real imports
+and source maps for nothing, an agent edits them with the tools it already
+has, and a host without a dev server (a static build, a headless embed) just
+bundles them, with nothing dynamic left. The cost is that a code edit is not
+on the app's undo stack and is not saved inside `project.json`. The `wgsl`
+node stays the other way round (source in the project, compiled in the page)
+because the GPU is the compiler there.
 
 ## Custom TOPs
 
@@ -126,6 +206,8 @@ Textures are `rgba16float` at the document's resolution, premultiplied alpha.
 ## How it is put together
 
 ```
+nodes/          script node types, one TypeScript file each (yours, not the tool's)
+projects/       project files
 src/runtime/    the graph runtime. Needs a GPUDevice; no DOM, no React, no tldraw.
   doc.ts          the document and its commands (each returns its inverse)
   history.ts      undo/redo over commands; a gesture id merges a drag into one step
@@ -133,14 +215,19 @@ src/runtime/    the graph runtime. Needs a GPUDevice; no DOM, no React, no tldra
   ops/            operator definitions (TypeGPU)
   wgslTop.ts      the wgsl node's parser and module builder
   expr.ts         param expressions
+  refs.ts         which node names an expression reads (acorn), and renaming them
+  script.ts       defineScript: what a file in nodes/ is written against
+  layout.ts       node geometry, the tidy-up, layout problems, the layout drawing
   rpc.ts          the tool surface (JSON-RPC, MCP-shaped)
   transport.ts    Transport interface; local pair; WebSocket
 src/client/     RuntimeClient: a mirror of the document kept equal by applying
                 the same commands, and tool calls. No UI toolkit.
 src/host/       the browser as engine host: device, frame loop, canvases
-                (presenter), project files, MIDI/pointer signals, webcam/images
+                (presenter), project files, MIDI/pointer signals, webcam/images,
+                loading nodes/ and hot-swapping it (nodeTypes.ts)
 src/ui/         React + tldraw. Talks to the runtime only through the client.
-server/         dev-server plugins: project files, the WebSocket hub
+server/         dev-server plugins: project files, nodes/ files with type
+                checking, the WebSocket hub
 tools/vn.mjs    command-line client for the hub
 ```
 
@@ -164,8 +251,19 @@ What a host supplies, and what the browser host (`src/host/`) uses for each:
 | message transports | `rpc.attach(transport, name)` | local pair for the UI; WebSocket to the dev server's hub |
 | signals | `setSignal(name, value)` | pointer, Web MIDI |
 | named textures for `external` nodes | `setExternalTexture(name, texture)`, `wantedExternals()` | webcam, image URLs |
+| script types | `setScriptTypes(defs)` | every file in `nodes/`, again on each hot update |
 | PNG encoding (for `node_capture`) | `RpcHost.encodePng` | `OffscreenCanvas` |
 | persistence | `snapshot()`, `load(doc)`, `onApplied` | `projects/<name>/project.json` through the dev server |
+
+**Channel reads are dependencies.** An expression is parsed (acorn) for the
+names it reads and does not define; the ones that are script nodes become
+references to those nodes' channels. That is static, so it is known when the
+expression is set, not discovered while it runs: the frame order is a
+topological sort over wires and reads together, a read that closes a loop is
+refused by the same check that refuses a wire loop, and the references are
+bound again whenever nodes are added, removed or renamed. A read of a channel
+that does not exist, or of a node that has gone, is an error on that param,
+which then uses its own value.
 
 **Rendering.** Each node owns one texture. Nodes render in dependency order,
 and only when something they depend on changed: a param's value (after its
@@ -224,7 +322,9 @@ Tools: `graph_get`, `ops_list`, `graph_apply` (raw commands), `node_add`,
 `node_move`, `node_rename`, `node_bypass`, `param_set`, `param_expr`,
 `node_code` (waits for the compile and returns its errors), `output_set`,
 `resolution_set`, `history_undo`, `history_redo`, `signals_set`,
-`signals_get`, `status_get`, `transport_set`, `node_capture` (a PNG of any
+`signals_get`, `channels_get`, `script_type_read`, `script_type_write`
+(writes `nodes/<type>.ts`, returns type errors, waits for the swap),
+`layout_tidy`, `layout_picture`, `status_get`, `transport_set`, `node_capture` (a PNG of any
 node), `project_load`, `project_save`. A client that subscribes in
 `initialize` (`{ "subscribe": ["doc", "info", "monitor"] }`) gets
 `notifications/doc/applied`, `notifications/doc/reset`,
@@ -235,16 +335,47 @@ an untrusted network, anyone who can reach port 5195 can edit the graph and
 compile shaders. The newest tab is the engine; an older one is disconnected
 from the hub.
 
+## Layout
+
+Three tools, built so an agent can clean a layout up without seeing the
+browser (`src/runtime/layout.ts`, no DOM):
+
+- `layout_tidy` is deterministic: columns by longest dependency path (wires
+  and channel reads; a wire into a feedback node does not count), a source one
+  column before what it feeds, rows in their current order pulled towards what
+  feeds them, the block's top left where it was. Running it twice changes
+  nothing. Comments are not laid out; each moves with its nearest node.
+- `layout_picture` returns a PNG drawn from the document: a labelled box per
+  node at its canvas position, wires, dotted reads, comments, and a grid in
+  canvas coordinates. With it come each node's box and a list of problems
+  (overlaps, wires running right to left, a comment partly covering a node).
+- `node_move` places what needs judgement.
+
+`skills/visual-nodes-layout/SKILL.md` is the routine for an agent (copy the
+folder into `.claude/skills/` at the repo root, which git ignores, for Claude
+Code to pick it up): look, tidy, look again, fix comments and hidden wires by hand, stop
+when the problem list is empty.
+
 ## Not done
 
 - Multi-pass ops (a separable blur, bloom), compute ops, and per-node
   resolution or format. Every node is one pass at the document's size.
 - A real code editor for the `wgsl` node (it is a textarea), and code on disk.
-- Annotations on the canvas; tldraw's drawing tools are off because shapes
-  that are not nodes would sit outside the document and its undo.
+- Free drawing on the canvas; tldraw's drawing tools are off because shapes
+  that are not nodes would sit outside the document and its undo. Notes are
+  `comment` nodes.
 - Camera position is not saved; a project opens fitted to the window.
 - Subgraphs, node search, wire re-routing, a timeline.
 - Video files and audio as sources. `external` covers a webcam and image URLs.
+- Layout: the tidy-up does not place comments well (they can end up over
+  nodes; the problem list says so) and does not route wires around nodes.
+- Comments: no images, no per-note colour; raw HTML in the text is shown as
+  text on purpose.
+- Script nodes: a script cannot read another's channels inside its code, only
+  through a mapped param; there is no per-project type folder (every type is
+  shared); the code view is one narrow column; timing blocks ignore pause.
+- Code as a param kind and a p5-style sketch node type (the general "node
+  type = a file with create/cook/dispose and optional UI" contract).
 - Only the browser host exists. The runtime has been run only there.
 - Web MIDI and the webcam source are written but were not exercised by the
   e2e run (both need a permission prompt).

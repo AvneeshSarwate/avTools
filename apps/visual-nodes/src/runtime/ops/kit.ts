@@ -45,7 +45,7 @@ export const p = {
   text: (def = ""): Unnamed<"text"> => ({ kind: "text", default: def }),
 };
 
-type AnySpec = { [K in ParamKind]: Unnamed<K> }[ParamKind];
+export type AnySpec = { [K in ParamKind]: Unnamed<K> }[ParamKind];
 
 type SchemaOfKind = {
   float: typeof d.f32;
@@ -111,7 +111,7 @@ export function topLayout<S extends d.AnyWgslStruct, const I extends readonly st
   );
 }
 
-export type TopCategory = "generator" | "filter" | "composite" | "special";
+export type TopCategory = "generator" | "filter" | "composite" | "special" | "control";
 
 interface TopBase {
   type: string;
@@ -152,7 +152,33 @@ export interface WgslTop extends TopBase {
   defaultCode: string;
 }
 
-export type TopDefinition = ShaderTop | FeedbackTop | WgslTop;
+export type ChannelValue = number | number[];
+
+/**
+ * A node with no picture: TypeScript that keeps named numbers (channels) for
+ * expressions on other nodes to read. Written with defineScript (script.ts).
+ */
+export interface ScriptTop extends TopBase {
+  kind: "script";
+  /** Channel names and the values they start with. */
+  channels: Record<string, ChannelValue>;
+  /** Runs once per node; may return a function to run every frame. */
+  setup: (context: never) => unknown;
+  /** Where the type is written, for people and agents. */
+  source?: string;
+}
+
+/** A note on the canvas. Nothing runs: it is its text and its size. */
+export interface CommentTop extends TopBase {
+  kind: "comment";
+}
+
+export type TopDefinition = ShaderTop | FeedbackTop | WgslTop | ScriptTop | CommentTop;
+
+/** Whether nodes of this kind have a texture: something to wire, show and capture. */
+export function hasPicture(def: TopDefinition | null | undefined): boolean {
+  return !!def && def.kind !== "script" && def.kind !== "comment";
+}
 
 /** The entry function for an op's fragment: what a pipeline (or `tgpu.resolve`) takes. */
 export function fragmentShell(def: ShaderTop) {

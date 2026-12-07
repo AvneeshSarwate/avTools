@@ -34,6 +34,22 @@ const wgsl: TopDefinition = {
   defaultCode: DEFAULT_WGSL,
 };
 
+export const DEFAULT_COMMENT = "**Note**\n\nDouble-click to edit. This is *Markdown*.";
+
+const comment: TopDefinition = {
+  kind: "comment",
+  type: "comment",
+  category: "special",
+  summary: "A note on the canvas, in Markdown. Resize it; double-click to edit.",
+  inputs: [],
+  params: [
+    { name: "text", kind: "text", default: DEFAULT_COMMENT },
+    { name: "format", kind: "enum", default: "markdown", options: ["markdown", "plain"] },
+    { name: "width", kind: "float", default: 280, min: 120, max: 2000 },
+    { name: "height", kind: "float", default: 130, min: 40, max: 2000 },
+  ],
+};
+
 export const OPS: Record<string, TopDefinition> = Object.fromEntries(
-  [noise, ramp, constant, shape, external, level, hsv, blur, transform, displace, edge, kaleido, composite, feedback, wgsl].map((def) => [def.type, def]),
+  [noise, ramp, constant, shape, external, level, hsv, blur, transform, displace, edge, kaleido, composite, feedback, wgsl, comment].map((def) => [def.type, def]),
 );

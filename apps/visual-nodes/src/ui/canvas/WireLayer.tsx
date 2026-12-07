@@ -3,11 +3,14 @@
 // wire is comes from the node shapes' positions, tracked by a tldraw effect
 // that writes the path's `d` directly, so dragging a node moves its wires
 // without rendering anything.
+//
+// A second kind of line, dotted, runs from a script node to each node whose
+// param expressions read its channels: the dependency that is not a wire.
 import { useEffect, useRef } from "react";
 import { react, useEditor } from "tldraw";
 import { useSnapshot } from "valtio";
 import { countRender, graph, send } from "../store.ts";
-import { inputPort, outputPort, shapeIdOf, wirePath } from "./layout.ts";
+import { inputPort, outputPort, refPath, refPort, shapeIdOf, wirePath } from "./layout.ts";
 import { setBandElement } from "./wireDrag.ts";
 
 interface Wire {
@@ -31,10 +34,17 @@ export function WireLayer() {
       wires.push({ key: `${from}>${node.id}:${index}`, from, to: node.id, index, count: info?.inputs.length ?? 1, delayed: info?.kind === "feedback" });
     });
   }
-  // The effect below reads the list through a ref and restarts when it changes.
-  const signature = wires.map((wire) => `${wire.key}/${wire.count}`).join("|");
+  const reads: { key: string; from: string; to: string }[] = [];
+  for (const [id, info] of Object.entries(snap.info)) {
+    if (!snap.doc.nodes[id]) continue;
+    for (const from of info.refs ?? []) if (snap.doc.nodes[from] && from !== id) reads.push({ key: `${from}~${id}`, from, to: id });
+  }
+  // The effect below reads the lists through refs and restarts when they change.
+  const signature = `${wires.map((wire) => `${wire.key}/${wire.count}`).join("|")}#${reads.map((read) => read.key).join("|")}`;
   const wiresRef = useRef(wires);
   wiresRef.current = wires;
+  const readsRef = useRef(reads);
+  readsRef.current = reads;
   const layerRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -49,6 +59,16 @@ export function WireLayer() {
         const into = inputPort(wire.index, wire.count, (b.props as { h: number }).h);
         const d = wirePath(a.x + out.x, a.y + out.y, b.x + into.x, b.y + into.y);
         for (const path of layer.querySelectorAll(`[data-wire="${CSS.escape(wire.key)}"]`)) path.setAttribute("d", d);
+      }
+      for (const read of readsRef.current) {
+        const a = editor.getShape(shapeIdOf(read.from));
+        const b = editor.getShape(shapeIdOf(read.to));
+        if (!a || !b) continue;
+        const out = outputPort((a.props as { h: number }).h);
+        const into = refPort();
+        const group = layer.querySelector(`[data-read="${CSS.escape(read.key)}"]`);
+        group?.querySelector("path")?.setAttribute("d", refPath(a.x + out.x, a.y + out.y, b.x + into.x, b.y + into.y));
+        group?.querySelector("circle")?.setAttribute("transform", `translate(${b.x + into.x},${b.y + into.y})`);
       }
     });
   }, [editor, signature]);
@@ -69,6 +89,12 @@ export function WireLayer() {
           >
             <title>{`${wire.from} → ${wire.to}${wire.delayed ? " (one frame late)" : ""}. Right-click to remove.`}</title>
           </path>
+        </g>
+      ))}
+      {reads.map((read) => (
+        <g key={read.key} className="vn-read" data-read={read.key}>
+          <path />
+          <circle r={3} />
         </g>
       ))}
       <path ref={setBandElement} className="vn-wire__band" />

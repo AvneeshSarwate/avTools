@@ -7,9 +7,10 @@
 //   doc      notifications/doc/applied { revision, commands, origin }
 //            notifications/doc/reset   { revision, doc, info }
 //   info     notifications/nodes/info  { info: { [id]: NodeInfo | null } }
-//   monitor  notifications/monitor     { stats, signals, exprs }   (about 10 a second)
+//            notifications/types/changed { types, problems }
+//   monitor  notifications/monitor     { stats, signals, exprs, channels, history }   (about 10 a second)
 import { cloneJson, freeId, type Command, type NodeDoc, type ParamValue } from "./doc.ts";
-import { OPS } from "./ops/registry.ts";
+import { boxOf, checkLayout, drawLayout, tidyLayout } from "./layout.ts";
 import type { NodeInfo, VisualRuntime } from "./runtime.ts";
 import type { RpcMessage, Transport } from "./transport.ts";
 
@@ -34,6 +35,8 @@ export interface Tool {
 export interface RpcHost {
   /** Needed by node_capture. */
   encodePng?(rgba: Uint8Array, width: number, height: number): Promise<Uint8Array>;
+  /** Needed for layout_picture to return an image and not only SVG text. */
+  svgToPng?(svg: string, width: number, height: number): Promise<Uint8Array>;
 }
 
 interface Peer {
@@ -43,6 +46,7 @@ interface Peer {
 }
 
 const NODE_SPACING_X = 280;
+const boxOfNode = (node: NodeDoc, resolution: readonly [number, number]) => boxOf(node, resolution);
 
 function base64(bytes: Uint8Array): string {
   let binary = "";
@@ -77,6 +81,7 @@ export class RuntimeRpc {
       for (const id of ids) info[id] = runtime.info(id);
       this.notify("info", "notifications/nodes/info", { info });
     });
+    runtime.onTypes(() => this.notify("info", "notifications/types/changed", { types: runtime.describeTypes(), problems: runtime.typeProblems }));
     runtime.onFrame(() => this.monitor());
   }
 
@@ -113,6 +118,7 @@ export class RuntimeRpc {
       stats: { ...this.runtime.stats },
       signals: Object.fromEntries(this.runtime.signals),
       exprs: this.runtime.exprValues(),
+      channels: this.runtime.channelValues(),
       history: this.runtime.history.counts,
     });
   }
@@ -137,11 +143,12 @@ export class RuntimeRpc {
           serverInfo: { name: "visual-nodes", version: "0.1.0" },
           capabilities: { tools: {} },
           instructions:
-            "A node graph of GPU texture operators. Call ops_list for the operator types, graph_get for the graph, then node_add / node_connect / param_set / param_expr to build. node_capture returns a picture of any node. Every change is one undo step (history_undo).",
+            "A node graph of GPU texture operators. Call ops_list for the operator types, graph_get for the graph, then node_add / node_connect / param_set / param_expr to build. node_capture returns a picture of any node. Every change is one undo step (history_undo). Script nodes have no picture: they keep channels (numbers) that any param expression reads by node name, e.g. `lfo1.sine * 2`; channels_get shows their values.",
           // Beyond MCP: the state a UI needs to start mirroring.
           revision: this.runtime.revision,
           doc: this.runtime.doc,
           info: this.runtime.allInfo(),
+          types: this.runtime.describeTypes(),
         };
       }
       case "ping":
@@ -211,17 +218,10 @@ export class RuntimeRpc {
       },
       {
         name: "ops_list",
-        description: "Every operator type with its inputs and params (kind, default, range).",
+        description:
+          "Every operator type with its inputs and params (kind, default, range). Types with picture:false have no texture: script types have `channels` instead (and `source`, the TypeScript file that defines them); `comment` is a Markdown note on the canvas (params text, format, width, height).",
         inputSchema: schema({}),
-        run: () =>
-          Object.values(OPS).map((def) => ({
-            type: def.type,
-            category: def.category,
-            summary: def.summary,
-            inputs: def.inputs,
-            params: def.params,
-            ...(def.kind === "wgsl" ? { defaultCode: def.defaultCode } : {}),
-          })),
+        run: () => runtime.describeTypes(),
       },
       {
         name: "graph_apply",
@@ -242,14 +242,15 @@ export class RuntimeRpc {
         run: (args, peer) => {
           const from = typeof args.from === "string" ? args.from : undefined;
           if (from) node(from);
+          const picture = runtime.hasPicture(str(args, "type"));
           const at = typeof args.x === "number" && typeof args.y === "number" ? { x: args.x, y: args.y } : place(from);
           const created = runtime.newNode(str(args, "type"), at, typeof args.id === "string" ? args.id : undefined);
           if (typeof args.code === "string") created.code = args.code;
           const commands: Command[] = [{ op: "addNode", node: created }];
-          if (from) commands.push({ op: "setInput", id: created.id, index: 0, from });
+          if (from && picture) commands.push({ op: "setInput", id: created.id, index: 0, from });
           for (const [param, value] of Object.entries((args.params ?? {}) as Record<string, ParamValue>)) commands.push({ op: "setParam", id: created.id, param, value });
           for (const [param, expr] of Object.entries((args.exprs ?? {}) as Record<string, string>)) commands.push({ op: "setExpr", id: created.id, param, expr });
-          if (args.output === true || (args.output !== false && runtime.doc.output === null)) commands.push({ op: "setOutput", id: created.id });
+          if (args.output === true || (args.output !== false && picture && runtime.doc.output === null)) commands.push({ op: "setOutput", id: created.id });
           apply(commands, peer);
           return describe(created.id);
         },
@@ -354,7 +355,7 @@ export class RuntimeRpc {
       {
         name: "param_expr",
         description:
-          'Drive a param with a JavaScript expression evaluated every frame, or clear it with expr:null. In scope: t (seconds), dt, frame, v (the param\'s own value), sig("name", fallback) for a signal, Math\'s functions and constants (sin, PI, ...), lerp, clamp, fract, smoothstep, tri, pulse. Vector and colour params take an array. Example: "0.5 + 0.5 * sin(t * 2)" or "v * sig(\'midi/cc/1\')".',
+          'Drive a param with a JavaScript expression evaluated every frame, or clear it with expr:null. In scope: t (seconds), dt, frame, v (the param\'s own value), sig("name", fallback) for a signal, Math\'s functions and constants (sin, PI, ...), lerp, clamp, fract, smoothstep, tri, pulse. Vector and colour params take an array. A script node\'s id is in scope as its channels: "lfo1.sine * 2" reads channel sine of node lfo1 (that node then runs first each frame; a read that would make a loop is refused). Example: "0.5 + 0.5 * sin(t * 2)" or "v * sig(\'midi/cc/1\')".',
         inputSchema: schema({ node: S, param: S, expr: { type: ["string", "null"] } }, ["node", "param", "expr"]),
         run: (args, peer) => {
           const id = str(args, "node");
@@ -434,6 +435,12 @@ export class RuntimeRpc {
         run: () => Object.fromEntries(runtime.signals),
       },
       {
+        name: "channels_get",
+        description: "The current channel values of every script node, by node: what `<node>.<channel>` reads in an expression.",
+        inputSchema: schema({}),
+        run: () => runtime.channelValues(),
+      },
+      {
         name: "status_get",
         description: "Frame rate, nodes rendered last frame, clock, undo depth, and every node's error if it has one.",
         inputSchema: schema({}),
@@ -442,7 +449,7 @@ export class RuntimeRpc {
           for (const [id, info] of Object.entries(runtime.allInfo())) {
             if (info.error || Object.keys(info.exprErrors).length > 0) errors[id] = { error: info.error, diagnostics: info.diagnostics, exprErrors: info.exprErrors };
           }
-          return { stats: { ...runtime.stats }, history: runtime.history.counts, output: runtime.doc.output, resolution: runtime.doc.resolution, nodes: Object.keys(runtime.doc.nodes).length, errors };
+          return { stats: { ...runtime.stats }, history: runtime.history.counts, output: runtime.doc.output, resolution: runtime.doc.resolution, nodes: Object.keys(runtime.doc.nodes).length, errors, typeProblems: runtime.typeProblems };
         },
       },
       {
@@ -467,6 +474,42 @@ export class RuntimeRpc {
           const value = { node: id, width, height, mean: mean.map((sum) => Math.round((sum / (width * height) / 255) * 1000) / 1000) };
           if (!this.host.encodePng) return { value: { ...value, note: "this host cannot encode PNG; only the mean colour is returned" }, content: [] };
           const png = await this.host.encodePng(rgba, width, height);
+          return { value, content: [{ type: "image", data: base64(png), mimeType: "image/png" }] };
+        },
+      },
+      {
+        name: "layout_tidy",
+        description:
+          "Tidy where nodes sit, as one undo step: columns left to right by what feeds what (wires and channel reads), sources beside what they feed, rows kept in their current order, comments moved along with the node they are nearest. Deterministic. `nodes` limits it to some nodes; dryRun:true returns the moves without making them. Returns the moves and the layout problems that remain (overlaps, wires running right to left). Follow with layout_picture to look at the result, and node_move for what still reads badly.",
+        inputSchema: schema({ nodes: { type: "array", items: S }, gapX: N, gapY: N, dryRun: { type: "boolean" } }),
+        run: (args, peer) => {
+          const moves = tidyLayout(runtime.doc, runtime.allInfo(), {
+            nodes: Array.isArray(args.nodes) ? (args.nodes as string[]) : undefined,
+            gapX: typeof args.gapX === "number" ? args.gapX : undefined,
+            gapY: typeof args.gapY === "number" ? args.gapY : undefined,
+          });
+          if (args.dryRun !== true && moves.length > 0) apply([{ op: "moveNodes", moves }], peer);
+          return { moved: args.dryRun === true ? 0 : moves.length, moves, issues: args.dryRun === true ? undefined : checkLayout(runtime.doc, runtime.allInfo()) };
+        },
+      },
+      {
+        name: "layout_picture",
+        description:
+          "A simplified picture of the layout, for judging placement by eye: a labelled box for each node where it sits on the canvas, wires (dashed amber into feedback), dotted teal channel reads, comments as dashed outlines, and a grid labelled in canvas coordinates (the x and y that node_move takes). Also returns each node's box and the layout problems found (overlaps, wires running right to left). `width` is the picture's width in pixels (default 1400).",
+        inputSchema: schema({ width: N }),
+        run: async (args): Promise<ToolResult> => {
+          const info = runtime.allInfo();
+          const picture = drawLayout(runtime.doc, info, typeof args.width === "number" ? Math.max(200, Math.min(4000, Math.round(args.width))) : 1400);
+          const resolution = runtime.doc.resolution;
+          const value = {
+            width: picture.width,
+            height: picture.height,
+            bounds: picture.bounds,
+            nodes: Object.values(runtime.doc.nodes).map((entry) => ({ id: entry.id, type: entry.type, ...boxOfNode(entry, resolution) })),
+            issues: checkLayout(runtime.doc, info),
+          };
+          if (!this.host.svgToPng) return { value: { ...value, svg: picture.svg }, content: [] };
+          const png = await this.host.svgToPng(picture.svg, picture.width, picture.height);
           return { value, content: [{ type: "image", data: base64(png), mimeType: "image/png" }] };
         },
       },

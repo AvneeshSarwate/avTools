@@ -12,11 +12,12 @@
 //                        becomes removeNode (the shape goes when the document
 //                        says so); a copy made by tldraw (a "stray": a node
 //                        shape whose id is not its node's) becomes a real
-//                        duplicate and the stray is dropped
+//                        duplicate and the stray is dropped; resizing a
+//                        comment sets its width and height params
 import type { Editor, TLShape, TLShapeId } from "tldraw";
 import type { Command } from "../../runtime/doc.ts";
 import { call, client, graph, send } from "../store.ts";
-import { NODE_TYPE, NODE_W, nodeHeight, shapeIdOf } from "./layout.ts";
+import { NODE_TYPE, shapeIdOf, sizeOf } from "./layout.ts";
 
 type NodeProps = { w: number; h: number; nodeId: string };
 
@@ -26,6 +27,8 @@ const isStray = (shape: TLShape & { props: NodeProps }) => shape.id !== shapeIdO
 export function installCanvasSync(editor: Editor): () => void {
   /** Nodes the user is moving: their positions are the canvas's until the move is sent. */
   const moving = new Set<string>();
+  /** Comments the user is resizing. */
+  const resizing = new Set<string>();
   const strays = new Set<TLShapeId>();
   const removing = new Set<string>();
   let flushFrame: number | undefined;
@@ -36,18 +39,21 @@ export function installCanvasSync(editor: Editor): () => void {
   /** Make the node shapes match the document. */
   const reconcile = () => {
     const doc = graph.doc;
-    const h = nodeHeight(doc.resolution);
     remote(() => {
       const wanted = new Set<TLShapeId>();
       for (const node of Object.values(doc.nodes)) {
         const id = shapeIdOf(node.id);
         wanted.add(id);
         const shape = editor.getShape(id);
+        const { w, h } = sizeOf(node, doc.resolution);
         if (!shape) {
-          editor.createShape({ id, type: NODE_TYPE as "geo", x: node.x, y: node.y, props: { w: NODE_W, h, nodeId: node.id } as never });
+          editor.createShape({ id, type: NODE_TYPE as "geo", x: node.x, y: node.y, props: { w, h, nodeId: node.id } as never });
+          // Notes sit under the nodes they are about.
+          if (node.type === "comment") editor.sendToBack([id]);
         } else if (isNodeShape(shape)) {
           const moved = !moving.has(node.id) && (shape.x !== node.x || shape.y !== node.y);
-          if (moved || shape.props.h !== h) editor.updateShape({ id, type: shape.type, ...(moved ? { x: node.x, y: node.y } : {}), props: { h } as never });
+          const sized = !resizing.has(node.id) && (shape.props.w !== w || shape.props.h !== h);
+          if (moved || sized) editor.updateShape({ id, type: shape.type, ...(moved ? { x: node.x, y: node.y } : {}), ...(sized ? { props: { w, h } as never } : {}) });
         }
       }
       const gone = editor.getCurrentPageShapes().filter((shape) => isNodeShape(shape) && !wanted.has(shape.id) && !strays.has(shape.id));
@@ -61,7 +67,7 @@ export function installCanvasSync(editor: Editor): () => void {
       editor.zoomToFit({ animation: { duration: 0 } });
       return;
     }
-    if (commands.some((command) => command.op === "addNode" || command.op === "removeNode" || command.op === "renameNode" || command.op === "setResolution" || command.op === "moveNodes")) reconcile();
+    if (commands.some((command) => command.op === "addNode" || command.op === "removeNode" || command.op === "renameNode" || command.op === "setResolution" || command.op === "moveNodes" || (command.op === "setParam" && (command.param === "width" || command.param === "height")))) reconcile();
   });
 
   /** Send what the user did to shapes, once the pointer is up. */
@@ -79,7 +85,17 @@ export function installCanvasSync(editor: Editor): () => void {
       if (shape && node && (shape.x !== node.x || shape.y !== node.y)) moves.push({ id, x: Math.round(shape.x), y: Math.round(shape.y) });
     }
     moving.clear();
-    if (moves.length > 0) void send([{ op: "moveNodes", moves }]).then(reconcile);
+    const commands: Command[] = moves.length > 0 ? [{ op: "moveNodes", moves }] : [];
+    for (const id of resizing) {
+      const shape = editor.getShape(shapeIdOf(id));
+      const node = graph.doc.nodes[id];
+      if (!isNodeShape(shape) || !node) continue;
+      const now = sizeOf(node, graph.doc.resolution);
+      if (Math.round(shape.props.w) !== now.w) commands.push({ op: "setParam", id, param: "width", value: Math.round(shape.props.w) });
+      if (Math.round(shape.props.h) !== now.h) commands.push({ op: "setParam", id, param: "height", value: Math.round(shape.props.h) });
+    }
+    resizing.clear();
+    if (commands.length > 0) void send(commands).then(reconcile);
 
     const copies: { shape: TLShapeId; from: string; x: number; y: number }[] = [];
     for (const id of strays) {
@@ -108,8 +124,9 @@ export function installCanvasSync(editor: Editor): () => void {
       for (const [before, after] of Object.values(entry.changes.updated)) {
         if (after.typeName !== "shape" || before.typeName !== "shape" || !isNodeShape(after) || isStray(after)) continue;
         if (before.x !== after.x || before.y !== after.y) moving.add(after.props.nodeId);
+        if (isNodeShape(before) && (before.props.w !== after.props.w || before.props.h !== after.props.h)) resizing.add(after.props.nodeId);
       }
-      if (moving.size > 0 || strays.size > 0) scheduleFlush();
+      if (moving.size > 0 || resizing.size > 0 || strays.size > 0) scheduleFlush();
     },
     { source: "user", scope: "document" },
   );

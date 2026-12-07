@@ -3,11 +3,10 @@
 import { useMemo, useState } from "react";
 import type { Editor } from "tldraw";
 import { useSnapshot } from "valtio";
-import { OPS } from "../runtime/ops/registry.ts";
 import { NODE_TYPE, shapeIdOf } from "./canvas/layout.ts";
 import { call, graph, ui } from "./store.ts";
 
-const CATEGORIES = ["generator", "filter", "composite", "special"] as const;
+const CATEGORIES = ["generator", "filter", "composite", "control", "special"] as const;
 
 export function openPalette(editor: Editor, screen?: { x: number; y: number }): void {
   const bounds = editor.getViewportScreenBounds();
@@ -19,7 +18,8 @@ async function addNode(editor: Editor, type: string, page: { x: number; y: numbe
   // With one node selected, a new op that takes input is wired after it.
   const selected = editor.getOnlySelectedShape();
   const from = selected?.type === NODE_TYPE ? (selected.props as { nodeId: string }).nodeId : undefined;
-  const chain = from !== undefined && graph.doc.nodes[from] !== undefined && OPS[type].inputs.length > 0;
+  const takesInput = (graph.types.find((def) => def.type === type)?.inputs.length ?? 0) > 0;
+  const chain = from !== undefined && graph.doc.nodes[from] !== undefined && takesInput && graph.info[from]?.kind !== "script" && graph.info[from]?.kind !== "comment";
   const made = await call<{ id: string }>("node_add", chain ? { type, from } : { type, x: Math.round(page.x), y: Math.round(page.y) });
   if (!made) return;
   // The shape appears when the document change arrives, a moment after the call returns.
@@ -33,10 +33,11 @@ export function Palette({ editor }: { editor: Editor }) {
   const { palette } = useSnapshot(ui);
   const [filter, setFilter] = useState("");
   const [cursor, setCursor] = useState(0);
+  const { types } = useSnapshot(graph);
   const matches = useMemo(() => {
     const text = filter.trim().toLowerCase();
-    return CATEGORIES.flatMap((category) => Object.values(OPS).filter((def) => def.category === category && (text === "" || def.type.includes(text) || def.summary.toLowerCase().includes(text))));
-  }, [filter]);
+    return CATEGORIES.flatMap((category) => types.filter((def) => def.category === category && (text === "" || def.type.includes(text) || def.summary.toLowerCase().includes(text))));
+  }, [filter, types]);
   if (!palette) return null;
   const close = () => {
     ui.palette = null;
