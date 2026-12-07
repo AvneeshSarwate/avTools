@@ -13,7 +13,7 @@ canvas {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-/* Ink (three.js) below, HUD (p5, transparent, receives the pointer events) on
+/* Ink (WebGPU) below, HUD (p5, transparent, receives the pointer events) on
    top, both the window's width and the height above the button bar (set from
    main.ts). */
 canvas {

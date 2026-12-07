@@ -1,0 +1,4 @@
+build/
+.vs/
+*.user
+test/*_result.json

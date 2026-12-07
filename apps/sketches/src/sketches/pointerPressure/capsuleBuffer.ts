@@ -1,9 +1,10 @@
 // A growable, CPU-mirrored instance buffer of capsules behind one three.js
-// Mesh (an instanced quad). Writers append, or truncate and rewrite the end;
-// flush() uploads only the range touched since the last flush (bufferSubData
-// via updateRanges). Capacity doubles when exceeded, which re-uploads
+// Mesh (an instanced quad, drawn by WebGPURenderer). Writers append, or
+// truncate and rewrite the end; flush() uploads only the range touched since
+// the last flush (updateRanges, which the WebGPU backend turns into
+// queue.writeBuffer calls). Capacity doubles when exceeded, which re-uploads
 // everything once (amortised).
-import * as THREE from "three";
+import * as THREE from "three/webgpu";
 
 // Per capsule (CSS px; a radius < 0 marks "none"):
 //   P (x, y, r): the previous capsule's start | A | B: this capsule | N: the
@@ -14,7 +15,7 @@ export const ISTRIDE = 18;
 // from attributes it would misread.
 export const UNBOUNDED = new THREE.Sphere(new THREE.Vector3(), Infinity);
 
-// One quad; the shader takes the corner from gl_VertexID (0..3).
+// One quad; the shader takes the corner from the vertex index (0..3).
 const quadIndex = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 2, 1, 3]), 1);
 
 export class CapsuleBuffer {

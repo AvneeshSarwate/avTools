@@ -2,7 +2,7 @@
 // pointer on the page (pressure, tilt, twist, contact size) and inks strokes
 // whose width follows pressure. Events come straight from the HUD canvas
 // (p5's own mouse/touch handlers don't carry pressure or tilt). Two layers:
-// strokes.ts draws the ink as smooth spline meshes with three.js (bottom
+// strokes.ts draws the ink as smooth spline capsules with WebGPU (bottom
 // canvas); p5 draws the readout and cursors on a transparent canvas on top.
 // One frame loop: p5's draw() renders the ink layer first, then the HUD.
 import p5 from "p5";
@@ -413,7 +413,7 @@ const sketch = (p: p5) => {
 
   // FPS meter: intervals between draw() calls (the real frame rate) and
   // main-thread CPU time per frame, split into pointer handling, the ink layer
-  // (tessellation, uploads, issuing GL calls) and the p5 HUD. GPU and
+  // (tessellation, uploads, encoding GPU commands) and the p5 HUD. GPU and
   // compositor time are not included: if fps drops while these stay small,
   // the cost is there.
   const FRAMES = 120;
