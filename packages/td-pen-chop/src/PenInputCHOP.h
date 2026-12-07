@@ -6,9 +6,9 @@
 #include <cstdint>
 #include <vector>
 
-// Milestone 1 build: answers whether CHOP code runs on the thread that owns
-// TouchDesigner's windows, and whether a thread-local hook installed from the
-// CHOP sees that thread's messages. Pen channels come after this passes.
+// Generator CHOP (no inputs, one sample per channel, cooks every frame) that
+// outputs the latest Windows Ink pen state read by PenHook. Thread and hook
+// diagnostics go to the Info CHOP / Info DAT.
 class PenInputCHOP : public TD::CHOP_CPlusPlusBase
 {
 public:
@@ -25,9 +25,13 @@ public:
 	bool	getInfoDATSize(TD::OP_InfoDATSize* infoSize, void*) override;
 	void	getInfoDATEntries(int32_t index, int32_t nEntries, TD::OP_InfoDATEntries* entries, void*) override;
 	void	getWarningString(TD::OP_String* warning, void*) override;
+	void	setupParameters(TD::OP_ParameterManager* manager, void*) override;
 
 private:
-	bool		myHookHeld = false;
+	void	setHookHeld(bool held);
+	bool	sameThread() const;
+
+	bool		myHookHeld = false;		// this instance counts toward the shared hook
 
 	uint32_t	myCtorThread = 0;
 	bool		myCtorSame = false;		// constructor thread owns a visible TD window

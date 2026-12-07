@@ -29,10 +29,11 @@ try {
 	# toecollapse needs LF line endings; CRLF makes it look for ".build`r".
 	[IO.File]::WriteAllText("$outDir\$name.toc", (($toc -join "`n") + "`n"))
 
+	# -QuitAfterFrames 0: the fixture script quits TD itself.
+	$quitLine = if ($QuitAfterFrames -gt 0) { "`n`trun('project.quit(force=True)', delayFrames=$QuitAfterFrames)" } else { '' }
 	$py = @"
 def onStart():
-	exec(open(r'$scriptPath').read(), globals())
-	run('project.quit(force=True)', delayFrames=$QuitAfterFrames)
+	exec(open(r'$scriptPath').read(), globals())$quitLine
 	return
 "@
 	# DAT text file: fixed header, big-endian byte length, UTF-8 body.
