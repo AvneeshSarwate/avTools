@@ -2,7 +2,7 @@
 // pointer on the page (pressure, tilt, twist, contact size) and inks strokes
 // whose width follows pressure. Events come straight from the HUD canvas
 // (p5's own mouse/touch handlers don't carry pressure or tilt). Two layers:
-// strokes.ts draws the ink as smooth spline capsules with WebGPU (bottom
+// strokes.ts draws the ink as smooth spline capsules with three.js on WebGPU (bottom
 // canvas); p5 draws the readout and cursors on a transparent canvas on top.
 // One frame loop: p5's draw() renders the ink layer first, then the HUD.
 import p5 from "p5";
