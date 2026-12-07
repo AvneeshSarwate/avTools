@@ -101,7 +101,16 @@ function toSample(r: PointerReading, timeStampMs: number): StrokeSample {
 // (the FPS meter stays).
 const showHud = new URLSearchParams(location.search).get("hud") !== "0";
 
+// ?bench: record every frame's interval and CPU times (ms) for a benchmark
+// script to read from window.pointerPressureBench, which can also load
+// strokes (StrokeData[]) straight into the ink layer.
+interface BenchFrame { interval: number; ink: number; frame: number }
+const bench = new URLSearchParams(location.search).has("bench")
+  ? { frames: [] as BenchFrame[], importStrokes: (data: StrokeData[]) => strokes.importStrokes(data) }
+  : null;
+
 const strokes = new StrokeLayer(document.body);
+if (bench) (window as unknown as { pointerPressureBench: typeof bench }).pointerPressureBench = bench;
 
 // Dev only: keep the drawing across hot reloads. An edit to these modules
 // reloads the page (main.ts doesn't accept hot updates), so the finished
@@ -501,6 +510,7 @@ const sketch = (p: p5) => {
       inkT[slot] = inkDone - start;
       hudT[slot] = performance.now() - inkDone;
       frameIndex++;
+      bench?.frames.push({ interval: intervals[slot], ink: inkT[slot], frame: performance.now() - start });
     }
     inputMs = 0;
   };

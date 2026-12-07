@@ -90,8 +90,9 @@ Shows what the Pointer Events API reports for each pointer: pressure (and
 peak per stroke), tangential pressure, tiltX/Y, altitude/azimuth (from the
 browser, or derived from tilt where it doesn't report them), twist and contact
 size. Strokes leave ink whose width follows pressure and whose colour follows
-tilt; C clears it. Two canvases: three.js draws the ink underneath
-(`WebGPURenderer`, with a TSL node material), p5.js draws
+tilt; C clears it. Two canvases: WebGPU draws the ink underneath (TypeGPU:
+`'use gpu'` shader functions compiled to WGSL by `unplugin-typegpu`, no WebGL
+fallback), p5.js draws
 the readout and per-pointer cursors (pressure ring, lean line, twist tick) on
 a transparent canvas on top that also takes the pointer events. One frame
 loop: p5's `draw()` renders the ink layer, then the HUD. The top-right corner has
@@ -147,14 +148,16 @@ blends one draw call's primitives in order, so later passes and later strokes
 lie on top, antialiased. Each capsule also carries its neighbours (previous
 start, next end) and discards pixels a neighbour is nearer to, so along a
 stroke every pixel is shaded once and joints don't double up their soft
-edges. The pixel position comes from `screenCoordinate` (the fragment's
-framebuffer position) and the capsule data reaches the fragment stage as flat
-varyings, so neighbours compare at
+edges. The pixel position comes from the fragment's `builtin.position` and
+the capsule data reaches the fragment stage as flat varyings, so neighbours
+compare at
 exactly the same point, and a 0.001 px tolerance turns any rounding tie into a
 double-drawn pixel rather than a hole. One draw call covers all finished
 strokes (their capsules are appended to a shared buffer when the pen lifts),
-plus one per stroke in progress; no depth or stencil buffer. The capsule SDF
-is a WGSL function (`wgslFn`) called from the TSL graph.
+plus one per stroke in progress, all in one render pass; no depth or stencil
+buffer. Capsules are a packed instance layout (`d.unstruct` of six
+`float32x3`, 72 bytes). `?bench` exposes per-frame timings and a stroke loader
+on `window.pointerPressureBench`.
 
 CPU side: coalesced pointer samples → One Euro filter (2D on position, so both
 axes share one cutoff; separately on pressure) → control points at least 2 px
@@ -169,5 +172,4 @@ It is incremental: a spline segment depends on four control points, so only
 the newest segment is provisional. Each frame re-samples from the first
 non-final segment, keeps every capsule whose fit only saw unchanged samples,
 refits the open tail, and `capsuleBuffer.ts` uploads just that range
-(`updateRanges`, which the WebGPU backend turns into `queue.writeBuffer`;
-buffers double when full).
+(one `buffer.write` of that byte range; buffers double when full).

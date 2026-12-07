@@ -17,6 +17,7 @@
     "react-dom": "^19.2.1",
     "seedrandom": "^3.0.5",
     "three": "^0.187.0",
+    "typegpu": "^0.12.12",
     "valtio": "^2.3.2"
   },
   "devDependencies": {
@@ -27,6 +28,7 @@
     "@vitejs/plugin-react": "^5.0.0",
     "@webgpu/types": "^0.1.48",
     "typescript": "^5.5.3",
+    "unplugin-typegpu": "^0.12.9",
     "vite": "^7.0.4"
   }
 }

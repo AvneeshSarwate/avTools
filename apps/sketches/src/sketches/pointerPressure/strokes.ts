@@ -1,5 +1,5 @@
-// Pressure strokes as smooth variable-width ink, rendered with three.js on
-// WebGPU (WebGPURenderer and a TSL node material).
+// Pressure strokes as smooth variable-width ink, rendered on WebGPU with
+// TypeGPU.
 //
 // Every frame draws every stroke from its capsule data; nothing is baked into
 // pixels, so the data can later be varied procedurally per frame.
@@ -23,8 +23,8 @@
 // exactly one capsule: the nearest, whose coverage is the union's.
 //
 // Draws: one for all finished strokes (their capsules appended in order to
-// one shared buffer when the pen lifts) plus one per stroke in progress. No
-// depth or stencil buffer.
+// one shared buffer when the pen lifts) plus one per stroke in progress, all
+// in one render pass. No depth or stencil buffer.
 //
 // Finished strokes keep their control points (with the time each was drawn,
 // and a snapshot of them as drawn). Reshaping animations (scatter, restore,
@@ -52,13 +52,9 @@
 // two segments); a capsule is kept if the sample that ended it is unchanged,
 // so only the open tail is refitted, and CapsuleBuffer uploads only that
 // range.
-import * as THREE from "three/webgpu";
-import {
-  Discard, Fn, If, attribute, clamp, dot, float, length, max, mix, mod, screenCoordinate, select, step, uniform,
-  varying, vec2, vec4, vertexIndex, wgslFn,
-} from "three/tsl";
-import type { Node } from "three/webgpu";
-import { CapsuleBuffer, ISTRIDE } from "./capsuleBuffer";
+/// <reference types="@webgpu/types" />
+import { d, std, tgpu, type TgpuBindGroup, type TgpuRoot } from "typegpu";
+import { CapsuleBuffer, ISTRIDE, capsuleLayout } from "./capsuleBuffer";
 import { easeOutExpo, scatterTargets } from "./deform";
 import { OneEuroFilter, OneEuroFilter2D } from "./oneEuro";
 
@@ -92,104 +88,126 @@ export interface StrokeData {
   original: number[] | null;
 }
 
-// The capsule material: TSL nodes for three's WebGPURenderer.
-//
-// sdUnevenCapsule is Inigo Quilez's exact 2D distance to a tapered capsule
-// (iquilezles.org/articles/distfunctions2d), with guards for a zero-length
-// capsule and for one disc swallowing the other. It is plain WGSL, called
-// from the TSL fragment graph.
-const sdUnevenCapsuleFn = wgslFn(/* wgsl */ `
-fn sdUnevenCapsule(p0: vec2f, pa: vec2f, pb0: vec2f, ra: f32, rb: f32) -> f32 {
-  let p = p0 - pa;
-  let pb = pb0 - pa;
-  let h = dot(pb, pb);
-  let rd = ra - rb;
-  if (h <= rd * rd + 1e-6) { return min(length(p) - ra, length(p - pb) - rb); }
-  var q = vec2f(dot(p, vec2f(pb.y, -pb.x)), dot(p, pb)) / h;
-  q.x = abs(q.x);
-  let c = vec2f(sqrt(h - rd * rd), rd);
-  let k = c.x * q.y - c.y * q.x;
-  let m = dot(c, q);
-  let n = dot(q, q);
-  if (k < 0.0) { return sqrt(h * n) - ra; }
-  if (k > c.x) { return sqrt(h * (n + 1.0 - 2.0 * q.y)) - rb; }
-  return m - ra;
-}
-`);
-type F = Node<"float">;
-type V2 = Node<"vec2">;
-const sdUnevenCapsule = (args: { p0: V2; pa: V2; pb0: V2; ra: F; rb: F }) => sdUnevenCapsuleFn(args) as unknown as F;
+// The capsule shaders: TypeGPU 'use gpu' functions (compiled to WGSL by
+// unplugin-typegpu). Vector arithmetic goes through std.* (the project's
+// TypeScript doesn't type vector operators); scalar operators are plain JS.
 
-function capsuleMaterial() {
-  const viewport = uniform(new THREE.Vector2(1, 1)); // CSS px
-  const feather = uniform(1); // one device pixel, in CSS px
+const Uniforms = d.struct({
+  viewport: d.vec2f, // CSS px
+  feather: d.f32, // one device pixel, in CSS px
+});
+const uniformLayout = tgpu.bindGroupLayout({ u: { uniform: Uniforms } });
 
-  // Per-instance capsule data (capsuleBuffer.ts), passed to the fragment
-  // stage unchanged (flat: no interpolation, so every pixel of a quad sees
-  // exactly the values its neighbours compare against).
-  const capP = attribute("capP", "vec3"); // previous capsule's start (x, y, r); r < 0: none
-  const capA = attribute("capA", "vec3"); // this capsule: start
-  const capB = attribute("capB", "vec3"); //               end
-  const capN = attribute("capN", "vec3"); // next capsule's end; r < 0: none
-  const flat = (node: Node<"vec3">, name: string) => varying(node, name).setInterpolation("flat") as unknown as Node<"vec3">;
-  const vPrev = flat(capP, "vPrev");
-  const vA = flat(capA, "vA");
-  const vB = flat(capB, "vB");
-  const vNext = flat(capN, "vNext");
-  const vColA = flat(attribute("colA", "vec3"), "vColA");
-  const vColB = flat(attribute("colB", "vec3"), "vColB");
+// The capsule reaches the fragment stage unchanged (flat: no interpolation,
+// so every pixel of a quad sees exactly the values its neighbours compare
+// against).
+const Varyings = {
+  prev: d.interpolate("flat", d.vec3f), // previous capsule's start (x, y, r); r < 0: none
+  a: d.interpolate("flat", d.vec3f), // this capsule: start
+  b: d.interpolate("flat", d.vec3f), //               end
+  next: d.interpolate("flat", d.vec3f), // next capsule's end; r < 0: none
+  colA: d.interpolate("flat", d.vec3f),
+  colB: d.interpolate("flat", d.vec3f),
+};
 
+const capsuleVertex = tgpu.vertexFn({
+  in: {
+    vi: d.builtin.vertexIndex,
+    capP: d.vec3f,
+    capA: d.vec3f,
+    capB: d.vec3f,
+    capN: d.vec3f,
+    colA: d.vec3f,
+    colB: d.vec3f,
+  },
+  out: { pos: d.builtin.position, ...Varyings },
+})((input) => {
+  "use gpu";
   // Quad corner from the vertex number (0..3): x picks the end (-1 = behind
   // a, +1 = past b), y the side.
-  const vertexNode = Fn(() => {
-    const vi = vertexIndex.toFloat();
-    const cx = mod(vi, 2).mul(2).sub(1);
-    const cy = step(2, vi).mul(2).sub(1);
-    const a = capA.xy;
-    const d = capB.xy.sub(a);
-    const len = length(d);
-    const dir = select(len.greaterThan(1e-4), d.div(len), vec2(1, 0));
-    const nrm = vec2(dir.y.negate(), dir.x);
-    const r = max(capA.z, capB.z).add(feather.mul(2));
-    const p = a.add(dir.mul(select(cx.lessThan(0), r.negate(), len.add(r)))).add(nrm.mul(cy.mul(r)));
-    return vec4(p.x.div(viewport.x).mul(2).sub(1), float(1).sub(p.y.div(viewport.y).mul(2)), 0, 1);
-  })();
+  const cx = std.select(d.f32(-1), d.f32(1), input.vi % 2 === 1);
+  const cy = std.select(d.f32(-1), d.f32(1), input.vi >= 2);
+  const a = input.capA.xy;
+  const ab = std.sub(input.capB.xy, a);
+  const len = std.length(ab);
+  const dir = std.select(d.vec2f(1, 0), std.div(ab, len), len > 1e-4);
+  const nrm = d.vec2f(-dir.y, dir.x);
+  const r = std.max(input.capA.z, input.capB.z) + 2 * uniformLayout.$.u.feather;
+  const along = std.select(len + r, -r, cx < 0);
+  const p = std.add(std.add(a, std.mul(along, dir)), std.mul(cy * r, nrm));
+  const viewport = uniformLayout.$.u.viewport;
+  return {
+    pos: d.vec4f((p.x / viewport.x) * 2 - 1, 1 - (p.y / viewport.y) * 2, 0, 1),
+    prev: input.capP,
+    a: input.capA,
+    b: input.capB,
+    next: input.capN,
+    colA: input.colA,
+    colB: input.colB,
+  };
+});
 
-  const fragmentNode = Fn(() => {
-    // The pixel centre in CSS px, from the framebuffer position (top-left
-    // origin, like the CSS px it is compared with) rather than an
-    // interpolated value: neighbouring capsules compare distances at this
-    // pixel, so they must see exactly the same point (each quad would
-    // interpolate it slightly differently, and pixels both of them reject
-    // show as holes).
-    const p = screenCoordinate.xy.mul(feather).toVar();
-    const d = sdUnevenCapsule({ p0: p, pa: vA.xy, pb0: vB.xy, ra: vA.z, rb: vB.z }).toVar();
-    const alpha = clamp(float(0.5).sub(d.div(feather)), 0, 1).toVar();
-    Discard(alpha.lessThanEqual(0));
-    // A neighbour that is clearly nearer shades this pixel instead. Within the
-    // tolerance both draw: a doubled pixel exactly on a joint is invisible,
-    // a hole from rounding differences would not be.
-    const near = d.sub(1e-3);
-    If(vPrev.z.greaterThanEqual(0), () => {
-      Discard(sdUnevenCapsule({ p0: p, pa: vPrev.xy, pb0: vA.xy, ra: vPrev.z, rb: vA.z }).lessThan(near));
-    });
-    If(vNext.z.greaterThanEqual(0), () => {
-      Discard(sdUnevenCapsule({ p0: p, pa: vB.xy, pb0: vNext.xy, ra: vB.z, rb: vNext.z }).lessThan(near));
-    });
-    const ab = vB.xy.sub(vA.xy);
-    const t = clamp(dot(p.sub(vA.xy), ab).div(max(dot(ab, ab), 1e-6)), 0, 1);
-    return vec4(mix(vColA, vColB, t), alpha);
-  })();
+// Inigo Quilez's exact 2D distance to a tapered capsule
+// (iquilezles.org/articles/distfunctions2d), with guards for a zero-length
+// capsule and for one disc swallowing the other.
+const sdUnevenCapsule = (p0: d.v2f, pa: d.v2f, pb0: d.v2f, ra: number, rb: number): number => {
+  "use gpu";
+  const p = std.sub(p0, pa);
+  const pb = std.sub(pb0, pa);
+  const h = std.dot(pb, pb);
+  const rd = ra - rb;
+  if (h <= rd * rd + 1e-6) {
+    return std.min(std.length(p) - ra, std.length(std.sub(p, pb)) - rb);
+  }
+  const qx = std.abs(std.dot(p, d.vec2f(pb.y, -pb.x))) / h;
+  const qy = std.dot(p, pb) / h;
+  const cx = std.sqrt(h - rd * rd);
+  const k = cx * qy - rd * qx;
+  if (k < 0) {
+    return std.sqrt(h * (qx * qx + qy * qy)) - ra;
+  }
+  if (k > cx) {
+    return std.sqrt(h * (qx * qx + qy * qy + 1 - 2 * qy)) - rb;
+  }
+  return cx * qx + rd * qy - ra;
+};
 
-  const material = new THREE.NodeMaterial();
-  material.vertexNode = vertexNode;
-  material.fragmentNode = fragmentNode;
-  material.transparent = true; // normal (non-premultiplied) alpha blending, in submission order
-  material.depthTest = false;
-  material.depthWrite = false;
-  material.side = THREE.DoubleSide;
-  return { material, viewport, feather };
-}
+const capsuleFragment = tgpu.fragmentFn({
+  in: { pos: d.builtin.position, ...Varyings },
+  out: d.vec4f,
+})((input) => {
+  "use gpu";
+  const feather = uniformLayout.$.u.feather;
+  // The pixel centre in CSS px, from the framebuffer position (top-left
+  // origin, like the CSS px it is compared with) rather than an
+  // interpolated value: neighbouring capsules compare distances at this
+  // pixel, so they must see exactly the same point (each quad would
+  // interpolate it slightly differently, and pixels both of them reject
+  // show as holes).
+  const p = std.mul(input.pos.xy, feather);
+  const dist = sdUnevenCapsule(p, input.a.xy, input.b.xy, input.a.z, input.b.z);
+  const alpha = std.clamp(0.5 - dist / feather, 0, 1);
+  if (alpha <= 0) {
+    std.discard();
+  }
+  // A neighbour that is clearly nearer shades this pixel instead. Within the
+  // tolerance both draw: a doubled pixel exactly on a joint is invisible,
+  // a hole from rounding differences would not be.
+  const near = dist - 1e-3;
+  if (input.prev.z >= 0) {
+    if (sdUnevenCapsule(p, input.prev.xy, input.a.xy, input.prev.z, input.a.z) < near) {
+      std.discard();
+    }
+  }
+  if (input.next.z >= 0) {
+    if (sdUnevenCapsule(p, input.b.xy, input.next.xy, input.b.z, input.next.z) < near) {
+      std.discard();
+    }
+  }
+  const ab = std.sub(input.b.xy, input.a.xy);
+  const t = std.clamp(std.dot(std.sub(p, input.a.xy), ab) / std.max(std.dot(ab, ab), 1e-6), 0, 1);
+  return d.vec4f(std.mix(input.colA, input.colB, t), alpha);
+});
 
 function pressureToHalfWidth(p: number) {
   return MIN_HALF_WIDTH + (MAX_HALF_WIDTH - MIN_HALF_WIDTH) * p;
@@ -504,64 +522,93 @@ interface WanderRange {
 
 const WANDER_TRIES = 12; // random picks before a step gives up and restores instead
 
+function createPipeline(root: TgpuRoot) {
+  return root.createRenderPipeline({
+    attribs: { ...capsuleLayout.attrib },
+    vertex: capsuleVertex,
+    fragment: capsuleFragment,
+    targets: {
+      format: navigator.gpu.getPreferredCanvasFormat(),
+      // Normal (non-premultiplied) alpha blending, in submission order.
+      blend: {
+        color: { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add" },
+        alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add" },
+      },
+    },
+    primitive: { topology: "triangle-strip" },
+  });
+}
+
+interface Gpu {
+  root: TgpuRoot;
+  context: GPUCanvasContext;
+  pipeline: ReturnType<typeof createPipeline>;
+  uniforms: ReturnType<typeof createUniforms>;
+  bindGroup: TgpuBindGroup;
+}
+
+const createUniforms = (root: TgpuRoot) => root.createBuffer(Uniforms).$usage("uniform");
+
 export class StrokeLayer {
   readonly canvas: HTMLCanvasElement;
-  /** Resolves once the WebGPU backend is up; render() draws nothing before that. */
+  /** Resolves once WebGPU is set up; render() draws nothing before that. */
   readonly ready: Promise<void>;
-  private initialized = false;
-  private renderer: THREE.WebGPURenderer;
-  private camera = new THREE.OrthographicCamera(); // unused: the shader projects screen px itself
-  private scene = new THREE.Scene();
-  private material: THREE.NodeMaterial;
-  private uniforms: { viewport: { value: THREE.Vector2 }; feather: { value: number } };
-  private finished: CapsuleBuffer; // every finished stroke, in the order they ended
-  private active = new Map<number, Stroke>();
+  private gpu: Gpu | null = null;
+  private clearColor: [number, number, number, number];
+  private finished = new CapsuleBuffer(1 << 15); // every finished stroke, in the order they ended
+  private active = new Map<number, Stroke>(); // insertion order = start order = draw order
   private strokes: Stroke[] = []; // finished, in the order they ended
-  private order = 1;
   private frame = { width: 1, height: 1 }; // CSS px
   private tweens: Tween[] = [];
   private ranges: WanderRange[] = []; // ranges wander has bent and not yet restored
 
   constructor(parent: HTMLElement, background = 0x0d0d0f) {
-    this.renderer = new THREE.WebGPURenderer({ antialias: false, depth: false, stencil: false });
-    // No colour management: the shader writes straight sRGB values, and the
-    // clear colour should too. Output space = working space (and no tone
-    // mapping) also means the renderer draws straight to the canvas, with no
-    // intermediate half-float target and output pass.
-    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-    this.renderer.setClearColor(new THREE.Color().setHex(background, THREE.LinearSRGBColorSpace), 1);
-    this.canvas = this.renderer.domElement;
+    // No colour management: the shader writes straight sRGB values to a
+    // non-sRGB canvas format, and the clear colour is the same raw values.
+    this.clearColor = [((background >> 16) & 255) / 255, ((background >> 8) & 255) / 255, (background & 255) / 255, 1];
+    this.canvas = document.createElement("canvas");
     parent.prepend(this.canvas);
-    const { material, viewport, feather } = capsuleMaterial();
-    this.material = material;
-    this.uniforms = { viewport, feather };
-    this.ready = this.renderer.init().then(() => {
-      this.initialized = true;
-      const backend = (this.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? "WebGPU" : "WebGL 2 (fallback)";
-      console.info(`pointer-pressure: ink renders with ${backend}`);
+    this.ready = this.init().catch((error) => {
+      console.error("pointer-pressure: WebGPU unavailable", error);
+      const note = document.createElement("div");
+      note.textContent = `WebGPU unavailable: ${error instanceof Error ? error.message : error}`;
+      note.style.cssText = "position:fixed;bottom:84px;left:16px;z-index:20;color:#f88;font:13px ui-monospace,monospace";
+      document.body.append(note);
     });
-    this.finished = new CapsuleBuffer(this.material, 1 << 15);
-    this.finished.mesh.renderOrder = 0;
-    this.scene.add(this.finished.mesh);
+  }
+
+  private async init() {
+    const root = await tgpu.init();
+    root.device.lost.then((info) => console.error("pointer-pressure: GPU device lost", info.reason, info.message));
+    const context = root.configureContext({ canvas: this.canvas, alphaMode: "opaque" });
+    const pipeline = createPipeline(root);
+    await pipeline.initAsync();
+    const uniforms = createUniforms(root);
+    const bindGroup = root.createBindGroup(uniformLayout, { u: uniforms });
+    this.gpu = { root, context, pipeline, uniforms, bindGroup };
+    this.writeUniforms();
   }
 
   resize(width: number, height: number, pixelRatio: number) {
     this.frame = { width, height };
-    this.renderer.setPixelRatio(pixelRatio);
-    this.renderer.setSize(width, height);
+    const canvas = this.canvas;
+    canvas.width = Math.max(1, Math.floor(width * pixelRatio));
+    canvas.height = Math.max(1, Math.floor(height * pixelRatio));
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    this.writeUniforms();
+  }
+
+  private writeUniforms() {
     // Feather = one device pixel in CSS px; the canvas may be a fraction off
     // width × pixelRatio after rounding, so use its real size.
-    const canvas = this.renderer.domElement;
-    this.uniforms.feather.value = width / canvas.width;
-    this.uniforms.viewport.value.set(width, height);
+    const { width, height } = this.frame;
+    this.gpu?.uniforms.write({ viewport: d.vec2f(width, height), feather: width / this.canvas.width });
   }
 
   begin(id: number, sample: StrokeSample) {
     this.end(id);
-    const buffer = new CapsuleBuffer(this.material);
-    buffer.mesh.renderOrder = this.order++; // strokes in progress draw after the finished ones, in start order
-    this.scene.add(buffer.mesh);
-    const stroke = new Stroke(buffer);
+    const stroke = new Stroke(new CapsuleBuffer());
     this.active.set(id, stroke);
     stroke.add(sample);
   }
@@ -577,7 +624,7 @@ export class StrokeLayer {
     stroke.tessellate(true);
     stroke.snapshot();
     // It joins the shared buffer; its own buffer stays as its CPU-side copy.
-    this.scene.remove(stroke.buffer.mesh);
+    stroke.buffer.release();
     this.strokes.push(stroke);
     this.finished.append(stroke.buffer);
   }
@@ -589,17 +636,17 @@ export class StrokeLayer {
 
   /** Add finished strokes from exportStrokes() data, after any already here. */
   importStrokes(data: StrokeData[]) {
-    for (const d of data) {
-      if (d.cps.length < CP) continue;
-      const stroke = new Stroke(new CapsuleBuffer(this.material));
-      stroke.load(d);
+    for (const sd of data) {
+      if (sd.cps.length < CP) continue;
+      const stroke = new Stroke(new CapsuleBuffer());
+      stroke.load(sd);
       this.strokes.push(stroke);
       this.finished.append(stroke.buffer);
     }
   }
 
   clear() {
-    for (const stroke of this.active.values()) this.scene.remove(stroke.buffer.mesh);
+    for (const stroke of this.active.values()) stroke.buffer.release();
     this.active.clear();
     this.strokes = [];
     this.tweens = [];
@@ -707,9 +754,30 @@ export class StrokeLayer {
     this.stepTweens();
     for (const stroke of this.active.values()) {
       if (stroke.needsTessellation) stroke.tessellate(false);
-      stroke.buffer.flush();
     }
-    this.finished.flush();
-    if (this.initialized) this.renderer.render(this.scene, this.camera);
+    const gpu = this.gpu;
+    if (!gpu) return;
+    const { root, pipeline } = gpu;
+    // Uploads first (queue writes land before the submit), then one pass:
+    // finished strokes, then strokes in progress in start order.
+    const finished = this.finished.flush(root);
+    const encoder = root.createCommandEncoder();
+    const pass = encoder.beginRenderPass({
+      colorAttachments: { view: gpu.context, clearValue: this.clearColor, loadOp: "clear", storeOp: "store" },
+    });
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(gpu.bindGroup);
+    if (this.finished.count > 0) {
+      pass.setVertexBuffer(capsuleLayout, finished);
+      pass.draw(4, this.finished.count);
+    }
+    for (const stroke of this.active.values()) {
+      const buffer = stroke.buffer.flush(root);
+      if (stroke.buffer.count === 0) continue;
+      pass.setVertexBuffer(capsuleLayout, buffer);
+      pass.draw(4, stroke.buffer.count);
+    }
+    pass.end();
+    encoder.submit();
   }
 }

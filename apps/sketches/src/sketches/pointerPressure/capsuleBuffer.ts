@@ -1,37 +1,44 @@
-// A growable, CPU-mirrored instance buffer of capsules behind one three.js
-// Mesh (an instanced quad, drawn by WebGPURenderer). Writers append, or
-// truncate and rewrite the end; flush() uploads only the range touched since
-// the last flush (updateRanges, which the WebGPU backend turns into
-// queue.writeBuffer calls). Capacity doubles when exceeded, which re-uploads
-// everything once (amortised).
-import * as THREE from "three/webgpu";
+/// <reference types="@webgpu/types" />
+// A growable, CPU-mirrored instance buffer of capsules (TypeGPU). Writers
+// append, or truncate and rewrite the end; flush() uploads only the range
+// touched since the last flush (one buffer.write of that byte range, which is
+// a queue.writeBuffer). Capacity doubles when exceeded, which re-creates the
+// GPU buffer and re-uploads everything once (amortised).
+//
+// The GPU buffer is made lazily on the first flush, so a buffer that is only
+// ever a CPU-side copy (a finished stroke's own capsules) never allocates one.
+import { d, tgpu, type TgpuRoot } from "typegpu";
 
 // Per capsule (CSS px; a radius < 0 marks "none"):
 //   P (x, y, r): the previous capsule's start | A | B: this capsule | N: the
 //   next capsule's end | colour at A (rgb) | colour at B (rgb)
-export const ISTRIDE = 18;
+// Packed (unstruct, float32x3: 12 bytes each, 72 per capsule), not WGSL
+// struct layout, which would pad every vec3 to 16.
+export const Capsule = d.unstruct({
+  capP: d.float32x3,
+  capA: d.float32x3,
+  capB: d.float32x3,
+  capN: d.float32x3,
+  colA: d.float32x3,
+  colB: d.float32x3,
+});
+export const ISTRIDE = 18; // floats per capsule
 
-// Screen-space geometry is never culled; this stops three computing spheres
-// from attributes it would misread.
-export const UNBOUNDED = new THREE.Sphere(new THREE.Vector3(), Infinity);
+/** One capsule per instance; the vertex shader takes the quad corner from the vertex index (0..3). */
+export const capsuleLayout = tgpu.vertexLayout(d.disarrayOf(Capsule), "instance");
 
-// One quad; the shader takes the corner from the vertex index (0..3).
-const quadIndex = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 2, 1, 3]), 1);
+const createGpuBuffer = (root: TgpuRoot, capacity: number) =>
+  root.createBuffer(d.disarrayOf(Capsule, capacity)).$usage("vertex");
+export type CapsuleGpuBuffer = ReturnType<typeof createGpuBuffer>;
 
 export class CapsuleBuffer {
   data: Float32Array;
   count = 0;
-  readonly mesh: THREE.Mesh;
-  private geometry!: THREE.InstancedBufferGeometry;
-  private buffer!: THREE.InstancedInterleavedBuffer;
+  private gpu: CapsuleGpuBuffer | null = null; // sized to data
   private dirtyFrom = Infinity; // lowest capsule written since the last flush
-  private rebuilt = false;
 
-  constructor(material: THREE.Material, capacity = 1024) {
+  constructor(capacity = 1024) {
     this.data = new Float32Array(capacity * ISTRIDE);
-    this.mesh = new THREE.Mesh(undefined, material);
-    this.mesh.frustumCulled = false; // positions are screen px; there is no camera space
-    this.rebuildGeometry();
   }
 
   /** Make room for `n` more capsules past the current count. */
@@ -41,7 +48,7 @@ export class CapsuleBuffer {
     const next = new Float32Array(Math.max(need, this.data.length * 2));
     next.set(this.data.subarray(0, this.count * ISTRIDE));
     this.data = next;
-    this.rebuildGeometry();
+    this.release(); // the next flush makes a bigger one and uploads it whole
   }
 
   mark(from: number) {
@@ -61,35 +68,26 @@ export class CapsuleBuffer {
     this.count += src.count;
   }
 
-  /** Upload what changed. */
-  flush() {
-    if (this.rebuilt) {
-      this.rebuilt = false; // a fresh GPU buffer uploads its whole array on first use
-    } else if (this.dirtyFrom < this.count) {
-      this.buffer.addUpdateRange(this.dirtyFrom * ISTRIDE, (this.count - this.dirtyFrom) * ISTRIDE);
-      this.buffer.needsUpdate = true;
+  /** Upload what changed; returns the GPU buffer to draw `count` instances from. */
+  flush(root: TgpuRoot): CapsuleGpuBuffer {
+    if (!this.gpu) {
+      this.gpu = createGpuBuffer(root, this.data.length / ISTRIDE);
+      this.dirtyFrom = 0;
+    }
+    if (this.dirtyFrom < this.count) {
+      const from = this.dirtyFrom * ISTRIDE, to = this.count * ISTRIDE;
+      // A typed array is copied verbatim (TypeGPU's raw-bytes path; its types
+      // only name ArrayBuffer): the slice lands at startOffset.
+      const bytes = this.data.subarray(from, to) as unknown as ArrayBuffer;
+      this.gpu.write(bytes, { startOffset: from * 4, endOffset: to * 4 });
     }
     this.dirtyFrom = Infinity;
-    this.geometry.instanceCount = this.count;
+    return this.gpu;
   }
 
-  private rebuildGeometry() {
-    this.geometry?.dispose();
-    const geometry = new THREE.InstancedBufferGeometry();
-    geometry.setIndex(quadIndex);
-    const buffer = new THREE.InstancedInterleavedBuffer(this.data, ISTRIDE, 1);
-    buffer.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute("capP", new THREE.InterleavedBufferAttribute(buffer, 3, 0));
-    geometry.setAttribute("capA", new THREE.InterleavedBufferAttribute(buffer, 3, 3));
-    geometry.setAttribute("capB", new THREE.InterleavedBufferAttribute(buffer, 3, 6));
-    geometry.setAttribute("capN", new THREE.InterleavedBufferAttribute(buffer, 3, 9));
-    geometry.setAttribute("colA", new THREE.InterleavedBufferAttribute(buffer, 3, 12));
-    geometry.setAttribute("colB", new THREE.InterleavedBufferAttribute(buffer, 3, 15));
-    geometry.instanceCount = this.count;
-    geometry.boundingSphere = UNBOUNDED;
-    this.geometry = geometry;
-    this.buffer = buffer;
-    this.mesh.geometry = geometry;
-    this.rebuilt = true;
+  /** Free the GPU buffer (the CPU copy stays; a later flush makes a new one). Call between frames. */
+  release() {
+    this.gpu?.destroy();
+    this.gpu = null;
   }
 }

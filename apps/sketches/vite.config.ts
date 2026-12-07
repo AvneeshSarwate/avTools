@@ -2,6 +2,7 @@ import react from "@vitejs/plugin-react";
 import { existsSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
+import typegpu from "unplugin-typegpu/vite";
 import { defineConfig, searchForWorkspaceRoot } from "vite";
 import { projectFilesPlugin } from "./server/projectFiles";
 
@@ -18,7 +19,8 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
 
 export default defineConfig({
   build: { rollupOptions: { input: pages } },
-  plugins: [react(), projectFilesPlugin(), sixSinesUiAssets({ engine: true })],
+  // typegpu: compiles 'use gpu' functions to WGSL (pointer-pressure); it skips files that don't import typegpu.
+  plugins: [react(), typegpu(), projectFilesPlugin(), sixSinesUiAssets({ engine: true })],
   server: {
     host: "0.0.0.0",
     port: 5192,
