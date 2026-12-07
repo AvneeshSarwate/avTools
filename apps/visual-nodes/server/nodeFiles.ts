@@ -1,5 +1,6 @@
 // Vite dev-server middleware for the script type files in nodes/:
-//   GET /api/nodes          { types: [names] }
+//   GET /api/nodes          { types: [{ name, path, mtime }] }; with ?check=1,
+//                           each also has the type checker's `diagnostics`
 //   GET /api/nodes/<name>   { name, path, code, editable }   (a built-in op's
 //                           source is served too, read-only)
 //   PUT /api/nodes/<name>   body: TypeScript source. Writes nodes/<name>.ts and
@@ -7,7 +8,7 @@
 // Writing the file is what swaps the type into the running graph: Vite sees
 // the change and hot-updates the page. The type check is the same one
 // `npm run type-check` does, kept warm between calls.
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, URL } from "node:url";
@@ -18,6 +19,13 @@ const appDir = fileURLToPath(new URL("../", import.meta.url));
 const nodesDir = path.join(appDir, "nodes");
 const opsDir = path.join(appDir, "src/runtime/ops");
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const TYPE_FILE = /^([A-Za-z_][A-Za-z0-9_]*)\.tsx?$/;
+
+/** The file of a type in nodes/: the one there is, or where a new one goes (.tsx when it has JSX). */
+function typeFile(name: string, code?: string): string {
+  for (const ext of [".ts", ".tsx"]) if (existsSync(path.join(nodesDir, name + ext))) return path.join(nodesDir, name + ext);
+  return path.join(nodesDir, name + (code !== undefined && /<\/[A-Za-z.]*>|\/>/.test(code) ? ".tsx" : ".ts"));
+}
 
 export interface Diagnostic {
   line: number;
@@ -75,6 +83,13 @@ function readBody(req: NodeJS.ReadableStream): Promise<string> {
   });
 }
 
+/** The TypeScript files under a type's own folder (nodes/<type>/), its helpers. */
+function helperFiles(name: string): string[] {
+  const dir = path.join(nodesDir, name);
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) return [];
+  return (readdirSync(dir, { recursive: true }) as string[]).filter((entry) => /\.tsx?$/.test(entry) && !entry.endsWith(".d.ts")).map((entry) => path.join(dir, entry));
+}
+
 export function nodeFilesPlugin(): Plugin {
   return {
     name: "visual-nodes-node-files",
@@ -102,13 +117,24 @@ export function nodeFilesPlugin(): Plugin {
           const name = url.pathname.slice("/api/nodes".length).replace(/^\//, "");
           if (name === "") {
             await mkdir(nodesDir, { recursive: true });
-            const entries = await readdir(nodesDir);
-            return answer(200, { types: entries.filter((entry) => entry.endsWith(".ts")).map((entry) => entry.slice(0, -3)).sort() });
+            const entries = (await readdir(nodesDir)).filter((entry) => TYPE_FILE.test(entry)).sort();
+            const check = url.searchParams.has("check");
+            return answer(200, {
+              types: entries.map((entry) => {
+                const file = path.join(nodesDir, entry);
+                const name = entry.replace(TYPE_FILE, "$1");
+                const helpers = helperFiles(name);
+                // A type is as new as the newest of its file and its helpers.
+                const mtime = Math.max(statSync(file).mtimeMs, ...helpers.map((helper) => statSync(helper).mtimeMs));
+                const diagnostics = check ? [...checkNodeFile(file).map((item) => ({ ...item, file: `nodes/${entry}` })), ...helpers.flatMap((helper) => checkNodeFile(helper).map((item) => ({ ...item, file: path.relative(appDir, helper) })))] : undefined;
+                return { name, path: `nodes/${entry}`, mtime, ...(diagnostics ? { diagnostics } : {}) };
+              }),
+            });
           }
           if (!NAME.test(name)) return answer(400, { error: "a type name is letters, digits and _, not starting with a digit" });
-          const file = path.join(nodesDir, `${name}.ts`);
           if (req.method === "GET") {
-            if (existsSync(file)) return answer(200, { name, path: `nodes/${name}.ts`, code: await readFile(file, "utf8"), editable: true });
+            const file = typeFile(name);
+            if (existsSync(file)) return answer(200, { name, path: `nodes/${path.basename(file)}`, code: await readFile(file, "utf8"), editable: true });
             const op = path.join(opsDir, `${name}.ts`);
             if (existsSync(op)) return answer(200, { name, path: `src/runtime/ops/${name}.ts`, code: await readFile(op, "utf8"), editable: false });
             return answer(404, { error: `no source file for "${name}"` });
@@ -116,11 +142,12 @@ export function nodeFilesPlugin(): Plugin {
           if (req.method === "PUT") {
             if (existsSync(path.join(opsDir, `${name}.ts`))) return answer(400, { error: `"${name}" is a built-in op; name the script type something else` });
             const code = await readBody(req);
+            const file = typeFile(name, code);
             await mkdir(nodesDir, { recursive: true });
             const existed = existsSync(file);
             const changed = !existed || (await readFile(file, "utf8")) !== code;
             if (changed) await writeFile(file, code, "utf8");
-            return answer(200, { name, path: `nodes/${name}.ts`, created: !existed, changed, diagnostics: checkNodeFile(file) });
+            return answer(200, { name, path: `nodes/${path.basename(file)}`, created: !existed, changed, mtime: statSync(file).mtimeMs, diagnostics: checkNodeFile(file) });
           }
           return answer(405, { error: "method not allowed" });
         } catch (error) {

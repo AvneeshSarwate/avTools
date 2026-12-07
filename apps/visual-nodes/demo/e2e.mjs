@@ -1,11 +1,12 @@
 // Headed end-to-end check of the app. Run with the dev server up:
 //   cd apps/visual-nodes && npx vite      (port 5195)
-//   node demo/e2e.mjs
+//   node demo/e2e.mjs          (VN_PORT=5196 for a server started with --port 5196)
 // Uses the repo root's Playwright and the system Chrome (headless Chromium
 // has no real GPU). Works in its own project, "e2e", which it resets.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, rmSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,7 +19,8 @@ rmSync(path.join(here, "../projects/e2e"), { recursive: true, force: true });
 // A script type this run writes through the app, removed again at the end.
 const scratchType = path.join(here, "../nodes/e2e_probe.ts");
 rmSync(scratchType, { force: true });
-const URL = "http://localhost:5195/?project=e2e";
+const PORT = process.env.VN_PORT ?? "5195";
+const URL = `http://localhost:${PORT}/?project=e2e`;
 const shots = path.join(here, "screenshots");
 const MOD = process.platform === "darwin" ? "Meta" : "Control";
 
@@ -55,11 +57,11 @@ await page.waitForSelector(".vn-node");
 await sleep(1500);
 
 // ---- boot
-assert.equal(await page.locator(".vn-node").count(), 17, "starter nodes on the canvas");
+assert.equal(await page.locator(".vn-node").count(), 20, "starter nodes on the canvas");
 const stats = await tool("status_get");
 assert.ok(stats.stats.fps > 30, `fps ${stats.stats.fps}`);
 assert.deepEqual(stats.errors, {});
-step(`boots: 17 nodes, ${stats.stats.fps.toFixed(0)} fps`);
+step(`boots: 20 nodes, ${stats.stats.fps.toFixed(0)} fps`);
 
 // ---- a running graph re-renders nothing in React
 const before = await renders();
@@ -67,6 +69,50 @@ await sleep(1200);
 const after = await renders();
 assert.deepEqual(after, before, "React rendered while the graph only animated");
 step("animating graph causes no React renders");
+
+// ---- an applet: a p5 picture, its own preview layer and panel, saved state
+await clickNode("pen1");
+const penPreview = page.locator('[data-vn-preview="pen1"]');
+await penPreview.waitFor();
+const blank = await tool("node_capture", { node: "pen1", width: 96 });
+assert.ok(blank.mean[0] < 0.01, "an empty drawing is black");
+const pad = await penPreview.boundingBox();
+await page.mouse.move(pad.x + pad.width * 0.2, pad.y + pad.height * 0.5);
+await page.mouse.down();
+await page.mouse.move(pad.x + pad.width * 0.5, pad.y + pad.height * 0.3, { steps: 6 });
+await page.mouse.move(pad.x + pad.width * 0.8, pad.y + pad.height * 0.5, { steps: 6 });
+await sleep(100);
+assert.equal((await tool("graph_edit", { code: 'return g.channels("pen1").down;' })).result, 1, "the pen's channels follow the pointer");
+await page.mouse.up();
+await sleep(200);
+let pen = (await doc()).nodes.pen1;
+assert.equal(pen.state.strokes.length, 1, "a stroke is saved in the node's state");
+assert.ok(pen.state.strokes[0].points.length >= 30);
+const inked = await tool("node_capture", { node: "pen1", width: 96 });
+assert.ok(inked.mean[0] > blank.mean[0] + 0.004, `p5 drew the stroke into the node's picture (${blank.mean[0]} -> ${inked.mean[0]})`);
+await page.screenshot({ path: path.join(shots, "e2e-applet.png") });
+assert.equal(await page.locator('[data-vn-section="custom"]').getByText("1 stroke").count(), 1, "the type's own panel shows its state");
+await page.locator('[data-vn-section="custom"]').getByRole("button", { name: "Clear" }).click();
+await sleep(150);
+assert.equal((await doc()).nodes.pen1.state.strokes.length, 0);
+await tool("history_undo");
+assert.equal((await doc()).nodes.pen1.state.strokes.length, 1, "undo brings the stroke back");
+await tool("history_undo");
+assert.equal((await doc()).nodes.pen1.state, undefined, "and a second undo takes it away");
+// Sections fold; the column collapses, floats and docks; all of it is remembered.
+await page.locator('[data-vn-section="code"] .vn-section__head').click();
+assert.equal(await page.locator('[data-vn-section="code"] .cm-editor').count(), 0);
+await page.locator('.vn-side__bar button[title^="float"]').click();
+assert.equal(await page.locator(".vn-side.is-floating").count(), 1);
+await page.locator('.vn-side__bar button[title^="dock"]').click();
+await page.locator('.vn-side__bar button[title="collapse"]').click();
+assert.equal(await page.locator(".vn-side.is-collapsed").count(), 1);
+assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("vn.side")).closed.code), true);
+await page.locator(".vn-side.is-collapsed button").click();
+await page.locator('[data-vn-section="code"] .vn-section__head').click();
+assert.deepEqual((await tool("graph_get")).problems, []);
+await page.keyboard.press("Escape");
+step("applet: p5 picture, drawing on the preview, own panel, state with undo; side column folds, floats, collapses");
 
 // ---- drag a node: one moveNodes, undoable with the keyboard
 const start = (await doc()).nodes.noise1;
@@ -206,7 +252,7 @@ step("wgsl node: params from code, error lines, undo");
 const shot = await tool("node_capture", { width: 256 });
 assert.ok(shot.mean[0] + shot.mean[1] + shot.mean[2] > 0.01, `output is black (${shot.mean})`);
 const png = path.join(shots, "e2e-capture.png");
-execFileSync("node", [path.join(here, "../tools/vn.mjs"), "node_capture", '{"node":"noise1","width":320}', "--out", png]);
+execFileSync("node", [path.join(here, "../tools/vn.mjs"), "node_capture", '{"node":"noise1","width":320}', "--out", png], { env: { ...process.env, VN_URL: `ws://localhost:${PORT}/vn-ws` } });
 step(`capture (mean ${shot.mean.slice(0, 3).join(", ")}), and over the WebSocket hub from the CLI`);
 
 // ---- script nodes: channels read by name in expressions
@@ -237,7 +283,7 @@ assert.match(await refusal(tool("param_expr", { node: "osc1", param: "rate", exp
 await tool("node_add", { type: "lfo", id: "osc2", exprs: { rate: "1 + osc1.tri" } });
 assert.match(await refusal(tool("param_expr", { node: "osc1", param: "rate", expr: "osc2.sine" })), /loop/);
 assert.match(await refusal(tool("param_expr", { node: "shape1", param: "size", expr: "noise1.scale" })), /only script nodes have channels/);
-assert.match(await refusal(tool("node_connect", { from: "osc1", to: "level1" })), /channels, not a picture/);
+assert.match(await refusal(tool("node_connect", { from: "osc1", to: "level1" })), /script node with no picture/);
 assert.match(await refusal(tool("output_set", { node: "osc1" })), /no picture/);
 assert.match(await refusal(tool("node_rename", { id: "osc2", to: "sin" })), /expressions use that name/);
 step("loops of reads, reads of picture nodes and wires from script nodes are refused");
@@ -297,14 +343,14 @@ export default defineScript({
 `;
 const wrong = await tool("script_type_write", { type: "e2e_probe", code: probe(1, "\n    ch.missing = 2;\n    const n: number = params.gain.toFixed(1);") });
 assert.equal(wrong.created, true);
-assert.equal(wrong.diagnostics.length, 2, JSON.stringify(wrong.diagnostics));
-assert.match(wrong.diagnostics[0].message, /'missing' does not exist/);
-assert.equal(wrong.diagnostics[0].line, 8);
-assert.match(wrong.diagnostics[1].message, /not assignable to type 'number'/);
+assert.equal(wrong.typeErrors.length, 2, JSON.stringify(wrong.typeErrors));
+assert.match(wrong.typeErrors[0].message, /'missing' does not exist/);
+assert.equal(wrong.typeErrors[0].line, 8);
+assert.match(wrong.typeErrors[1].message, /not assignable to type 'number'/);
 const right = await tool("script_type_write", { type: "e2e_probe", code: probe(5) });
-assert.deepEqual(right.diagnostics, []);
-assert.equal(right.loaded, true, right.problem);
-assert.deepEqual(Object.keys(right.type.channels), ["value", "pair"]);
+assert.deepEqual(right.typeErrors, []);
+assert.equal(right.loaded, true);
+assert.deepEqual(right.problems, []);
 assert.ok((await tool("ops_list")).some((type) => type.type === "e2e_probe" && type.picture === false && type.source === "nodes/e2e_probe.ts"));
 await tool("node_add", { type: "e2e_probe", params: { gain: 2 } });
 await tool("param_expr", { node: "shape1", param: "sides", expr: "e2e_probe1.value" });
@@ -315,7 +361,7 @@ assert.equal((await liveOf("shape1")).center[1], 1, "an array channel drives a v
 // Edit the type: its node starts over with the new code, and nothing else does.
 const frameBefore = (await tool("status_get")).stats.frame;
 const edited = await tool("script_type_write", { type: "e2e_probe", code: probe(3) });
-assert.equal(edited.loaded, true, edited.problem);
+assert.equal(edited.loaded, true);
 await sleep(300);
 assert.equal((await liveOf("shape1")).sides, 6, "the reader follows the new code");
 assert.equal(await page.evaluate(() => window.__e2eMark), "same page", "the page did not reload");
@@ -328,6 +374,82 @@ await sleep(200);
 assert.match((await errorsNow()).e2e_probe1.error, /unknown op type/);
 await tool("node_remove", { ids: ["e2e_probe1"] });
 await tool("param_expr", { node: "shape1", param: "sides", expr: null });
+await tool("param_expr", { node: "shape1", param: "center", expr: null });
+step("script types");
+
+// ---- the agent surface: one batch edit tool, problems with every answer, check, the MCP bridge
+const docBefore = await doc();
+const ag_undoBefore = (await history()).undo;
+const ag_made = await tool("graph_edit", { code: 'const n = g.add("noise", { id: "ge_noise", params: { scale: 4 } }); const k = g.add("kaleido", { from: n, exprs: { rotate: "t * 0.2" } }); g.connect(k, "composite2", "b"); return [n, k, g.node(k).inputs];' });
+assert.deepEqual(ag_made.result, ["ge_noise", "kaleido1", ["ge_noise"]]);
+assert.deepEqual(ag_made.problems, [], "a good edit reports nothing wrong");
+assert.equal((await history()).undo, ag_undoBefore + 1, "a batch is one undo step");
+const ag_half = await tool("graph_edit", { code: 'g.remove("kaleido1"); g.set("ge_noise", { nope: 1 });' }).catch((error) => error.message);
+assert.match(ag_half, /no param "nope".*nothing was changed/s);
+assert.ok((await doc()).nodes.kaleido1, "a batch that throws changes nothing");
+assert.equal((await history()).undo, ag_undoBefore + 1);
+const badRead = await tool("graph_edit", { code: 'g.map("ge_noise", { scale: "beat1.nope + missing1" });' });
+assert.equal(badRead.problems.length, 1, JSON.stringify(badRead.problems));
+assert.equal(badRead.problems[0].node, "ge_noise");
+assert.equal(badRead.problems[0].where, "param scale");
+const badShader = await tool("graph_edit", { code: 'g.code("wgsl1", "fn main(uv: vec2f) -> vec4f { return nothing; }");' });
+assert.ok(badShader.problems.some((problem) => problem.node === "wgsl1" && problem.diagnostics?.length > 0), JSON.stringify(badShader.problems));
+await tool("history_undo");
+await tool("history_undo");
+assert.deepEqual((await tool("history_undo")).problems, []);
+assert.deepEqual(await doc(), docBefore, "three undos take the three edits back");
+// Steps appear a moment apart, and it is still one undo step that leaves nothing behind.
+assert.equal((await tool("settings")).editStepMs, 80);
+const paced = page.evaluate(() => window.__vn.client.call("graph_edit", { stepMs: 300, code: 'const a = g.add("noise", { id: "pace_a" }); g.add("blur", { id: "pace_b", from: a }); g.add("level", { id: "pace_c", from: "pace_b" });' }));
+await sleep(450);
+const midway = Object.keys((await doc()).nodes).filter((id) => id.startsWith("pace_"));
+assert.deepEqual(midway, ["pace_a", "pace_b"], "part way through, part of the edit is there");
+assert.deepEqual((await paced).problems, []);
+assert.equal(Object.keys((await doc()).nodes).filter((id) => id.startsWith("pace_")).length, 3);
+await tool("history_undo");
+assert.deepEqual(await doc(), docBefore, "one undo takes the whole paced edit back");
+assert.equal((await tool("settings", { editStepMs: 0 })).editStepMs, 0);
+assert.equal((await tool("settings", { editStepMs: 80 })).editStepMs, 80);
+// A script that type-checks but fails when run: the write itself says so.
+const throwing = await tool("script_type_write", { type: "e2e_probe", code: probe(1, '\n    if (params.gain > 2) throw new Error("gain too high");') });
+assert.deepEqual([throwing.typeErrors, throwing.loaded, throwing.problems], [[], true, []]);
+const tooHigh = await tool("graph_edit", { code: 'g.add("e2e_probe", { id: "pr", params: { gain: 3 } });' });
+assert.deepEqual(tooHigh.problems.map((problem) => [problem.node, problem.where]), [["pr", "node"]]);
+assert.match(tooHigh.problems[0].message, /gain too high/);
+// The same file ag_edited on disk, as an agent with file access would, then `check`.
+writeFileSync(scratchType, probe("NaN"));
+const nan = await tool("check");
+assert.equal(nan.ok, false);
+assert.match(nan.problems[0].message, /channel "value" must be a finite number/);
+writeFileSync(scratchType, probe(2).replace("ch.pair = [frame % 2, 1];", "ch.pair = 4;"));
+const mistyped = await tool("check");
+assert.deepEqual([mistyped.ok, mistyped.typeErrors.length, mistyped.typeErrors[0].file], [false, 1, "nodes/e2e_probe.ts"]);
+writeFileSync(scratchType, probe(2));
+const ag_fine = await tool("check");
+assert.deepEqual([ag_fine.ok, ag_fine.typeErrors, ag_fine.notLoaded, ag_fine.problems], [true, [], [], []]);
+assert.equal((await tool("graph_edit", { code: 'return g.channels("pr").value;' })).result, 6);
+// The stdio MCP server an agent's client starts.
+const bridge = spawn("node", [path.join(here, "../tools/vn-mcp.mjs")], { stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, VN_URL: `ws://localhost:${PORT}/vn-ws` } });
+const answers = new Map();
+let buffered = "";
+bridge.stdout.on("data", (chunk) => {
+  buffered += chunk;
+  for (let at; (at = buffered.indexOf("\n")) >= 0; buffered = buffered.slice(at + 1)) {
+    const message = JSON.parse(buffered.slice(0, at));
+    if (message.id != null) answers.get(message.id)?.(message.result);
+  }
+});
+let mcpId = 0;
+const mcp = (method, params) => new Promise((resolve) => { answers.set((mcpId += 1), resolve); bridge.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: mcpId, method, params })}\n`); });
+assert.equal((await mcp("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "e2e", version: "0" } })).serverInfo.name, "visual-nodes");
+const listedTools = (await mcp("tools/list", {})).tools.map((entry) => entry.name).sort();
+assert.deepEqual(listedTools, ["check", "graph_edit", "graph_get", "history_redo", "history_undo", "layout_picture", "node_capture", "ops_list", "script_type_read", "script_type_write", "settings", "signals_set"]);
+const viaMcp = await mcp("tools/call", { name: "graph_edit", arguments: { code: 'g.remove("pr"); return g.ids().length;' } });
+assert.deepEqual([viaMcp.isError === true, viaMcp.structuredContent.result, viaMcp.structuredContent.problems], [false, Object.keys((await doc()).nodes).length, []]);
+bridge.kill();
+rmSync(scratchType);
+await page.waitForFunction(() => !window.__vn.runtime.types.has("e2e_probe"), null, { timeout: 5000 });
+step("agent surface: graph_edit, problems, check, MCP bridge");
 await tool("param_expr", { node: "shape1", param: "center", expr: null });
 await sleep(200);
 assert.deepEqual(await errorsNow(), {});
@@ -383,7 +505,7 @@ step(`comments: Markdown, plain, edited in place, resized (${sized.width} x ${si
 
 // ---- layout: a picture of it without the browser's screen, and a tidy-up
 const pictureFile = path.join(shots, "e2e-layout.png");
-const pictureJson = execFileSync("node", [path.join(here, "../tools/vn.mjs"), "layout_picture", '{"width":1200}', "--out", pictureFile]).toString();
+const pictureJson = execFileSync("node", [path.join(here, "../tools/vn.mjs"), "layout_picture", '{"width":1200}', "--out", pictureFile], { env: { ...process.env, VN_URL: `ws://localhost:${PORT}/vn-ws` } }).toString();
 assert.ok(existsSync(pictureFile) && pictureJson.includes('"issues"'));
 const scattered = (await doc()).nodes;
 await tool("node_move", { moves: [{ id: "hsv1", x: scattered.level2.x + 40, y: scattered.level2.y + 20 }, { id: "level1", x: -900, y: 900 }] });

@@ -171,7 +171,22 @@ input.ui-number--typing { font: inherit; color: var(--c-text); text-align: cente
 
 /* ---------- viewer ---------- */
 
-.vn-side { width: 380px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--c-surface-1); border-left: 1px solid var(--c-line); }
+.vn-side { position: relative; width: 380px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--c-surface-1); border-left: 1px solid var(--c-line); }
+.vn-side.is-collapsed { width: 28px; align-items: center; padding-top: 4px; }
+.vn-side.is-floating { position: fixed; z-index: 400; border: 1px solid var(--c-line); border-radius: 4px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55); overflow: hidden; }
+.vn-side__bar { flex: none; display: flex; align-items: center; gap: 2px; height: 22px; padding: 0 4px; background: var(--c-surface-3); border-bottom: 1px solid var(--c-line); }
+.vn-side.is-floating .vn-side__bar { cursor: move; }
+.vn-side__edge { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: ew-resize; z-index: 2; }
+.vn-side__edge:hover { background: var(--c-line); }
+.vn-side__corner { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--c-text-faint) 50%); z-index: 2; }
+.vn-section { flex: none; border-bottom: 1px solid var(--c-line); }
+.vn-section__head { display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0 10px 0 6px; border: 0; background: var(--c-surface-2); color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.vn-section__head:hover { background: var(--c-surface-3); }
+.vn-section__mark { width: 12px; color: var(--c-text-faint); }
+.vn-section__note { color: var(--c-text-faint); font-size: 12px; }
+.vn-section .vn-params { border-bottom: 0; }
+.vn-preview { position: relative; width: 100%; background: #000; }
+.vn-preview__canvas { display: block; width: 100%; height: 100%; }
 .vn-viewer { flex: none; border-bottom: 1px solid var(--c-line); }
 .vn-viewer__bar { display: flex; align-items: center; gap: 6px; height: var(--h-row); padding: 0 6px 0 10px; background: var(--c-surface-2); }
 .vn-viewer__bar--closed { flex: none; border-bottom: 1px solid var(--c-line); }

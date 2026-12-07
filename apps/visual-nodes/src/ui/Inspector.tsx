@@ -6,10 +6,12 @@ import { type Editor, useValue } from "tldraw";
 import { useSnapshot } from "valtio";
 import type { ParamValue } from "../runtime/doc.ts";
 import type { ParamSpec } from "../runtime/ops/kit.ts";
+import { AppletView, useHasView } from "./applet.tsx";
 import { NODE_TYPE } from "./canvas/layout.ts";
 import { CodeField } from "./CodeField.tsx";
 import { Button, Chooser, NumberBox, Swatch, TextField, Toggle } from "./controls.tsx";
-import { call, client, countRender, graph, newGesture, onMonitor, send } from "./store.ts";
+import { Section } from "./Side.tsx";
+import { call, client, countRender, engine, graph, newGesture, onMonitor, send } from "./store.ts";
 
 function show(value: ParamValue | undefined): string {
   if (Array.isArray(value)) return value.map((n) => n.toFixed(3)).join(", ");
@@ -168,9 +170,10 @@ interface TypeFile {
   editable: boolean;
 }
 interface Written {
-  diagnostics: { line: number; column: number; message: string }[];
+  typeErrors: { line: number; column: number; message: string }[];
   loaded: boolean;
-  problem: string | null;
+  notLoaded?: string;
+  problems: { node: string | null; where: string; message: string }[];
 }
 
 /**
@@ -227,23 +230,23 @@ function TypeCode({ type }: { type: string }) {
     if (!dirty) return;
     client()
       .call<Written>("script_type_write", { type, code: draft })
-      .then(setResult, (error: Error) => setResult({ diagnostics: [], loaded: false, problem: error.message }));
+      .then(setResult, (error: Error) => setResult({ typeErrors: [], loaded: false, notLoaded: error.message, problems: [] }));
   };
-  const problem = snap.typeProblems[type] ?? (result && !result.loaded ? result.problem : null);
+  const problem = snap.typeProblems[type] ?? (result && !result.loaded ? (result.notLoaded ?? null) : null);
   return (
     <div className="vn-code">
       <div className="vn-code__bar">
         <span className="ui-caption">{file.path}</span>
-        <span className="vn-code__hint">{dirty ? "edited" : problem || result?.diagnostics.length ? "error" : "running"}</span>
+        <span className="vn-code__hint">{dirty ? "edited" : problem || result?.typeErrors.length ? "error" : "running"}</span>
         <Button onClick={applyCode} disabled={!dirty} tone="select" title="save the file, type-check it and swap it in (Cmd/Ctrl+Enter)">
           Apply
         </Button>
       </div>
       <CodeField value={draft} language="typescript" onChange={setDraft} onApply={applyCode} />
-      {problem || (!dirty && result?.diagnostics.length) ? (
+      {problem || (!dirty && result?.typeErrors.length) ? (
         <div className="vn-code__errors">
           {problem ? <div>{problem}</div> : null}
-          {(result?.diagnostics ?? []).map((item, index) => (
+          {(result?.typeErrors ?? []).map((item, index) => (
             <div key={index}>
               <b>
                 line {item.line}:{item.column}
@@ -274,9 +277,6 @@ function ChannelList({ nodeId, names }: { nodeId: string; names: readonly string
   );
   return (
     <>
-      <div className="vn-panel__head">
-        <span className="ui-caption">Channels</span>
-      </div>
       <div ref={ref} className="vn-signals">
         {names.map((name) => (
           <div key={name} className="vn-signal">
@@ -326,13 +326,48 @@ function CommentPanel({ nodeId }: { nodeId: string }) {
   );
 }
 
+/**
+ * The selected node's picture, drawn by the presenter. A script type's own
+ * Preview component is laid over it, the same size, and gets the pointer.
+ */
+function NodePreview({ nodeId, type }: { nodeId: string; type: string }) {
+  const [resX, resY] = useSnapshot(graph).doc.resolution;
+  const hasLayer = useHasView(type, "Preview");
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const presenter = engine()?.presenter;
+    if (!canvas || !presenter) return;
+    const resize = new ResizeObserver(() => {
+      const scale = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
+      canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
+    });
+    resize.observe(canvas);
+    const stop = presenter.register(canvas, () => nodeId);
+    return () => {
+      resize.disconnect();
+      stop();
+    };
+  }, [nodeId]);
+  return (
+    <div className="vn-preview" style={{ aspectRatio: `${resX} / ${resY}` }} data-vn-preview={nodeId}>
+      <canvas ref={canvasRef} className="vn-preview__canvas" />
+      {hasLayer ? <AppletView nodeId={nodeId} type={type} part="Preview" /> : null}
+    </div>
+  );
+}
+
 function NodePanel({ nodeId }: { nodeId: string }) {
   countRender("NodePanel");
   const snap = useSnapshot(graph);
   const node = snap.doc.nodes[nodeId];
   const info = snap.info[nodeId];
+  const applet = snap.types.find((entry) => entry.type === node?.type)?.applet;
   if (!node) return null;
   const isOutput = snap.doc.output === nodeId;
+  const showParams = info && info.params.length > 0 && applet?.controls !== false;
+  const code = info?.kind === "wgsl" ? <CodeEditor key={nodeId} nodeId={nodeId} /> : info?.kind === "script" || info?.kind === "shader" ? <TypeCode key={node.type} type={node.type} /> : null;
   return (
     <>
       <div className="vn-panel__head">
@@ -340,41 +375,54 @@ function NodePanel({ nodeId }: { nodeId: string }) {
         <span className="vn-panel__type">{node.type}</span>
       </div>
       <div className="vn-panel__row">
-        {info?.kind === "script" || info?.kind === "comment" ? null : (
-          <>
-            <Toggle on={isOutput} onChange={(on) => void send([{ op: "setOutput", id: on ? nodeId : null }])} title="show this node in the viewer">
-              Output
-            </Toggle>
-            <Toggle on={node.bypass === true} onChange={(on) => void send([{ op: "setBypass", id: nodeId, bypass: on }])} title="pass the first input through">
-              Bypass
-            </Toggle>
-          </>
-        )}
+        {info?.picture ? (
+          <Toggle on={isOutput} onChange={(on) => void send([{ op: "setOutput", id: on ? nodeId : null }])} title="show this node in the viewer">
+            Output
+          </Toggle>
+        ) : null}
+        {info?.picture && info.kind !== "script" ? (
+          <Toggle on={node.bypass === true} onChange={(on) => void send([{ op: "setBypass", id: nodeId, bypass: on }])} title="pass the first input through">
+            Bypass
+          </Toggle>
+        ) : null}
         <span className="vn-spacer" />
         <Button onClick={() => void send([{ op: "removeNode", id: nodeId }])} title="delete this node">
           Delete
         </Button>
       </div>
       {info?.error && info.kind !== "wgsl" ? <div className="vn-panel__error">{info.error}</div> : null}
-      {info?.kind === "comment" ? (
-        <CommentPanel nodeId={nodeId} />
-      ) : info && info.params.length > 0 ? (
-        <div className="vn-params">
-          {info.params.map((spec) => (
-            <ParamRow key={spec.name} nodeId={nodeId} spec={spec as ParamSpec} />
-          ))}
-        </div>
+      {info?.kind === "comment" ? <CommentPanel nodeId={nodeId} /> : null}
+      {info?.picture ? (
+        <Section id="preview" title="Preview">
+          <NodePreview key={nodeId} nodeId={nodeId} type={node.type} />
+        </Section>
+      ) : null}
+      {applet?.panel ? (
+        <Section id="custom" title={node.type}>
+          <AppletView nodeId={nodeId} type={node.type} part="Panel" />
+        </Section>
+      ) : null}
+      {info?.kind !== "comment" && showParams ? (
+        <Section id="properties" title="Properties">
+          <div className="vn-params">
+            {info.params.map((spec) => (
+              <ParamRow key={spec.name} nodeId={nodeId} spec={spec as ParamSpec} />
+            ))}
+          </div>
+        </Section>
       ) : info?.kind === "feedback" ? (
         <div className="vn-panel__note">Shows its input one frame late. Wire a later node back into it to make a loop.</div>
       ) : null}
-      {info?.kind === "wgsl" ? <CodeEditor key={nodeId} nodeId={nodeId} /> : null}
-      {info?.kind === "script" ? (
-        <>
+      {info?.kind === "script" && info.channels.length > 0 ? (
+        <Section id="channels" title="Channels">
           <ChannelList nodeId={nodeId} names={info.channels} />
-          <TypeCode key={node.type} type={node.type} />
-        </>
+        </Section>
       ) : null}
-      {info?.kind === "shader" ? <TypeCode key={node.type} type={node.type} /> : null}
+      {code ? (
+        <Section id="code" title="Code">
+          {code}
+        </Section>
+      ) : null}
     </>
   );
 }

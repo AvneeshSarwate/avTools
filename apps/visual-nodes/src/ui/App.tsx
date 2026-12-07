@@ -5,6 +5,7 @@ import { installCanvasSync } from "./canvas/sync.ts";
 import { WireLayer } from "./canvas/WireLayer.tsx";
 import { Inspector } from "./Inspector.tsx";
 import { openPalette, Palette } from "./Palette.tsx";
+import { Side } from "./Side.tsx";
 import { call, ui } from "./store.ts";
 import { TopBar } from "./TopBar.tsx";
 import { Viewer } from "./Viewer.tsx";
@@ -136,10 +137,10 @@ export function App() {
         <div className="app-canvas">
           <Tldraw shapeUtils={SHAPE_UTILS} components={COMPONENTS} overrides={OVERRIDES} onMount={onMount} licenseKey={LICENSE_KEY} options={{ createTextOnCanvasDoubleClick: false }} />
         </div>
-        <div className="vn-side">
+        <Side>
           <Viewer />
           {editor ? <Inspector editor={editor} /> : null}
-        </div>
+        </Side>
       </div>
       {editor ? <Palette editor={editor} /> : null}
     </div>

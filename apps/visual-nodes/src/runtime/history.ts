@@ -47,6 +47,18 @@ export class History {
     return entry.redo;
   }
 
+  /**
+   * Take back the step a gesture made, as if it had not happened (it cannot
+   * be redone). Returns the commands applied, or null if the last step is not
+   * that gesture's.
+   */
+  abandon(doc: GraphDoc, gesture: string): Command[] | null {
+    if (this.past[this.past.length - 1]?.gesture !== gesture) return null;
+    const entry = this.past.pop()!;
+    applyCommands(doc, entry.undo);
+    return entry.undo;
+  }
+
   clear(): void {
     this.past.length = 0;
     this.future.length = 0;

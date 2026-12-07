@@ -13,6 +13,10 @@ export default defineConfig({
     alias: {
       // What a script type file in nodes/ imports.
       "@vn/script": fileURLToPath(new URL("./src/runtime/script.ts", import.meta.url)),
+      // p5 for a type that draws with it. Swap this to run sketches on another p5.
+      "@vn/p5": fileURLToPath(new URL("./src/host/p5.ts", import.meta.url)),
+      // The app's own controls, for a type's Panel to reuse if it wants to.
+      "@vn/ui": fileURLToPath(new URL("./src/ui/controls.tsx", import.meta.url)),
     },
   },
   server: {

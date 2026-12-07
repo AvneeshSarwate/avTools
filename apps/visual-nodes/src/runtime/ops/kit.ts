@@ -155,13 +155,24 @@ export interface WgslTop extends TopBase {
 export type ChannelValue = number | number[];
 
 /**
- * A node with no picture: TypeScript that keeps named numbers (channels) for
- * expressions on other nodes to read. Written with defineScript (script.ts).
+ * A node that is TypeScript, written with defineScript (script.ts): it can
+ * keep named numbers (channels) for expressions on other nodes to read, draw
+ * a picture, keep saved state, and bring its own UI.
  */
 export interface ScriptTop extends TopBase {
   kind: "script";
   /** Channel names and the values they start with. */
   channels: Record<string, ChannelValue>;
+  /** It draws a picture (a canvas copied into its texture), so it wires like any other node. */
+  picture: boolean;
+  /** What a new node's saved state is. */
+  state?: unknown;
+  /** Show the standard param controls in the inspector. */
+  controls: boolean;
+  /** What each node's UI-side store starts as. The runtime never touches it. */
+  ui?: unknown;
+  /** React components for a UI to mount. The runtime never touches them. */
+  views: { Panel?: unknown; Preview?: unknown };
   /** Runs once per node; may return a function to run every frame. */
   setup: (context: never) => unknown;
   /** Where the type is written, for people and agents. */
@@ -177,7 +188,7 @@ export type TopDefinition = ShaderTop | FeedbackTop | WgslTop | ScriptTop | Comm
 
 /** Whether nodes of this kind have a texture: something to wire, show and capture. */
 export function hasPicture(def: TopDefinition | null | undefined): boolean {
-  return !!def && def.kind !== "script" && def.kind !== "comment";
+  return !!def && (def.kind === "script" ? def.picture : def.kind !== "comment");
 }
 
 /** The entry function for an op's fragment: what a pipeline (or `tgpu.resolve`) takes. */

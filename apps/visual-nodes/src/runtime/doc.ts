@@ -26,6 +26,8 @@ export interface NodeDoc {
   code?: string;
   /** Pass the first input through untouched. */
   bypass?: boolean;
+  /** A script node's own saved data (JSON): whatever its type keeps, such as the strokes of a drawing. */
+  state?: unknown;
 }
 
 export interface GraphDoc {
@@ -44,6 +46,7 @@ export type Command =
   | { op: "setParam"; id: string; param: string; value: ParamValue | null }
   | { op: "setExpr"; id: string; param: string; expr: string | null }
   | { op: "setCode"; id: string; code: string | null }
+  | { op: "setState"; id: string; state: unknown }
   | { op: "moveNodes"; moves: { id: string; x: number; y: number }[] }
   | { op: "setBypass"; id: string; bypass: boolean }
   | { op: "setOutput"; id: string | null }
@@ -150,6 +153,13 @@ export function applyCommand(doc: GraphDoc, command: Command): Command[] {
       else node.code = command.code;
       return [{ op: "setCode", id: node.id, code: before }];
     }
+    case "setState": {
+      const node = need(doc, command.id);
+      const before = node.state === undefined ? null : cloneJson(node.state);
+      if (command.state === null || command.state === undefined) delete node.state;
+      else node.state = cloneJson(command.state);
+      return [{ op: "setState", id: node.id, state: before }];
+    }
     case "moveNodes": {
       const back = command.moves.map((move) => {
         const node = need(doc, move.id);
@@ -238,6 +248,7 @@ export function normalizeDoc(value: unknown): GraphDoc {
       exprs: cloneJson(node.exprs ?? {}),
       ...(typeof node.code === "string" ? { code: node.code } : {}),
       ...(node.bypass ? { bypass: true } : {}),
+      ...(node.state !== undefined && node.state !== null ? { state: cloneJson(node.state) } : {}),
     };
   }
   for (const node of Object.values(doc.nodes)) {

@@ -121,6 +121,43 @@ export default defineScript({
 - The project file holds only the node (its type, params and expressions).
   The code is the file, shared by every node of the type in every project.
 
+**Applets.** Channels are one part a type can have. The others, all
+optional, make a node a small program of its own (`nodes/pen.tsx` has every
+one in 170 lines; `nodes/pressure.tsx` is apps/sketches' pointer-pressure
+study as a node, in the `pressure` project):
+
+| part | |
+|---|---|
+| `picture: true` | It draws. `setup` hands `ctx.picture(canvas)` any canvas (2D, WebGL, p5's, three's); it is copied into the node's texture every frame, so the node wires, shows and captures like any other. `ctx.resolution` is the size to make it. |
+| `ctx.gpu` | For a type that draws with WebGPU: the graph's own device (`gpu.root`, TypeGPU's root), the texture format, and `gpu.target()`, the node's texture to render into each frame. No canvas, no copy. `nodes/pressure.tsx` draws its ink this way. |
+| `@vn/p5` | `return sketch(ctx, (p) => { p.draw = () => {...}; })`: p5 in instance mode on an off-screen canvas, one `draw` per graph frame. Type files import p5 only from here, so another p5 (a headless one) is one alias away. |
+| `state` | Saved JSON, in the project file, undoable. `ctx.state`, `ctx.setState(next)` (one undo step), `ctx.onState(fn)` for changes from outside (the UI, undo, an agent); it is not called for the node's own `setState`. |
+| `ui` | A store per node for what only the UI knows (which pointers are down, an open tab), shared by the two components below: `node.ui` to read and write directly, `node.useUi()` in React. Never saved; the running half never sees it. |
+| `Panel` | A React component shown in the side column. Anything at all. |
+| `Preview` | A React component laid over the node's preview, the same size: draw on it, take the pointer. |
+| `controls: false` | Hide the standard param controls when the Panel is the whole UI. |
+
+The two halves stay apart. `setup` is the running half: it works with no UI
+on screen. `Panel` and `Preview` get a `node` handle and nothing else:
+`node.useParams()` and `node.useState()` (valtio-backed hooks: a component
+re-renders only for what it read), `node.setParam`, `node.setState`,
+`node.send(message)` (arrives at `ctx.onMessage`; for what is too frequent to
+save, like pen samples), and `node.onFrame(fn)` for per-frame values outside
+React. What a component throws is shown in its place and listed in
+`problems`. `ctx.onDispose(fn)` cleans up what `setup` made when the node
+goes away or its file is edited.
+
+The side column: drag its left edge to resize it, `»` collapses it to a
+strip, `⧉` floats it over the canvas as a window. Preview, the type's panel,
+Properties, Channels and Code each fold. All of that is remembered in the
+browser.
+
+**Helpers.** A type owns its helper modules: put them in a folder named
+after it (`nodes/pressure/` beside `nodes/pressure.tsx`). Only top-level files
+are types. `check` type-checks the folders too, and an edit to a helper swaps
+the type like an edit to its file. Nothing in `nodes/` imports from another
+app.
+
 **Editing.** Save the file, from your editor, from the code view in the
 inspector (select a script node; Cmd/Ctrl+Enter applies), or from an agent
 with `script_type_write`. Vite hot-updates the page: nodes of that type start
@@ -294,53 +331,66 @@ tldraw's drawing tools are switched off: the canvas holds nodes and wires.
   `demo/e2e.mjs` asserts that a running graph renders nothing and that a param
   drag does not touch node shapes or wires.
 
-## Driving it from outside
+## Driving it from an agent
 
-The dev server relays WebSocket clients to the tab that runs the graph
-(`server/agentHub.ts`):
+The tools live in the tab that runs the graph (`src/runtime/rpc.ts`). Two
+ways in, both through the dev server's WebSocket hub (`server/agentHub.ts`,
+`ws://localhost:5195/vn-ws`, JSON-RPC 2.0 in the shape of MCP):
 
-```
-ws://localhost:5195/vn-ws
-```
+- **MCP over stdio**: `tools/vn-mcp.mjs`. The repo's `.mcp.json` registers it
+  as `visual-nodes` for Claude Code; elsewhere,
+  `claude mcp add visual-nodes -- node apps/visual-nodes/tools/vn-mcp.mjs`.
+  It starts whether or not the app is running and tells the client to list
+  the tools again when the app comes up.
+- **A shell**: `node tools/vn.mjs <tool> '<json>' [--out file.png]`;
+  `node tools/vn.mjs tools` lists them.
 
-Messages are JSON-RPC 2.0 in the shape of MCP: `initialize`, `tools/list`,
-`tools/call { name, arguments }`. From a shell:
+The surface is built for one loop: change something, read the answer, done.
 
-```sh
-node tools/vn.mjs tools                                  # every tool with its arguments
-node tools/vn.mjs ops_list
-node tools/vn.mjs node_add '{"type":"kaleido","from":"level1","output":true}'
-node tools/vn.mjs param_set '{"node":"kaleido1","params":{"segments":8}}'
-node tools/vn.mjs param_expr '{"node":"kaleido1","param":"rotate","expr":"t * 0.2"}'
-node tools/vn.mjs signals_set '{"values":{"energy":0.7}}'
-node tools/vn.mjs node_capture '{"node":"kaleido1"}' --out shot.png
-node tools/vn.mjs history_undo
-```
+| tool | |
+|---|---|
+| `graph_get` | the document, each node's info, script channels, `problems` |
+| `ops_list` | every operator type with its inputs, params and channels |
+| `graph_edit { code }` | JavaScript against `g` (`g.add`, `g.set`, `g.map`, `g.connect`, `g.remove`, `g.rename`, `g.move`, `g.code`, `g.tidy`, ...; the tool's description is the reference). One call is one undo step; if the code throws, nothing is changed |
+| `script_type_read` / `script_type_write` | a type's TypeScript; writing type-checks it and swaps it in |
+| `settings { editStepMs? }` | the gap between a `graph_edit`'s steps as they appear on the canvas (default 80 ms, 0 for all at once; at most about 4 s per edit); kept in the browser. `graph_edit`'s own `stepMs` overrides it for one call |
+| `check` | after editing files in `nodes/` directly: type errors for every type file, whether the page has them, `problems` |
+| `signals_set` | named numbers that expressions read with `sig()` |
+| `history_undo` / `history_redo` | |
+| `node_capture`, `layout_picture` | pictures, for when looking is asked for |
 
-Tools: `graph_get`, `ops_list`, `graph_apply` (raw commands), `node_add`,
-`node_remove`, `nodes_duplicate`, `node_connect`, `node_disconnect`,
-`node_move`, `node_rename`, `node_bypass`, `param_set`, `param_expr`,
-`node_code` (waits for the compile and returns its errors), `output_set`,
-`resolution_set`, `history_undo`, `history_redo`, `signals_set`,
-`signals_get`, `channels_get`, `script_type_read`, `script_type_write`
-(writes `nodes/<type>.ts`, returns type errors, waits for the swap),
-`layout_tidy`, `layout_picture`, `status_get`, `transport_set`, `node_capture` (a PNG of any
-node), `project_load`, `project_save`. A client that subscribes in
-`initialize` (`{ "subscribe": ["doc", "info", "monitor"] }`) gets
+Every tool that changes something waits for what it set going (shader
+compiles, the hot swap of a type file, two frames) and returns `problems`:
+each node that is not running, each param whose expression fails, each type
+file that did not load, with the message. Empty means it works. That, plus
+the type checker, is the whole verification an agent needs: a script that
+throws, a channel that goes NaN, a read of a channel that does not exist and a
+WGSL error all come back from the call that caused them. A hidden tab keeps
+running (on a timer, since it gets no animation frames), so this holds with
+the window in the background.
+
+`skills/visual-nodes-edit/SKILL.md` tells an agent exactly that and no more.
+(Skills here are tracked copies: put the folders in `.claude/skills/` at the
+repo root, which git ignores, for Claude Code to use them.)
+
+The finer-grained tools the UI itself calls (`node_add`, `param_set`,
+`graph_apply`, `project_load`, ...) are still callable but not listed. A
+client that subscribes in `initialize`
+(`{ "subscribe": ["doc", "info", "monitor"] }`) gets
 `notifications/doc/applied`, `notifications/doc/reset`,
 `notifications/nodes/info` and `notifications/monitor`.
 
 The hub has no authentication and the dev server listens on the network: on
-an untrusted network, anyone who can reach port 5195 can edit the graph and
-compile shaders. The newest tab is the engine; an older one is disconnected
-from the hub.
+an untrusted network, anyone who can reach port 5195 can edit the graph, run
+JavaScript in the tab (`graph_edit`) and write files in `nodes/`. The newest
+tab is the engine; an older one is disconnected from the hub.
 
 ## Layout
 
 Three tools, built so an agent can clean a layout up without seeing the
 browser (`src/runtime/layout.ts`, no DOM):
 
-- `layout_tidy` is deterministic: columns by longest dependency path (wires
+- `g.tidy()` in `graph_edit` (the Tidy button) is deterministic: columns by longest dependency path (wires
   and channel reads; a wire into a feedback node does not count), a source one
   column before what it feeds, rows in their current order pulled towards what
   feeds them, the block's top left where it was. Running it twice changes
@@ -349,11 +399,9 @@ browser (`src/runtime/layout.ts`, no DOM):
   node at its canvas position, wires, dotted reads, comments, and a grid in
   canvas coordinates. With it come each node's box and a list of problems
   (overlaps, wires running right to left, a comment partly covering a node).
-- `node_move` places what needs judgement.
+- `g.move` places what needs judgement.
 
-`skills/visual-nodes-layout/SKILL.md` is the routine for an agent (copy the
-folder into `.claude/skills/` at the repo root, which git ignores, for Claude
-Code to pick it up): look, tidy, look again, fix comments and hidden wires by hand, stop
+`skills/visual-nodes-layout/SKILL.md` is the routine for an agent: look, tidy, look again, fix comments and hidden wires by hand, stop
 when the problem list is empty.
 
 ## Not done
@@ -371,7 +419,12 @@ when the problem list is empty.
   nodes; the problem list says so) and does not route wires around nodes.
 - Comments: no images, no per-note colour; raw HTML in the text is shown as
   text on purpose.
-- Script nodes: a script cannot read another's channels inside its code, only
+- Applets: a drawing node takes no wired inputs (reading a GPU texture back
+  into a canvas every frame is slow); composite after it instead. Large state
+  (a long drawing) is stored whole in `project.json` and rewritten on every
+  change. 
+  A floating side column cannot be pinned to one node while another is
+  selected. - Script nodes: a script cannot read another's channels inside its code, only
   through a mapped param; there is no per-project type folder (every type is
   shared); the code view is one narrow column; timing blocks ignore pause.
 - Code as a param kind and a p5-style sketch node type (the general "node

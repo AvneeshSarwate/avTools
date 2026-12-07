@@ -45,6 +45,19 @@ export interface NodeInfo {
   channels: string[];
   /** A script node's type file. */
   source?: string;
+  /** It has a picture: it can be wired from, shown and captured. */
+  picture: boolean;
+}
+
+/** Something wrong in the graph right now, in words for whoever can fix it. */
+export interface Problem {
+  /** The node it is on, or null for a type file that did not load. */
+  node: string | null;
+  /** What it is about: "node", "param <name>", or "type <name>". */
+  where: string;
+  message: string;
+  /** Lines of the node's own source, for a wgsl node that did not compile. */
+  diagnostics?: { line: number; message: string }[];
 }
 
 /** An operator type as UIs and agents see it. */
@@ -55,11 +68,13 @@ export interface TypeInfo {
   summary: string;
   inputs: string[];
   params: ParamSpec[];
-  /** False for script nodes: nothing to wire, show or capture. */
+  /** False for comments and for script types that do not draw: nothing to wire, show or capture. */
   picture: boolean;
   channels?: Record<string, ChannelValue>;
   source?: string;
   defaultCode?: string;
+  /** A script type's applet parts: saved state, its own panel, its own preview layer, and whether the standard controls show. */
+  applet?: { state: boolean; panel: boolean; preview: boolean; controls: boolean };
 }
 
 export interface RuntimeStats {
@@ -89,6 +104,13 @@ interface ScriptState {
   timed: { cancel(): void }[];
   /** The current error came from the frame function, so a good frame clears it. */
   frameFailed: boolean;
+  /** What a picture node shows, copied into its texture each frame. */
+  source: GPUCopyExternalImageSource | null;
+  disposers: (() => void)[];
+  stateListeners: ((state: unknown) => void)[];
+  /** The script is setting its own state right now: it needs no telling. */
+  settingState: boolean;
+  messageListeners: ((message: unknown) => void)[];
 }
 
 interface NodeState {
@@ -155,6 +177,12 @@ export class VisualRuntime {
   readonly types = new Map<string, TopDefinition>(Object.entries(OPS));
   /** Script type files that did not load, by type name. */
   typeProblems: Record<string, string> = {};
+  /** What a script node's own UI threw, by "<node>:<part>". */
+  private uiProblems = new Map<string, string>();
+  /** When the file behind each loaded script type was last modified, as the host knows it. */
+  typeStamps: Record<string, number> = {};
+  private compiling = 0;
+  private compileWaiters: (() => void)[] = [];
 
   private states = new Map<string, NodeState>();
   private order: NodeState[] = [];
@@ -234,7 +262,8 @@ export class VisualRuntime {
    * type file changes). Nodes of a type that changed start over with the new
    * code; everything else keeps running.
    */
-  setScriptTypes(defs: readonly ScriptTop[], problems: Record<string, string> = {}): void {
+  setScriptTypes(defs: readonly ScriptTop[], problems: Record<string, string> = {}, stamps: Record<string, number> = {}): void {
+    this.typeStamps = stamps;
     const next = new Map<string, ScriptTop>();
     const refused: Record<string, string> = { ...problems };
     for (const def of defs) {
@@ -275,7 +304,7 @@ export class VisualRuntime {
       inputs: [...def.inputs],
       params: def.params,
       picture: hasPicture(def),
-      ...(def.kind === "script" ? { channels: def.channels, source: def.source } : {}),
+      ...(def.kind === "script" ? { channels: def.channels, source: def.source, applet: { state: def.state !== undefined, panel: !!def.views.Panel, preview: !!def.views.Preview, controls: def.controls } } : {}),
       ...(def.kind === "wgsl" ? { defaultCode: def.defaultCode } : {}),
     }));
   }
@@ -311,6 +340,13 @@ export class VisualRuntime {
     this.history.record(applied, undo, options.gesture);
     this.committed(applied, options.origin);
     return applied;
+  }
+
+  /** Take back what a gesture did so far, leaving nothing to redo: for a batch that failed part way. */
+  abandon(gesture: string, origin?: string): boolean {
+    const commands = this.history.abandon(this.doc, gesture);
+    if (commands) this.committed(commands, origin);
+    return commands !== null;
   }
 
   undo(origin?: string): boolean {
@@ -418,13 +454,21 @@ export class VisualRuntime {
         const def = node ? this.types.get(node.type) : undefined;
         const limit = !def ? 0 : def.kind === "wgsl" ? MAX_WGSL_INPUTS : def.inputs.length;
         if (node && command.from !== null && command.index >= limit) throw new Error(`${node.id} (${node.type}) has ${limit} input${limit === 1 ? "" : "s"}`);
-        if (this.kindOf(command.from) === "script") throw new Error(`${command.from} is a script node: it has channels, not a picture. Read one in a param's expression: ${command.from}.<channel>`);
+        if (this.kindOf(command.from) === "script" && !this.hasPicture(this.doc.nodes[command.from!].type)) throw new Error(`${command.from} is a script node with no picture: it has channels. Read one in a param's expression: ${command.from}.<channel>`);
         if (this.kindOf(command.from) === "comment") throw new Error(`${command.from} is a comment: it has no picture`);
         return [command];
       }
       case "setOutput":
         if (command.id && !hasPicture(this.types.get(this.doc.nodes[command.id]?.type ?? "")) && this.doc.nodes[command.id]) throw new Error(`${command.id} is a ${this.kindOf(command.id)} node: it has no picture to show`);
         return [command];
+      case "setState": {
+        if (this.doc.nodes[command.id] && this.kindOf(command.id) !== "script") throw new Error(`${command.id} is a ${this.kindOf(command.id)} node; only script nodes keep state`);
+        try {
+          return [{ ...command, state: command.state === undefined ? null : cloneJson(command.state) }];
+        } catch {
+          throw new Error("state must be JSON (plain objects, arrays, numbers, strings, booleans)");
+        }
+      }
       case "setBypass":
         if (command.bypass && (this.kindOf(command.id) === "script" || this.kindOf(command.id) === "comment")) throw new Error(`${command.id} is a ${this.kindOf(command.id)} node: there is nothing to pass through`);
         return [command];
@@ -559,11 +603,21 @@ export class VisualRuntime {
         if (state?.def?.kind === "wgsl") this.compileWgsl(state);
         break;
       }
+      case "setState": {
+        const state = this.states.get(command.id);
+        if (state?.script && !state.script.settingState) this.tell(state, state.script, state.script.stateListeners, this.stateOf(state), "in onState");
+        break;
+      }
       case "setResolution":
         for (const state of this.states.values()) {
           if (!state.texture) continue;
           state.texture.destroy();
           this.makeTexture(state);
+          // A picture is drawn at the resolution: its script starts over at the new one.
+          if (state.script) {
+            this.stopScript(state.script);
+            state.script.started = false;
+          }
         }
         this.rewired();
         break;
@@ -639,10 +693,11 @@ export class VisualRuntime {
         refs: [],
         channels: def?.kind === "script" ? Object.keys(def.channels) : [],
         ...(def?.kind === "script" && def.source ? { source: def.source } : {}),
+        picture: hasPicture(def),
       },
     };
     if (def?.kind === "script") state.script = this.makeScript(state, def);
-    else if (def?.kind !== "comment") this.makeTexture(state);
+    if (!def || hasPicture(def)) this.makeTexture(state);
     if (def?.kind === "shader") state.buffer = this.root.createBuffer(def.struct as d.WgslStruct<{ x: d.F32 }>).$usage("uniform") as unknown as NodeState["buffer"];
     this.states.set(node.id, state);
     this.readExprs(state);
@@ -660,7 +715,7 @@ export class VisualRuntime {
   // ---------- script nodes ----------
 
   private makeScript(state: NodeState, def: ScriptTop): ScriptState {
-    const script: ScriptState = { ch: Object.seal(cloneJson(def.channels)), view: {}, frame: null, started: false, timed: [], frameFailed: false };
+    const script: ScriptState = { ch: Object.seal(cloneJson(def.channels)), view: {}, frame: null, started: false, timed: [], frameFailed: false, source: null, disposers: [], stateListeners: [], settingState: false, messageListeners: [] };
     const names = () => Object.keys(script.ch).join(", ") || "none";
     script.view = new Proxy(
       {},
@@ -696,6 +751,7 @@ export class VisualRuntime {
       this.setError(state, `${where}: ${error?.message ?? String(error)}`);
       this.flushInfo();
     };
+    const stateNow = () => this.stateOf(state);
     try {
       const out = (def.setup as (context: unknown) => unknown)({
         ch: script.ch,
@@ -707,29 +763,129 @@ export class VisualRuntime {
           script.timed.push(handle);
           return handle;
         },
+        resolution: [...this.doc.resolution],
+        picture: (source: GPUCopyExternalImageSource) => {
+          if (!def.picture) throw new Error("picture() needs `picture: true` in defineScript");
+          script.source = source;
+        },
+        gpu: {
+          root: this.root,
+          format: NODE_FORMAT,
+          target: () => {
+            if (!def.picture) throw new Error("gpu.target() needs `picture: true` in defineScript");
+            state.version += 1;
+            return state.view!;
+          },
+        },
+        get state() {
+          return stateNow();
+        },
+        setState: (next: unknown) => {
+          script.settingState = true;
+          try {
+            this.apply([{ op: "setState", id: state.id, state: next }], { origin: `node:${state.id}` });
+          } finally {
+            script.settingState = false;
+          }
+        },
+        onState: (listener: (value: unknown) => void) => void script.stateListeners.push(listener),
+        onMessage: (listener: (message: unknown) => void) => void script.messageListeners.push(listener),
+        onDispose: (cleanup: () => void) => void script.disposers.push(cleanup),
       });
       script.frame = typeof out === "function" ? (out as ScriptState["frame"]) : null;
+      const bad = this.badChannel(def, script);
+      if (bad) throw new Error(bad);
       this.setError(state, null);
     } catch (error) {
       failed("in setup")(error as Error);
     }
   }
 
+  /** A channel that is no longer what it was declared as, in words, or null. */
+  private badChannel(def: ScriptTop, script: ScriptState): string | null {
+    for (const name in def.channels) {
+      const want = def.channels[name];
+      const value = script.ch[name] as unknown;
+      if (typeof want === "number") {
+        if (typeof value !== "number" || !Number.isFinite(value)) return `channel "${name}" must be a finite number, but is ${JSON.stringify(value) ?? String(value)}${typeof value === "number" ? ` (${value})` : ""}`;
+      } else if (!Array.isArray(value) || value.length !== want.length || !value.every((n) => typeof n === "number" && Number.isFinite(n))) {
+        return `channel "${name}" must be ${want.length} finite numbers, but is ${JSON.stringify(value) ?? String(value)}`;
+      }
+    }
+    return null;
+  }
+
   private stopScript(script: ScriptState): void {
     for (const handle of script.timed) handle.cancel();
     script.timed.length = 0;
     script.frame = null;
+    for (const cleanup of script.disposers.splice(0)) {
+      try {
+        cleanup();
+      } catch {
+        // the node is going away; nothing to report it on
+      }
+    }
+    script.stateListeners.length = 0;
+    script.messageListeners.length = 0;
+    script.source = null;
+  }
+
+  /** A script node's saved state: what the document holds, or what its type starts with. */
+  private stateOf(state: NodeState): unknown {
+    const saved = this.doc.nodes[state.id]?.state;
+    return saved !== undefined ? saved : state.def?.kind === "script" ? state.def.state : undefined;
+  }
+
+  private tell(state: NodeState, script: ScriptState, listeners: ((value: unknown) => void)[], value: unknown, where: string): void {
+    for (const listener of [...listeners]) {
+      try {
+        listener(value);
+      } catch (error) {
+        script.frameFailed = false;
+        this.setError(state, `${where}: ${(error as Error)?.message ?? String(error)}`);
+      }
+    }
+  }
+
+  /** Hand a script node's running half a message from its UI half (or from anyone). */
+  sendToNode(id: string, message: unknown): void {
+    const state = this.states.get(id);
+    if (!state?.script) throw new Error(this.doc.nodes[id] ? `${id} is not a script node` : `no node "${id}"`);
+    this.tell(state, state.script, state.script.messageListeners, message, "in onMessage");
+    this.flushInfo();
+  }
+
+  /** Copy a picture node's canvas into its texture. */
+  private copyPicture(state: NodeState, script: ScriptState): void {
+    const source = script.source as (GPUCopyExternalImageSource & { width?: number; height?: number; videoWidth?: number; videoHeight?: number }) | null;
+    if (!source || !state.texture) return;
+    const width = Math.min(state.texture.width, source.videoWidth ?? source.width ?? 0);
+    const height = Math.min(state.texture.height, source.videoHeight ?? source.height ?? 0);
+    if (width === 0 || height === 0) return;
+    this.device.queue.copyExternalImageToTexture({ source }, { texture: state.texture, premultipliedAlpha: true }, [width, height]);
+    state.version += 1;
   }
 
   private runScript(state: NodeState, def: ScriptTop, script: ScriptState): void {
     if (state.paramsDirty || state.exprs.size > 0) this.updateParams(state);
     if (!script.started) this.startScript(state, def, script);
-    if (!script.frame) return;
-    try {
-      const out = script.frame(this.scope);
-      if (out && typeof out === "object") {
-        for (const [name, value] of Object.entries(out as Record<string, ChannelValue>)) script.ch[name] = value;
+    if (!script.frame) {
+      // No frame function: the picture is drawn elsewhere (on a message, on a timer).
+      if (script.source) {
+        try {
+          this.copyPicture(state, script);
+        } catch (error) {
+          this.setError(state, `copying the picture: ${(error as Error)?.message ?? String(error)}`);
+        }
       }
+      return;
+    }
+    try {
+      script.frame(this.scope);
+      const bad = this.badChannel(def, script);
+      if (bad) throw new Error(bad);
+      this.copyPicture(state, script);
       if (script.frameFailed) {
         script.frameFailed = false;
         this.setError(state, null);
@@ -880,7 +1036,7 @@ export class VisualRuntime {
     });
     const scope = this.device.popErrorScope();
 
-    void (async () => {
+    const work = async () => {
       const [info, built, scopeError] = await Promise.all([
         module.getCompilationInfo(),
         pipeline.then(
@@ -921,7 +1077,21 @@ export class VisualRuntime {
       state.info = { ...state.info, inputs: parsed.inputs, params: parsed.params, animated: parsed.animated, error: null, diagnostics: [] };
       this.infoChanged.add(state.id);
       this.flushInfo();
+    };
+    this.compiling += 1;
+    void (async () => {
+      try {
+        await work();
+      } finally {
+        this.compiling -= 1;
+        if (this.compiling === 0) for (const done of this.compileWaiters.splice(0)) done();
+      }
     })();
+  }
+
+  /** Resolves when no wgsl node is still compiling. */
+  whenCompiled(): Promise<void> {
+    return this.compiling === 0 ? Promise.resolve() : new Promise((resolve) => this.compileWaiters.push(resolve));
   }
 
   // ---------- rendering ----------
@@ -1102,6 +1272,28 @@ export class VisualRuntime {
       const values: Record<string, ParamValue> = {};
       for (const param of state.exprs.keys()) if (param in state.live) values[param] = state.live[param];
       out[state.id] = values;
+    }
+    return out;
+  }
+
+  /** A UI that shows a script type's components reports what they throw here (null: it is fine again), so it reaches `problems`. */
+  setUiProblem(node: string, part: string, message: string | null): void {
+    if (message === null) this.uiProblems.delete(`${node}:${part}`);
+    else this.uiProblems.set(`${node}:${part}`, message);
+  }
+
+  /** Everything wrong in the graph now: nodes not running, params whose expression failed, type files that did not load. */
+  problems(): Problem[] {
+    const out: Problem[] = [];
+    for (const [type, message] of Object.entries(this.typeProblems)) out.push({ node: null, where: `type ${type}`, message });
+    for (const [key, message] of this.uiProblems) {
+      const [node, part] = key.split(":");
+      if (this.states.has(node)) out.push({ node, where: `ui ${part}`, message });
+    }
+    for (const state of this.states.values()) {
+      const info = state.info;
+      if (info.error) out.push({ node: state.id, where: "node", message: info.error, ...(info.diagnostics.length > 0 ? { diagnostics: info.diagnostics } : {}) });
+      for (const [param, message] of Object.entries(info.exprErrors)) out.push({ node: state.id, where: `param ${param}`, message: `expression ${JSON.stringify(state.exprs.get(param)?.source ?? "")}: ${message}` });
     }
     return out;
   }

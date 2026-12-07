@@ -133,19 +133,20 @@ function NodeView({ shape }: { shape: NodeShape }) {
   const inputs = info?.inputs ?? [];
   const isOutput = snap.doc.output === nodeId;
   const isScript = info?.kind === "script";
+  /** A script node that draws looks like any picture node; one that does not shows its channels. */
+  const drawn = info?.picture !== false;
   const problem = info?.error ?? Object.values(info?.exprErrors ?? {})[0] ?? null;
   const out = outputPort(h);
   const stop = (event: React.PointerEvent) => event.stopPropagation();
 
   return (
-    <HTMLContainer className={["vn-node", isScript ? "is-script" : "", node.bypass ? "is-bypassed" : "", isOutput ? "is-output" : "", problem ? "has-error" : ""].filter(Boolean).join(" ")} data-vn-node={nodeId}>
+    <HTMLContainer className={["vn-node", !drawn ? "is-script" : "", node.bypass ? "is-bypassed" : "", isOutput ? "is-output" : "", problem ? "has-error" : ""].filter(Boolean).join(" ")} data-vn-node={nodeId}>
       <div className="vn-node__header" style={{ height: HEADER_H }}>
         <span className="vn-node__name">{nodeId}</span>
         {node.type !== nodeId.replace(/\d+$/, "") ? <span className="vn-node__type">{node.type}</span> : null}
         <span className="vn-node__flags">
           {info?.animated ? <span className="vn-node__lamp" title="renders every frame" /> : null}
           {isScript ? null : (
-            <>
           <button
             type="button"
             className={node.bypass ? "vn-flag is-on" : "vn-flag"}
@@ -155,6 +156,8 @@ function NodeView({ shape }: { shape: NodeShape }) {
           >
             B
           </button>
+          )}
+          {drawn ? (
           <button
             type="button"
             className={isOutput ? "vn-flag vn-flag--output is-on" : "vn-flag vn-flag--output"}
@@ -164,11 +167,10 @@ function NodeView({ shape }: { shape: NodeShape }) {
           >
             O
           </button>
-            </>
-          )}
+          ) : null}
         </span>
       </div>
-      {isScript ? <Channels nodeId={nodeId} names={info.channels} /> : <Preview nodeId={nodeId} height={h - HEADER_H} />}
+      {drawn ? <Preview nodeId={nodeId} height={h - HEADER_H} /> : <Channels nodeId={nodeId} names={info?.channels ?? []} />}
       {problem ? (
         <div className="vn-node__error" title={problem}>
           {problem}
@@ -200,7 +202,7 @@ function NodeView({ shape }: { shape: NodeShape }) {
           </div>
         );
       })}
-      {isScript ? null : (
+      {!drawn ? null : (
       <div
         className="vn-port vn-port--out"
         style={{ left: out.x - PORT_R, top: out.y - PORT_R, width: PORT_R * 2, height: PORT_R * 2 }}

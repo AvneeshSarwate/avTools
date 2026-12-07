@@ -6,7 +6,7 @@
 import type { ScriptTop } from "../runtime/ops/kit.ts";
 import type { VisualRuntime } from "../runtime/runtime.ts";
 
-const files = import.meta.glob<{ default?: unknown }>("../../nodes/*.ts");
+const files = import.meta.glob<{ default?: unknown }>(["../../nodes/*.ts", "../../nodes/*.tsx"]);
 const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 async function collect(): Promise<{ types: ScriptTop[]; problems: Record<string, string> }> {
@@ -14,8 +14,9 @@ async function collect(): Promise<{ types: ScriptTop[]; problems: Record<string,
   const problems: Record<string, string> = {};
   await Promise.all(
     Object.entries(files).map(async ([path, load]) => {
-      const name = path.slice(path.lastIndexOf("/") + 1, -3);
-      const source = `nodes/${name}.ts`;
+      const file = path.slice(path.lastIndexOf("/") + 1);
+      const name = file.slice(0, file.lastIndexOf("."));
+      const source = `nodes/${file}`;
       if (!NAME.test(name)) {
         problems[name] = `${source}: a type's file name must be letters, digits and _`;
         return;
@@ -34,10 +35,21 @@ async function collect(): Promise<{ types: ScriptTop[]; problems: Record<string,
   return { types, problems };
 }
 
+/** When each file was last modified, asked before loading them, so a stamp is never newer than the code it stands for. */
+async function stamps(): Promise<Record<string, number>> {
+  try {
+    const listing = (await (await fetch("/api/nodes")).json()) as { types: { name: string; mtime: number }[] };
+    return Object.fromEntries(listing.types.map((file) => [file.name, file.mtime]));
+  } catch {
+    return {}; // no dev server (a static build): the files cannot change
+  }
+}
+
 export async function installNodeTypes(runtime: VisualRuntime): Promise<void> {
   if (import.meta.hot) import.meta.hot.data.runtime = runtime;
+  const seen = await stamps();
   const { types, problems } = await collect();
-  runtime.setScriptTypes(types, problems);
+  runtime.setScriptTypes(types, problems, seen);
 }
 
 // Written out in full: Vite finds a module that accepts its own updates by this exact text.

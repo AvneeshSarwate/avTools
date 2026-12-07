@@ -1,7 +1,8 @@
 // What a new project opens with: a small patch that uses each idea once, with
 // a note beside each saying what to try. Generators, a filter chain, a loop
 // through `feedback`, params driven by expressions (the clock, a signal, a
-// script node's channels), a custom WGSL node, and comments.
+// script node's channels), a custom WGSL node, an applet (a p5 sketch with
+// its own UI that you draw on), and comments.
 import type { GraphDoc, NodeDoc } from "../runtime/doc.ts";
 import { DEFAULT_WGSL } from "../runtime/wgslTop.ts";
 
@@ -24,7 +25,10 @@ export function starterDoc(): GraphDoc {
     node("composite2", "composite", 1400, 220, ["composite1", "wgsl1"], { mode: "multiply", mix: 0.5 }, { mix: 'sig("mouse/x")' }),
     node("lfo1", "lfo", 1400, -40, [], { rate: 0.05 }),
     node("hsv1", "hsv", 1680, 220, ["composite2"], {}, { hue: "lfo1.ramp" }),
-    node("level1", "level", 1960, 220, ["hsv1"], { contrast: 1.1 }),
+    // An applet: a p5 sketch you draw on, with its own panel, added on top
+    node("pen1", "pen", 1680, 480, [], {}, { wobble: "6 * beat1.pulse" }),
+    node("composite3", "composite", 1960, 220, ["hsv1", "pen1"], { mode: "add" }),
+    node("level1", "level", 2240, 220, ["composite3"], { contrast: 1.1 }),
 
     note(
       "comment1",
@@ -57,6 +61,14 @@ export function starterDoc(): GraphDoc {
       480,
       160,
       "**Mapping.** `wgsl1` is WGSL you edit in the app; its `struct Params` fields become params. `composite2`'s mix is `sig(\"mouse/x\")`: move the pointer left and right. `hsv1`'s hue follows `lfo1.ramp`.",
+    ),
+    note(
+      "comment5",
+      1680,
+      650,
+      520,
+      170,
+      "**Applet.** `pen1` is a p5 sketch with its own UI (`nodes/pen.tsx`). Select it and draw on its **Preview** in the side column: pressure sets the width, each stroke is one undo step, and the strokes are saved with the project. Its panel, its code and its params each fold away.",
     ),
   ];
   return { version: 1, resolution: [1280, 720], output: "level1", nodes: Object.fromEntries(nodes.map((entry) => [entry.id, entry])) };

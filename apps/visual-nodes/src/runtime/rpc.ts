@@ -3,6 +3,13 @@
 // notifications. The UI, an agent and a script all drive the runtime through
 // the same tools; nothing the UI can do bypasses them.
 //
+// For agents the surface is kept small on purpose (AGENT_TOOLS below is what
+// `tools/list` returns): read the graph, change it with one batch tool
+// (graph_edit), and every tool that changes something answers with `problems`,
+// whatever is wrong in the graph afterwards, so nothing has to be looked up
+// or looked at to know an edit worked. The finer-grained tools the UI calls
+// stay callable but are not listed.
+//
 // Notifications a peer can subscribe to (in `initialize`):
 //   doc      notifications/doc/applied { revision, commands, origin }
 //            notifications/doc/reset   { revision, doc, info }
@@ -11,7 +18,7 @@
 //   monitor  notifications/monitor     { stats, signals, exprs, channels, history }   (about 10 a second)
 import { cloneJson, freeId, type Command, type NodeDoc, type ParamValue } from "./doc.ts";
 import { boxOf, checkLayout, drawLayout, tidyLayout } from "./layout.ts";
-import type { NodeInfo, VisualRuntime } from "./runtime.ts";
+import type { NodeInfo, Problem, VisualRuntime } from "./runtime.ts";
 import type { RpcMessage, Transport } from "./transport.ts";
 
 export const PROTOCOL_VERSION = "2025-06-18";
@@ -28,8 +35,13 @@ export interface Tool {
   name: string;
   description: string;
   inputSchema: { type: "object"; properties: Record<string, unknown>; required?: string[] };
+  /** False keeps it out of `tools/list` (it can still be called). */
+  listed?: boolean;
   run(args: Record<string, unknown>, peer: string): unknown | Promise<unknown>;
 }
+
+/** The built-in tools an agent is shown. Hosts add theirs (check, script_type_read, script_type_write). */
+const AGENT_TOOLS = new Set(["graph_get", "ops_list", "graph_edit", "signals_set", "node_capture", "layout_picture", "history_undo", "history_redo"]);
 
 /** Platform services the tools use when the host has them. */
 export interface RpcHost {
@@ -37,6 +49,8 @@ export interface RpcHost {
   encodePng?(rgba: Uint8Array, width: number, height: number): Promise<Uint8Array>;
   /** Needed for layout_picture to return an image and not only SVG text. */
   svgToPng?(svg: string, width: number, height: number): Promise<Uint8Array>;
+  /** Resolve once the runtime has run `count` more frames, driving them if nothing else is (a hidden tab). */
+  frames?(count: number): Promise<void>;
 }
 
 interface Peer {
@@ -64,16 +78,50 @@ const schema = (properties: Record<string, unknown>, required: string[] = []) =>
 const S = { type: "string" };
 const N = { type: "number" };
 
+const GRAPH_EDIT_HELP = `Change the graph by running JavaScript against \`g\`. The whole call is one undo step, and if the code throws, nothing is changed. The steps appear on the canvas a moment apart so a person watching can follow; \`stepMs\` sets the gap for this call (0: all at once), and left out it is the app's setting (the \`settings\` tool), which is what to change when the person asks for it off, slower or faster. Synchronous, plain JavaScript (not TypeScript); \`return\` a value to get it back as \`result\`. Answers { result, changed, problems }: \`problems\` lists everything wrong in the graph after the edit (a node not running, a param whose expression fails, a wgsl compile error with lines); empty means it works.
+
+g.add(type, { id?, x?, y?, from?, params?, exprs?, code?, output? }) -> id   add a node. \`from\`: wire that node into the new node's first input and place it to its right. \`params\`: { name: value }. \`exprs\`: { name: "expression" }. \`code\`: WGSL, for type "wgsl". \`output: true\`: show it in the viewer.
+g.set(node, { param: value, ... })       set params (null puts one back to its default). Numbers; arrays for vec/colour; the option's name for an enum.
+g.map(node, { param: "expr" | null })    drive params with expressions, evaluated every frame; null clears one.
+g.connect(from, to, input?)              wire from's picture into to. \`input\`: the slot's name or index; left out, the first free slot.
+g.disconnect(to, input?)                 remove the wire into that slot, or every wire into \`to\`.
+g.remove(...ids)   g.rename(id, newId)   g.move(id, x, y)   g.bypass(id, on = true)   g.output(id | null)
+g.code(node, wgslSource)                 replace a wgsl node's source.
+g.state(scriptNode, json | null)         replace a script node's saved state (g.node(id).state reads it; null puts back what its type starts with).
+g.send(scriptNode, message)              hand a script node a message, as its own UI does (not saved, not undoable).
+g.resolution(width, height)              the size of every node's picture.
+g.tidy(ids?) -> number of nodes moved    lay nodes out left to right by what feeds what.
+g.ids() -> [id]    g.node(id) -> { id, type, x, y, inputs, params, exprs, code?, bypass?, live, info }   (\`live\`: param values now, after expressions; \`info\`: input names, param specs, error)
+g.channels(scriptNode) -> { channel: value }
+g.signal(name, number)   g.play(on)      not undoable: a signal that expressions read with sig(name); the clock.
+
+Expressions (g.map, exprs) are one JavaScript expression: t (seconds), dt, frame, v (the param's own value), sig("name", fallback), everything in Math (sin, PI, ...), lerp, clamp, fract, smoothstep, tri, pulse, and any script node's id as its channels: "0.2 + 0.1 * beat1.pulse". A vector or colour param takes an array: "[cos(t), sin(t)]". A read that would make a loop is refused.
+
+Not allowed, and refused with the reason: a wire that closes a loop anywhere but into a feedback node; a wire from a script or comment node (they have no picture); a param or node id that does not exist.
+
+Example:
+const n = g.add("noise", { params: { scale: 4 } });
+const k = g.add("kaleido", { from: n, exprs: { rotate: "t * 0.2" } });
+g.connect(k, "composite1", "b");
+return [n, k];`;
+
 export class RuntimeRpc {
   private peers = new Set<Peer>();
   private tools = new Map<string, Tool>();
   private lastMonitor = 0;
+  private editCounter = 0;
+  /**
+   * Milliseconds between the steps of a graph_edit as they appear, so a
+   * person watching sees a big edit being made; 0 lands it all at once. The
+   * host's `settings` tool changes it; a call's own `stepMs` overrides it.
+   */
+  editStepMs = 80;
 
   constructor(
     private runtime: VisualRuntime,
     private host: RpcHost = {},
   ) {
-    for (const tool of this.builtinTools()) this.tools.set(tool.name, tool);
+    for (const tool of this.builtinTools()) this.tools.set(tool.name, { ...tool, listed: AGENT_TOOLS.has(tool.name) });
     runtime.onApplied((commands, origin) => this.notify("doc", "notifications/doc/applied", { revision: runtime.revision, commands, origin: origin ?? null }));
     runtime.onReset(() => this.notify("doc", "notifications/doc/reset", { revision: runtime.revision, doc: runtime.doc, info: runtime.allInfo() }));
     runtime.onInfo((ids) => {
@@ -88,6 +136,33 @@ export class RuntimeRpc {
   /** Add a tool of the host's own (project files, for one). */
   addTool(tool: Tool): void {
     this.tools.set(tool.name, tool);
+  }
+
+  /**
+   * Wait for what an edit set going (shader compiles, then two frames, so
+   * every expression and script has run with it) and return what is wrong in
+   * the graph now. Tools that change things end with this.
+   */
+  async settle(): Promise<Problem[]> {
+    const runtime = this.runtime;
+    await Promise.race([runtime.whenCompiled(), new Promise((resolve) => setTimeout(resolve, 5000))]);
+    if (this.host.frames) await this.host.frames(2);
+    else {
+      await new Promise<void>((resolve) => {
+        let left = 2;
+        const timer = setTimeout(() => {
+          stop();
+          resolve();
+        }, 1000);
+        const stop = runtime.onFrame(() => {
+          if ((left -= 1) > 0) return;
+          stop();
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    }
+    return runtime.problems();
   }
 
   /** Serve a transport. Returns a function that stops. */
@@ -143,7 +218,7 @@ export class RuntimeRpc {
           serverInfo: { name: "visual-nodes", version: "0.1.0" },
           capabilities: { tools: {} },
           instructions:
-            "A node graph of GPU texture operators. Call ops_list for the operator types, graph_get for the graph, then node_add / node_connect / param_set / param_expr to build. node_capture returns a picture of any node. Every change is one undo step (history_undo). Script nodes have no picture: they keep channels (numbers) that any param expression reads by node name, e.g. `lfo1.sine * 2`; channels_get shows their values.",
+            "A node graph of GPU texture operators, running live in a browser tab. ops_list: the operator types. graph_get: the graph. graph_edit: change it (a batch of edits as one undo step). Script nodes have no picture: they keep channels (numbers) that any param expression reads by node name, e.g. `lfo1.sine * 2`; their types are TypeScript files in nodes/ (script_type_read / script_type_write, or edit the file and call check). Every tool that changes something returns `problems`: empty means the graph is running with no errors, so there is nothing to verify by looking. node_capture and layout_picture return pictures; use them only when asked to look.",
           // Beyond MCP: the state a UI needs to start mirroring.
           revision: this.runtime.revision,
           doc: this.runtime.doc,
@@ -154,7 +229,7 @@ export class RuntimeRpc {
       case "ping":
         return {};
       case "tools/list":
-        return { tools: [...this.tools.values()].map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) };
+        return { tools: [...this.tools.values()].filter((tool) => tool.listed !== false).map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) };
       case "tools/call": {
         const tool = this.tools.get(String(params.name));
         if (!tool) throw new Error(`no tool "${String(params.name)}"`);
@@ -212,9 +287,10 @@ export class RuntimeRpc {
     return [
       {
         name: "graph_get",
-        description: "The whole graph document (nodes with their type, position, inputs, params, expressions and code; the output node; the resolution) plus each node's current info (inputs, param specs, errors).",
+        description:
+          "The whole graph: `doc` (nodes with their type, position, inputs, params that differ from the default, expressions and code; the output node; the resolution), each node's `info` (input names, param specs, what it reads, channel names, its error), script nodes' current `channels`, and `problems` (everything wrong now; empty when all is well).",
         inputSchema: schema({}),
-        run: () => ({ revision: runtime.revision, doc: runtime.doc, info: runtime.allInfo() }),
+        run: () => ({ revision: runtime.revision, doc: runtime.doc, info: runtime.allInfo(), channels: runtime.channelValues(), problems: runtime.problems() }),
       },
       {
         name: "ops_list",
@@ -222,6 +298,123 @@ export class RuntimeRpc {
           "Every operator type with its inputs and params (kind, default, range). Types with picture:false have no texture: script types have `channels` instead (and `source`, the TypeScript file that defines them); `comment` is a Markdown note on the canvas (params text, format, width, height).",
         inputSchema: schema({}),
         run: () => runtime.describeTypes(),
+      },
+      {
+        name: "graph_edit",
+        description: GRAPH_EDIT_HELP,
+        inputSchema: schema({ code: S, stepMs: N }, ["code"]),
+        run: async (args, peer) => {
+          const code = str(args, "code");
+          const stepMs = Math.max(0, Math.min(2000, typeof args.stepMs === "number" && Number.isFinite(args.stepMs) ? args.stepMs : this.editStepMs));
+          const groups: Command[][] = [];
+          const gesture = `edit-${(this.editCounter += 1)}`;
+          let steps = 0;
+          const run = (commands: Command[]) => {
+            if (commands.length === 0) return;
+            apply(commands, peer, gesture);
+            groups.push(commands);
+            steps += commands.length;
+          };
+          const each = (values: unknown, what: string) => {
+            if (!values || typeof values !== "object" || Array.isArray(values)) throw new Error(`${what} takes an object, e.g. { name: value }`);
+            return Object.entries(values as Record<string, unknown>);
+          };
+          const g = {
+            ids: () => Object.keys(runtime.doc.nodes),
+            node: (id: string) => ({ ...describe(id), live: { ...runtime.liveParams(id) } }),
+            add: (type: string, options: Record<string, unknown> = {}) => {
+              if (typeof type !== "string") throw new Error('g.add takes a type name first: g.add("noise", { ... })');
+              const unknown = Object.keys(options).filter((key) => !["id", "x", "y", "from", "params", "exprs", "code", "output"].includes(key));
+              if (unknown.length > 0) throw new Error(`g.add has no option "${unknown[0]}" (it has: id, x, y, from, params, exprs, code, output)`);
+              const from = typeof options.from === "string" ? options.from : undefined;
+              if (from) node(from);
+              const at = typeof options.x === "number" && typeof options.y === "number" ? { x: options.x, y: options.y } : place(from);
+              const created = runtime.newNode(type, at, typeof options.id === "string" ? options.id : undefined);
+              if (typeof options.code === "string") created.code = options.code;
+              const commands: Command[] = [{ op: "addNode", node: created }];
+              if (from) commands.push({ op: "setInput", id: created.id, index: 0, from });
+              for (const [param, value] of each(options.params ?? {}, "params")) commands.push({ op: "setParam", id: created.id, param, value: value as ParamValue });
+              for (const [param, expr] of each(options.exprs ?? {}, "exprs")) commands.push({ op: "setExpr", id: created.id, param, expr: expr as string });
+              if (options.output === true) commands.push({ op: "setOutput", id: created.id });
+              run(commands);
+              return created.id;
+            },
+            set: (id: string, params: unknown) => run(each(params, "g.set(node, params)").map(([param, value]) => ({ op: "setParam", id: node(id).id, param, value: value as ParamValue | null }))),
+            map: (id: string, exprs: unknown) =>
+              run(
+                each(exprs, "g.map(node, exprs)").map(([param, expr]) => {
+                  if (expr !== null && typeof expr !== "string") throw new Error(`g.map: the expression for "${param}" must be a string of JavaScript, or null to clear it`);
+                  if (!runtime.info(node(id).id)?.params.some((spec) => spec.name === param)) throw new Error(`${id} has no param "${param}" (it has: ${runtime.info(id)?.params.map((spec) => spec.name).join(", ") || "none"})`);
+                  return { op: "setExpr", id, param, expr };
+                }),
+              ),
+            connect: (from: string, to: string, input?: unknown) => run([{ op: "setInput", id: node(to).id, index: slot(to, input), from: node(from).id }]),
+            disconnect: (to: string, input?: unknown) => {
+              const target = node(to);
+              const slots = input === undefined ? target.inputs.map((_, index) => index) : [slot(to, input)];
+              run(slots.filter((index) => target.inputs[index]).map((index) => ({ op: "setInput", id: to, index, from: null })));
+            },
+            remove: (...ids: string[]) => run(ids.flat().map((id) => ({ op: "removeNode", id: node(id).id }))),
+            rename: (id: string, to: string) => run([{ op: "renameNode", id: node(id).id, to }]),
+            move: (id: string, x: number, y: number) => {
+              if (typeof x !== "number" || typeof y !== "number") throw new Error("g.move(node, x, y) takes two numbers");
+              run([{ op: "moveNodes", moves: [{ id: node(id).id, x: Math.round(x), y: Math.round(y) }] }]);
+            },
+            bypass: (id: string, on = true) => run([{ op: "setBypass", id: node(id).id, bypass: on === true }]),
+            output: (id: string | null) => run([{ op: "setOutput", id: id === null ? null : node(id).id }]),
+            state: (id: string, value: unknown) => run([{ op: "setState", id: node(id).id, state: value }]),
+            send: (id: string, message: unknown) => runtime.sendToNode(node(id).id, message),
+            code: (id: string, source: string) => {
+              if (node(id).type !== "wgsl") throw new Error(`${id} is a ${node(id).type} node; only wgsl nodes carry code (a script type's code is its file: script_type_write)`);
+              if (typeof source !== "string") throw new Error("g.code(node, source) takes the WGSL source as a string");
+              run([{ op: "setCode", id, code: source }]);
+            },
+            resolution: (width: number, height: number) => run([{ op: "setResolution", resolution: [Number(width), Number(height)] }]),
+            tidy: (ids?: string[]) => {
+              const moves = tidyLayout(runtime.doc, runtime.allInfo(), { nodes: Array.isArray(ids) ? ids : undefined });
+              if (moves.length > 0) run([{ op: "moveNodes", moves }]);
+              return moves.length;
+            },
+            channels: (id: string) => {
+              const values = runtime.channelValues()[node(id).id];
+              if (!values) throw new Error(`${id} is a ${node(id).type} node; only script nodes have channels`);
+              return values;
+            },
+            signal: (name: string, value: number) => {
+              if (typeof name !== "string" || typeof value !== "number" || !Number.isFinite(value)) throw new Error('g.signal(name, value) takes a name and a finite number');
+              runtime.setSignal(name, value);
+            },
+            play: (on = true) => runtime.setPlaying(on === true),
+          };
+          let result: unknown;
+          try {
+            const out = (new Function("g", `"use strict";\n${code}`) as (api: typeof g) => unknown)(g);
+            if (out && typeof (out as { then?: unknown }).then === "function") throw new Error("graph_edit code runs synchronously: no await, no promises");
+            result = out === undefined ? null : JSON.parse(JSON.stringify(out));
+          } catch (error) {
+            const takenBack = steps > 0 && runtime.abandon(gesture, peer);
+            throw new Error(`${(error as Error)?.message ?? String(error)}${takenBack ? " (nothing was changed: the edits before this were taken back)" : " (nothing was changed)"}`);
+          }
+          // Shown step by step: the edit is already known to be whole, so take
+          // it back and play the same commands in, a moment apart, still as
+          // one undo step. At most about four seconds however many steps.
+          let note: string | undefined;
+          if (stepMs > 0 && groups.length > 1 && runtime.abandon(gesture, peer)) {
+            const wait = Math.min(stepMs, 4000 / groups.length);
+            const replay = `${gesture}-shown`;
+            for (let index = 0; index < groups.length; index += 1) {
+              if (index > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+              try {
+                apply(groups[index], peer, replay);
+              } catch (error) {
+                // Someone changed the graph while it played, and a later step no longer fits.
+                note = `stopped after ${index} of ${groups.length} steps: the graph was changed meanwhile (${(error as Error).message}). graph_get shows where it stands.`;
+                break;
+              }
+            }
+          }
+          return { result, changed: steps > 0, ...(note ? { note } : {}), problems: await this.settle() };
+        },
       },
       {
         name: "graph_apply",
@@ -353,6 +546,24 @@ export class RuntimeRpc {
         },
       },
       {
+        name: "node_state",
+        description: "Replace a script node's saved state (JSON): {node, state}. Calls that share a `gesture` are one undo step.",
+        inputSchema: schema({ node: S, state: {}, gesture: S }, ["node"]),
+        run: (args, peer) => {
+          apply([{ op: "setState", id: str(args, "node"), state: args.state ?? null }], peer, typeof args.gesture === "string" ? args.gesture : undefined);
+          return { node: str(args, "node") };
+        },
+      },
+      {
+        name: "node_send",
+        description: "Hand a script node's running half a message (its onMessage): {node, message}. Not saved, not undoable.",
+        inputSchema: schema({ node: S, message: {} }, ["node"]),
+        run: (args) => {
+          runtime.sendToNode(str(args, "node"), args.message);
+          return { node: str(args, "node") };
+        },
+      },
+      {
         name: "param_expr",
         description:
           'Drive a param with a JavaScript expression evaluated every frame, or clear it with expr:null. In scope: t (seconds), dt, frame, v (the param\'s own value), sig("name", fallback) for a signal, Math\'s functions and constants (sin, PI, ...), lerp, clamp, fract, smoothstep, tri, pulse. Vector and colour params take an array. A script node\'s id is in scope as its channels: "lfo1.sine * 2" reads channel sine of node lfo1 (that node then runs first each frame; a read that would make a loop is refused). Example: "0.5 + 0.5 * sin(t * 2)" or "v * sig(\'midi/cc/1\')".',
@@ -409,13 +620,13 @@ export class RuntimeRpc {
         name: "history_undo",
         description: "Undo the last step (whoever made it).",
         inputSchema: schema({}),
-        run: (_args, peer) => ({ undone: runtime.undo(peer), ...runtime.history.counts }),
+        run: async (_args, peer) => ({ undone: runtime.undo(peer), ...runtime.history.counts, problems: await this.settle() }),
       },
       {
         name: "history_redo",
         description: "Redo the step last undone.",
         inputSchema: schema({}),
-        run: (_args, peer) => ({ redone: runtime.redo(peer), ...runtime.history.counts }),
+        run: async (_args, peer) => ({ redone: runtime.redo(peer), ...runtime.history.counts, problems: await this.settle() }),
       },
       {
         name: "signals_set",

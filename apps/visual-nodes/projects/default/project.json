@@ -1,7 +1,7 @@
 {
  "app": "visual-nodes",
  "name": "default",
- "savedAt": 1796665740618,
+ "savedAt": 1796671591683,
  "doc": {
   "version": 1,
   "resolution": [
@@ -175,10 +175,10 @@
    "level1": {
     "id": "level1",
     "type": "level",
-    "x": 1960,
+    "x": 2240,
     "y": 220,
     "inputs": [
-     "hsv1"
+     "composite3"
     ],
     "params": {
      "contrast": 1.1
@@ -234,6 +234,44 @@
      "text": "**Mapping.** `wgsl1` is WGSL you edit in the app; its `struct Params` fields become params. `composite2`'s mix is `sig(\"mouse/x\")`: move the pointer left and right. `hsv1`'s hue follows `lfo1.ramp`.",
      "width": 480,
      "height": 160
+    },
+    "exprs": {}
+   },
+   "pen1": {
+    "id": "pen1",
+    "type": "pen",
+    "x": 1680,
+    "y": 480,
+    "inputs": [],
+    "params": {},
+    "exprs": {
+     "wobble": "6 * beat1.pulse"
+    }
+   },
+   "composite3": {
+    "id": "composite3",
+    "type": "composite",
+    "x": 1960,
+    "y": 220,
+    "inputs": [
+     "hsv1",
+     "pen1"
+    ],
+    "params": {
+     "mode": "add"
+    },
+    "exprs": {}
+   },
+   "comment5": {
+    "id": "comment5",
+    "type": "comment",
+    "x": 1680,
+    "y": 650,
+    "inputs": [],
+    "params": {
+     "width": 520,
+     "height": 170,
+     "text": "**Applet.** `pen1` is a p5 sketch with its own UI (`nodes/pen.tsx`). Select it and draw on its **Preview** in the side column: pressure sets the width, each stroke is one undo step, and the strokes are saved with the project. Its panel, its code and its params each fold away."
     },
     "exprs": {}
    }

@@ -6,7 +6,7 @@
 //   monitor  the latest monitor frame, a plain object. Things that show
 //            per-frame values subscribe with onMonitor and write to the DOM
 //            themselves; it never goes through React.
-import { proxy } from "valtio";
+import { proxy, subscribe } from "valtio";
 import { emptyClientState, RuntimeClient, type MonitorFrame } from "../client/client.ts";
 import type { Engine } from "../host/engine.ts";
 import type { Command } from "../runtime/doc.ts";
@@ -21,6 +21,27 @@ export const ui = proxy({
   midi: "off" as "off" | "on" | "unavailable",
   /** Last failed action, shown in the top bar until the next one succeeds. */
   error: null as string | null,
+});
+
+/** How the side column was left: kept in this browser, not in the project. */
+const SIDE_KEY = "vn.side";
+function loadSide() {
+  const start = { mode: "docked" as "docked" | "floating" | "collapsed", width: 380, float: { x: 80, y: 80, w: 400, h: 620 }, closed: {} as Record<string, boolean> };
+  try {
+    const saved = JSON.parse(globalThis.localStorage?.getItem(SIDE_KEY) ?? "null") as Partial<typeof start> | null;
+    if (saved && typeof saved === "object") return { ...start, ...saved, float: { ...start.float, ...saved.float }, closed: { ...saved.closed } };
+  } catch {
+    // unreadable: start over
+  }
+  return start;
+}
+export const side = proxy(loadSide());
+subscribe(side, () => {
+  try {
+    globalThis.localStorage?.setItem(SIDE_KEY, JSON.stringify(side));
+  } catch {
+    // storage is full or off: the layout just is not remembered
+  }
 });
 
 let engineRef: Engine | null = null;

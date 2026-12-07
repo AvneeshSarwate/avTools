@@ -19,7 +19,7 @@ async function addNode(editor: Editor, type: string, page: { x: number; y: numbe
   const selected = editor.getOnlySelectedShape();
   const from = selected?.type === NODE_TYPE ? (selected.props as { nodeId: string }).nodeId : undefined;
   const takesInput = (graph.types.find((def) => def.type === type)?.inputs.length ?? 0) > 0;
-  const chain = from !== undefined && graph.doc.nodes[from] !== undefined && takesInput && graph.info[from]?.kind !== "script" && graph.info[from]?.kind !== "comment";
+  const chain = from !== undefined && graph.doc.nodes[from] !== undefined && takesInput && graph.info[from]?.picture === true;
   const made = await call<{ id: string }>("node_add", chain ? { type, from } : { type, x: Math.round(page.x), y: Math.round(page.y) });
   if (!made) return;
   // The shape appears when the document change arrives, a moment after the call returns.
