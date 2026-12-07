@@ -115,6 +115,8 @@ export interface NumberBoxProps {
   min?: number;
   max?: number;
   step?: number;
+  /** Preserve typed fractions while keeping the drag and arrow-key grid. */
+  exactEntry?: boolean;
   /** Display text for the value; default trims to the step's decimals. */
   format?: (value: number) => string;
   unit?: string;
@@ -151,6 +153,7 @@ export function NumberBox({
   min = -Infinity,
   max = Infinity,
   step = 1,
+  exactEntry = false,
   format,
   unit,
   title,
@@ -173,7 +176,7 @@ export function NumberBox({
     },
     [decimals, max, min, step],
   );
-  const shown = value === null ? placeholder : (format ? format(value) : value.toFixed(decimals)) + (unit ?? "");
+  const shown = value === null ? placeholder : (format ? format(value) : exactEntry ? String(value) : value.toFixed(decimals)) + (unit ?? "");
 
   const finite = Number.isFinite(min) && Number.isFinite(max) && max > min;
   const perPx = perPixel ?? (finite && (max - min) / step > DRAG_RANGE_PX / DRAG_PX_PER_STEP ? (max - min) / DRAG_RANGE_PX : step / DRAG_PX_PER_STEP);
@@ -219,7 +222,7 @@ export function NumberBox({
   };
   const commitTyping = () => {
     const parsed = Number(draft);
-    if (draft.trim() !== "" && Number.isFinite(parsed)) set(clamp(parsed));
+    if (draft.trim() !== "" && Number.isFinite(parsed)) set(exactEntry ? Math.min(max, Math.max(min, parsed)) : clamp(parsed));
     setEditing(false);
   };
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {

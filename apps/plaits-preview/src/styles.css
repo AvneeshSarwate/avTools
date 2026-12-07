@@ -83,3 +83,18 @@ plaits-editor[hidden], lxr-editor[hidden], six-sines-editor[hidden] { display: n
 .tab .ui-chooser.tab__swap:hover, .tab .ui-chooser.tab__swap.is-open { color: var(--c-text); background: var(--c-surface-5); }
 .ui-chooser.tab--add { height: 32px; padding: 0 10px; border-radius: 3px 3px 0 0; border-bottom: 0; background: none; }
 .ui-chooser.tab--add .ui-icon { color: inherit; }
+
+.text-sequence { padding: 7px 12px 9px; background: var(--c-surface-1); border-top: 1px solid var(--c-line); }
+.sequence-toolbar, .sequence-column__head { display: flex; align-items: center; gap: 7px; color: var(--c-text-dim); }
+.sequence-toolbar { margin-bottom: 6px; }
+.sequence-toolbar strong { font-size: 12px; margin-right: 4px; }
+.sequence-columns { display: flex; gap: 4px; overflow-x: auto; }
+.sequence-column { flex: 1 0 170px; min-width: 0; background: var(--c-base); border: 1px solid var(--c-line-soft); }
+.sequence-column__head { justify-content: space-between; background: var(--c-surface-2); padding: 2px 8px; height: 20px; font-size: 11px; }
+.sequence-column__head button { background: transparent; border: 0; color: inherit; cursor: pointer; }
+.sequence-field { position: relative; overflow: hidden; }
+.sequence-field textarea { position: relative; display: block; box-sizing: border-box; width: 100%; height: 84px; resize: vertical; border: 0; margin: 0; padding: 6px 8px; background: transparent; color: var(--c-text); font: 12px/18px ui-monospace, monospace; }
+.sequence-field textarea:focus-visible { outline: 1px solid var(--c-select); outline-offset: -1px; }
+.sequence-line { position: absolute; left: 0; right: 0; height: 18px; background: color-mix(in srgb, var(--c-play) 14%, transparent); }
+.sequence-line::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--c-play); transform-origin: left; transform: scaleX(var(--progress, 0)); }
+.text-sequence small { display: block; padding: 3px 8px; color: #ffab90; }

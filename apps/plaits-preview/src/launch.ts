@@ -5,7 +5,7 @@
 // Launches land on the next launch-quantization boundary of the transport
 // (doc.quantize). Launching with the transport stopped starts it, with the
 // clip at its beginning.
-import { currentPlayers, launchBeat, startAudio, startClip, stopPlayer, transportBeat } from "./engine";
+import { requestPlayback, isCurrentRequest, stop, currentPlayers, launchBeat, startAudio, startClip, stopPlayer, transportBeat } from "./engine";
 import { doc, locateClip, quantizeBeats, ui } from "./model";
 
 const boundary = () => launchBeat(quantizeBeats(doc.quantize));
@@ -19,10 +19,13 @@ function stopInstanceAt(instanceId: string, at: number) {
 
 /** Launch clips together (one per column is the UI's rule: each replaces its column's). */
 async function launchAll(entries: { instanceId: string; clipId: string | null }[]) {
-  if (!ui.playing) {
+  const request = requestPlayback();
+  if (ui.sequencing) stop();
+  else if (!ui.playing) {
     // Launching with the transport stopped starts it (and audio, on the first click).
     if (!entries.some((entry) => entry.clipId)) return;
     await startAudio();
+    if (!isCurrentRequest(request)) return;
   }
   const at = boundary();
   for (const { instanceId, clipId } of entries) {
@@ -42,10 +45,12 @@ export function launchScene(row: number) {
 }
 
 export function stopInstance(instanceId: string) {
+  if (ui.sequencing) return stop();
   if (ui.playing) stopInstanceAt(instanceId, boundary());
 }
 
 export function stopAllClips() {
+  if (ui.sequencing) return stop();
   if (!ui.playing) return;
   const at = boundary();
   for (const player of [...currentPlayers()]) stopPlayer(player.id, at);

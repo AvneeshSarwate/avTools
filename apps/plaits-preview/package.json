@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "probe": "node --experimental-strip-types --import ./scripts/probe-imports.mjs --input-type=module",
+    "live": "node scripts/live.mjs"
   },
   "dependencies": {
     "konva": "^9.3.22",
@@ -16,12 +18,14 @@
     "valtio": "^2.3.2"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/node": "^22.19.0",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@types/seedrandom": "^3.0.8",
     "@vitejs/plugin-react": "^5.0.0",
     "typescript": "^5.5.3",
-    "vite": "^7.0.4"
+    "vite": "^7.0.4",
+    "zod": "^3.25.76"
   }
 }

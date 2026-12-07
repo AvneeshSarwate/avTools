@@ -47,3 +47,4 @@ if (import.meta.env.DEV) Object.assign(window, { __plaitsPreview: { doc, ui, sto
 
 createRoot(document.getElementById("root")!).render(<App project={project} />);
 void project.start("default");
+if (import.meta.env.DEV) void import("./liveTools");

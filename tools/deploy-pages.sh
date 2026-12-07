@@ -32,7 +32,8 @@ for app in "${APPS[@]}"; do
   (
     cd "$ROOT/apps/$app"
     [ -d node_modules ] || npm ci
-    npx vite build --base "$BASE$app/" --outDir "$OUT/$app" --emptyOutDir
+    # Keep Git Bash from expanding the public URL prefix into a Windows drive path.
+    MSYS2_ARG_CONV_EXCL="--base=" npx vite build "--base=$BASE$app/" --outDir "$OUT/$app" --emptyOutDir
   )
 done
 

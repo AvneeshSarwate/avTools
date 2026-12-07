@@ -89,6 +89,7 @@ export const QUANTIZE_OPTIONS: { value: string; label: string; beats: number }[]
 export const quantizeBeats = (value: string) => QUANTIZE_OPTIONS.find((option) => option.value === value)?.beats ?? 4;
 
 export interface PreviewDoc {
+  sequence: string[];
   version: 2;
   tempo: number;
   /** Launch quantization (QUANTIZE_OPTIONS value). */
@@ -137,6 +138,7 @@ export function emptyDoc(): PreviewDoc {
   const first = newInstance([]);
   first.clips[0] = newClip(0);
   return {
+    sequence: [""],
     version: 2,
     tempo: 120,
     quantize: "1bar",
@@ -162,6 +164,7 @@ export function migrateDoc(input: PreviewDoc): PreviewDoc {
   if (raw.version !== 1) return normalizeDoc(input);
   const scenes = Array.from({ length: DEFAULT_SCENES }, newScene);
   return normalizeDoc({
+    sequence: [""],
     version: 2,
     tempo: input.tempo,
     quantize: "1bar",
@@ -181,6 +184,7 @@ function normalizeDoc(next: PreviewDoc): PreviewDoc {
     instance.clips = next.scenes.map((_, row) => instance.clips[row] ?? null);
     instance.synth ??= "plaits";
   }
+  if (!Array.isArray(next.sequence) || !next.sequence.length || !next.sequence.every(s => typeof s === "string")) next.sequence = [""];
   next.quantize ??= "1bar";
   return next;
 }
@@ -189,6 +193,7 @@ export const doc = proxy<PreviewDoc>(emptyDoc());
 
 export function replaceDoc(next: PreviewDoc) {
   const migrated = migrateDoc(next);
+  doc.sequence = migrated.sequence;
   doc.version = 2;
   doc.tempo = migrated.tempo;
   doc.quantize = migrated.quantize;
@@ -242,6 +247,8 @@ export const ui = proxy({
   audio: "off" as "off" | "starting" | "on" | "error",
   audioError: "",
   playing: false,
+  sequencing: false,
+  sequenceError: "",
   /** Sounding voices per instance id. */
   voices: {} as Record<string, number>,
   midiInputs: [] as string[],

@@ -20,6 +20,7 @@ import { clipPlayhead } from "./launch";
 import { installComputerKeyboard, refreshMidiInputs, selectMidiInput } from "./midi";
 import { audible, clipColor, clipLabel, doc, locateClip, MAX_INSTANCES, type PreviewDoc, QUANTIZE_OPTIONS, type SynthKind, SYNTHS, ui } from "./model";
 import { SessionGrid } from "./SessionGrid";
+import { TextSequencer } from "./TextSequencer";
 import { focusClip, selectedClips, session } from "./session";
 import {
   addInstance,
@@ -103,6 +104,7 @@ export function App({ project }: { project: ProjectApi }) {
         <EditorHost />
       </div>
       <SessionGrid />
+      <TextSequencer />
       <RollSection />
     </div>
   );
@@ -344,7 +346,7 @@ function RollSection() {
             </span>
             {clips.length > 1 ? <span className="dim">{clips.length} clips selected</span> : null}
             <span className="dim">Loop</span>
-            <NumberBox value={focused.clip.loopLength / 4} min={0.25} max={64} step={0.25} unit="bars" width={84}
+            <NumberBox value={focused.clip.loopLength / 4} min={0.25} max={64} step={0.125} exactEntry unit="bars" width={84}
               onChange={(bars) => setLoopLength(focused.clip.id, bars * 4)}
               title="this clip's loop length; a playing clip loops on its own from its launch" />
             <Button icon="fit" quiet title="fit the view to the notes" onClick={() => rollRef.current?.fitToContent()} />

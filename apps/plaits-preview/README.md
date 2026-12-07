@@ -14,6 +14,19 @@ npm run dev        # http://localhost:5194
 Click **Start audio** (browsers start audio on a click), then **Play** (or
 Space).
 
+## Live development tools
+
+`npm run dev` also serves a loopback-only Streamable HTTP MCP endpoint at `http://127.0.0.1:5194/mcp`. Open the app in a browser to register its tab. MCP clients can discover the available operations with `tools/list`. From this directory the same tools are available without client configuration:
+
+```sh
+npm run --silent live
+npm run --silent live -- get_state '{"tab":"ID"}'
+npm run --silent live -- inspect_element '{"tab":"ID","selector":"button"}'
+npm run --silent live -- select_cell '{"tab":"ID","col":0,"row":1}'
+```
+
+Use the ID from the first command. The last command changes that tab's selection. Tool failures return a nonzero CLI exit code. The endpoint and tab bridge are dev-only.
+
 ## Instances, clips and the session grid
 
 - **Tabs**: one per instance (up to four). Click to focus, double-click
@@ -62,6 +75,19 @@ length. Clips in a column are shades of the instance's colour.
   below it. Hover a scene for **+** (insert below) and **×** (delete); Cmd-I
   inserts below the selection. Double-click a scene name to rename it. All
   of these are undoable.
+
+## Text sequencer
+
+Write one clip per line, using its name from any instrument. Double-click a clip name in the grid to rename it. Names must be unique among clips you refer to. Quote names containing spaces.
+
+```text
+clip1 x_2 t_3
+"bass fill" t_-1
+```
+
+The first line plays two loops of clip1, three semitones up. The second plays one loop of “bass fill,” one semitone down. Both play through their original instruments. Blank lines are skipped. Each column loops independently, beginning on the same beat when you press **Run sequence**. **+ Column** adds another part. Scripts save with the project.
+
+The green underline shows progress through the entire line, including repeats. Playing clips light up in the grid. Launching a grid clip or scene takes over from the sequence. Stop the sequence to edit its text.
 
 ## The piano roll
 

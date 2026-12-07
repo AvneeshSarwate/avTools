@@ -1,3 +1,4 @@
+import { liveMcp } from "./server/liveMcp";
 import react from "@vitejs/plugin-react";
 import { cpSync, createReadStream, existsSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -54,6 +55,7 @@ function instrumentRuntime(name: string, files: string[]): Plugin {
 export default defineConfig({
   plugins: [
     react(),
+    liveMcp(),
     projectFilesPlugin(),
     instrumentRuntime("plaits", ["plaits-worklet.js", "plaits.js", "plaits.wasm", "plaits-build.json"]),
     instrumentRuntime("lxr", ["lxr-worklet.js", "lxr.js", "lxr.wasm", "lxr-build.json"]),

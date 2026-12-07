@@ -27,6 +27,7 @@ import { LxrNode } from "../../../packages/lxr/lxr-node.js";
 import { SixSinesVoice } from "./sixSinesVoice";
 import { audible, doc, type Instance, type PreviewDoc, type SynthKind, ui } from "./model";
 import { pitchOffsetAt, pressureAt, timbreAt } from "./mpe";
+import { compileSequence } from "./sequence";
 import type { PianoRollNote } from "./pianoRoll/types";
 
 /** Expression curves are sampled this often while a note plays. */
@@ -316,7 +317,7 @@ export function soundingNotes(clipId: string): string[] {
 
 /** The clip players, current and queued. */
 export function currentPlayers(): readonly Readonly<Player>[] {
-  return players;
+  return ui.sequencing ? [...sequenceLines.values()] : players;
 }
 
 /**
@@ -385,25 +386,30 @@ async function playClip(ctx: TimeContext, run: PlayerRun) {
     if (!clip || !(clip.loopLength > 0)) return;
     const { loopLength } = clip;
     // One pass with the clip as it is now; edits apply from the next pass.
-    const notes = clip.notes
-      .filter((note) => note.position >= 0 && note.position < loopLength)
-      .sort((a, b) => a.position - b.position);
-    let cursor = 0;
-    for (const note of notes) {
-      if (note.position > cursor) await ctx.wait(note.position - cursor);
-      cursor = note.position;
-      // A note is cut at its loop's end, as in Ableton.
-      playNote(ctx, run, note, Math.min(note.duration, loopLength - note.position));
-    }
-    if (loopLength > cursor) await ctx.wait(loopLength - cursor);
+    await playPass(ctx, run, clip.notes, loopLength, 0);
   }
 }
 
+async function playPass(ctx: TimeContext, run: Player, sourceNotes: PianoRollNote[], loopLength: number, transpose: number) {
+  const notes = sourceNotes
+    .filter((note) => note.position >= 0 && note.position < loopLength)
+    .sort((a, b) => a.position - b.position);
+  let cursor = 0;
+  for (const note of notes) {
+    if (note.position > cursor) await ctx.wait(note.position - cursor);
+    cursor = note.position;
+    // A note is cut at its loop's end, as in Ableton.
+    playNote(ctx, run, note, Math.min(note.duration, loopLength - note.position), transpose);
+  }
+  if (loopLength > cursor) await ctx.wait(loopLength - cursor);
+}
+
 /** One note as a branch of its player: on now, expression points while held, off when done or cancelled. */
-function playNote(parent: TimeContext, run: PlayerRun, note: PianoRollNote, beats: number) {
+function playNote(parent: TimeContext, run: Player, note: PianoRollNote, beats: number, transpose: number) {
   const { instanceId } = run;
   const noteId = engineNoteId++;
-  const key = note.pitch;
+  const key = note.pitch + transpose;
+  if (key < 0 || key > 127) return;
   const on = parent.time;
   send(instanceId, [{ type: PlaitsEventType.noteOn, noteId, key, value: Math.max(0, Math.min(1, note.velocity / 127)) }]);
   const entry: Sounding = { playerId: run.id, clipId: run.clipId, noteId: note.id, on, off: Infinity };
@@ -449,13 +455,62 @@ function playNote(parent: TimeContext, run: PlayerRun, note: PianoRollNote, beat
   handle.handleCancel(() => release(logicalNow()));
 }
 
-export async function play() {
+interface PlayingLine extends Player {
+  row: number;
+  duration: number;
+  transpose: number;
+}
+export const sequenceLines = new Map<number, PlayingLine>();
+let playbackRequest = 0;
+export const requestPlayback = () => ++playbackRequest;
+export const isCurrentRequest = (request: number) => request === playbackRequest;
+
+export async function playSequence() {
+  const { columns, errors } = compileSequence(doc);
+  if (errors.length || !columns.some(lines => lines.length)) return;
+  const request = requestPlayback();
   await startAudio();
+  if (!isCurrentRequest(request)) return;
+  stop();
+  const t = ensureTransport();
+  ui.sequencing = true;
+  ui.sequenceError = "";
+  columns.forEach((lines, column) => {
+    if (!lines.length) return;
+    t.branch(async ctx => {
+      while (true) {
+        for (const line of lines) {
+          const instance = current.instances.find(i => i.id === line.instanceId);
+          const clip = instance?.clips.find(c => c?.id === line.clipId);
+          if (!clip || !Number.isFinite(clip.loopLength) || clip.loopLength <= 0) {
+            ui.sequenceError = `Column ${column + 1}, line ${line.row + 1}: “${line.name}” is unavailable.`;
+            queueMicrotask(() => { if (transport === t) stop(); });
+            return;
+          }
+          const run = { ...line, id: playerId++, start: ctx.beats - originBeats,
+            duration: clip.loopLength * line.repeats, end: Infinity };
+          sequenceLines.set(column, run);
+          for (let pass = 0; pass < line.repeats; pass++) {
+            await playPass(ctx, run, clip.notes, clip.loopLength, line.transpose);
+          }
+        }
+      }
+    }, `sequence-${column}`);
+  });
+}
+
+export async function play() {
+  const request = requestPlayback();
+  await startAudio();
+  if (!isCurrentRequest(request)) return;
   ensureTransport();
 }
 
 /** Stop the transport: every clip stops and every voice is released. */
 export function stop() {
+  requestPlayback();
+  sequenceLines.clear();
+  ui.sequencing = false;
   if (!ui.playing) return;
   ui.playing = false;
   transportHandle?.cancel();

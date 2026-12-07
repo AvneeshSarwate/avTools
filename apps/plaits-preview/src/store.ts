@@ -362,3 +362,15 @@ export function installHistoryKeys(): () => void {
   window.addEventListener("keydown", onKey);
   return () => window.removeEventListener("keydown", onKey);
 }
+
+export function editSequence(column: number, text: string) {
+  history.commit("edit sequence", d => { d.sequence[column] = text; }, { coalesce: "sequence-" + column });
+}
+
+export function addSequenceColumn() {
+  history.commit("add sequence column", d => { d.sequence.push(""); });
+}
+
+export function removeSequenceColumn(column: number) {
+  if (doc.sequence.length > 1) history.commit("remove sequence column", d => { d.sequence.splice(column, 1); });
+}
