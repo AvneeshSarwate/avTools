@@ -12,8 +12,9 @@
 # Vite project whose asset URLs survive a --base sub-path.
 set -euo pipefail
 
-# music-runners also builds as a static site, but its tldraw canvas needs a
-# licence key once deployed; add it back here when the key is in place.
+# music-runners and visual-nodes also build as static sites, but their tldraw
+# canvases need a licence key once deployed; add them here when the key is in
+# place.
 APPS=(fm-explainer sketches plaits-preview)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

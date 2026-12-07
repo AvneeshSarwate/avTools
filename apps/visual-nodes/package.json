@@ -1,0 +1,35 @@
+{
+  "name": "visual-nodes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "type-check": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types \"src/runtime/**/*.test.ts\"",
+    "check-shaders": "NODE_ENV=development node --import ./tools/tgpu-preload.mjs tools/check-shaders.ts"
+  },
+  "dependencies": {
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "tldraw": "^5.0.1",
+    "typegpu": "^0.12.12",
+    "valtio": "^2.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@types/ws": "^8.5.13",
+    "@vitejs/plugin-react": "^5.0.0",
+    "@webgpu/types": "^0.1.60",
+    "typescript": "npm:tsover@~5.9.13",
+    "unplugin-typegpu": "^0.12.9",
+    "vite": "^7.0.4",
+    "ws": "^8.18.0"
+  },
+  "overrides": {
+    "typescript": "npm:tsover@~5.9.13"
+  }
+}

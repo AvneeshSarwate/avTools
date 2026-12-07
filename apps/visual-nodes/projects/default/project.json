@@ -1,0 +1,137 @@
+{
+ "app": "visual-nodes",
+ "name": "default",
+ "savedAt": 1796641221222,
+ "doc": {
+  "version": 1,
+  "resolution": [
+   1280,
+   720
+  ],
+  "nodes": {
+   "shape1": {
+    "id": "shape1",
+    "type": "shape",
+    "x": 0,
+    "y": 0,
+    "inputs": [],
+    "params": {
+     "shape": "polygon",
+     "size": 0.18,
+     "fill": [
+      1,
+      0.45,
+      0.15,
+      1
+     ]
+    },
+    "exprs": {
+     "center": "[0.35 * cos(t * 0.7), 0.25 * sin(t * 1.1)]",
+     "rotate": "t * 0.5"
+    }
+   },
+   "noise1": {
+    "id": "noise1",
+    "type": "noise",
+    "x": 0,
+    "y": 220,
+    "inputs": [],
+    "params": {
+     "scale": 3,
+     "speed": 0.2
+    },
+    "exprs": {}
+   },
+   "feedback1": {
+    "id": "feedback1",
+    "type": "feedback",
+    "x": 0,
+    "y": 440,
+    "inputs": [
+     "composite1"
+    ],
+    "params": {},
+    "exprs": {}
+   },
+   "transform1": {
+    "id": "transform1",
+    "type": "transform",
+    "x": 280,
+    "y": 440,
+    "inputs": [
+     "feedback1"
+    ],
+    "params": {
+     "scale": 1.02,
+     "rotate": 0.01
+    },
+    "exprs": {}
+   },
+   "displace1": {
+    "id": "displace1",
+    "type": "displace",
+    "x": 560,
+    "y": 440,
+    "inputs": [
+     "transform1",
+     "noise1"
+    ],
+    "params": {
+     "amount": 0.01
+    },
+    "exprs": {}
+   },
+   "level2": {
+    "id": "level2",
+    "type": "level",
+    "x": 840,
+    "y": 440,
+    "inputs": [
+     "displace1"
+    ],
+    "params": {
+     "brightness": 0.97
+    },
+    "exprs": {}
+   },
+   "composite1": {
+    "id": "composite1",
+    "type": "composite",
+    "x": 1120,
+    "y": 220,
+    "inputs": [
+     "level2",
+     "wgsl1"
+    ],
+    "params": {
+     "mode": "over"
+    },
+    "exprs": {}
+   },
+   "level1": {
+    "id": "level1",
+    "type": "level",
+    "x": 1400,
+    "y": 220,
+    "inputs": [
+     "composite1"
+    ],
+    "params": {
+     "contrast": 1.1
+    },
+    "exprs": {}
+   },
+   "wgsl1": {
+    "id": "wgsl1",
+    "type": "wgsl",
+    "x": 560,
+    "y": -200,
+    "inputs": [],
+    "params": {},
+    "exprs": {},
+    "code": "struct Params {\n  speed: f32,      // @min 0 @max 4 @default 1\n  rings: f32,      // @min 1 @max 40 @default 12\n  tint: vec4f,     // @color @default 1,0.55,0.2,1\n}\n\nfn top(uv: vec2f) -> vec4f {\n  let p = (uv - 0.5) * vec2f(globals.resolution.x / globals.resolution.y, 1.0);\n  let wave = 0.5 + 0.5 * sin(length(p) * params.rings - globals.time * params.speed * 4.0);\n  return params.tint * wave;\n}\n"
+   }
+  },
+  "output": null
+ }
+}
