@@ -18,6 +18,8 @@ body { background: var(--c-base); color: var(--c-text); font-size: 12px; }
 .melody { flex: none; border-top: 1px solid var(--c-line); background: var(--c-surface-1); }
 .melody__bar { display: flex; align-items: center; gap: 10px; padding: 5px 12px; background: var(--c-surface-2); }
 .melody__title { font-weight: 600; }
+.melody__bar { flex-wrap: wrap; }
+.mode-switch { display: flex; gap: 2px; }
 .roll-frame { display: block; padding: 6px 12px 10px; }
 
 .synth-dock { flex: 1; display: flex; flex-direction: column; border-top: 1px solid var(--c-line); background: #18181a; }

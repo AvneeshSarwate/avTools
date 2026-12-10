@@ -1,11 +1,11 @@
 // The melody in the shared piano roll, editable. The loop end line is where slices wrap.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
-import { PianoRoll } from "./shared/pianoRoll/PianoRoll";
-import type { PianoRollHandle, PianoRollNote } from "./shared/pianoRoll/types";
+import { PianoRoll } from "./pianoRoll/PianoRoll";
+import type { PianoRollHandle, PianoRollNote } from "./pianoRoll/types";
 import { engine } from "./engine";
 import { loopLength } from "./model";
-import { doc, history, setNotes } from "./store";
+import { doc, history, setNotes, ui } from "./store";
 
 /** Piano roll chrome around the stage: gutter, gaps, border, scrollbar. */
 const CHROME_W = 78;
@@ -32,7 +32,13 @@ export function MelodyRoll() {
   const onNotesChange = useCallback((next: PianoRollNote[], label: string) => setNotes(next, label), []);
   const onNotePreview = useCallback((note: { pitch: number }) => engine.audition(note.pitch), []);
   const onKeyboardNote = useCallback((pitch: number, on: boolean) => engine.key(pitch, on), []);
-  const onHistoryKey = useCallback((action: "undo" | "redo") => (action === "undo" ? history.undo() : history.redo()), []);
+  const { canUndo, canRedo } = useSnapshot(ui);
+  // The page's one history: Cmd-Z in the roll and the roll's own arrows go to it.
+  const hostHistory = useMemo(() => ({
+    canUndo,
+    canRedo,
+    run: (action: "undo" | "redo") => void (action === "undo" ? history.undo() : history.redo()),
+  }), [canUndo, canRedo]);
 
   return (
     <div className="roll-frame" ref={frame}>
@@ -49,7 +55,7 @@ export function MelodyRoll() {
         rawMetadataEditor={false}
         onNotePreview={onNotePreview}
         onKeyboardNote={onKeyboardNote}
-        onHistoryKey={onHistoryKey}
+        hostHistory={hostHistory}
       />
     </div>
   );

@@ -90,6 +90,21 @@ export interface LiveInput {
   notes: LiveInputNote[];
 }
 
+/**
+ * One clip of a multi-clip roll (plaits-preview only), after Ableton's
+ * multi-clip editing: the focused clip's notes are the roll's own `notes`;
+ * every other clip's notes are drawn grey in the background (in the clip's
+ * colour while hovered), a strip above the grid shows each clip's loop as a
+ * coloured bar, and clicking a background note or a bar focuses that clip.
+ */
+export interface ClipSummary {
+  id: string;
+  name: string;
+  color: string;
+  loopLength: number;
+  notes: readonly { id: string; pitch: number; position: number; duration: number }[];
+}
+
 export interface MetadataPanelProps {
   /** The currently selected notes (live objects, do not mutate). */
   selected: PianoRollNote[];
@@ -114,23 +129,10 @@ export interface PianoRollProps {
   showControlPanel?: boolean;
   playheadMarkers?: PlayheadMarker[];
   ghostNotes?: GhostNote[];
-  /** Connections drawn under the ghosts and notes; endpoints are note or ghost ids, resolved live. */
-  links?: RollLink[];
-  /**
-   * Ghost notes as targets: the ghost under the pointer (null when none) and
-   * a press on one. Real notes win; among overlapping ghosts the last drawn
-   * (last in `ghostNotes`) is on top. A ghost press does not start a marquee.
-   */
-  onGhostHover?: (ghostId: string | null) => void;
-  onGhostClick?: (ghostId: string) => void;
   /** Short text drawn on a note (tag badges). */
   noteBadge?: (note: PianoRollNote) => string | null;
   /** Fill override; falls back to metadata.color then the default. */
-  /**
-   * `selected` is whether the note is selected; return undefined for a
-   * selected note to keep the roll's own selection fill.
-   */
-  noteColor?: (note: PianoRollNote, selected: boolean) => string | undefined;
+  noteColor?: (note: PianoRollNote) => string | undefined;
   onSelectionChange?: (ids: string[]) => void;
   /** Audition hook: fired when a note is created, clicked, or dragged to a new pitch. */
   onNotePreview?: (note: { pitch: number; velocity: number }) => void;
@@ -166,11 +168,6 @@ export interface PianoRollProps {
    */
   onKeyboardNote?: (pitch: number, on: boolean) => void;
   /**
-   * Cmd-Z / Cmd-Shift-Z inside the roll. Given, the host's history handles
-   * them (one undo stack for the page) instead of the roll's own stack.
-   */
-  onHistoryKey?: (action: 'undo' | 'redo') => void;
-  /**
    * Label notes and keyboard rows with note names ("C3" = 60, the default) or
    * MIDI numbers; hovering a note shows the other form.
    */
@@ -190,25 +187,18 @@ export interface PianoRollProps {
    * instead of above the stage. Null while the host element is not mounted.
    */
   toolbarTarget?: HTMLElement | null;
-}
-
-/**
- * A drawn connection from one note to another (either may be a ghost): from
- * `inset` beats before the end of `from` to `inset` beats after the start of
- * `to`, so it reads as a diagonal between the two bars. `curve` maps 0..1
- * along the line to 0..1 of the pitch change (default linear).
- */
-export interface RollLink {
-  id: string;
-  from: string;
-  to: string;
-  color?: string;
-  opacity?: number;
-  lineWidth?: number;
-  dash?: number[];
-  curve?: (t: number) => number;
-  /** Beats into each note the line starts / ends (default 0). */
-  inset?: number;
+  /** Multi-clip editing: every clip in display order, the focused one included (see ClipSummary). */
+  clips?: readonly ClipSummary[];
+  /** Which of `clips` the roll's `notes` belong to. */
+  focusedClipId?: string;
+  /** A background note or a clip bar was clicked. */
+  onFocusClip?: (id: string) => void
+  /**
+   * A host-owned undo history (one stack for the page). Given, the roll's
+   * Cmd-Z / Cmd-Shift-Z and its undo/redo buttons drive it instead of the
+   * roll's own stack, and the buttons show its availability.
+   */
+  hostHistory?: { canUndo: boolean; canRedo: boolean; run: (action: 'undo' | 'redo') => void };
 }
 
 export interface PianoRollHandle {

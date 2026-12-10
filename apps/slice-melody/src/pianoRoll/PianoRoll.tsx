@@ -24,8 +24,9 @@ import { ExpressionMenu, type ExpressionMenuActions, type ExpressionMenuState } 
 import { deletePoint, setNoteVelocity, setPointValue, togglePointRooted } from './expression'
 import { DEFAULT_SCALE } from './scale'
 import { drawGutter, GUTTER_WIDTH, gutterPitchAt } from './gutter'
+import { clipBarAt, clipBarHeight, drawClipBar, setHoverClip } from './multiClip'
 import { lanesHeight, LANE_HEIGHT } from './lanes'
-import { NumberBox, Toggle } from '../controls/controls'
+import { NumberBox, Toggle } from '../ui/controls/controls'
 import type { ExpressionLane } from './state'
 import { DEFAULT_VELOCITY } from './constants'
 import type { JsonObject, LiveInput, PianoRollHandle, PianoRollScale, PianoRollNote, PianoRollProps, PianoRollView, PlayheadMarker } from './types'
@@ -102,7 +103,6 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
     showControlPanel = true,
     playheadMarkers,
     ghostNotes,
-    links,
     noteBadge,
     noteColor,
     onNotePreview,
@@ -116,7 +116,11 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
     expressionLanes,
     pitchLabels = 'name',
     navigable: navigableProp,
-    rawMetadataEditor = true
+    rawMetadataEditor = true,
+    clips,
+    focusedClipId,
+    onFocusClip,
+    hostHistory
   } = props
   const navigable = navigableProp ?? interactive
   // Lanes and the Notes/MPE switch belong to an editable roll with tools.
@@ -157,6 +161,7 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
   const [expressionMode, setExpressionMode] = useState<'notes' | 'mpe'>('notes')
   const [lanesVisible, setLanesVisible] = useState<Record<ExpressionLane, boolean>>({ velocity: true, pressure: true, timbre: true })
   const gutterRef = useRef<HTMLCanvasElement>(null)
+  const clipBarRef = useRef<HTMLCanvasElement>(null)
   const [expressionMenu, setExpressionMenu] = useState<ExpressionMenuState | null>(null)
   const closeExpressionMenu = useCallback(() => setExpressionMenu(null), [])
   // Controlled by the host when it passes `scale`; otherwise kept here.
@@ -307,16 +312,14 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
     const keyboard = createKeyboardController({
       state,
       isInteractive: () => interactiveRef.current,
-      // A host with its own history (onHistoryKey) takes Cmd-Z / Cmd-Shift-Z,
-      // so the page has one undo stack; the roll's stack is then unused.
       undo: () => {
-        const host = propsRef.current.onHistoryKey
-        if (host) host('undo')
+        const host = propsRef.current.hostHistory
+        if (host) host.run('undo')
         else commandHandlers.undo()
       },
       redo: () => {
-        const host = propsRef.current.onHistoryKey
-        if (host) host('redo')
+        const host = propsRef.current.hostHistory
+        if (host) host.run('redo')
         else commandHandlers.redo()
       },
       deleteSelected: commandHandlers.deleteSelected,
@@ -342,6 +345,7 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
       updatePlayheadMarkers,
       afterRedraw: syncUi,
       renderGutter: () => drawGutter(state, gutterRef.current),
+      renderClipBar: () => drawClipBar(state, clipBarRef.current, sizeRef.current.width),
       enforceScrollBounds,
       attachKeyboard: () => keyboard.attach(),
       detachKeyboard: () => keyboard.detach()
@@ -611,13 +615,10 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
       noteColor,
       onExpressionMenu: setExpressionMenu,
       // Read through propsRef so a new callback identity needs no effect
-      onCursorChange: (position) => propsRef.current.onCursorChange?.(position),
-      // Present only when given: their presence makes ghosts pointer targets
-      onGhostHover: props.onGhostHover,
-      onGhostClick: props.onGhostClick
+      onCursorChange: (position) => propsRef.current.onCursorChange?.(position)
     }
     state.requestRedraw('notes')
-  }, [onNotePreview, noteBadge, noteColor, props.onGhostHover, props.onGhostClick, state])
+  }, [onNotePreview, noteBadge, noteColor, state])
 
   useEffect(() => {
     state.queuePlayhead.alwaysShow = cursor !== undefined
@@ -635,9 +636,18 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
   }, [ghostNotes, state])
 
   useEffect(() => {
-    state.links = links ?? []
+    state.multiClip.clips = clips ?? []
+    state.multiClip.focusedId = focusedClipId ?? null
+    state.multiClip.onFocus = onFocusClip
+    if (state.multiClip.hoverId && !(clips ?? []).some((clip) => clip.id === state.multiClip.hoverId)) state.multiClip.hoverId = null
     state.requestRedraw('ghosts')
-  }, [links, state])
+  }, [clips, focusedClipId, onFocusClip, state])
+
+  const clipBarRows = clips?.length ?? 0
+  const clipBarPoint = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    return clipBarAt(state, event.clientX - rect.left, event.clientY - rect.top)
+  }
 
   useEffect(() => {
     if (!showControlPanel) setShowMetadata(false)
@@ -788,14 +798,14 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
   const controlPanel = (
     <ControlPanelSlot
       interactive={interactive}
-      ui={ui}
+      ui={hostHistory ? { ...ui, canUndo: hostHistory.canUndo, canRedo: hostHistory.canRedo } : ui}
       subdivision={subdivision}
       snap={snap}
       drawMode={drawMode}
       previewSound={previewSound}
       showMetadata={showMetadata}
-      onUndo={controllers.commandHandlers.undo}
-      onRedo={controllers.commandHandlers.redo}
+      onUndo={hostHistory ? () => hostHistory.run('undo') : controllers.commandHandlers.undo}
+      onRedo={hostHistory ? () => hostHistory.run('redo') : controllers.commandHandlers.redo}
       onSubdivisionChange={setSubdivision}
       onSnapToggle={() => setSnap((v) => !v)}
       onDrawToggle={() => setDrawMode((v) => !v)}
@@ -826,6 +836,29 @@ export const PianoRoll = memo(forwardRef<PianoRollHandle, PianoRollProps>(functi
               toolbarTarget
             )
           : controlPanel)}
+      {clipBarRows > 0 ? (
+        <div className="pr-clipbar-row">
+          <div className="pr-clipbar-corner" style={{ width: GUTTER_WIDTH }} />
+          <canvas
+            ref={clipBarRef}
+            className="pr-clipbar"
+            style={{ width, height: clipBarHeight(clipBarRows) }}
+            onPointerMove={(event) => {
+              const id = clipBarPoint(event)
+              setHoverClip(state, id)
+              const clip = clips?.find((candidate) => candidate.id === id)
+              event.currentTarget.title = clip ? clip.name : ''
+              event.currentTarget.style.cursor = id ? 'pointer' : ''
+            }}
+            onPointerLeave={() => setHoverClip(state, null)}
+            onPointerDown={(event) => {
+              if (event.button !== 0) return
+              const id = clipBarPoint(event)
+              if (id) onFocusClip?.(id)
+            }}
+          />
+        </div>
+      ) : null}
       <div className="pr-layout">
         <canvas
           ref={gutterRef}

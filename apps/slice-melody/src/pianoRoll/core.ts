@@ -1,5 +1,6 @@
 import Konva from 'konva'
-import type { PianoRollState, NoteData, GhostNote } from './state'
+import type { PianoRollState, NoteData } from './state'
+import { backgroundClipAt, drawBackgroundClips, setHoverClip } from './multiClip'
 import { labelColorFor, noteFillColor } from './metadata/rules'
 import {
   uid,
@@ -117,10 +118,10 @@ export function mutateSelection(state: PianoRollState, mutate: () => void): bool
 const MPE_DIMMED_NOTE_FILL = '#565656'
 
 /** The note's fill: a host highlight (playing), host override, then metadata.color, then the default. */
-function resolveNoteFill(state: PianoRollState, note: NoteData, fallback: string, selected = false): string {
+function resolveNoteFill(state: PianoRollState, note: NoteData, fallback: string): string {
   if (state.noteHighlight.ids.has(note.id) && state.noteHighlight.color) return state.noteHighlight.color
   if (state.expression.mode === 'mpe' && fallback !== '' && !state.selection.selectedIds.has(note.id)) return MPE_DIMMED_NOTE_FILL
-  const override = state.hooks.noteColor?.(note, selected)
+  const override = state.hooks.noteColor?.(note)
   if (typeof override === 'string' && override) return override
   return noteFillColor(note.metadata, fallback)
 }
@@ -132,10 +133,8 @@ const MAX_PREVIEW_NOTES = 12
  * Audition several notes together (a moved selection, notes a marquee just
  * reached). One per pitch, capped, lowest first so a big set stays a chord.
  */
-type Audible = Pick<NoteData, 'pitch' | 'velocity'>
-
-export function previewNotes(state: PianoRollState, notes: Iterable<Audible>) {
-  const byPitch = new Map<number, Audible>()
+export function previewNotes(state: PianoRollState, notes: Iterable<NoteData>) {
+  const byPitch = new Map<number, NoteData>()
   for (const note of notes) if (!byPitch.has(note.pitch)) byPitch.set(note.pitch, note)
   const chord = [...byPitch.values()].sort((a, b) => a.pitch - b.pitch).slice(0, MAX_PREVIEW_NOTES)
   for (const note of chord) previewNote(state, note)
@@ -150,7 +149,7 @@ function selectedNotes(state: PianoRollState): NoteData[] {
   return out
 }
 
-function previewNote(state: PianoRollState, note: Audible) {
+function previewNote(state: PianoRollState, note: NoteData) {
   if (!state.grid.previewSound) return
   state.hooks.onNotePreview?.({ pitch: note.pitch, velocity: note.velocity })
 }
@@ -448,46 +447,9 @@ function drawGrid(state: PianoRollState, ctx: CanvasRenderingContext2D) {
   }
 }
 
-function drawLinks(state: PianoRollState, ctx: CanvasRenderingContext2D) {
-  if (state.links.length === 0) return
-  const { scrollX, scrollY } = state.viewport
-  const { quarterNoteWidth, noteHeight } = state.grid
-  const ghosts = new Map(state.ghostNotes.map((ghost) => [ghost.id, ghost]))
-  const find = (id: string) => state.notes.get(id) ?? ghosts.get(id)
-  const steps = 32
-  ctx.save()
-  ctx.lineCap = 'round'
-  for (const link of state.links) {
-    const from = find(link.from)
-    const to = find(link.to)
-    if (!from || !to) continue
-    const inset = link.inset ?? 0
-    const x0 = (from.position + from.duration - inset) * quarterNoteWidth - scrollX
-    const y0 = (127 - from.pitch) * noteHeight - scrollY + noteHeight / 2
-    const x1 = (to.position + inset) * quarterNoteWidth - scrollX
-    const y1 = (127 - to.pitch) * noteHeight - scrollY + noteHeight / 2
-    const curve = link.curve ?? ((t: number) => t)
-    ctx.globalAlpha = link.opacity ?? 0.6
-    ctx.strokeStyle = link.color ?? GHOST_DEFAULT_COLOR
-    ctx.lineWidth = link.lineWidth ?? 1.5
-    ctx.setLineDash(link.dash ?? [])
-    ctx.beginPath()
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps
-      const x = x0 + (x1 - x0) * t
-      const y = y0 + (y1 - y0) * curve(t)
-      if (i === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    }
-    ctx.stroke()
-  }
-  ctx.restore()
-}
-
 function drawGhosts(state: PianoRollState, ctx: CanvasRenderingContext2D) {
-  if (!state.stage) return
-  drawLinks(state, ctx)
-  if (state.ghostNotes.length === 0) return
+  drawBackgroundClips(state, ctx)
+  if (!state.stage || state.ghostNotes.length === 0) return
 
   const { scrollX, scrollY } = state.viewport
   const { quarterNoteWidth, noteHeight } = state.grid
@@ -614,7 +576,7 @@ function drawNotes(state: PianoRollState, ctx: CanvasRenderingContext2D) {
       // its own color keeps it while selected and shows selection through a
       // heavy stroke instead; the default swaps the fill as before.
       width = note.duration * quarterNoteWidth
-      const ownColor = resolveNoteFill(state, note, '', true)
+      const ownColor = resolveNoteFill(state, note, '')
       fill = ownColor || selectedNoteColor
       stroke = ownColor ? selectedNoteColor : '#000'
       strokeWidth = ownColor ? 3 : 1
@@ -647,11 +609,9 @@ function drawNotes(state: PianoRollState, ctx: CanvasRenderingContext2D) {
     }
 
     if (!showText) return
-    const label = pitchLabel(note.pitch, state.grid.pitchLabels)
-    // Only inside the note: no label on a row too short or a note too narrow for it
-    if (noteHeight < LABEL_FONT_SIZE + 2 || textWidth(LABEL_FONT, label) + 8 > width) return
     setAlpha(opacity)
     const textFill = labelColor(fill)
+    const label = pitchLabel(note.pitch, state.grid.pitchLabels)
     setFont(LABEL_FONT)
     ctx.fillStyle = textFill
     ctx.fillText(label, x + 4, y + 2 + LABEL_FONT_SIZE / 2)
@@ -1008,7 +968,7 @@ export function hitTest(state: PianoRollState, pos: { x: number; y: number }): H
   for (let i = visible.length - 1; i >= 0; i--) {
     const entry = visible[i]!
     if (!selectedIds.has(entry.id)) continue
-    const ownColor = resolveNoteFill(state, entry.note, '', true)
+    const ownColor = resolveNoteFill(state, entry.note, '')
     const width = entry.note.duration * quarterNoteWidth
     if (hitsRect(entry.note, width, ownColor ? 3 : 1)) return edgeOrNote(entry.id, entry.note, width)
   }
@@ -1022,33 +982,6 @@ export function hitTest(state: PianoRollState, pos: { x: number; y: number }): H
   }
 
   return BACKGROUND_HIT
-}
-
-/** Ghosts a stage rectangle touches (the marquee). */
-function ghostsInRect(state: PianoRollState, rect: { x: number; y: number; width: number; height: number }): GhostNote[] {
-  const { scrollX, scrollY } = state.viewport
-  const { quarterNoteWidth, noteHeight } = state.grid
-  const out: GhostNote[] = []
-  for (const ghost of state.ghostNotes) {
-    const x = ghost.position * quarterNoteWidth - scrollX
-    const y = (127 - ghost.pitch) * noteHeight - scrollY
-    const w = ghost.duration * quarterNoteWidth
-    if (x + w >= rect.x && x <= rect.x + rect.width && y + noteHeight >= rect.y && y <= rect.y + rect.height) out.push(ghost)
-  }
-  return out
-}
-
-/** The top ghost under a stage point: the last drawn wins. */
-function ghostAt(state: PianoRollState, pos: { x: number; y: number }): string | null {
-  const { scrollX, scrollY } = state.viewport
-  const { quarterNoteWidth, noteHeight } = state.grid
-  for (let i = state.ghostNotes.length - 1; i >= 0; i--) {
-    const ghost = state.ghostNotes[i]!
-    const x = ghost.position * quarterNoteWidth - scrollX
-    const y = (127 - ghost.pitch) * noteHeight - scrollY
-    if (pos.x >= x && pos.x <= x + ghost.duration * quarterNoteWidth && pos.y >= y && pos.y <= y + noteHeight) return ghost.id
-  }
-  return null
 }
 
 // ================= Interaction Handlers =================
@@ -1079,13 +1012,6 @@ export function setupEventHandlers(state: PianoRollState, stage: Konva.Stage): (
   // A press on one note of a multi-note selection: the group moves if it is
   // dragged, otherwise the release selects just that note
   let collapseSelectionTo: string | null = null
-  // The ghost last reported through onGhostHover
-  let hoveredGhost: string | null = null
-  const reportGhost = (id: string | null) => {
-    if (id === hoveredGhost) return
-    hoveredGhost = id
-    state.hooks.onGhostHover?.(id)
-  }
   const DBLCLICK_SLOP = 5
   const isStationaryDoubleClick = () =>
     !!lastDownPos &&
@@ -1115,6 +1041,16 @@ export function setupEventHandlers(state: PianoRollState, stage: Konva.Stage): (
     const noteAt = (p: { x: number; y: number }) => {
       const found = hitTest(state, p)
       return found.kind === 'note' || found.kind === 'handle' ? found.noteId : null
+    }
+    // Multi-clip: a press on another clip's (background) note, where the
+    // focused clip has none, focuses that clip instead of editing.
+    if (downPos && downPos.y < noteAreaHeight(state) && noteAt(downPos) === null) {
+      const clipId = backgroundClipAt(state, downPos)
+      if (clipId) {
+        setHoverClip(state, null)
+        state.multiClip.onFocus?.(clipId)
+        return
+      }
     }
     if (expressionPointerDown(state, stage, e.evt as MouseEvent | undefined, noteAt, onNoteEdge)) return
 
@@ -1186,15 +1122,6 @@ export function setupEventHandlers(state: PianoRollState, stage: Konva.Stage): (
     const pos = stage.getPointerPosition()
     if (!pos) return
 
-    // A ghost the host listens to: hand it the press instead
-    if (state.hooks.onGhostClick && !isShift && pos.y < noteAreaHeight(state)) {
-      const ghost = ghostAt(state, pos)
-      if (ghost) {
-        state.hooks.onGhostClick(ghost)
-        return
-      }
-    }
-
     if (state.grid.drawMode && !isShift) {
       startDraw(state, pos)
       return
@@ -1208,7 +1135,6 @@ export function setupEventHandlers(state: PianoRollState, stage: Konva.Stage): (
     }
 
     state.interaction.isMarqueeSelecting = true
-    marqueeGhosts = new Set()
     state.interaction.marqueeStart = pos
     state.interaction.marqueeCurrent = pos
     state.interaction.marqueeIsShift = isShift
@@ -1222,52 +1148,6 @@ export function setupEventHandlers(state: PianoRollState, stage: Konva.Stage): (
 
     state.requestRedraw('notes')
   })
-
-  // The marquee follows the pointer, also outside the stage (clamped to its
-  // edges, from the window's pointer events) until the button is released.
-  let marqueeGhosts = new Set<string>()
-  const updateMarquee = (pos: { x: number; y: number }) => {
-    state.interaction.marqueeCurrent = pos
-
-    renderMarqueeRect(state)
-
-    // Update selection based on intersection
-    const rect = {
-      x: Math.min(state.interaction.marqueeStart!.x, pos.x),
-      y: Math.min(state.interaction.marqueeStart!.y, pos.y),
-      width: Math.abs(pos.x - state.interaction.marqueeStart!.x),
-      height: Math.abs(pos.y - state.interaction.marqueeStart!.y)
-    }
-
-    const intersecting = getNotesInRect(state, rect)
-    const before = new Set(state.selection.selectedIds)
-
-    mutateSelection(state, () => {
-      if (state.interaction.marqueeIsShift) {
-        const base = state.interaction.marqueeInitialSelection ?? new Set<string>()
-        state.selection.selectedIds = new Set(base)
-      } else {
-        state.selection.selectedIds.clear()
-      }
-      intersecting.forEach((id) => state.selection.selectedIds.add(id))
-    })
-
-    // Notes the marquee just reached play (passing through notes plays them)
-    const reached: NoteData[] = []
-    for (const id of intersecting) {
-      if (before.has(id)) continue
-      const note = state.notes.get(id)
-      if (note) reached.push(note)
-    }
-    // Other tracks' (ghost) notes it reaches play too, though they are not selected
-    const ghostsNow = ghostsInRect(state, rect)
-    const audible: Audible[] = [...reached]
-    for (const ghost of ghostsNow) if (!marqueeGhosts.has(ghost.id)) audible.push({ pitch: ghost.pitch, velocity: 100 })
-    marqueeGhosts = new Set(ghostsNow.map((ghost) => ghost.id))
-    if (audible.length > 0) previewNotes(state, audible)
-
-    state.requestRedraw('notes')
-  }
 
   // Mouse move
   stage.on('mousemove touchmove', (e) => {
@@ -1286,11 +1166,10 @@ export function setupEventHandlers(state: PianoRollState, stage: Konva.Stage): (
       // The hover label follows the note while it is dragged, so it keeps the id then
       const found = pos.y < noteAreaHeight(state) ? hitTest(state, pos) : null
       setGridNoteHover(state, found?.kind === 'note' ? found.noteId : null)
-      if (state.hooks.onGhostHover) {
-        const ghost = found && found.kind !== 'note' && found.kind !== 'handle' ? ghostAt(state, pos) : null
-        reportGhost(ghost)
-        if (ghost) setStageCursor(state, 'pointer')
-      }
+      // Multi-clip: hovering another clip's note shows that clip in colour
+      const backgroundClip = found?.kind === 'background' ? backgroundClipAt(state, pos) : null
+      setHoverClip(state, backgroundClip)
+      if (backgroundClip) setStageCursor(state, 'pointer')
     }
     if (
       lastDownPos &&
@@ -1319,13 +1198,49 @@ export function setupEventHandlers(state: PianoRollState, stage: Konva.Stage): (
     }
 
     // Handle marquee selection
-    if (state.interaction.isMarqueeSelecting) updateMarquee(pos)
+    if (state.interaction.isMarqueeSelecting) {
+      state.interaction.marqueeCurrent = pos
+
+      renderMarqueeRect(state)
+
+      // Update selection based on intersection
+      const rect = {
+        x: Math.min(state.interaction.marqueeStart!.x, pos.x),
+        y: Math.min(state.interaction.marqueeStart!.y, pos.y),
+        width: Math.abs(pos.x - state.interaction.marqueeStart!.x),
+        height: Math.abs(pos.y - state.interaction.marqueeStart!.y)
+      }
+
+      const intersecting = getNotesInRect(state, rect)
+      const before = new Set(state.selection.selectedIds)
+
+      mutateSelection(state, () => {
+        if (state.interaction.marqueeIsShift) {
+          const base = state.interaction.marqueeInitialSelection ?? new Set<string>()
+          state.selection.selectedIds = new Set(base)
+        } else {
+          state.selection.selectedIds.clear()
+        }
+        intersecting.forEach((id) => state.selection.selectedIds.add(id))
+      })
+
+      // Notes the marquee just reached play (passing through notes plays them)
+      const reached: NoteData[] = []
+      for (const id of intersecting) {
+        if (before.has(id)) continue
+        const note = state.notes.get(id)
+        if (note) reached.push(note)
+      }
+      if (reached.length > 0) previewNotes(state, reached)
+
+      state.requestRedraw('notes')
+    }
   })
 
   // Mouse up
   stage.on('mouseleave', () => {
-    reportGhost(null)
     expressionHover(state, null)
+    setHoverClip(state, null)
     if (!state.interaction.isDragging) setGridNoteHover(state, null)
   })
 
@@ -1407,27 +1322,15 @@ export function setupEventHandlers(state: PianoRollState, stage: Konva.Stage): (
       state.layers.overlay?.batchDraw()
     }
   }
-  const onWindowPointerMove = (event: PointerEvent) => {
-    if (!state.interaction.isMarqueeSelecting || !state.stage) return
-    if (event.target instanceof Node && container.contains(event.target)) return
-    if ((event.buttons & 1) === 0) return endGesture()
-    const box = container.getBoundingClientRect()
-    updateMarquee({
-      x: Math.max(0, Math.min(stage.width(), event.clientX - box.left)),
-      y: Math.max(0, Math.min(stage.height(), event.clientY - box.top))
-    })
-  }
   const onWindowPointerUp = (event: PointerEvent) => {
     if (event.target instanceof Node && container.contains(event.target)) return
     endGesture()
   }
   window.addEventListener('pointerup', onWindowPointerUp, true)
-  window.addEventListener('pointermove', onWindowPointerMove, true)
   window.addEventListener('pointercancel', endGesture, true)
   window.addEventListener('blur', endGesture)
   return () => {
     window.removeEventListener('pointerup', onWindowPointerUp, true)
-    window.removeEventListener('pointermove', onWindowPointerMove, true)
     window.removeEventListener('pointercancel', endGesture, true)
     window.removeEventListener('blur', endGesture)
     stage.off('mousedown touchstart mousemove touchmove mouseup touchend mouseleave contextmenu')

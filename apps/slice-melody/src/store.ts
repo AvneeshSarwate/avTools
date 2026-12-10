@@ -3,8 +3,8 @@
 import { proxy, snapshot } from "valtio";
 import { createHistory } from "./shared/history";
 import { createProject } from "./shared/project";
-import type { PianoRollNote } from "./shared/pianoRoll/types";
-import { defaultDoc, defaultMelody, type SketchDoc } from "./model";
+import type { PianoRollNote } from "./pianoRoll/types";
+import { DEFAULT_QUEUED, defaultDoc, defaultMelody, QUEUED_MODES, type QueuedSettings, type SketchDoc } from "./model";
 
 export const doc = proxy<SketchDoc>(defaultDoc());
 
@@ -41,7 +41,7 @@ export const project = createProject<SketchDoc>({
   read: () => snapshot(doc) as SketchDoc,
   isValid: (data): data is SketchDoc => !!data && typeof data === "object" && Array.isArray((data as SketchDoc).notes),
   apply: (data) => {
-    replaceDoc({ ...defaultDoc(), ...(data ?? {}) });
+    replaceDoc({ ...defaultDoc(), ...(data ?? {}), queued: { ...DEFAULT_QUEUED, ...(data?.queued ?? {}) } });
     history.reset();
   },
 });
@@ -51,6 +51,7 @@ function replaceDoc(next: SketchDoc) {
   doc.bpm = next.bpm;
   doc.notes = next.notes;
   doc.synth = next.synth;
+  doc.queued = next.queued;
   project.changed();
 }
 
@@ -92,5 +93,19 @@ export function setSynthParameters(changes: { id: number; value: number }[]) {
 export function setSynthPreset(preset: string) {
   history.commit("synth preset", (d) => {
     d.synth = { preset, parameters: {} };
+  });
+}
+
+export function setQueued(patch: Partial<QueuedSettings>, label: string) {
+  history.commit(`queued: ${label}`, (d) => {
+    d.queued = { ...d.queued, ...patch };
+  }, { coalesce: `queued:${Object.keys(patch).join(",")}` });
+}
+
+/** The next queued-touch mode (none → drone → repeat → none). */
+export function cycleQueuedMode() {
+  const next = QUEUED_MODES[(QUEUED_MODES.indexOf(doc.queued.mode) + 1) % QUEUED_MODES.length];
+  history.commit(`queued: ${next}`, (d) => {
+    d.queued = { ...d.queued, mode: next };
   });
 }

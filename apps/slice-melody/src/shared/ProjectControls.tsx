@@ -3,7 +3,7 @@
 // On a static host: Save and Load (JSON files), and the unsaved mark.
 import { useRef, useState } from "react";
 import { useSnapshot } from "valtio";
-import { Button, Chooser, Lamp, TextField } from "./controls/controls";
+import { Button, Chooser, Lamp, TextField } from "../ui/controls/controls";
 import { listProjects, projectStore, switchProject } from "./project";
 
 export function ProjectControls({ project }: {

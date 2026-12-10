@@ -115,6 +115,8 @@ export interface NumberBoxProps {
   min?: number;
   max?: number;
   step?: number;
+  /** Preserve typed fractions while keeping the drag and arrow-key grid. */
+  exactEntry?: boolean;
   /** Display text for the value; default trims to the step's decimals. */
   format?: (value: number) => string;
   unit?: string;
@@ -128,8 +130,6 @@ export interface NumberBoxProps {
   perPixel?: number;
   width?: number;
   className?: string;
-  /** Drag left/right (and Left/Right arrows) instead of up/down; with `bar`, the bar's width spans min..max. */
-  horizontal?: boolean;
 }
 
 const DRAG_PX_PER_STEP = 3;
@@ -153,6 +153,7 @@ export function NumberBox({
   min = -Infinity,
   max = Infinity,
   step = 1,
+  exactEntry = false,
   format,
   unit,
   title,
@@ -162,7 +163,6 @@ export function NumberBox({
   perPixel,
   width,
   className,
-  horizontal,
 }: NumberBoxProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -176,23 +176,23 @@ export function NumberBox({
     },
     [decimals, max, min, step],
   );
-  const shown = value === null ? placeholder : (format ? format(value) : value.toFixed(decimals)) + (unit ?? "");
+  const shown = value === null ? placeholder : (format ? format(value) : exactEntry ? String(value) : value.toFixed(decimals)) + (unit ?? "");
 
   const finite = Number.isFinite(min) && Number.isFinite(max) && max > min;
-  const perPx = perPixel ?? (horizontal && bar && finite ? (max - min) / (width ?? 120) : finite && (max - min) / step > DRAG_RANGE_PX / DRAG_PX_PER_STEP ? (max - min) / DRAG_RANGE_PX : step / DRAG_PX_PER_STEP);
+  const perPx = perPixel ?? (finite && (max - min) / step > DRAG_RANGE_PX / DRAG_PX_PER_STEP ? (max - min) / DRAG_RANGE_PX : step / DRAG_PX_PER_STEP);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.stopPropagation();
     if (disabled || editing || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const start = value ?? (finite ? min : 0);
-    drag.current = { y: horizontal ? -event.clientX : event.clientY, start, moved: false, last: start };
+    drag.current = { y: event.clientY, start, moved: false, last: start };
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const state = drag.current;
     if (!state) return;
     event.stopPropagation();
-    const dy = state.y - (horizontal ? -event.clientX : event.clientY);
+    const dy = state.y - event.clientY;
     if (!state.moved && Math.abs(dy) < 2) return;
     if (!state.moved) {
       state.moved = true;
@@ -222,14 +222,12 @@ export function NumberBox({
   };
   const commitTyping = () => {
     const parsed = Number(draft);
-    if (draft.trim() !== "" && Number.isFinite(parsed)) set(clamp(parsed));
+    if (draft.trim() !== "" && Number.isFinite(parsed)) set(exactEntry ? Math.min(max, Math.max(min, parsed)) : clamp(parsed));
     setEditing(false);
   };
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
-    const up = horizontal ? "ArrowRight" : "ArrowUp";
-    const down = horizontal ? "ArrowLeft" : "ArrowDown";
-    const delta = event.key === up ? 1 : event.key === down ? -1 : 0;
+    const delta = event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0;
     if (delta) {
       event.preventDefault();
       event.stopPropagation();
@@ -262,7 +260,7 @@ export function NumberBox({
       aria-valuemax={Number.isFinite(max) ? max : undefined}
       aria-disabled={disabled || undefined}
       title={title ? `${title} · drag or double-click to type` : "drag or double-click to type"}
-      className={["ui-number", bar ? "is-bar" : "", horizontal ? "is-horizontal" : "", dragging ? "is-dragging" : "", disabled ? "is-disabled" : "", value === null ? "is-mixed" : "", className ?? ""]
+      className={["ui-number", bar ? "is-bar" : "", dragging ? "is-dragging" : "", disabled ? "is-disabled" : "", value === null ? "is-mixed" : "", className ?? ""]
         .filter(Boolean)
         .join(" ")}
       style={style}
@@ -317,6 +315,8 @@ export interface ChooserProps {
   disabled?: boolean;
   width?: number;
   className?: string;
+  /** Shown on the button instead of the current label and chevron: a menu button (an icon, "+"). */
+  trigger?: ReactNode;
 }
 
 /**
@@ -324,7 +324,7 @@ export interface ChooserProps {
  * shapes clip their content), positioned under the button, and closes on a
  * choice, Escape, an outside press, or a wheel event outside the list.
  */
-export function Chooser({ value, options, onChange, onOpen, placeholder = "—", title, disabled, width, className }: ChooserProps) {
+export function Chooser({ value, options, onChange, onOpen, placeholder = "—", title, disabled, width, className, trigger }: ChooserProps) {
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
@@ -419,7 +419,7 @@ export function Chooser({ value, options, onChange, onOpen, placeholder = "—",
         ref={buttonRef}
         type="button"
         data-control
-        className={["ui-chooser", open ? "is-open" : "", current?.muted || !current ? "is-muted" : "", className ?? ""].filter(Boolean).join(" ")}
+        className={["ui-chooser", trigger ? "ui-chooser--trigger" : "", open ? "is-open" : "", !trigger && (current?.muted || !current) ? "is-muted" : "", className ?? ""].filter(Boolean).join(" ")}
         style={{ width }}
         title={title}
         disabled={disabled}
@@ -435,8 +435,12 @@ export function Chooser({ value, options, onChange, onOpen, placeholder = "—",
           }
         }}
       >
-        <span className="ui-chooser__label">{current?.label ?? placeholder}</span>
-        <Icon name="chevronDown" size={13} />
+        {trigger ?? (
+          <>
+            <span className="ui-chooser__label">{current?.label ?? placeholder}</span>
+            <Icon name="chevronDown" size={13} />
+          </>
+        )}
       </button>
       {open
         ? createPortal(

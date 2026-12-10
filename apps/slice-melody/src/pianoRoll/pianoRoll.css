@@ -522,3 +522,17 @@
   flex-wrap: wrap;
   row-gap: 4px;
 }
+
+/* Multi-clip loop bars (multiClip.ts) */
+.pr-clipbar-row {
+  display: flex;
+  gap: 0;
+  background: #1c1d1f;
+  border-bottom: 1px solid #000;
+}
+.pr-clipbar-corner {
+  flex: none;
+}
+.pr-clipbar {
+  display: block;
+}

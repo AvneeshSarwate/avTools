@@ -102,7 +102,6 @@
 }
 .ui-number:hover:not(.is-disabled) { background: var(--c-base); }
 .ui-number.is-dragging { color: var(--c-select); }
-.ui-number.is-horizontal { cursor: ew-resize; }
 .ui-number.is-disabled { opacity: 0.38; cursor: default; }
 .ui-number.is-mixed .ui-number__value { color: var(--c-text-faint); }
 .ui-number.is-bar { justify-content: center; }
@@ -137,6 +136,7 @@
 .ui-chooser__label { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ui-chooser.is-muted .ui-chooser__label { color: var(--c-text-faint); }
 .ui-chooser.is-open { border-color: var(--c-select); }
+.ui-chooser--trigger { justify-content: center; gap: 4px; }
 .ui-chooser__list {
   position: fixed;
   z-index: 1000;

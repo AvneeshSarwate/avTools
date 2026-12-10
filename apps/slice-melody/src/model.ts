@@ -5,15 +5,71 @@
 // (3 7) is a 16th. The top C closes it as an 8th. Positions and durations
 // are in beats (quarter notes); the loop is as long as the last note's end,
 // and slices wrap around it.
-import type { PianoRollNote } from "./shared/pianoRoll/types";
+import type { PianoRollNote } from "./pianoRoll/types";
 import type { SynthPatch } from "./shared/sixSines/synth";
 import splitSweepPatch from "./splitSweepPatch.json";
+
+export type QueuedMode = "none" | "drone" | "repeat";
+export const QUEUED_MODES: QueuedMode[] = ["none", "drone", "repeat"];
+
+/**
+ * What a touch sounds while it waits in the queue (until its own slice starts),
+ * on a second, quieter engine. Its pitch is the melody note under its x.
+ * Rates go with height, from the bottom (min) to the top (max), unquantized.
+ */
+export interface QueuedSettings {
+  mode: QueuedMode;
+  /** Level of the queued engine, dB (below the slice playback). */
+  levelDb: number;
+  /** drone: each further drone on the same pitch is detuned by this much more, alternating up and down. */
+  spreadCents: number;
+  /** drone: the volume LFO's rate range. */
+  lfoMinHz: number;
+  lfoMaxHz: number;
+  /** repeat: notes per second. */
+  repeatMinHz: number;
+  repeatMaxHz: number;
+}
 
 export interface SketchDoc {
   version: 1;
   bpm: number;
   notes: PianoRollNote[];
   synth: SynthPatch;
+  queued: QueuedSettings;
+}
+
+export const DEFAULT_QUEUED: QueuedSettings = {
+  mode: "drone",
+  levelDb: -18,
+  spreadCents: 8,
+  lfoMinHz: 0.05,
+  lfoMaxHz: 6,
+  repeatMinHz: 0.25,
+  repeatMaxHz: 12,
+};
+
+/** Rate from a touch's height: y is 0 at the top, so height is 1 - y. Linear between min and max. */
+export function rateAt(yNorm: number, min: number, max: number): number {
+  const height = 1 - Math.min(1, Math.max(0, yNorm));
+  return min + (max - min) * height;
+}
+
+/** The melody note at x (0..1 across the loop): the one with the latest onset at or before it, wrapping. */
+export function pitchAt(notes: readonly TimedNote[], xNorm: number): number | null {
+  const loop = loopLength(notes);
+  if (!notes.length || loop <= 0) return null;
+  const beat = xNorm * loop;
+  let best: TimedNote | null = null;
+  let bestBack = Infinity;
+  for (const note of notes) {
+    const back = (((beat - note.position) % loop) + loop) % loop;
+    if (back < bestBack - 1e-9 || (Math.abs(back - bestBack) < 1e-9 && best && note.pitch > best.pitch)) {
+      best = note;
+      bestBack = back;
+    }
+  }
+  return best?.pitch ?? null;
 }
 
 const MAJOR_STEPS = [2, 2, 1, 2, 2, 2, 1];
@@ -49,6 +105,7 @@ export function defaultDoc(): SketchDoc {
     notes: defaultMelody(),
     // The split-sweep project's patch: parameter values over the init preset.
     synth: structuredClone(splitSweepPatch) as SynthPatch,
+    queued: { ...DEFAULT_QUEUED },
   };
 }
 

@@ -135,6 +135,15 @@
         "40251": 1,
         "40501": 1
       }
+    },
+    "queued": {
+      "mode": "drone",
+      "levelDb": -18,
+      "spreadCents": 8,
+      "lfoMinHz": 0.05,
+      "lfoMaxHz": 6,
+      "repeatMinHz": 0.25,
+      "repeatMaxHz": 12
     }
   }
 }

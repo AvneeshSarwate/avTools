@@ -1,7 +1,7 @@
 // The Six Sines editor for the sketch's patch.
 import { memo } from "react";
 import { useSnapshot } from "valtio";
-import { Button } from "./shared/controls/controls";
+import { Button } from "./ui/controls/controls";
 import { SixSinesPanel } from "./shared/sixSines/SixSinesPanel";
 import type { SynthPatch } from "./shared/sixSines/synth";
 import { engine } from "./engine";

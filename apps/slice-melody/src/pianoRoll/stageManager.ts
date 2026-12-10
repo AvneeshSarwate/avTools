@@ -12,6 +12,8 @@ export interface StageManagerDependencies {
   updatePlayheadMarkers: (state: PianoRollState) => void
   /** The keyboard column beside the stage (gutter.ts). */
   renderGutter: () => void
+  /** The multi-clip loop bars above the stage (multiClip.ts). */
+  renderClipBar?: () => void
   /** Called after every frame that redrew; the wrapper syncs its counters here. */
   afterRedraw: () => void
   enforceScrollBounds: () => void
@@ -52,8 +54,10 @@ export class StageManager {
     const all = dirty.has('all')
     if (all) this.deps.renderGrid(state)
     if (all || dirty.has('gutter')) this.deps.renderGutter()
-    // Links follow their notes, so a notes redraw also redraws them
-    if (all || dirty.has('ghosts') || (dirty.has('notes') && state.links.length > 0)) this.deps.renderGhostNotes(state)
+    if (all || dirty.has('ghosts')) {
+      this.deps.renderGhostNotes(state)
+      this.deps.renderClipBar?.()
+    }
     if (all || dirty.has('overlay')) this.deps.updatePlayheadMarkers(state)
     if (all || dirty.has('notes')) {
       this.deps.renderVisibleNotes(state)

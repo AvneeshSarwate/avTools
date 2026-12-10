@@ -2,7 +2,7 @@
 // and the note count. One compact row of icon controls (names in tooltips);
 // a host can render it into its own header through `toolbarTarget`.
 import { useEffect, useState } from 'react'
-import { Button, Chooser, TextField, Toggle } from '../controls/controls'
+import { Button, Chooser, TextField, Toggle } from '../ui/controls/controls'
 import { formatDegrees, parseDegrees, ROOT_NAMES, withRootPitchClass } from './scale'
 import type { PianoRollScale } from './types'
 

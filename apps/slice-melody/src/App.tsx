@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
-import { Button, Field, NumberBox } from "./shared/controls/controls";
+import { Button, Field, NumberBox } from "./ui/controls/controls";
 import { ProjectControls } from "./shared/ProjectControls";
 import { engine } from "./engine";
-import { MAX_SLICE_BEATS, MIN_SLICE_BEATS } from "./model";
+import { MAX_SLICE_BEATS, MIN_SLICE_BEATS, QUEUED_MODES } from "./model";
 import { MelodyRoll } from "./MelodyRoll";
 import { SliceCanvas } from "./SliceCanvas";
 import { SynthDock } from "./SynthDock";
-import { doc, history, loadDoc, project, rememberDevView, resetMelody, setBpm, ui } from "./store";
+import { cycleQueuedMode, doc, history, loadDoc, project, rememberDevView, resetMelody, setBpm, setQueued, ui } from "./store";
 
 // --- fullscreen (as split-sweep) ---------------------------------------------------
 type WebkitDocument = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> };
@@ -65,10 +65,12 @@ function useBoxSize<T extends HTMLElement>() {
 function Presentation() {
   const [ref, size] = useBoxSize<HTMLDivElement>();
   const fullscreen = useFullscreen();
+  const mode = useSnapshot(doc).queued.mode;
   return (
     <div className="present" ref={ref}>
       {size.width > 0 ? <SliceCanvas width={size.width} height={size.height} /> : null}
       <div className="present__controls">
+        <button className="present__button" onClick={cycleQueuedMode} title="What touches waiting in the queue sound (Q)">queued: {mode}</button>
         {canFullscreen ? (
           <button className="present__button" onClick={() => void toggleFullscreen()}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
         ) : null}
@@ -87,6 +89,44 @@ function HistoryStatus() {
       <span className="dim">{state.lastAction}</span>
       <ProjectControls project={project} />
     </>
+  );
+}
+
+/** What waiting touches sound, and its ranges. */
+function QueuedBar() {
+  const q = useSnapshot(doc).queued;
+  return (
+    <header className="melody__bar">
+      <span className="melody__title">Queued touches</span>
+      <div className="mode-switch">
+        {QUEUED_MODES.map((mode) => (
+          <Button key={mode} label={mode} active={q.mode === mode} tone="select" onClick={() => setQueued({ mode }, mode)} />
+        ))}
+      </div>
+      <Field label="Level" title="The queued engine's level (slices play at 0 dB)">
+        <NumberBox value={q.levelDb} min={-48} max={0} step={1} unit="dB" bar width={80} onChange={(levelDb) => setQueued({ levelDb }, "level")} />
+      </Field>
+      {q.mode === "drone" ? (
+        <>
+          <Field label="Spread" title="Detune added per drone on the same pitch, alternating up and down">
+            <NumberBox value={q.spreadCents} min={0} max={50} step={0.5} unit="¢" bar width={80} onChange={(spreadCents) => setQueued({ spreadCents }, "spread")} />
+          </Field>
+          <Field label="LFO" title="Volume LFO rate: at the bottom of the screen … at the top">
+            <NumberBox value={q.lfoMinHz} min={0.01} max={20} step={0.01} unit="Hz" width={80} onChange={(lfoMinHz) => setQueued({ lfoMinHz }, "LFO min")} />
+            <span className="dim">…</span>
+            <NumberBox value={q.lfoMaxHz} min={0.01} max={20} step={0.01} unit="Hz" width={80} onChange={(lfoMaxHz) => setQueued({ lfoMaxHz }, "LFO max")} />
+          </Field>
+        </>
+      ) : null}
+      {q.mode === "repeat" ? (
+        <Field label="Rate" title="Notes per second: at the bottom of the screen … at the top">
+          <NumberBox value={q.repeatMinHz} min={0.05} max={40} step={0.05} unit="/s" width={80} onChange={(repeatMinHz) => setQueued({ repeatMinHz }, "rate min")} />
+          <span className="dim">…</span>
+          <NumberBox value={q.repeatMaxHz} min={0.05} max={40} step={0.05} unit="/s" width={80} onChange={(repeatMaxHz) => setQueued({ repeatMaxHz }, "rate max")} />
+        </Field>
+      ) : null}
+      <span className="dim">a waiting touch sounds the melody note under it until its slice starts; rate goes up with height</span>
+    </header>
   );
 }
 
@@ -111,13 +151,16 @@ function Editor() {
         <header className="melody__bar">
           <span className="melody__title">Melody</span>
           <Field label="Tempo" title="Beats (quarter notes) per minute">
-            <NumberBox value={snap.bpm} min={20} max={300} step={1} unit="bpm" bar horizontal width={120} onChange={setBpm} />
+            <NumberBox value={snap.bpm} min={20} max={300} step={1} unit="bpm" bar width={90} onChange={setBpm} />
           </Field>
           <span className="dim">slices wrap at the loop end (the end of the last note) · {MAX_SLICE_BEATS / MIN_SLICE_BEATS}× range</span>
           <span className="spacer" />
           <Button label="Reset melody" onClick={resetMelody} title="Two octaves of C major, 8ths and 16ths" />
         </header>
         <MelodyRoll />
+      </section>
+      <section className="melody">
+        <QueuedBar />
       </section>
       <SynthDock />
     </div>
@@ -149,6 +192,8 @@ export function App() {
         history.redo();
       } else if (!mod && event.key === "Escape") {
         engine.panic();
+      } else if (!mod && event.key.toLowerCase() === "q") {
+        cycleQueuedMode();
       }
     };
     window.addEventListener("keydown", onKey);
