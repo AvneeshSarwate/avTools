@@ -126,7 +126,7 @@ export function defaultDoc(): SketchDoc {
     synth: structuredClone(splitSweepPatch) as SynthPatch,
     queued: { ...DEFAULT_QUEUED },
     dragRateHz: DEFAULT_DRAG_RATE_HZ,
-    debug: false,
+    debug: true,
   };
 }
 

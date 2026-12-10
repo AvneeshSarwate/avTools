@@ -1,7 +1,7 @@
 {
   "kind": "slice-melody",
   "name": "slice-melody",
-  "savedAt": 1796876006481,
+  "savedAt": 1796876329259,
   "data": {
     "version": 1,
     "bpm": 100,
@@ -147,6 +147,6 @@
       "repeatMaxHz": 12
     },
     "dragRateHz": 8,
-    "debug": false
+    "debug": true
   }
 }

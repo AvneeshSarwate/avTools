@@ -27,7 +27,7 @@ The screen is a simplified piano roll of the melody, drawn with p5. A touch
   half note at the bottom (`sliceWidthBeats` in `src/model.ts`: equal height
   per halving). Neither axis is quantized.
 
-**Debug view** (properties panel or D, default off) draws the playing slice
+**Debug view** (properties panel or D, default on) draws the playing slice
 on the canvas: its left and right edges, the span between (in two parts when
 it wraps past the loop end), and a playhead at its progress.
 
