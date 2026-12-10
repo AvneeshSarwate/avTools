@@ -1,0 +1,124 @@
+// The screen: a simplified piano roll of the melody, drawn with p5, and the
+// dots of queued and playing slices. A press anywhere queues a slice (engine).
+//
+// Drawing is a naive redraw of whatever the state is at draw time. p5's own
+// loop is off: the page's single frame loop (shared/frameLoop.ts) calls
+// redraw() after the frame's timing updates.
+import p5 from "p5";
+import { useEffect, useRef } from "react";
+import { snapshot } from "valtio";
+import { onRender } from "./shared/frameLoop";
+import { engine } from "./engine";
+import { loopLength } from "./model";
+import { doc } from "./store";
+
+// No friendly-error argument checks on every call. (p5 still tries to fetch its
+// translations on import; the 404 for them in the console is harmless.)
+(p5 as unknown as { disableFriendlyErrors: boolean }).disableFriendlyErrors = true;
+
+const BACKGROUND = "#0e0e12";
+const ROW_BLACK = "#0a0a0d";
+const ROW_WHITE = "#15151b";
+const BEAT_LINE = "#2a2a33";
+const NOTE = "#f2a65a";
+const NOTE_EDGE = "#ffd6a8";
+const DOT: [number, number, number] = [120, 210, 255];
+const BLACK_KEYS = new Set([1, 3, 6, 8, 10]);
+
+function drawRoll(p: p5) {
+  const { notes } = snapshot(doc);
+  const w = p.width;
+  const h = p.height;
+  p.background(BACKGROUND);
+  const loop = loopLength(notes);
+  if (!notes.length || loop <= 0) return;
+
+  let low = Infinity;
+  let high = -Infinity;
+  for (const note of notes) {
+    low = Math.min(low, note.pitch);
+    high = Math.max(high, note.pitch);
+  }
+  low -= 1;
+  high += 1;
+  const rows = high - low + 1;
+  const rowH = h / rows;
+  const beatW = w / loop;
+
+  p.noStroke();
+  for (let pitch = low; pitch <= high; pitch++) {
+    p.fill(BLACK_KEYS.has(((pitch % 12) + 12) % 12) ? ROW_BLACK : ROW_WHITE);
+    p.rect(0, (high - pitch) * rowH, w, rowH);
+  }
+  p.stroke(BEAT_LINE);
+  p.strokeWeight(1);
+  for (let beat = 1; beat < loop; beat++) p.line(beat * beatW, 0, beat * beatW, h);
+
+  p.fill(NOTE);
+  p.stroke(NOTE_EDGE);
+  p.strokeWeight(1);
+  const inset = Math.min(2, rowH * 0.1);
+  for (const note of notes) {
+    p.rect(note.position * beatW + 1, (high - note.pitch) * rowH + inset, Math.max(2, note.duration * beatW - 2), rowH - 2 * inset, Math.min(4, rowH * 0.25));
+  }
+}
+
+function drawDots(p: p5) {
+  const radius = Math.max(10, Math.min(p.width, p.height) * 0.025);
+  p.noStroke();
+  // Back to front: the next slice to play is drawn last, on top.
+  for (let i = engine.slices.length - 1; i >= 0; i--) {
+    const slice = engine.slices[i];
+    const alpha = 255 * (1 - slice.progress);
+    const x = slice.x * p.width;
+    const y = slice.y * p.height;
+    p.fill(DOT[0], DOT[1], DOT[2], alpha * 0.25);
+    p.circle(x, y, radius * 3.2);
+    p.fill(DOT[0], DOT[1], DOT[2], alpha);
+    p.circle(x, y, radius * 2);
+  }
+}
+
+export function SliceCanvas({ width, height }: { width: number; height: number }) {
+  const host = useRef<HTMLDivElement>(null);
+  /** p5 runs setup asynchronously (2.x): no drawing or resizing before it. */
+  const ready = useRef(false);
+  const size = useRef({ width, height });
+  size.current = { width, height };
+
+  useEffect(() => {
+    const element = host.current!;
+    const instance = new p5((p: p5) => {
+      p.setup = () => {
+        const renderer = p.createCanvas(size.current.width, size.current.height);
+        const canvas = renderer.elt as HTMLCanvasElement;
+        canvas.classList.add("slice-canvas");
+        canvas.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          const rect = canvas.getBoundingClientRect();
+          engine.touch((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+        });
+        canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+        p.noLoop();
+        ready.current = true;
+      };
+      p.draw = () => {
+        drawRoll(p);
+        drawDots(p);
+      };
+    }, element);
+    const stop = onRender(() => {
+      if (!ready.current) return;
+      const { width: w, height: h } = size.current;
+      if (instance.width !== w || instance.height !== h) instance.resizeCanvas(w, h, true);
+      instance.redraw();
+    });
+    return () => {
+      stop();
+      instance.remove();
+      ready.current = false;
+    };
+  }, []);
+
+  return <div className="slice-canvas-host" ref={host} style={{ width, height }} />;
+}

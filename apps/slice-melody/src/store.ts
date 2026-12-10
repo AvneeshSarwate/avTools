@@ -1,0 +1,96 @@
+// UI-facing state: the document (valtio, persisted, undoable) and the UI
+// mode. Runtime playback state (the slice queue) lives in engine.ts.
+import { proxy, snapshot } from "valtio";
+import { createHistory } from "./shared/history";
+import { createProject } from "./shared/project";
+import type { PianoRollNote } from "./shared/pianoRoll/types";
+import { defaultDoc, defaultMelody, type SketchDoc } from "./model";
+
+export const doc = proxy<SketchDoc>(defaultDoc());
+
+// In dev a full reload comes back to the same view; deployed builds open presenting.
+const DEV_VIEW_KEY = "slice-melody:dev-view";
+const devView: { mode?: "present" | "edit" } = import.meta.env.DEV ? JSON.parse(sessionStorage.getItem(DEV_VIEW_KEY) ?? "{}") : {};
+
+export function rememberDevView() {
+  if (import.meta.env.DEV) sessionStorage.setItem(DEV_VIEW_KEY, JSON.stringify({ mode: ui.mode }));
+}
+
+export const ui = proxy<{
+  /** present: the canvas alone (the default view); edit: canvas, piano roll and synth. */
+  mode: "present" | "edit";
+  canUndo: boolean;
+  canRedo: boolean;
+  lastAction: string;
+}>({
+  mode: new URLSearchParams(location.search).get("view") === "edit" ? "edit" : devView.mode ?? "present",
+  canUndo: false,
+  canRedo: false,
+  lastAction: "",
+});
+
+// The repo's project files, built in: a static host opens these (?project=, default slice-melody).
+const bundled = Object.fromEntries(
+  Object.entries(import.meta.glob("../projects/*/project.json", { eager: true, import: "default" }))
+    .map(([path, data]) => [path.split("/").at(-2)!, data]),
+);
+
+export const project = createProject<SketchDoc>({
+  kind: "slice-melody",
+  bundled,
+  read: () => snapshot(doc) as SketchDoc,
+  isValid: (data): data is SketchDoc => !!data && typeof data === "object" && Array.isArray((data as SketchDoc).notes),
+  apply: (data) => {
+    replaceDoc({ ...defaultDoc(), ...(data ?? {}) });
+    history.reset();
+  },
+});
+
+function replaceDoc(next: SketchDoc) {
+  doc.version = next.version;
+  doc.bpm = next.bpm;
+  doc.notes = next.notes;
+  doc.synth = next.synth;
+  project.changed();
+}
+
+export const history = createHistory(doc, replaceDoc, (state) => {
+  ui.canUndo = state.canUndo;
+  ui.canRedo = state.canRedo;
+  if (state.label) ui.lastAction = state.label;
+  project.changed();
+});
+
+export const loadDoc = () => project.start("slice-melody");
+
+export function setNotes(notes: PianoRollNote[], label: string) {
+  history.commit(`notes: ${label}`, (d) => {
+    d.notes = notes;
+  });
+}
+
+export function resetMelody() {
+  history.commit("reset melody", (d) => {
+    d.notes = defaultMelody();
+  });
+}
+
+export function setBpm(bpm: number) {
+  history.commit("tempo", (d) => {
+    d.bpm = Math.min(300, Math.max(20, bpm));
+  }, { coalesce: "bpm" });
+}
+
+export function setSynthParameters(changes: { id: number; value: number }[]) {
+  history.commit("synth parameter", (d) => {
+    const parameters = { ...d.synth.parameters };
+    for (const change of changes) parameters[change.id] = change.value;
+    d.synth = { ...d.synth, parameters };
+  }, { coalesce: `synth:${changes.map((c) => c.id).join(",")}` });
+}
+
+export function setSynthPreset(preset: string) {
+  history.commit("synth preset", (d) => {
+    d.synth = { preset, parameters: {} };
+  });
+}

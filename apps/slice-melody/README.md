@@ -1,0 +1,84 @@
+# slice · melody
+
+A graphical control to slice and play a melody. Its own Vite + React +
+TypeScript app (own `package.json`, own dev server), deployed with the other
+apps by `tools/deploy-pages.sh`.
+
+```sh
+cd apps/slice-melody
+npm install
+npm run dev          # http://localhost:5193
+npm run type-check
+```
+
+## What it does
+
+The melody is two octaves of C major going up, C4 to C6. A degree followed by
+a whole step (1 2 4 5 6) is an 8th note; one followed by a half step (3 7) is
+a 16th; the top C is an 8th. That is 6.5 beats, which is the loop: slices wrap
+around its end (the loop is always the end of the last note, so it follows
+edits).
+
+The screen is a simplified piano roll of the melody, drawn with p5. A touch
+(any pointer) defines a slice:
+
+- **centre**: the touch's x, as a position across the loop;
+- **length**: the touch's height, exponential from a 16th at the top to a
+  half note at the bottom (`sliceWidthBeats` in `src/model.ts`: equal height
+  per halving). Neither axis is quantized.
+
+A slice plays every note sounding inside it: a note already sounding at the
+slice's start plays the rest of its length, one still sounding at its end is
+cut off there. Fragments cut down to under 15 ms are skipped (they would only
+click). Each touch leaves a dot. Slices queue: the next one starts when the
+last one ends, with no limit. A queued dot stays at full opacity; a playing
+dot fades out over its slice. Esc (or **Panic** in the editor) empties the
+queue and releases every note.
+
+**Present** (the default view) is the canvas alone, filling the window, with
+**fullscreen** and **edit** in the corner. **Edit** adds a top bar (undo/redo,
+project chooser, save, export/import), the melody in a piano roll (editable;
+**Reset melody** brings back the scale), the tempo (default 100 bpm), and the
+full Six Sines editor. Playing works in both views.
+
+## Sound
+
+The browser build of Six Sines (`packages/six-sines`, through
+`src/shared/sixSines/synth.ts`). The patch starts as the one committed in
+`apps/sketches/projects/split-sweep/project.json` (copied to
+`src/splitSweepPatch.json`: parameter values over the init preset) and is
+saved with the project. Notes go to the engine untimed, at the moment the
+timing code reaches them. Velocity is constant, with no macros or expression.
+
+## Timing and drawing
+
+Every time-dependent thing is core-timing (`@avtools/core-timing`), on one
+root context (`src/shared/clock.ts`). The slice player (`src/engine.ts`) is a
+branch that plays the queue in order. For each slice:
+
+- every note is a branch that `waitSec`s to its offset, sends note-on, and
+  `waitSec`s its (cut) length before note-off;
+- a frame branch (`waitFrame`) writes the slice's `progress` (0..1) at each
+  frame's time;
+- the player `waitSec`s the slice's length, then moves to the next slice.
+
+Timing only changes state. Drawing is a naive redraw that reads that state:
+p5's own loop is off (`noLoop`), and the page's single frame loop
+(`src/shared/frameLoop.ts`) calls `redraw()` after the frame's timing updates.
+
+## Layout
+
+- `src/model.ts`: the melody, loop length, slice width, and which notes a
+  slice covers.
+- `src/engine.ts`: the slice queue and player, and the synth.
+- `src/SliceCanvas.tsx`: the p5 screen.
+- `src/store.ts`: the document (valtio; notes, tempo, synth patch), undo
+  history, and project persistence.
+- `src/App.tsx`, `src/MelodyRoll.tsx`, `src/SynthDock.tsx`: the React shell.
+- `src/shared/`: copied from `apps/sketches/src/shared` (the piano roll and
+  control kit from music-runners, the Six Sines wrapper and editor panel, the
+  clock, the frame loop, history, and project persistence). These are copies,
+  not imports, so this app stands alone.
+- `server/projectFiles.ts`: the dev server's `/api/projects` (autosave to
+  `projects/<name>/project.json`). A static build has no server: it opens the
+  committed project, and Save/Load use JSON files, as in sketches.
