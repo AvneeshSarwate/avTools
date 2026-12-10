@@ -1,12 +1,15 @@
 {
   "kind": "plaits-preview",
   "name": "default",
-  "savedAt": 1796486816069,
+  "savedAt": 1796751813045,
   "data": {
+    "sequence": [
+      "b1 x_1 t_0\nb3 x_2 t_0\nb2 x_2 t_0\nb3 x_3 t_0"
+    ],
     "version": 2,
     "tempo": 112,
     "quantize": "1bar",
-    "focused": "pmxalunona",
+    "focused": "inst-hat",
     "scenes": [
       {
         "id": "smx9jyhg3a",
@@ -64,91 +67,126 @@
         "clips": [
           {
             "id": "cmx9jyhg3j",
-            "name": "",
+            "name": "b1",
             "shade": 0,
             "notes": [
               {
-                "id": "k0",
+                "id": "note_1796677900978_8h606ec0k",
                 "pitch": 48,
                 "position": 0,
-                "duration": 0.25,
-                "velocity": 115
-              },
-              {
-                "id": "k1",
-                "pitch": 48,
-                "position": 1,
-                "duration": 0.25,
-                "velocity": 115
-              },
-              {
-                "id": "k2",
-                "pitch": 48,
-                "position": 2,
-                "duration": 0.25,
-                "velocity": 115
-              },
-              {
-                "id": "k3",
-                "pitch": 48,
-                "position": 2.75,
-                "duration": 0.25,
-                "velocity": 80
-              },
-              {
-                "id": "k4",
-                "pitch": 58,
-                "position": 2.9916666666666667,
-                "duration": 0.25,
-                "velocity": 115
-              },
-              {
-                "id": "note_1796421705767_vkv7tbq02",
-                "pitch": 55,
-                "position": 3.5,
                 "duration": 0.25,
                 "velocity": 100
               },
               {
-                "id": "note_1796421712667_kcakpwrg5",
+                "id": "note_1796677902744_b8mv3zswr",
+                "pitch": 48,
+                "position": 0.75,
+                "duration": 0.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1796677903795_jjr9k69mu",
+                "pitch": 50,
+                "position": 1.25,
+                "duration": 0.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1796677905027_7cu5b89wd",
+                "pitch": 48,
+                "position": 1.75,
+                "duration": 0.25,
+                "velocity": 100
+              }
+            ],
+            "loopLength": 2
+          },
+          {
+            "id": "cmxdrnhwpa",
+            "name": "b2",
+            "shade": 0,
+            "notes": [
+              {
+                "id": "note_1796677900978_8h606ec0k",
+                "pitch": 48,
+                "position": 0,
+                "duration": 0.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1796677902744_b8mv3zswr",
+                "pitch": 48,
+                "position": 0.75,
+                "duration": 0.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1796677903795_jjr9k69mu",
+                "pitch": 50,
+                "position": 1.25,
+                "duration": 0.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1796677905027_7cu5b89wd",
+                "pitch": 52,
+                "position": 1.75,
+                "duration": 0.25,
+                "velocity": 100
+              }
+            ],
+            "loopLength": 2
+          },
+          {
+            "id": "cmxdrnj2hb",
+            "name": "b3",
+            "shade": 0,
+            "notes": [
+              {
+                "id": "note_1796677900978_8h606ec0k",
+                "pitch": 48,
+                "position": 0,
+                "duration": 0.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1796677902744_b8mv3zswr",
+                "pitch": 51,
+                "position": 0.25,
+                "duration": 0.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1796677903795_jjr9k69mu",
+                "pitch": 54,
+                "position": 0.5,
+                "duration": 0.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1796677905027_7cu5b89wd",
                 "pitch": 51,
                 "position": 0.75,
                 "duration": 0.25,
                 "velocity": 100
               },
               {
-                "id": "note_1796486795523_n9vr5en28",
-                "pitch": 94,
-                "position": 0.25,
+                "id": "note_1796677968228_inbnhjumm",
+                "pitch": 54,
+                "position": 1,
                 "duration": 0.25,
                 "velocity": 100
               },
               {
-                "id": "note_1796486799322_h99onlo5b",
-                "pitch": 98,
-                "position": 1.5,
-                "duration": 0.25,
-                "velocity": 100
-              },
-              {
-                "id": "note_1796486800022_ssoogejay",
-                "pitch": 99,
-                "position": 2.75,
-                "duration": 0.25,
-                "velocity": 100
-              },
-              {
-                "id": "note_1796486800872_7ndyxt5o5",
-                "pitch": 94,
-                "position": 3.25,
+                "id": "note_1796677970678_5wdhlujr4",
+                "pitch": 57,
+                "position": 1.25,
                 "duration": 0.25,
                 "velocity": 100
               }
             ],
-            "loopLength": 4
+            "loopLength": 1.5
           },
-          null,
-          null,
           null,
           null,
           null,
