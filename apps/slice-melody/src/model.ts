@@ -45,6 +45,8 @@ export interface SketchDoc {
    * fast multi-touch with a mouse. Not scaled by the tempo.
    */
   dragRateHz: number;
+  /** Debug view: the playing slice's edges and a playhead on the canvas. */
+  debug: boolean;
 }
 
 export const DEFAULT_QUEUED: QueuedSettings = {
@@ -124,6 +126,7 @@ export function defaultDoc(): SketchDoc {
     synth: structuredClone(splitSweepPatch) as SynthPatch,
     queued: { ...DEFAULT_QUEUED },
     dragRateHz: DEFAULT_DRAG_RATE_HZ,
+    debug: false,
   };
 }
 

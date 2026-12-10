@@ -53,6 +53,7 @@ function replaceDoc(next: SketchDoc) {
   doc.synth = next.synth;
   doc.queued = next.queued;
   doc.dragRateHz = next.dragRateHz;
+  doc.debug = next.debug;
   project.changed();
 }
 
@@ -115,4 +116,10 @@ export function setDragRate(hz: number) {
   history.commit("drag rate", (d) => {
     d.dragRateHz = Math.min(60, Math.max(0, hz));
   }, { coalesce: "drag-rate" });
+}
+
+export function toggleDebug() {
+  history.commit(doc.debug ? "debug view off" : "debug view on", (d) => {
+    d.debug = !d.debug;
+  });
 }

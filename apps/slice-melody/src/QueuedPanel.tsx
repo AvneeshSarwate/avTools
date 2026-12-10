@@ -2,9 +2,9 @@
 // queue, and how loud. Beside the canvas, one labelled row per property.
 import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
-import { Button, NumberBox } from "./ui/controls/controls";
+import { Button, NumberBox, Toggle } from "./ui/controls/controls";
 import { QUEUED_MODES, REFERENCE_BPM, speedOf, type QueuedMode } from "./model";
-import { doc, setBpm, setDragRate, setQueued } from "./store";
+import { doc, setBpm, setDragRate, setQueued, toggleDebug } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -37,6 +37,13 @@ export function QueuedPanel() {
         <p className="props__text dim">
           Scales everything: slices, drone pulses and repeats. The rates below are at {REFERENCE_BPM} bpm, so they run ×{speed.toFixed(2)} now.
         </p>
+      </section>
+
+      <section className="props__section">
+        <header className="props__header">View</header>
+        <Row label="Debug view" hint="Draw the playing slice's left and right edges and a playhead on the canvas (D)">
+          <Toggle label={snap.debug ? "on" : "off"} on={snap.debug} onChange={toggleDebug} />
+        </Row>
       </section>
 
       <section className="props__section">

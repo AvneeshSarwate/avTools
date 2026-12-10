@@ -8,7 +8,7 @@ import { QueuedPanel } from "./QueuedPanel";
 import { MelodyRoll } from "./MelodyRoll";
 import { SliceCanvas } from "./SliceCanvas";
 import { SynthDock } from "./SynthDock";
-import { cycleQueuedMode, doc, history, loadDoc, project, rememberDevView, resetMelody, ui } from "./store";
+import { cycleQueuedMode, doc, history, toggleDebug, loadDoc, project, rememberDevView, resetMelody, ui } from "./store";
 
 // --- fullscreen (as split-sweep) ---------------------------------------------------
 type WebkitDocument = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> };
@@ -153,6 +153,8 @@ export function App() {
         engine.panic();
       } else if (!mod && event.key.toLowerCase() === "q") {
         cycleQueuedMode();
+      } else if (!mod && event.key.toLowerCase() === "d") {
+        toggleDebug();
       }
     };
     window.addEventListener("keydown", onKey);

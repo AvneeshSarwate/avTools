@@ -60,6 +60,8 @@ export interface Slice {
   /** 0 until it starts playing, then up to 1 at its end. */
   progress: number;
   playing: boolean;
+  /** Set when it starts playing (the debug view draws them): its range in beats and the loop it wraps on. */
+  range?: { start: number; width: number; loop: number };
 }
 
 interface QueuedVoice {
@@ -179,6 +181,7 @@ class Engine {
     const secPerBeat = 60 / doc.bpm;
     const duration = width * secPerBeat;
     const t0 = ctx.time;
+    slice.range = { start, width, loop };
     slice.playing = true;
 
     for (const note of sliceNotes(notes, loop, start, width)) {

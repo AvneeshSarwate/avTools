@@ -63,6 +63,32 @@ function drawRoll(p: p5) {
   }
 }
 
+const DEBUG_EDGE: [number, number, number] = [120, 210, 255];
+const PLAYHEAD = "#ffffff";
+
+/** Debug view: the playing slice's left and right edges, the span between (in two parts when it wraps), and the playhead. */
+function drawDebug(p: p5) {
+  const slice = engine.slices.find((s) => s.playing);
+  const range = slice?.range;
+  if (!slice || !range || range.loop <= 0) return;
+  const { start, width, loop } = range;
+  const toX = (beat: number) => ((((beat % loop) + loop) % loop) / loop) * p.width;
+  const left = toX(start);
+  const right = toX(start + width);
+  const spans = width >= loop ? [[0, p.width]] : left <= right ? [[left, right]] : [[left, p.width], [0, right]];
+  p.noStroke();
+  p.fill(DEBUG_EDGE[0], DEBUG_EDGE[1], DEBUG_EDGE[2], 28);
+  for (const [a, b] of spans) p.rect(a, 0, b - a, p.height);
+  p.stroke(DEBUG_EDGE[0], DEBUG_EDGE[1], DEBUG_EDGE[2]);
+  p.strokeWeight(2);
+  p.line(left, 0, left, p.height);
+  p.line(right, 0, right, p.height);
+  const head = toX(start + slice.progress * width);
+  p.stroke(PLAYHEAD);
+  p.strokeWeight(1.5);
+  p.line(head, 0, head, p.height);
+}
+
 function drawDots(p: p5) {
   const radius = Math.max(10, Math.min(p.width, p.height) * 0.025);
   p.noStroke();
@@ -114,6 +140,7 @@ export function SliceCanvas({ width, height }: { width: number; height: number }
       };
       p.draw = () => {
         drawRoll(p);
+        if (doc.debug) drawDebug(p);
         drawDots(p);
       };
     }, element);

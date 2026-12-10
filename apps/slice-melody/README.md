@@ -27,6 +27,10 @@ The screen is a simplified piano roll of the melody, drawn with p5. A touch
   half note at the bottom (`sliceWidthBeats` in `src/model.ts`: equal height
   per halving). Neither axis is quantized.
 
+**Debug view** (properties panel or D, default off) draws the playing slice
+on the canvas: its left and right edges, the span between (in two parts when
+it wraps past the loop end), and a playhead at its progress.
+
 **Drag drops** (properties panel, default 8 per second) simulate fast
 multi-touch with a mouse: press and drag, and besides the touch on press, a
 touch is dropped wherever the pointer is every 1/rate seconds until you let

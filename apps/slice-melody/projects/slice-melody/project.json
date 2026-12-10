@@ -146,6 +146,7 @@
       "repeatMinHz": 0.25,
       "repeatMaxHz": 12
     },
-    "dragRateHz": 8
+    "dragRateHz": 8,
+    "debug": false
   }
 }
