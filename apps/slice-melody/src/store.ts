@@ -56,6 +56,7 @@ function replaceDoc(next: SketchDoc) {
   doc.debug = next.debug;
   doc.spread = next.spread;
   doc.playMode = next.playMode;
+  doc.doubleTapLoops = next.doubleTapLoops;
   project.changed();
 }
 
@@ -136,4 +137,10 @@ export function setSpread(patch: Partial<SpreadSettings>, label: string) {
   history.commit(`spread: ${label}`, (d) => {
     d.spread = { ...d.spread, ...patch };
   }, { coalesce: `spread:${Object.keys(patch).join(",")}` });
+}
+
+export function toggleDoubleTapLoops() {
+  history.commit(doc.doubleTapLoops ? "double-tap loops off" : "double-tap loops on", (d) => {
+    d.doubleTapLoops = !d.doubleTapLoops;
+  });
 }

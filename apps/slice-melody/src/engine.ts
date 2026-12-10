@@ -51,6 +51,9 @@ const dbToGain = (db: number) => 10 ** (db / 20);
  * stolen until this many are sounding at once.
  */
 const VOICES = 256;
+/** Two presses this close in time (ms) and place (0..1 of the canvas, each axis) are a double tap. */
+const DOUBLE_TAP_MS = 320;
+const DOUBLE_TAP_DIST = 0.04;
 
 /**
  * The Macro 4 Level offset that turns a note down by `db` (<= 0) under this
@@ -69,6 +72,8 @@ export interface Slice {
   /** 0 until it starts playing, then up to 1 at its end. */
   progress: number;
   playing: boolean;
+  /** A loop (left by a double tap): plays its slice over and over until removed. */
+  loop?: boolean;
   /** Set when it starts playing (the debug view draws them): its range in beats and the loop it wraps on. */
   range?: { start: number; width: number; loop: number };
 }
@@ -137,6 +142,13 @@ class Engine {
     audioContext();
   }
 
+  /** Loops left by double taps, and their branches. */
+  private loops = new Map<Slice, Branch>();
+  /** Notes sounding per slice, so a removed loop can release them. */
+  private sounding = new Map<Slice, Set<SpreadNote>>();
+  /** The last press, for double-tap detection. */
+  private lastTap: { at: number; x: number; y: number; slice: Slice | null } | null = null;
+
   /** Pointers held down: where each is now, and its drop timer. */
   private drags = new Map<number, { x: number; y: number; timer: Branch }>();
 
@@ -147,7 +159,9 @@ class Engine {
    */
   pressPointer(pointerId: number, x: number, y: number) {
     this.releasePointer(pointerId);
-    this.touch(x, y);
+    if (this.doubleTap(x, y)) return;
+    const slice = this.touch(x, y);
+    this.lastTap = { at: performance.now(), x, y, slice };
     const drag = { x, y, timer: null as unknown as Branch };
     drag.timer = rootContext().branch(async (ctx) => {
       while (true) {
@@ -172,8 +186,52 @@ class Engine {
     this.drags.delete(pointerId);
   }
 
+  /**
+   * A press that completes a double tap (doc.doubleTapLoops; within
+   * DOUBLE_TAP_MS and DOUBLE_TAP_DIST of the last press): removes the loop under
+   * it, or leaves a loop there. The first tap's slice is dropped if it is still
+   * waiting; one already playing plays out. Returns whether it was one.
+   */
+  private doubleTap(x: number, y: number): boolean {
+    const last = this.lastTap;
+    const now = performance.now();
+    const near = (a: { x: number; y: number }) => Math.abs(a.x - x) < DOUBLE_TAP_DIST && Math.abs(a.y - y) < DOUBLE_TAP_DIST;
+    if (!doc.doubleTapLoops || !last || now - last.at > DOUBLE_TAP_MS || !near(last)) return false;
+    this.lastTap = null;
+    if (last.slice && !last.slice.playing) this.cancelWaiting(last.slice);
+    const hit = [...this.loops.keys()].find(near);
+    if (hit) this.removeLoop(hit);
+    else this.addLoop(x, y);
+    return true;
+  }
+
+  private cancelWaiting(slice: Slice) {
+    this.stopQueued(slice);
+    const index = this.queue.indexOf(slice);
+    if (index >= 0) this.queue.splice(index, 1);
+    this.drop(slice);
+  }
+
+  private addLoop(x: number, y: number) {
+    this.start();
+    const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false, loop: true };
+    this.slices.push(slice);
+    this.loops.set(slice, rootContext().branch(async (ctx) => {
+      // Each cycle rereads the melody and tempo (play), so edits apply from the next one.
+      while (true) await this.play(ctx, slice);
+    }, "loop"));
+  }
+
+  private removeLoop(slice: Slice) {
+    this.loops.get(slice)?.cancel();
+    this.loops.delete(slice);
+    for (const voice of this.sounding.get(slice) ?? []) voice.release();
+    this.sounding.delete(slice);
+    this.drop(slice);
+  }
+
   /** A touch at (x, y), 0..1 of the canvas: queue its slice, or start it now (together mode). */
-  touch(x: number, y: number) {
+  touch(x: number, y: number): Slice {
     this.start();
     const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false };
     this.slices.push(slice);
@@ -184,7 +242,7 @@ class Engine {
         this.drop(slice);
       }, "slice");
       this.together.add(branch);
-      return;
+      return slice;
     }
     const waits = this.queue.length > 0;
     this.queue.push(slice);
@@ -200,6 +258,7 @@ class Engine {
         this.player = null;
       }, "slice player");
     }
+    return slice;
   }
 
   private drop(slice: Slice) {
@@ -219,14 +278,19 @@ class Engine {
     const t0 = ctx.time;
     slice.range = { start, width, loop };
     slice.playing = true;
+    slice.progress = 0;
+    const sounding = this.sounding.get(slice) ?? new Set<SpreadNote>();
+    this.sounding.set(slice, sounding);
 
     for (const note of sliceNotes(notes, loop, start, width)) {
       if (note.duration * secPerBeat < MIN_FRAGMENT_SEC) continue;
       ctx.branch(async (n) => {
         await n.waitSec(note.offset * secPerBeat);
         const voice = this.spreadOn(this.synth, this.mainSlots, note.pitch);
+        sounding.add(voice);
         await n.waitSec(note.duration * secPerBeat);
         voice.release();
+        sounding.delete(voice);
       }, "slice note");
     }
     const fade = ctx.branch(async (a) => {
@@ -240,6 +304,8 @@ class Engine {
     await ctx.waitSec(duration);
     fade.cancel();
     slice.progress = 1;
+    // A loop keeps its set for the next cycle; anything else is done with it.
+    if (!slice.loop) this.sounding.delete(slice);
   }
 
   // --- queued touches ----------------------------------------------------------
@@ -399,6 +465,8 @@ class Engine {
     this.queuedVoices.clear();
     this.mainSlots.clear();
     this.queuedSlots.clear();
+    for (const slice of [...this.loops.keys()]) this.removeLoop(slice);
+    this.lastTap = null;
     for (const branch of this.together) branch.cancel();
     this.together.clear();
     this.queue.length = 0;

@@ -59,6 +59,8 @@ export interface SketchDoc {
    * touch's slice starts at once, alongside whatever is playing.
    */
   playMode: PlayMode;
+  /** A double tap leaves its slice looping; a double tap on a loop's dot removes it. */
+  doubleTapLoops: boolean;
 }
 
 export interface SpreadSettings {
@@ -155,6 +157,7 @@ export function defaultDoc(): SketchDoc {
     spread: { ...DEFAULT_SPREAD },
     debug: true,
     playMode: "queue",
+    doubleTapLoops: true,
   };
 }
 

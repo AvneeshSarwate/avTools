@@ -38,6 +38,14 @@ patch, so the editor's PolyLimit knob has no effect here. Queued-touch sounds on
 queue. Switching mode keeps what is playing: the rest of a queue still plays
 in order.
 
+**Double-tap loops** (Playback section, default on): a double tap (two
+presses within 320 ms and 4% of the canvas of each other) leaves the slice
+there looping, in parallel with everything else, until a double tap on its
+ringed dot removes it. Each cycle rereads the melody and tempo. The first tap
+still plays as usual (taps are never held back waiting for a second). If its
+slice is still waiting in the queue when the second tap lands, it is dropped.
+Loops are not saved with the project. Panic and Esc clear them.
+
 **Spread** (properties panel): notes on the same pitch sounding at once fan
 out like a synth's spread. That covers overlapping slice notes (together mode,
 or a note carried across a slice boundary), stacked drones and repeats. Each

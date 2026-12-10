@@ -1,7 +1,7 @@
 {
   "kind": "slice-melody",
   "name": "slice-melody",
-  "savedAt": 1796881153399,
+  "savedAt": 1796882244345,
   "data": {
     "version": 1,
     "bpm": 100,
@@ -145,12 +145,13 @@
       "repeatMinHz": 0.25,
       "repeatMaxHz": 12
     },
-    "dragRateHz": 22,
-    "debug": true,
-    "playMode": "together",
+    "dragRateHz": 9.5,
     "spread": {
       "cents": 8,
       "stereo": 0.35
-    }
+    },
+    "debug": true,
+    "playMode": "together",
+    "doubleTapLoops": true
   }
 }

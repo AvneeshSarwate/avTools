@@ -101,6 +101,14 @@ function drawDots(p: p5) {
     const alpha = 255 * (1 - slice.progress);
     const x = slice.x * p.width;
     const y = slice.y * p.height;
+    if (slice.loop) {
+      // A loop: a steady ring, the dot inside fading over each cycle.
+      p.noFill();
+      p.stroke(DOT[0], DOT[1], DOT[2]);
+      p.strokeWeight(2);
+      p.circle(x, y, radius * 3.2);
+      p.noStroke();
+    }
     p.fill(DOT[0], DOT[1], DOT[2], alpha * 0.25);
     p.circle(x, y, radius * 3.2);
     p.fill(DOT[0], DOT[1], DOT[2], alpha);

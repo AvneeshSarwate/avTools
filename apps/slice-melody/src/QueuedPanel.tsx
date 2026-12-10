@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, NumberBox, Toggle } from "./ui/controls/controls";
 import { QUEUED_MODES, REFERENCE_BPM, speedOf, type QueuedMode } from "./model";
-import { doc, setBpm, setDragRate, setPlayMode, setQueued, setSpread, toggleDebug } from "./store";
+import { doc, setBpm, setDragRate, setPlayMode, setQueued, setSpread, toggleDebug, toggleDoubleTapLoops } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -55,8 +55,11 @@ export function QueuedPanel() {
         <p className="props__text dim">
           {snap.playMode === "queue"
             ? "Each touch's slice waits for the ones before it."
-            : "Each touch's slice starts at once and plays over the others. A repeated pitch gets its own voice (up to 64 sounding)."}
+            : "Each touch's slice starts at once and plays over the others. A repeated pitch gets its own voice (up to 256 sounding)."}
         </p>
+        <Row label="Double-tap loops" hint="Double-tap: the slice there loops until you double-tap its ringed dot again">
+          <Toggle label={snap.doubleTapLoops ? "on" : "off"} on={snap.doubleTapLoops} onChange={toggleDoubleTapLoops} />
+        </Row>
       </section>
 
       <section className="props__section">
