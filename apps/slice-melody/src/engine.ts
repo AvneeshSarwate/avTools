@@ -92,9 +92,9 @@ type Branch = ReturnType<TimeContext["branch"]>;
 class Engine {
   /** Every slice waiting or playing: the canvas draws these. */
   readonly slices: Slice[] = [];
-  /** Slices waiting their turn, the one playing first (queue mode). */
+  /** Slices waiting their turn (queue mode). */
   private queue: Slice[] = [];
-  /** Slices playing on their own (together mode). */
+  /** Slices playing in their own branches (together mode, and queue mode's starts). */
   private together = new Set<Branch>();
   private nextSliceId = 1;
   private nextNoteId = 1;
@@ -236,29 +236,41 @@ class Engine {
     const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false };
     this.slices.push(slice);
     if (doc.playMode === "together") {
-      const branch = rootContext().branch(async (ctx) => {
-        await this.play(ctx, slice);
-        this.together.delete(branch);
-        this.drop(slice);
-      }, "slice");
-      this.together.add(branch);
+      this.launch(slice);
       return slice;
     }
-    const waits = this.queue.length > 0;
+    // It waits if the player is still in the gap after the last start.
+    const waits = this.player !== null;
     this.queue.push(slice);
     if (waits) this.startQueued(slice);
     if (!this.player) {
+      // Starts each slice in its own branch, then waits the gap (doc.queueGap)
+      // before the next: its whole length (end), a fixed time, or a fraction of
+      // its length. The gap is read at each start.
       this.player = rootContext().branch(async (ctx) => {
         while (this.queue.length) {
-          const next = this.queue[0];
-          await this.play(ctx, next);
-          this.queue.shift();
-          this.drop(next);
+          const next = this.queue.shift()!;
+          const length = sliceWidthBeats(next.y) * (60 / doc.bpm);
+          this.launch(next);
+          const gap = doc.queueGap === "time" ? doc.queueDelaySec
+            : doc.queueGap === "fraction" ? doc.queueFraction * length
+            : length;
+          await ctx.waitSec(gap);
         }
         this.player = null;
       }, "slice player");
     }
     return slice;
+  }
+
+  /** Play a slice now, in its own branch; it is dropped when it ends. */
+  private launch(slice: Slice) {
+    const branch = rootContext().branch(async (ctx) => {
+      await this.play(ctx, slice);
+      this.together.delete(branch);
+      this.drop(slice);
+    }, "slice");
+    this.together.add(branch);
   }
 
   private drop(slice: Slice) {

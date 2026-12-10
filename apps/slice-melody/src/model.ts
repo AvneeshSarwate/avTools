@@ -11,6 +11,14 @@ import splitSweepPatch from "./splitSweepPatch.json";
 
 export type PlayMode = "queue" | "together";
 
+/**
+ * Queue mode: when the next slice starts. end: when the one before ends.
+ * time: `queueDelaySec` after the one before started. fraction:
+ * `queueFraction` of the one before's length after it started.
+ */
+export type QueueGap = "end" | "time" | "fraction";
+export const QUEUE_GAPS: QueueGap[] = ["end", "time", "fraction"];
+
 export type QueuedMode = "none" | "drone" | "repeat";
 export const QUEUED_MODES: QueuedMode[] = ["none", "drone", "repeat"];
 
@@ -61,6 +69,10 @@ export interface SketchDoc {
   playMode: PlayMode;
   /** A double tap leaves its slice looping; a double tap on a loop's dot removes it. */
   doubleTapLoops: boolean;
+  queueGap: QueueGap;
+  /** Seconds (not scaled by the tempo). */
+  queueDelaySec: number;
+  queueFraction: number;
 }
 
 export interface SpreadSettings {
@@ -158,6 +170,9 @@ export function defaultDoc(): SketchDoc {
     debug: true,
     playMode: "queue",
     doubleTapLoops: true,
+    queueGap: "end",
+    queueDelaySec: 0.25,
+    queueFraction: 0.5,
   };
 }
 

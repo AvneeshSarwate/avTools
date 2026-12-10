@@ -4,7 +4,7 @@ import { proxy, snapshot } from "valtio";
 import { createHistory } from "./shared/history";
 import { createProject } from "./shared/project";
 import type { PianoRollNote } from "./pianoRoll/types";
-import { DEFAULT_QUEUED, DEFAULT_SPREAD, defaultDoc, defaultMelody, QUEUED_MODES, type PlayMode, type QueuedSettings, type SketchDoc, type SpreadSettings } from "./model";
+import { DEFAULT_QUEUED, DEFAULT_SPREAD, defaultDoc, defaultMelody, QUEUED_MODES, type PlayMode, type QueueGap, type QueuedSettings, type SketchDoc, type SpreadSettings } from "./model";
 
 export const doc = proxy<SketchDoc>(defaultDoc());
 
@@ -57,6 +57,9 @@ function replaceDoc(next: SketchDoc) {
   doc.spread = next.spread;
   doc.playMode = next.playMode;
   doc.doubleTapLoops = next.doubleTapLoops;
+  doc.queueGap = next.queueGap;
+  doc.queueDelaySec = next.queueDelaySec;
+  doc.queueFraction = next.queueFraction;
   project.changed();
 }
 
@@ -143,4 +146,22 @@ export function toggleDoubleTapLoops() {
   history.commit(doc.doubleTapLoops ? "double-tap loops off" : "double-tap loops on", (d) => {
     d.doubleTapLoops = !d.doubleTapLoops;
   });
+}
+
+export function setQueueGap(gap: QueueGap) {
+  history.commit(`next starts: ${gap}`, (d) => {
+    d.queueGap = gap;
+  });
+}
+
+export function setQueueDelay(sec: number) {
+  history.commit("queue delay", (d) => {
+    d.queueDelaySec = Math.max(0, sec);
+  }, { coalesce: "queue-delay" });
+}
+
+export function setQueueFraction(fraction: number) {
+  history.commit("queue fraction", (d) => {
+    d.queueFraction = Math.max(0, fraction);
+  }, { coalesce: "queue-fraction" });
 }

@@ -3,8 +3,8 @@
 import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, NumberBox, Toggle } from "./ui/controls/controls";
-import { QUEUED_MODES, REFERENCE_BPM, speedOf, type QueuedMode } from "./model";
-import { doc, setBpm, setDragRate, setPlayMode, setQueued, setSpread, toggleDebug, toggleDoubleTapLoops } from "./store";
+import { QUEUE_GAPS, QUEUED_MODES, REFERENCE_BPM, speedOf, type QueueGap, type QueuedMode } from "./model";
+import { doc, setBpm, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, toggleDebug, toggleDoubleTapLoops } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -13,6 +13,13 @@ const MODE_TEXT: Record<QueuedMode, string> = {
 };
 
 const WIDTH = 170;
+
+const GAP_LABEL: Record<QueueGap, string> = { end: "after end", time: "time", fraction: "fraction" };
+const GAP_TEXT: Record<QueueGap, string> = {
+  end: "The next slice starts when the one before ends.",
+  time: "The next slice starts this long after the one before started, overlapping it if it is still playing.",
+  fraction: "The next slice starts this fraction of the one before's length after it started (0.5 = halfway through it).",
+};
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -57,6 +64,27 @@ export function QueuedPanel() {
             ? "Each touch's slice waits for the ones before it."
             : "Each touch's slice starts at once and plays over the others. A repeated pitch gets its own voice (up to 256 sounding)."}
         </p>
+        {snap.playMode === "queue" ? (
+          <>
+            <span className="props__label">Next starts</span>
+            <div className="props__modes">
+              {QUEUE_GAPS.map((gap) => (
+                <Button key={gap} label={GAP_LABEL[gap]} active={snap.queueGap === gap} tone="select" onClick={() => setQueueGap(gap)} />
+              ))}
+            </div>
+            {snap.queueGap === "time" ? (
+              <Row label="Delay" hint="Seconds after the previous slice started (not scaled by the tempo)">
+                <NumberBox value={snap.queueDelaySec} min={0} max={10} step={0.01} unit=" s" bar width={WIDTH} onChange={setQueueDelay} />
+              </Row>
+            ) : null}
+            {snap.queueGap === "fraction" ? (
+              <Row label="Fraction" hint="Of the previous slice's length, after it started (1 = when it ends)">
+                <NumberBox value={snap.queueFraction} min={0} max={4} step={0.01} bar width={WIDTH} onChange={setQueueFraction} />
+              </Row>
+            ) : null}
+            <p className="props__text dim">{GAP_TEXT[snap.queueGap]}</p>
+          </>
+        ) : null}
         <Row label="Double-tap loops" hint="Double-tap: the slice there loops until you double-tap its ringed dot again">
           <Toggle label={snap.doubleTapLoops ? "on" : "off"} on={snap.doubleTapLoops} onChange={toggleDoubleTapLoops} />
         </Row>

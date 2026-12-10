@@ -38,6 +38,15 @@ patch, so the editor's PolyLimit knob has no effect here. Queued-touch sounds on
 queue. Switching mode keeps what is playing: the rest of a queue still plays
 in order.
 
+**Next starts** (queue mode): when the next queued slice starts. **after end**
+(default) is when the one before ends. **time** is **Delay** seconds after the
+one before started (default 0.25; not scaled by the tempo). **fraction** is
+**Fraction** of the one before's length after it started (default 0.5,
+halfway through it; 1 is the same as after end). With the last two, slices
+overlap but still start in queue order. Each slice plays in its own branch;
+the player only waits the gap. A touch counts as waiting (and gets its queued
+sound) while the player is in a gap.
+
 **Double-tap loops** (Playback section, default on): a double tap (two
 presses within 320 ms and 4% of the canvas of each other) leaves the slice
 there looping, in parallel with everything else, until a double tap on its
