@@ -1,0 +1,81 @@
+// The editor's properties panel: what touches sound while they wait in the
+// queue, and how loud. Beside the canvas, one labelled row per property.
+import type { ReactNode } from "react";
+import { useSnapshot } from "valtio";
+import { Button, NumberBox } from "./ui/controls/controls";
+import { QUEUED_MODES, type QueuedMode } from "./model";
+import { doc, setQueued } from "./store";
+
+const MODE_TEXT: Record<QueuedMode, string> = {
+  none: "Waiting touches are silent.",
+  drone: "The note under the touch is held, its volume pulsing on an LFO. Higher touches pulse faster. Drones on the same pitch are detuned further apart, like a synth's spread.",
+  repeat: "The note under the touch is replayed over and over. Higher touches repeat faster.",
+};
+
+const WIDTH = 170;
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="props__row" title={hint}>
+      <span className="props__label">{label}</span>
+      <div className="props__control">{children}</div>
+    </div>
+  );
+}
+
+export function QueuedPanel() {
+  const q = useSnapshot(doc).queued;
+  return (
+    <aside className="props">
+      <section className="props__section">
+        <header className="props__header">Queued touches</header>
+        <p className="props__text">
+          A touch that waits in the queue sounds the melody note under it until its own slice starts.
+        </p>
+        <div className="props__modes">
+          {QUEUED_MODES.map((mode) => (
+            <Button key={mode} label={mode} active={q.mode === mode} tone="select" onClick={() => setQueued({ mode }, mode)} />
+          ))}
+        </div>
+        <p className="props__text dim">{MODE_TEXT[q.mode]}</p>
+      </section>
+
+      <section className={`props__section${q.mode === "none" ? " is-off" : ""}`}>
+        <header className="props__header">Volume</header>
+        <Row label="Level" hint="The queued engine's level. The slices play at 0 dB.">
+          <NumberBox value={q.levelDb} min={-40} max={6} step={0.5} unit=" dB" bar width={WIDTH} onChange={(levelDb) => setQueued({ levelDb }, "level")} />
+        </Row>
+      </section>
+
+      {q.mode === "drone" ? (
+        <section className="props__section">
+          <header className="props__header">Drone</header>
+          <Row label="Depth" hint="How far each pulse dips below the level (about 23 dB at most). 0 = steady.">
+            <NumberBox value={q.depthDb} min={0} max={23} step={0.5} unit=" dB" bar width={WIDTH} onChange={(depthDb) => setQueued({ depthDb }, "depth")} />
+          </Row>
+          <Row label="Spread" hint="Detune added for each further drone on the same pitch, alternating up and down">
+            <NumberBox value={q.spreadCents} min={0} max={50} step={0.5} unit=" ¢" bar width={WIDTH} onChange={(spreadCents) => setQueued({ spreadCents }, "spread")} />
+          </Row>
+          <Row label="LFO bottom" hint="Pulse rate for a touch at the bottom of the screen">
+            <NumberBox value={q.lfoMinHz} min={0.01} max={20} step={0.01} unit=" Hz" width={WIDTH} onChange={(lfoMinHz) => setQueued({ lfoMinHz }, "LFO bottom")} />
+          </Row>
+          <Row label="LFO top" hint="Pulse rate for a touch at the top of the screen">
+            <NumberBox value={q.lfoMaxHz} min={0.01} max={20} step={0.01} unit=" Hz" width={WIDTH} onChange={(lfoMaxHz) => setQueued({ lfoMaxHz }, "LFO top")} />
+          </Row>
+        </section>
+      ) : null}
+
+      {q.mode === "repeat" ? (
+        <section className="props__section">
+          <header className="props__header">Repeat</header>
+          <Row label="Rate bottom" hint="Notes per second for a touch at the bottom of the screen">
+            <NumberBox value={q.repeatMinHz} min={0.05} max={40} step={0.05} unit=" /s" width={WIDTH} onChange={(repeatMinHz) => setQueued({ repeatMinHz }, "rate bottom")} />
+          </Row>
+          <Row label="Rate top" hint="Notes per second for a touch at the top of the screen">
+            <NumberBox value={q.repeatMaxHz} min={0.05} max={40} step={0.05} unit=" /s" width={WIDTH} onChange={(repeatMaxHz) => setQueued({ repeatMaxHz }, "rate top")} />
+          </Row>
+        </section>
+      ) : null}
+    </aside>
+  );
+}

@@ -138,7 +138,8 @@
     },
     "queued": {
       "mode": "drone",
-      "levelDb": -18,
+      "levelDb": -8,
+      "depthDb": 10,
       "spreadCents": 8,
       "lfoMinHz": 0.05,
       "lfoMaxHz": 6,

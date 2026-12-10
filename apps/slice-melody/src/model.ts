@@ -19,8 +19,10 @@ export const QUEUED_MODES: QueuedMode[] = ["none", "drone", "repeat"];
  */
 export interface QueuedSettings {
   mode: QueuedMode;
-  /** Level of the queued engine, dB (below the slice playback). */
+  /** Level of the queued engine, dB (the slices play at 0 dB). */
   levelDb: number;
+  /** drone: how far the volume LFO dips below the level, dB (0 = no pulse). */
+  depthDb: number;
   /** drone: each further drone on the same pitch is detuned by this much more, alternating up and down. */
   spreadCents: number;
   /** drone: the volume LFO's rate range. */
@@ -41,7 +43,8 @@ export interface SketchDoc {
 
 export const DEFAULT_QUEUED: QueuedSettings = {
   mode: "drone",
-  levelDb: -18,
+  levelDb: -8,
+  depthDb: 10,
   spreadCents: 8,
   lfoMinHz: 0.05,
   lfoMaxHz: 6,

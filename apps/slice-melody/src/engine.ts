@@ -10,14 +10,15 @@
 // Queued sounds (doc.queued.mode): a touch that has to wait sounds the melody
 // note under its x from the moment it is queued until its slice starts.
 //   drone   the note held, its volume on a sine LFO whose rate goes with the
-//           touch's height. Drones on the same pitch are detuned, each one
+//           touch's height, from the level down by `depthDb` and back,
+//           starting at the top (audible from the touch). Drones on the same pitch are detuned, each one
 //           further out than the last (0, +s, -s, +2s, -2s ... cents), so
 //           they stack up like a synth's spread. Each LFO's phase starts at
 //           its own touch: nothing is on a grid.
 //   repeat  the note retriggered at a rate that goes with the height.
 // The volume LFO is a per-note offset of Macro 4 Level, which the patch routes
-// to Main Amplitude (-1..0 is about -23 dB..0 dB; Six Sines ignores the CLAP
-// volume expression). If the patch loses that route, drones still sound but
+// to Main Amplitude (-1..0 is about -23 dB..0 dB, so depth tops out near 23 dB;
+// Six Sines ignores the CLAP volume expression). If the patch loses that route, drones still sound but
 // stop pulsing.
 import { snapshot, subscribe } from "valtio";
 import { ClapNoteExpression, SixSinesEventType } from "../../../packages/six-sines/six-sines-node.js";
@@ -38,6 +39,15 @@ const MACRO_4_LEVEL = 40750;
 const REPEAT_GATE_SEC = 0.12;
 
 const dbToGain = (db: number) => 10 ** (db / 20);
+
+/**
+ * The Macro 4 Level offset that turns a note down by `db` (<= 0) under this
+ * patch's Macro 4 -> Main Amplitude route. Measured offline: offset m scales
+ * the output by (1 + 0.585 m)^3 (0 -> 0 dB, -0.5 -> -9 dB, -1 -> -23 dB, the
+ * floor), so m = (10^(db/60) - 1) / 0.585.
+ */
+const MACRO_4_SLOPE = 0.585;
+const macroForDb = (db: number) => Math.max(-1, (10 ** (Math.min(0, db) / 60) - 1) / MACRO_4_SLOPE);
 
 export interface Slice {
   id: number;
@@ -192,22 +202,25 @@ class Engine {
 
     const noteId = this.nextNoteId++;
     const identity = { noteId, port: 0, channel: 0, key };
-    // Starts at the LFO's trough (silent end), so it swells in.
+    // Starts at the LFO's peak, so the touch is heard at once.
     synth?.send([
       { type: SixSinesEventType.noteOn, ...identity, value: NOTE_VELOCITY },
       { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.tuning, value: detune },
-      { type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_4_LEVEL, value: -1 },
+      { type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_4_LEVEL, value: 0 },
     ]);
     const lfo = rootContext().branch(async (ctx) => {
       const frames = asBrowser(ctx);
       const t0 = ctx.time;
-      let sent = -1;
+      let sent = 0;
       while (true) {
         await frames.waitFrame();
-        const level = 0.5 - 0.5 * Math.cos(2 * Math.PI * rateHz * (frames.time - t0));
-        if (Math.abs(level - sent) < 0.002) continue;
-        sent = level;
-        synth?.send([{ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_4_LEVEL, value: level - 1 }]);
+        // 0 at the peak, 1 at the trough
+        const dip = 0.5 - 0.5 * Math.cos(2 * Math.PI * rateHz * (frames.time - t0));
+        // Read each frame, so a depth change reaches drones already sounding
+        const value = macroForDb(-doc.queued.depthDb * dip);
+        if (Math.abs(value - sent) < 0.002) continue;
+        sent = value;
+        synth?.send([{ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_4_LEVEL, value }]);
       }
     }, "queued drone");
     return {

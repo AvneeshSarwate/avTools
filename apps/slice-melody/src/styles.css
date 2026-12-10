@@ -14,7 +14,20 @@ body { background: var(--c-base); color: var(--c-text); font-size: 12px; }
 .topbar__title { font-weight: 600; letter-spacing: 0.04em; margin-right: 6px; }
 .project-controls { display: flex; align-items: center; gap: 6px; }
 .project-controls__status { display: flex; align-items: center; gap: 5px; color: var(--c-text-dim); font-variant-numeric: tabular-nums; width: 9.5rem; flex: none; white-space: nowrap; overflow: hidden; }
-.stage { flex: none; height: 42vh; min-height: 240px; overflow: hidden; }
+.workspace { flex: none; display: flex; height: 46vh; min-height: 300px; }
+.stage { flex: 1; min-width: 0; overflow: hidden; }
+
+/* Properties panel beside the canvas */
+.props { flex: none; width: 300px; overflow-y: auto; background: var(--c-surface-1); border-left: 1px solid var(--c-line); }
+.props__section { padding: 12px 14px; border-bottom: 1px solid var(--c-line-soft, var(--c-line)); display: flex; flex-direction: column; gap: 8px; }
+.props__section.is-off { opacity: 0.45; }
+.props__header { font-weight: 600; font-size: 13px; letter-spacing: 0.04em; }
+.props__text { margin: 0; line-height: 1.45; }
+.props__modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.props__modes .ui-button { width: 100%; justify-content: center; }
+.props__row { display: grid; grid-template-columns: 88px 1fr; align-items: center; gap: 8px; }
+.props__label { color: var(--c-text-dim); white-space: nowrap; }
+.props__control { display: flex; justify-content: flex-end; }
 .melody { flex: none; border-top: 1px solid var(--c-line); background: var(--c-surface-1); }
 .melody__bar { display: flex; align-items: center; gap: 10px; padding: 5px 12px; background: var(--c-surface-2); }
 .melody__title { font-weight: 600; }

@@ -38,27 +38,32 @@ queue and releases every note.
 ### Queued touches
 
 A touch that has to wait (a slice is already playing) sounds while it waits,
-on a second Six Sines engine with the same patch behind its own gain, quiet
-by default (−18 dB, **Level**). Its pitch is the melody note under its x (the
+on a second Six Sines engine with the same patch behind its own gain
+(**Level**, default −8 dB, up to +6 dB). Its pitch is the melody note under its x (the
 latest onset at or before it, wrapping), and it stops when its own slice
-starts. Three modes, toggled with **queued: …** in the presentation corner,
-the buttons in the editor, or Q:
+starts. Its settings are in the properties panel to the right of the canvas
+in the editor. Three modes, toggled there, with **queued: …** in the
+presentation corner, or with Q:
 
 - **none**: silent while waiting.
-- **drone**: the note held, its volume on a sine LFO. The rate is linear in
-  the touch's height, from **LFO** min at the bottom to max at the top
-  (default 0.05–6 Hz). Each LFO starts in its trough at its own touch, so the
-  phases are wherever the touches fell. Drones on the same pitch are detuned
+- **drone**: the note held, its volume on a sine LFO that dips **Depth** dB
+  below the level and back (default 10 dB, about 23 dB at most; 0 is a steady
+  drone). The rate is linear in the touch's height, from **LFO bottom** to
+  **LFO top** (default 0.05–6 Hz). Each LFO starts at its peak at its own
+  touch, so a drone is heard at once and the phases are wherever the touches
+  fell. Drones on the same pitch are detuned
   further out each time, 0, +s, −s, +2s, −2s … (s = **Spread**, default 8
   cents), so a stack thickens like a synth's spread. A slot frees up when its
   drone stops.
-- **repeat**: the note retriggered at a rate linear in height, **Rate** min
-  at the bottom to max at the top (default 0.25–12 per second). Each note
+- **repeat**: the note retriggered at a rate linear in height, **Rate
+  bottom** to **Rate top** (default 0.25–12 per second). Each note
   lasts 120 ms, or half the period if that is shorter.
 
 None of it is on a grid: rates are continuous and nothing aligns to the
 tempo. The drone's volume LFO is a per-note offset of Macro 4 Level (−1..0,
-about −23 dB to 0 dB), which this patch routes to Main Amplitude. Six Sines
+about −23 dB to 0 dB), which this patch routes to Main Amplitude. Depth in dB
+is converted with a curve measured on this patch: offset m scales the output
+by (1 + 0.585 m)³. Six Sines
 ignores the CLAP volume note expression. If the patch loses that route,
 drones still sound but stop pulsing.
 
@@ -102,7 +107,8 @@ p5's own loop is off (`noLoop`), and the page's single frame loop
 - `src/SliceCanvas.tsx`: the p5 screen.
 - `src/store.ts`: the document (valtio; notes, tempo, synth patch), undo
   history, and project persistence.
-- `src/App.tsx`, `src/MelodyRoll.tsx`, `src/SynthDock.tsx`: the React shell.
+- `src/App.tsx`, `src/QueuedPanel.tsx`, `src/MelodyRoll.tsx`,
+  `src/SynthDock.tsx`: the React shell.
 - `src/pianoRoll/`, `src/ui/controls/`: plaits-preview's copy of the piano
   roll and its control kit. Undo in the roll goes to the page's history
   through `hostHistory`.
