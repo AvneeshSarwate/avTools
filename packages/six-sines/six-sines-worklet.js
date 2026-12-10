@@ -49,7 +49,7 @@ class SixSinesProcessor extends AudioWorkletProcessor {
   async initialize(options) {
     if (!options.wasmBytes) throw new Error("SixSinesProcessor requires processorOptions.wasmBytes");
     this.wasm = await createSixSinesModule({ wasmBinary: new Uint8Array(options.wasmBytes) });
-    this.handle = this.wasm._sx_create(sampleRate);
+    this.handle = this.wasm._sx_create_with_voices(sampleRate, options.voices ?? 0);
     if (!this.handle) throw new Error("sx_create failed");
     if (this.wasm._sx_event_sizeof() !== EVENT_SIZE) throw new Error("unexpected sx_event ABI");
     this.buildId = this.wasm.UTF8ToString(this.wasm._sx_get_build_id());

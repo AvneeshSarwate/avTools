@@ -8,7 +8,7 @@ import p5 from "p5";
 import { useEffect, useRef } from "react";
 import { snapshot } from "valtio";
 import { onRender } from "./shared/frameLoop";
-import { engine } from "./engine";
+import { engine, type Slice } from "./engine";
 import { loopLength } from "./model";
 import { doc } from "./store";
 
@@ -66,11 +66,14 @@ function drawRoll(p: p5) {
 const DEBUG_EDGE: [number, number, number] = [120, 210, 255];
 const PLAYHEAD = "#ffffff";
 
-/** Debug view: the playing slice's left and right edges, the span between (in two parts when it wraps), and the playhead. */
+/** Debug view: each playing slice's left and right edges, the span between (in two parts when it wraps), and its playhead. */
 function drawDebug(p: p5) {
-  const slice = engine.slices.find((s) => s.playing);
-  const range = slice?.range;
-  if (!slice || !range || range.loop <= 0) return;
+  for (const slice of engine.slices) if (slice.playing) drawSliceDebug(p, slice);
+}
+
+function drawSliceDebug(p: p5, slice: Slice) {
+  const range = slice.range;
+  if (!range || range.loop <= 0) return;
   const { start, width, loop } = range;
   const toX = (beat: number) => ((((beat % loop) + loop) % loop) / loop) * p.width;
   const left = toX(start);

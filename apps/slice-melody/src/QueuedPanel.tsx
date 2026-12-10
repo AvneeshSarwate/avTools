@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, NumberBox, Toggle } from "./ui/controls/controls";
 import { QUEUED_MODES, REFERENCE_BPM, speedOf, type QueuedMode } from "./model";
-import { doc, setBpm, setDragRate, setQueued, toggleDebug } from "./store";
+import { doc, setBpm, setDragRate, setPlayMode, setQueued, toggleDebug } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -47,6 +47,19 @@ export function QueuedPanel() {
       </section>
 
       <section className="props__section">
+        <header className="props__header">Playback</header>
+        <div className="props__modes props__modes--2">
+          <Button label="queue" active={snap.playMode === "queue"} tone="select" onClick={() => setPlayMode("queue")} />
+          <Button label="together" active={snap.playMode === "together"} tone="select" onClick={() => setPlayMode("together")} />
+        </div>
+        <p className="props__text dim">
+          {snap.playMode === "queue"
+            ? "Each touch's slice waits for the ones before it."
+            : "Each touch's slice starts at once and plays over the others. A repeated pitch gets its own voice (up to 64 sounding)."}
+        </p>
+      </section>
+
+      <section className="props__section">
         <header className="props__header">Drag drops</header>
         <Row label="Rate" hint="Held and dragged, a pointer drops a touch where it is this many times a second. 0 = off.">
           <NumberBox value={snap.dragRateHz} min={0} max={60} step={0.5} unit=" /s" bar width={WIDTH} onChange={setDragRate} />
@@ -56,8 +69,8 @@ export function QueuedPanel() {
         </p>
       </section>
 
-      <section className="props__section">
-        <header className="props__header">Queued touches</header>
+      <section className={`props__section${snap.playMode === "together" ? " is-off" : ""}`}>
+        <header className="props__header">Queued touches{snap.playMode === "together" ? " (queue mode only)" : ""}</header>
         <p className="props__text">
           A touch that waits in the queue sounds the melody note under it until its own slice starts.
         </p>

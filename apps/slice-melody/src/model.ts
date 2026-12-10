@@ -9,6 +9,8 @@ import type { PianoRollNote } from "./pianoRoll/types";
 import type { SynthPatch } from "./shared/sixSines/synth";
 import splitSweepPatch from "./splitSweepPatch.json";
 
+export type PlayMode = "queue" | "together";
+
 export type QueuedMode = "none" | "drone" | "repeat";
 export const QUEUED_MODES: QueuedMode[] = ["none", "drone", "repeat"];
 
@@ -47,6 +49,11 @@ export interface SketchDoc {
   dragRateHz: number;
   /** Debug view: the playing slice's edges and a playhead on the canvas. */
   debug: boolean;
+  /**
+   * queue: a touch's slice waits for the ones before it. together: every
+   * touch's slice starts at once, alongside whatever is playing.
+   */
+  playMode: PlayMode;
 }
 
 export const DEFAULT_QUEUED: QueuedSettings = {
@@ -127,6 +134,7 @@ export function defaultDoc(): SketchDoc {
     queued: { ...DEFAULT_QUEUED },
     dragRateHz: DEFAULT_DRAG_RATE_HZ,
     debug: true,
+    playMode: "queue",
   };
 }
 

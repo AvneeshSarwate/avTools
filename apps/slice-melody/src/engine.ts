@@ -1,8 +1,9 @@
 // Runtime: the slice queue, the Six Sines engine that plays it, and the
 // quieter second engine that sounds the touches still waiting in the queue.
 //
-// A touch queues a slice. One core-timing branch (the player) plays the queue
-// in order: each slice's notes are branches that wait to their offset, sound,
+// A touch queues a slice (doc.playMode "queue"), or starts it at once in its
+// own branch ("together", so any number play over each other). One core-timing
+// branch (the player) plays the queue in order: each slice's notes are branches that wait to their offset, sound,
 // and wait out their (cut) length; a frame branch moves the slice's `progress`
 // from 0 to 1 at frame times; the player waits the slice's length, then starts
 // the next one. Timing changes this state; the canvas only reads it.
@@ -44,6 +45,13 @@ const REPEAT_GATE_SEC = 0.12;
 const dbToGain = (db: number) => 10 ** (db / 20);
 
 /**
+ * Voices per engine. Every note has its own id, so a pitch hit again while it
+ * sounds gets another voice and a note-off releases only its own; nothing is
+ * stolen until this many are sounding at once.
+ */
+const VOICES = 256;
+
+/**
  * The Macro 4 Level offset that turns a note down by `db` (<= 0) under this
  * patch's Macro 4 -> Main Amplitude route. Measured offline: offset m scales
  * the output by (1 + 0.585 m)^3 (0 -> 0 dB, -0.5 -> -9 dB, -1 -> -23 dB, the
@@ -71,8 +79,12 @@ interface QueuedVoice {
 type Branch = ReturnType<TimeContext["branch"]>;
 
 class Engine {
-  /** Queued and playing slices, in play order: the canvas draws these. */
+  /** Every slice waiting or playing: the canvas draws these. */
   readonly slices: Slice[] = [];
+  /** Slices waiting their turn, the one playing first (queue mode). */
+  private queue: Slice[] = [];
+  /** Slices playing on their own (together mode). */
+  private together = new Set<Branch>();
   private nextSliceId = 1;
   private nextNoteId = 1;
   private player: Branch | null = null;
@@ -89,13 +101,13 @@ class Engine {
   warm() {
     if (this.synth) return;
     const context = audioContext({ resume: false });
-    this.synth = new SixSinesSynth(context);
+    this.synth = new SixSinesSynth(context, () => {}, context.destination, VOICES);
     this.queuedGain = context.createGain();
     this.queuedGain.gain.value = dbToGain(doc.queued.levelDb);
     this.queuedGain.connect(context.destination);
     // The second engine after the first, so their Wasm compiles don't overlap.
     void this.synth.ready.then(() => {
-      this.queuedSynth = new SixSinesSynth(context, () => {}, this.queuedGain!);
+      this.queuedSynth = new SixSinesSynth(context, () => {}, this.queuedGain!, VOICES);
       this.queuedSynth.setPatch(snapshot(doc).synth);
     }, () => {});
     const sync = () => {
@@ -153,22 +165,39 @@ class Engine {
     this.drags.delete(pointerId);
   }
 
-  /** A touch at (x, y), 0..1 of the canvas: queue its slice. */
+  /** A touch at (x, y), 0..1 of the canvas: queue its slice, or start it now (together mode). */
   touch(x: number, y: number) {
     this.start();
     const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false };
-    const waits = this.slices.length > 0;
     this.slices.push(slice);
+    if (doc.playMode === "together") {
+      const branch = rootContext().branch(async (ctx) => {
+        await this.play(ctx, slice);
+        this.together.delete(branch);
+        this.drop(slice);
+      }, "slice");
+      this.together.add(branch);
+      return;
+    }
+    const waits = this.queue.length > 0;
+    this.queue.push(slice);
     if (waits) this.startQueued(slice);
     if (!this.player) {
       this.player = rootContext().branch(async (ctx) => {
-        while (this.slices.length) {
-          await this.play(ctx, this.slices[0]);
-          this.slices.shift();
+        while (this.queue.length) {
+          const next = this.queue[0];
+          await this.play(ctx, next);
+          this.queue.shift();
+          this.drop(next);
         }
         this.player = null;
       }, "slice player");
     }
+  }
+
+  private drop(slice: Slice) {
+    const index = this.slices.indexOf(slice);
+    if (index >= 0) this.slices.splice(index, 1);
   }
 
   private async play(ctx: TimeContext, slice: Slice) {
@@ -344,6 +373,9 @@ class Engine {
     for (const voice of this.queuedVoices.values()) voice.stop();
     this.queuedVoices.clear();
     this.droneSlots.clear();
+    for (const branch of this.together) branch.cancel();
+    this.together.clear();
+    this.queue.length = 0;
     this.slices.length = 0;
     this.held.clear();
     this.synth?.send([{ type: SixSinesEventType.allNotesOff }]);

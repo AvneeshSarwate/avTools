@@ -4,7 +4,7 @@ import { proxy, snapshot } from "valtio";
 import { createHistory } from "./shared/history";
 import { createProject } from "./shared/project";
 import type { PianoRollNote } from "./pianoRoll/types";
-import { DEFAULT_QUEUED, defaultDoc, defaultMelody, QUEUED_MODES, type QueuedSettings, type SketchDoc } from "./model";
+import { DEFAULT_QUEUED, defaultDoc, defaultMelody, QUEUED_MODES, type PlayMode, type QueuedSettings, type SketchDoc } from "./model";
 
 export const doc = proxy<SketchDoc>(defaultDoc());
 
@@ -54,6 +54,7 @@ function replaceDoc(next: SketchDoc) {
   doc.queued = next.queued;
   doc.dragRateHz = next.dragRateHz;
   doc.debug = next.debug;
+  doc.playMode = next.playMode;
   project.changed();
 }
 
@@ -121,5 +122,11 @@ export function setDragRate(hz: number) {
 export function toggleDebug() {
   history.commit(doc.debug ? "debug view off" : "debug view on", (d) => {
     d.debug = !d.debug;
+  });
+}
+
+export function setPlayMode(mode: PlayMode) {
+  history.commit(mode === "queue" ? "play: queue" : "play: together", (d) => {
+    d.playMode = mode;
   });
 }

@@ -37,6 +37,12 @@ export interface SixSinesNodeOptions {
   maxEventsPerQuantum?: number;
   queueCapacity?: number;
   readyTimeoutMs?: number;
+  /**
+   * Voices the engine is built with, 1..1024 (default 64). Only these are
+   * allocated. Set the PolyLimit parameter (id 526) up to this to use them all;
+   * a patch's PolyLimit above it is capped here.
+   */
+  voices?: number;
 }
 
 export const SixSinesEventType: Readonly<{

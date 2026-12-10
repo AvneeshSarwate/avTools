@@ -12,6 +12,9 @@ export interface SynthPatch {
 // beside each sketch page: resolve from the base URL, not the page.
 export const sixSinesAssets = () => new URL(`${import.meta.env.BASE_URL}six-sines-ui/`, location.origin);
 
+/** Main PolyLimit. */
+const POLY_LIMIT = 526;
+
 function reportError(error: unknown) {
   console.error("[Six Sines]", error);
 }
@@ -31,9 +34,21 @@ export class SixSinesSynth {
    * `onPresetLoaded` runs after a preset load, which silences every voice in
    * the engine. `output` is where it plays (the context's destination by default).
    */
-  constructor(context: AudioContext, private readonly onPresetLoaded: () => void = () => {}, output: AudioNode = context.destination) {
+  /**
+   * `voices`: how many voices the engine is built with (default 64, up to 1024).
+   * PolyLimit (id 526) is then held at that on top of every patch, so a patch's
+   * own limit (64 in the init preset) can't cap it.
+   */
+  constructor(
+    context: AudioContext,
+    private readonly onPresetLoaded: () => void = () => {},
+    output: AudioNode = context.destination,
+    private readonly voices?: number,
+  ) {
     const assets = sixSinesAssets();
+    this.wanted = this.withOverrides(this.wanted);
     this.ready = SixSinesNode.create(context, {
+      voices,
       workletUrl: new URL("six-sines-worklet.js", assets),
       wasmUrl: new URL("six-sines.wasm", assets),
       presetUrl: new URL("init.sxsnp", assets),
@@ -59,8 +74,12 @@ export class SixSinesSynth {
     return this.node !== null && this.configured;
   }
 
+  private withOverrides(patch: SynthPatch): SynthPatch {
+    return this.voices ? { ...patch, parameters: { ...patch.parameters, [POLY_LIMIT]: this.voices } } : patch;
+  }
+
   setPatch(patch: SynthPatch) {
-    this.wanted = patch;
+    this.wanted = this.withOverrides(patch);
     if (this.node) this.configure(false);
   }
 

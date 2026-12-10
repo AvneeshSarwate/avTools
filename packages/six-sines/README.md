@@ -77,6 +77,11 @@ undoLabel?, redoLabel? }`: the editor's undo/redo buttons and ⌘/Ctrl Z then
 dispatch `history-request` (`detail.action`: `"undo"` or `"redo"`) instead of
 using the editor's own history. `null` (the default) keeps the editor's own.
 
+`SixSinesNode.create(context, { voices })` sets how many voices the engine is built
+with, 1..1024 (default 64; only those are allocated, Wasm `sx_create_with_voices`).
+PolyLimit (id 526, range 1..1024, default 64) still applies inside that, so raise
+it too to use them all.
+
 `stats()` includes `activeVoiceCount`, the voices sounding (held or releasing),
 for activity displays.
 `getPreset()` incorporates current parameter values into native `.sxsnp` XML.

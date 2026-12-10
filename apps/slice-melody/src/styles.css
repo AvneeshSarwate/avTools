@@ -24,6 +24,7 @@ body { background: var(--c-base); color: var(--c-text); font-size: 12px; }
 .props__header { font-weight: 600; font-size: 13px; letter-spacing: 0.04em; }
 .props__text { margin: 0; line-height: 1.45; }
 .props__modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.props__modes--2 { grid-template-columns: repeat(2, 1fr); }
 .props__modes .ui-button { width: 100%; justify-content: center; }
 .props__row { display: grid; grid-template-columns: 88px 1fr; align-items: center; gap: 8px; }
 .props__label { color: var(--c-text-dim); white-space: nowrap; }

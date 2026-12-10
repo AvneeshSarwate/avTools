@@ -147,6 +147,7 @@
       "repeatMaxHz": 12
     },
     "dragRateHz": 8,
-    "debug": true
+    "debug": true,
+    "playMode": "queue"
   }
 }

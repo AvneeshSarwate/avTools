@@ -866,7 +866,7 @@
       "group": "Main",
       "type": 1,
       "min": 1.0,
-      "max": 64.0,
+      "max": 1024.0,
       "default": 64.0,
       "scale": 0,
       "unit": "",

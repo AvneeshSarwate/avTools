@@ -27,6 +27,17 @@ The screen is a simplified piano roll of the melody, drawn with p5. A touch
   half note at the bottom (`sliceWidthBeats` in `src/model.ts`: equal height
   per halving). Neither axis is quantized.
 
+**Playback** (properties panel): **queue** (default) plays each touch's slice
+after the ones before it. **together** starts every touch's slice at once, in
+its own core-timing branch, over whatever is already playing. Notes never
+steal each other: every note has its own id, so a pitch hit again while it
+sounds gets another voice, and a note-off releases only its own (checked
+against the engine offline). Each engine is built with 256 voices (`VOICES` in `src/engine.ts`, through
+`SixSinesNode.create({ voices })`), and PolyLimit is held at 256 on top of the
+patch, so the editor's PolyLimit knob has no effect here. Queued-touch sounds only apply to the
+queue. Switching mode keeps what is playing: the rest of a queue still plays
+in order.
+
 **Debug view** (properties panel or D, default on) draws the playing slice
 on the canvas: its left and right edges, the span between (in two parts when
 it wraps past the loop end), and a playhead at its progress.

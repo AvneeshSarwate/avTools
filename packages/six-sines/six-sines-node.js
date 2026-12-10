@@ -73,6 +73,7 @@ export class SixSinesNode {
         maxFrames: options.maxFrames,
         maxEventsPerQuantum: options.maxEventsPerQuantum,
         queueCapacity: options.queueCapacity,
+        voices: options.voices,
       },
     });
     const synth = new SixSinesNode(context, audioNode);

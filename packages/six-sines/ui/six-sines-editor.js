@@ -3770,7 +3770,7 @@ var Oo = {
 			group: "Main",
 			type: 1,
 			min: 1,
-			max: 64,
+			max: 1024,
 			default: 64,
 			scale: 0,
 			unit: "",
