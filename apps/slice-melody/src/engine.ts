@@ -16,6 +16,9 @@
 //           they stack up like a synth's spread. Each LFO's phase starts at
 //           its own touch: nothing is on a grid.
 //   repeat  the note retriggered at a rate that goes with the height.
+// The tempo scales both (rates are set at REFERENCE_BPM), read live: a tempo
+// change speeds up drones and repeats already sounding, without a jump in
+// phase (the LFO's phase is integrated frame to frame).
 // The volume LFO is a per-note offset of Macro 4 Level, which the patch routes
 // to Main Amplitude (-1..0 is about -23 dB..0 dB, so depth tops out near 23 dB;
 // Six Sines ignores the CLAP volume expression). If the patch loses that route, drones still sound but
@@ -26,7 +29,7 @@ import type { TimeContext } from "@avtools/core-timing";
 import { audioContext } from "./shared/audio";
 import { asBrowser, rootContext } from "./shared/clock";
 import { SixSinesSynth } from "./shared/sixSines/synth";
-import { loopLength, pitchAt, rateAt, sliceNotes, sliceWidthBeats, type QueuedMode } from "./model";
+import { loopLength, pitchAt, rateAt, sliceNotes, sliceWidthBeats, speedOf, type QueuedMode } from "./model";
 import { doc } from "./store";
 
 const NOTE_VELOCITY = 0.8;
@@ -35,7 +38,7 @@ const AUDITION_SEC = 0.22;
 const MIN_FRAGMENT_SEC = 0.015;
 /** Macro 4 Level: the per-note volume offset for drones. */
 const MACRO_4_LEVEL = 40750;
-/** repeat: a note's length, at most half its period. */
+/** repeat: a note's length at the reference tempo, at most half its period. */
 const REPEAT_GATE_SEC = 0.12;
 
 const dbToGain = (db: number) => 10 ** (db / 20);
@@ -210,12 +213,15 @@ class Engine {
     ]);
     const lfo = rootContext().branch(async (ctx) => {
       const frames = asBrowser(ctx);
-      const t0 = ctx.time;
+      let last = ctx.time;
+      let phase = 0;
       let sent = 0;
       while (true) {
         await frames.waitFrame();
+        phase += rateHz * speedOf(doc.bpm) * (frames.time - last);
+        last = frames.time;
         // 0 at the peak, 1 at the trough
-        const dip = 0.5 - 0.5 * Math.cos(2 * Math.PI * rateHz * (frames.time - t0));
+        const dip = 0.5 - 0.5 * Math.cos(2 * Math.PI * phase);
         // Read each frame, so a depth change reaches drones already sounding
         const value = macroForDb(-doc.queued.depthDb * dip);
         if (Math.abs(value - sent) < 0.002) continue;
@@ -235,10 +241,12 @@ class Engine {
   private repeat(key: number, rateHz: number): QueuedVoice {
     const synth = this.queuedSynth;
     let sounding: number | null = null;
-    const period = 1 / rateHz;
-    const gate = Math.min(REPEAT_GATE_SEC, period / 2);
     const loop = rootContext().branch(async (ctx) => {
       while (true) {
+        // The tempo is read per note, so a change applies from the next one.
+        const speed = speedOf(doc.bpm);
+        const period = 1 / (rateHz * speed);
+        const gate = Math.min(REPEAT_GATE_SEC / speed, period / 2);
         sounding = this.noteOn(synth, key);
         await ctx.waitSec(gate);
         this.noteOff(synth, sounding, key);

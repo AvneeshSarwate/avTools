@@ -84,6 +84,13 @@ const OCTAVES = 2;
 export type TimedNote = Pick<PianoRollNote, "pitch" | "position" | "duration">;
 
 export const DEFAULT_BPM = 100;
+/**
+ * The tempo the queued rates are given at. The tempo scales every speed: the
+ * slices (their lengths are in beats), the drone LFOs and the repeats (set in
+ * Hz / per second at this tempo; 200 bpm plays them twice as fast).
+ */
+export const REFERENCE_BPM = 100;
+export const speedOf = (bpm: number) => bpm / REFERENCE_BPM;
 export const VELOCITY = 100;
 
 export function defaultMelody(): PianoRollNote[] {

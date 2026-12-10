@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
-import { Button, Field, NumberBox } from "./ui/controls/controls";
+import { Button } from "./ui/controls/controls";
 import { ProjectControls } from "./shared/ProjectControls";
 import { engine } from "./engine";
 import { MAX_SLICE_BEATS, MIN_SLICE_BEATS } from "./model";
@@ -8,7 +8,7 @@ import { QueuedPanel } from "./QueuedPanel";
 import { MelodyRoll } from "./MelodyRoll";
 import { SliceCanvas } from "./SliceCanvas";
 import { SynthDock } from "./SynthDock";
-import { cycleQueuedMode, doc, history, loadDoc, project, rememberDevView, resetMelody, setBpm, ui } from "./store";
+import { cycleQueuedMode, doc, history, loadDoc, project, rememberDevView, resetMelody, ui } from "./store";
 
 // --- fullscreen (as split-sweep) ---------------------------------------------------
 type WebkitDocument = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> };
@@ -94,7 +94,6 @@ function HistoryStatus() {
 }
 
 function Editor() {
-  const snap = useSnapshot(doc);
   const [stageRef, stage] = useBoxSize<HTMLDivElement>();
   return (
     <div className="editor">
@@ -116,9 +115,6 @@ function Editor() {
       <section className="melody">
         <header className="melody__bar">
           <span className="melody__title">Melody</span>
-          <Field label="Tempo" title="Beats (quarter notes) per minute">
-            <NumberBox value={snap.bpm} min={20} max={300} step={1} unit="bpm" bar width={90} onChange={setBpm} />
-          </Field>
           <span className="dim">slices wrap at the loop end (the end of the last note) · {MAX_SLICE_BEATS / MIN_SLICE_BEATS}× range</span>
           <span className="spacer" />
           <Button label="Reset melody" onClick={resetMelody} title="Two octaves of C major, 8ths and 16ths" />

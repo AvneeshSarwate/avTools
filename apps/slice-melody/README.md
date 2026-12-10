@@ -59,8 +59,13 @@ presentation corner, or with Q:
   bottom** to **Rate top** (default 0.25–12 per second). Each note
   lasts 120 ms, or half the period if that is shorter.
 
+The tempo (top of the properties panel) scales every speed: the slices
+(their lengths are in beats), the drone LFOs and the repeats. Their rates are
+set as they run at 100 bpm, so 200 bpm doubles them. A tempo change reaches
+drones and repeats already sounding, without a jump in an LFO's phase.
+
 None of it is on a grid: rates are continuous and nothing aligns to the
-tempo. The drone's volume LFO is a per-note offset of Macro 4 Level (−1..0,
+beat. The drone's volume LFO is a per-note offset of Macro 4 Level (−1..0,
 about −23 dB to 0 dB), which this patch routes to Main Amplitude. Depth in dB
 is converted with a curve measured on this patch: offset m scales the output
 by (1 + 0.585 m)³. Six Sines
@@ -70,8 +75,7 @@ drones still sound but stop pulsing.
 **Present** (the default view) is the canvas alone, filling the window, with
 **fullscreen** and **edit** in the corner, plus the queued-sound toggle. **Edit** adds a top bar (undo/redo,
 project chooser, save, export/import), the melody in a piano roll (editable;
-**Reset melody** brings back the scale), the tempo (default 100 bpm), and the
-full Six Sines editor. Playing works in both views.
+**Reset melody** brings back the scale), the full Six Sines editor. Playing works in both views.
 
 ## Sound
 

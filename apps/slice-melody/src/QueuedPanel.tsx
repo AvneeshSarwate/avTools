@@ -3,8 +3,8 @@
 import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, NumberBox } from "./ui/controls/controls";
-import { QUEUED_MODES, type QueuedMode } from "./model";
-import { doc, setQueued } from "./store";
+import { QUEUED_MODES, REFERENCE_BPM, speedOf, type QueuedMode } from "./model";
+import { doc, setBpm, setQueued } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -24,9 +24,21 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 }
 
 export function QueuedPanel() {
-  const q = useSnapshot(doc).queued;
+  const snap = useSnapshot(doc);
+  const q = snap.queued;
+  const speed = speedOf(snap.bpm);
   return (
     <aside className="props">
+      <section className="props__section">
+        <header className="props__header">Tempo</header>
+        <Row label="Tempo" hint="Scales every speed: slice lengths, drone pulses and repeats">
+          <NumberBox value={snap.bpm} min={20} max={300} step={1} unit=" bpm" bar width={WIDTH} onChange={setBpm} />
+        </Row>
+        <p className="props__text dim">
+          Scales everything: slices, drone pulses and repeats. The rates below are at {REFERENCE_BPM} bpm, so they run ×{speed.toFixed(2)} now.
+        </p>
+      </section>
+
       <section className="props__section">
         <header className="props__header">Queued touches</header>
         <p className="props__text">
