@@ -1,0 +1,294 @@
+// Runtime: the slice queue, the Six Sines engine that plays it, and the
+// quieter second engine that sounds the touches still waiting in the queue.
+//
+// A touch queues a slice. One core-timing branch (the player) plays the queue
+// in order: each slice's notes are branches that wait to their offset, sound,
+// and wait out their (cut) length; a frame branch moves the slice's `progress`
+// from 0 to 1 at frame times; the player waits the slice's length, then starts
+// the next one. Timing changes this state; the canvas only reads it.
+//
+// Queued sounds (doc.queued.mode): a touch that has to wait sounds the melody
+// note under its x from the moment it is queued until its slice starts.
+//   drone   the note held, its volume on a sine LFO whose rate goes with the
+//           touch's height. Drones on the same pitch are detuned, each one
+//           further out than the last (0, +s, -s, +2s, -2s ... cents), so
+//           they stack up like a synth's spread. Each LFO's phase starts at
+//           its own touch: nothing is on a grid.
+//   repeat  the note retriggered at a rate that goes with the height.
+// The volume LFO is a per-note offset of Macro 4 Level, which the patch routes
+// to Main Amplitude (-1..0 is about -23 dB..0 dB; Six Sines ignores the CLAP
+// volume expression). If the patch loses that route, drones still sound but
+// stop pulsing.
+import { snapshot, subscribe } from "valtio";
+import { ClapNoteExpression, SixSinesEventType } from "../../../packages/six-sines/six-sines-node.js";
+import type { TimeContext } from "@avtools/core-timing";
+import { audioContext } from "./shared/audio";
+import { asBrowser, rootContext } from "./shared/clock";
+import { SixSinesSynth } from "./shared/sixSines/synth";
+import { loopLength, pitchAt, rateAt, sliceNotes, sliceWidthBeats, type QueuedMode } from "./model";
+import { doc } from "./store";
+
+const NOTE_VELOCITY = 0.8;
+const AUDITION_SEC = 0.22;
+/** A note cut by a slice edge down to less than this is a click, not a note: skipped. */
+const MIN_FRAGMENT_SEC = 0.015;
+/** Macro 4 Level: the per-note volume offset for drones. */
+const MACRO_4_LEVEL = 40750;
+/** repeat: a note's length, at most half its period. */
+const REPEAT_GATE_SEC = 0.12;
+
+const dbToGain = (db: number) => 10 ** (db / 20);
+
+export interface Slice {
+  id: number;
+  /** Where it was touched, 0..1 across and down the canvas: the dot. */
+  x: number;
+  y: number;
+  /** 0 until it starts playing, then up to 1 at its end. */
+  progress: number;
+  playing: boolean;
+}
+
+interface QueuedVoice {
+  stop(): void;
+}
+
+type Branch = ReturnType<TimeContext["branch"]>;
+
+class Engine {
+  /** Queued and playing slices, in play order: the canvas draws these. */
+  readonly slices: Slice[] = [];
+  private nextSliceId = 1;
+  private nextNoteId = 1;
+  private player: Branch | null = null;
+  private synth: SixSinesSynth | null = null;
+  /** The queued touches' engine, behind its own (quiet) gain. */
+  private queuedSynth: SixSinesSynth | null = null;
+  private queuedGain: GainNode | null = null;
+  private queuedVoices = new Map<Slice, QueuedVoice>();
+  /** Detune slots taken by drones, per key. */
+  private droneSlots = new Map<number, Set<number>>();
+  private queuedMode: QueuedMode = doc.queued.mode;
+
+  /** Load the engines before any gesture (the context starts suspended), so the first touch doesn't wait on Wasm. */
+  warm() {
+    if (this.synth) return;
+    const context = audioContext({ resume: false });
+    this.synth = new SixSinesSynth(context);
+    this.queuedGain = context.createGain();
+    this.queuedGain.gain.value = dbToGain(doc.queued.levelDb);
+    this.queuedGain.connect(context.destination);
+    // The second engine after the first, so their Wasm compiles don't overlap.
+    void this.synth.ready.then(() => {
+      this.queuedSynth = new SixSinesSynth(context, () => {}, this.queuedGain!);
+      this.queuedSynth.setPatch(snapshot(doc).synth);
+    }, () => {});
+    const sync = () => {
+      const patch = snapshot(doc).synth;
+      this.synth?.setPatch(patch);
+      this.queuedSynth?.setPatch(patch);
+      this.queuedGain?.gain.setTargetAtTime(dbToGain(doc.queued.levelDb), context.currentTime, 0.03);
+      if (doc.queued.mode !== this.queuedMode) {
+        this.queuedMode = doc.queued.mode;
+        this.restartQueued();
+      }
+    };
+    sync();
+    subscribe(doc, sync);
+  }
+
+  /** From a gesture: start the audio context. */
+  start() {
+    this.warm();
+    audioContext();
+  }
+
+  /** A touch at (x, y), 0..1 of the canvas: queue its slice. */
+  touch(x: number, y: number) {
+    this.start();
+    const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false };
+    const waits = this.slices.length > 0;
+    this.slices.push(slice);
+    if (waits) this.startQueued(slice);
+    if (!this.player) {
+      this.player = rootContext().branch(async (ctx) => {
+        while (this.slices.length) {
+          await this.play(ctx, this.slices[0]);
+          this.slices.shift();
+        }
+        this.player = null;
+      }, "slice player");
+    }
+  }
+
+  private async play(ctx: TimeContext, slice: Slice) {
+    this.stopQueued(slice);
+    // Read the melody and tempo when the slice starts, so edits apply to what is queued.
+    const notes = snapshot(doc).notes;
+    const loop = loopLength(notes);
+    const width = sliceWidthBeats(slice.y);
+    const start = slice.x * loop - width / 2;
+    const secPerBeat = 60 / doc.bpm;
+    const duration = width * secPerBeat;
+    const t0 = ctx.time;
+    slice.playing = true;
+
+    for (const note of sliceNotes(notes, loop, start, width)) {
+      if (note.duration * secPerBeat < MIN_FRAGMENT_SEC) continue;
+      ctx.branch(async (n) => {
+        await n.waitSec(note.offset * secPerBeat);
+        const id = this.noteOn(this.synth, note.pitch);
+        await n.waitSec(note.duration * secPerBeat);
+        this.noteOff(this.synth, id, note.pitch);
+      }, "slice note");
+    }
+    const fade = ctx.branch(async (a) => {
+      const frames = asBrowser(a);
+      while (true) {
+        await frames.waitFrame();
+        slice.progress = Math.min(1, (frames.time - t0) / duration);
+      }
+    }, "slice fade");
+
+    await ctx.waitSec(duration);
+    fade.cancel();
+    slice.progress = 1;
+  }
+
+  // --- queued touches ----------------------------------------------------------
+
+  private startQueued(slice: Slice) {
+    const settings = doc.queued;
+    if (settings.mode === "none" || this.queuedVoices.has(slice)) return;
+    const key = pitchAt(snapshot(doc).notes, slice.x);
+    if (key === null) return;
+    const voice = settings.mode === "drone"
+      ? this.drone(key, rateAt(slice.y, settings.lfoMinHz, settings.lfoMaxHz), settings.spreadCents)
+      : this.repeat(key, rateAt(slice.y, settings.repeatMinHz, settings.repeatMaxHz));
+    this.queuedVoices.set(slice, voice);
+  }
+
+  private stopQueued(slice: Slice) {
+    this.queuedVoices.get(slice)?.stop();
+    this.queuedVoices.delete(slice);
+  }
+
+  /** The mode changed: every waiting touch switches to the new sound. */
+  private restartQueued() {
+    for (const voice of this.queuedVoices.values()) voice.stop();
+    this.queuedVoices.clear();
+    for (const slice of this.slices) if (!slice.playing) this.startQueued(slice);
+  }
+
+  private drone(key: number, rateHz: number, spreadCents: number): QueuedVoice {
+    const synth = this.queuedSynth;
+    const taken = this.droneSlots.get(key) ?? new Set<number>();
+    this.droneSlots.set(key, taken);
+    let slot = 0;
+    while (taken.has(slot)) slot++;
+    taken.add(slot);
+    // 0, +1, -1, +2, -2 ... spreads
+    const detune = slot === 0 ? 0 : (slot % 2 ? 1 : -1) * Math.ceil(slot / 2) * spreadCents / 100;
+
+    const noteId = this.nextNoteId++;
+    const identity = { noteId, port: 0, channel: 0, key };
+    // Starts at the LFO's trough (silent end), so it swells in.
+    synth?.send([
+      { type: SixSinesEventType.noteOn, ...identity, value: NOTE_VELOCITY },
+      { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.tuning, value: detune },
+      { type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_4_LEVEL, value: -1 },
+    ]);
+    const lfo = rootContext().branch(async (ctx) => {
+      const frames = asBrowser(ctx);
+      const t0 = ctx.time;
+      let sent = -1;
+      while (true) {
+        await frames.waitFrame();
+        const level = 0.5 - 0.5 * Math.cos(2 * Math.PI * rateHz * (frames.time - t0));
+        if (Math.abs(level - sent) < 0.002) continue;
+        sent = level;
+        synth?.send([{ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_4_LEVEL, value: level - 1 }]);
+      }
+    }, "queued drone");
+    return {
+      stop: () => {
+        lfo.cancel();
+        this.noteOff(synth, noteId, key);
+        taken.delete(slot);
+      },
+    };
+  }
+
+  private repeat(key: number, rateHz: number): QueuedVoice {
+    const synth = this.queuedSynth;
+    let sounding: number | null = null;
+    const period = 1 / rateHz;
+    const gate = Math.min(REPEAT_GATE_SEC, period / 2);
+    const loop = rootContext().branch(async (ctx) => {
+      while (true) {
+        sounding = this.noteOn(synth, key);
+        await ctx.waitSec(gate);
+        this.noteOff(synth, sounding, key);
+        sounding = null;
+        await ctx.waitSec(period - gate);
+      }
+    }, "queued repeat");
+    return {
+      stop: () => {
+        loop.cancel();
+        if (sounding !== null) this.noteOff(synth, sounding, key);
+        sounding = null;
+      },
+    };
+  }
+
+  // --- notes ---------------------------------------------------------------------
+
+  private noteOn(synth: SixSinesSynth | null, key: number): number {
+    const noteId = this.nextNoteId++;
+    synth?.send([{ type: SixSinesEventType.noteOn, noteId, port: 0, channel: 0, key, value: NOTE_VELOCITY }]);
+    return noteId;
+  }
+
+  private noteOff(synth: SixSinesSynth | null, noteId: number, key: number) {
+    synth?.send([{ type: SixSinesEventType.noteOff, noteId, port: 0, channel: 0, key, value: 0 }]);
+  }
+
+  /** A short note (piano roll clicks). */
+  audition(pitch: number) {
+    this.start();
+    rootContext().branch(async (ctx) => {
+      const id = this.noteOn(this.synth, pitch);
+      await ctx.waitSec(AUDITION_SEC);
+      this.noteOff(this.synth, id, pitch);
+    }, "audition");
+  }
+
+  private held = new Map<number, number>();
+
+  /** The roll's keyboard column: held while pressed. */
+  key(pitch: number, on: boolean) {
+    this.start();
+    const id = this.held.get(pitch);
+    if (id !== undefined) {
+      this.noteOff(this.synth, id, pitch);
+      this.held.delete(pitch);
+    }
+    if (on) this.held.set(pitch, this.noteOn(this.synth, pitch));
+  }
+
+  /** Stop everything: the queue empties and every note is released. */
+  panic() {
+    this.player?.cancel();
+    this.player = null;
+    for (const voice of this.queuedVoices.values()) voice.stop();
+    this.queuedVoices.clear();
+    this.droneSlots.clear();
+    this.slices.length = 0;
+    this.held.clear();
+    this.synth?.send([{ type: SixSinesEventType.allNotesOff }]);
+    this.queuedSynth?.send([{ type: SixSinesEventType.allNotesOff }]);
+  }
+}
+
+export const engine = new Engine();

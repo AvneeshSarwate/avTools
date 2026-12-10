@@ -1,0 +1,40 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--c-base); color: var(--c-text); font-size: 12px; }
+.dim { color: var(--c-text-dim); }
+.spacer { flex: 1; }
+.loading { padding: 24px; color: var(--c-text-dim); }
+
+.slice-canvas { display: block; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.slice-canvas-host { line-height: 0; }
+
+/* Editor: top bar, canvas, melody roll, synth. */
+.editor { display: flex; flex-direction: column; min-height: 100vh; }
+.topbar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--c-surface-1); border-bottom: 1px solid var(--c-line); flex-wrap: wrap; }
+.topbar__title { font-weight: 600; letter-spacing: 0.04em; margin-right: 6px; }
+.project-controls { display: flex; align-items: center; gap: 6px; }
+.project-controls__status { display: flex; align-items: center; gap: 5px; color: var(--c-text-dim); font-variant-numeric: tabular-nums; width: 9.5rem; flex: none; white-space: nowrap; overflow: hidden; }
+.stage { flex: none; height: 42vh; min-height: 240px; overflow: hidden; }
+.melody { flex: none; border-top: 1px solid var(--c-line); background: var(--c-surface-1); }
+.melody__bar { display: flex; align-items: center; gap: 10px; padding: 5px 12px; background: var(--c-surface-2); }
+.melody__title { font-weight: 600; }
+.melody__bar { flex-wrap: wrap; }
+.mode-switch { display: flex; gap: 2px; }
+.roll-frame { display: block; padding: 6px 12px 10px; }
+
+.synth-dock { flex: 1; display: flex; flex-direction: column; border-top: 1px solid var(--c-line); background: #18181a; }
+.synth-dock__bar { display: flex; align-items: center; gap: 10px; padding: 5px 12px; background: var(--c-surface-2); }
+.synth-dock__title { font-weight: 600; }
+.synth-dock__editor { overflow-x: auto; }
+/* The editor is laid out for ~1180px; shown at 60% (CSS zoom keeps its pointer math right). */
+.six-sines-panel six-sines-editor { display: block; zoom: 0.6; min-width: 1180px; }
+
+/* Presentation: the canvas alone, filling the window. */
+.present { position: fixed; inset: 0; background: #000; overflow: hidden; }
+.present__controls { position: absolute; top: 8px; right: 12px; display: flex; gap: 4px; }
+.present__button {
+  background: transparent; border: none; padding: 4px 6px;
+  color: rgba(255, 255, 255, 0.55); font: 500 13px/1 "Inter", ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.present__button:hover { color: #fff; text-decoration: underline; }

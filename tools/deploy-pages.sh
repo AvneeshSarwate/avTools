@@ -15,7 +15,7 @@ set -euo pipefail
 # music-runners and visual-nodes also build as static sites, but their tldraw
 # canvases need a licence key once deployed; add them here when the key is in
 # place.
-APPS=(fm-explainer sketches plaits-preview)
+APPS=(fm-explainer sketches plaits-preview slice-melody)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="$ROOT/.pages-build"
