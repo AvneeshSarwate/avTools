@@ -12,11 +12,12 @@
 // note under its x from the moment it is queued until its slice starts.
 //   drone   the note held, its volume on a sine LFO whose rate goes with the
 //           touch's height, from the level down by `depthDb` and back,
-//           starting at the top (audible from the touch). Drones on the same pitch are detuned, each one
-//           further out than the last (0, +s, -s, +2s, -2s ... cents), so
-//           they stack up like a synth's spread. Each LFO's phase starts at
+//           starting at the top (audible from the touch). Each LFO's phase starts at
 //           its own touch: nothing is on a grid.
 //   repeat  the note retriggered at a rate that goes with the height.
+// Spread: every note (slice notes on the main engine, drones and repeats on
+// the queued one) takes the lowest free slot on its key on that engine, so
+// same-pitch voices sounding at once fan out in detune and pan (spreadOn).
 // The tempo scales both (rates are set at REFERENCE_BPM), read live: a tempo
 // change speeds up drones and repeats already sounding, without a jump in
 // phase (the LFO's phase is integrated frame to frame).
@@ -30,7 +31,7 @@ import type { TimeContext } from "@avtools/core-timing";
 import { audioContext } from "./shared/audio";
 import { asBrowser, rootContext } from "./shared/clock";
 import { SixSinesSynth } from "./shared/sixSines/synth";
-import { loopLength, pitchAt, rateAt, sliceNotes, sliceWidthBeats, speedOf, type QueuedMode } from "./model";
+import { loopLength, pitchAt, rateAt, sliceNotes, sliceWidthBeats, speedOf, spreadOffsets, type QueuedMode } from "./model";
 import { doc } from "./store";
 
 const NOTE_VELOCITY = 0.8;
@@ -76,6 +77,11 @@ interface QueuedVoice {
   stop(): void;
 }
 
+interface SpreadNote {
+  identity: { noteId: number; port: number; channel: number; key: number };
+  release(): void;
+}
+
 type Branch = ReturnType<TimeContext["branch"]>;
 
 class Engine {
@@ -93,8 +99,9 @@ class Engine {
   private queuedSynth: SixSinesSynth | null = null;
   private queuedGain: GainNode | null = null;
   private queuedVoices = new Map<Slice, QueuedVoice>();
-  /** Detune slots taken by drones, per key. */
-  private droneSlots = new Map<number, Set<number>>();
+  /** Spread slots in use, per key, on each engine (see SpreadNote). */
+  private mainSlots = new Map<number, Set<number>>();
+  private queuedSlots = new Map<number, Set<number>>();
   private queuedMode: QueuedMode = doc.queued.mode;
 
   /** Load the engines before any gesture (the context starts suspended), so the first touch doesn't wait on Wasm. */
@@ -217,9 +224,9 @@ class Engine {
       if (note.duration * secPerBeat < MIN_FRAGMENT_SEC) continue;
       ctx.branch(async (n) => {
         await n.waitSec(note.offset * secPerBeat);
-        const id = this.noteOn(this.synth, note.pitch);
+        const voice = this.spreadOn(this.synth, this.mainSlots, note.pitch);
         await n.waitSec(note.duration * secPerBeat);
-        this.noteOff(this.synth, id, note.pitch);
+        voice.release();
       }, "slice note");
     }
     const fade = ctx.branch(async (a) => {
@@ -243,7 +250,7 @@ class Engine {
     const key = pitchAt(snapshot(doc).notes, slice.x);
     if (key === null) return;
     const voice = settings.mode === "drone"
-      ? this.drone(key, rateAt(slice.y, settings.lfoMinHz, settings.lfoMaxHz), settings.spreadCents)
+      ? this.drone(key, rateAt(slice.y, settings.lfoMinHz, settings.lfoMaxHz))
       : this.repeat(key, rateAt(slice.y, settings.repeatMinHz, settings.repeatMaxHz));
     this.queuedVoices.set(slice, voice);
   }
@@ -260,24 +267,11 @@ class Engine {
     for (const slice of this.slices) if (!slice.playing) this.startQueued(slice);
   }
 
-  private drone(key: number, rateHz: number, spreadCents: number): QueuedVoice {
+  private drone(key: number, rateHz: number): QueuedVoice {
     const synth = this.queuedSynth;
-    const taken = this.droneSlots.get(key) ?? new Set<number>();
-    this.droneSlots.set(key, taken);
-    let slot = 0;
-    while (taken.has(slot)) slot++;
-    taken.add(slot);
-    // 0, +1, -1, +2, -2 ... spreads
-    const detune = slot === 0 ? 0 : (slot % 2 ? 1 : -1) * Math.ceil(slot / 2) * spreadCents / 100;
-
-    const noteId = this.nextNoteId++;
-    const identity = { noteId, port: 0, channel: 0, key };
-    // Starts at the LFO's peak, so the touch is heard at once.
-    synth?.send([
-      { type: SixSinesEventType.noteOn, ...identity, value: NOTE_VELOCITY },
-      { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.tuning, value: detune },
-      { type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_4_LEVEL, value: 0 },
-    ]);
+    // Starts at the LFO's peak (Macro 4 offset 0), so the touch is heard at once.
+    const voice = this.spreadOn(synth, this.queuedSlots, key);
+    const identity = voice.identity;
     const lfo = rootContext().branch(async (ctx) => {
       const frames = asBrowser(ctx);
       let last = ctx.time;
@@ -299,24 +293,23 @@ class Engine {
     return {
       stop: () => {
         lfo.cancel();
-        this.noteOff(synth, noteId, key);
-        taken.delete(slot);
+        voice.release();
       },
     };
   }
 
   private repeat(key: number, rateHz: number): QueuedVoice {
     const synth = this.queuedSynth;
-    let sounding: number | null = null;
+    let sounding: SpreadNote | null = null;
     const loop = rootContext().branch(async (ctx) => {
       while (true) {
         // The tempo is read per note, so a change applies from the next one.
         const speed = speedOf(doc.bpm);
         const period = 1 / (rateHz * speed);
         const gate = Math.min(REPEAT_GATE_SEC / speed, period / 2);
-        sounding = this.noteOn(synth, key);
+        sounding = this.spreadOn(synth, this.queuedSlots, key);
         await ctx.waitSec(gate);
-        this.noteOff(synth, sounding, key);
+        sounding.release();
         sounding = null;
         await ctx.waitSec(period - gate);
       }
@@ -324,13 +317,45 @@ class Engine {
     return {
       stop: () => {
         loop.cancel();
-        if (sounding !== null) this.noteOff(synth, sounding, key);
+        sounding?.release();
         sounding = null;
       },
     };
   }
 
   // --- notes ---------------------------------------------------------------------
+
+  /**
+   * A note that takes the lowest free spread slot on its key (on that engine),
+   * detuned and panned by it (spreadOffsets, read from doc.spread when it
+   * starts), and gives the slot back on release. One voice on a pitch is slot 0:
+   * centred and in tune.
+   */
+  private spreadOn(synth: SixSinesSynth | null, slots: Map<number, Set<number>>, key: number): SpreadNote {
+    const taken = slots.get(key) ?? new Set<number>();
+    slots.set(key, taken);
+    let slot = 0;
+    while (taken.has(slot)) slot++;
+    taken.add(slot);
+    const { tuning, pan } = spreadOffsets(slot, doc.spread);
+    const noteId = this.nextNoteId++;
+    const identity = { noteId, port: 0, channel: 0, key };
+    synth?.send([
+      { type: SixSinesEventType.noteOn, ...identity, value: NOTE_VELOCITY },
+      { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.tuning, value: tuning },
+      { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.pan, value: pan },
+    ]);
+    let released = false;
+    return {
+      identity,
+      release: () => {
+        if (released) return;
+        released = true;
+        this.noteOff(synth, noteId, key);
+        taken.delete(slot);
+      },
+    };
+  }
 
   private noteOn(synth: SixSinesSynth | null, key: number): number {
     const noteId = this.nextNoteId++;
@@ -372,7 +397,8 @@ class Engine {
     this.player = null;
     for (const voice of this.queuedVoices.values()) voice.stop();
     this.queuedVoices.clear();
-    this.droneSlots.clear();
+    this.mainSlots.clear();
+    this.queuedSlots.clear();
     for (const branch of this.together) branch.cancel();
     this.together.clear();
     this.queue.length = 0;

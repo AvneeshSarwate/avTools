@@ -4,7 +4,7 @@ import { proxy, snapshot } from "valtio";
 import { createHistory } from "./shared/history";
 import { createProject } from "./shared/project";
 import type { PianoRollNote } from "./pianoRoll/types";
-import { DEFAULT_QUEUED, defaultDoc, defaultMelody, QUEUED_MODES, type PlayMode, type QueuedSettings, type SketchDoc } from "./model";
+import { DEFAULT_QUEUED, DEFAULT_SPREAD, defaultDoc, defaultMelody, QUEUED_MODES, type PlayMode, type QueuedSettings, type SketchDoc, type SpreadSettings } from "./model";
 
 export const doc = proxy<SketchDoc>(defaultDoc());
 
@@ -41,7 +41,7 @@ export const project = createProject<SketchDoc>({
   read: () => snapshot(doc) as SketchDoc,
   isValid: (data): data is SketchDoc => !!data && typeof data === "object" && Array.isArray((data as SketchDoc).notes),
   apply: (data) => {
-    replaceDoc({ ...defaultDoc(), ...(data ?? {}), queued: { ...DEFAULT_QUEUED, ...(data?.queued ?? {}) } });
+    replaceDoc({ ...defaultDoc(), ...(data ?? {}), queued: { ...DEFAULT_QUEUED, ...(data?.queued ?? {}) }, spread: { ...DEFAULT_SPREAD, ...(data?.spread ?? {}) } });
     history.reset();
   },
 });
@@ -54,6 +54,7 @@ function replaceDoc(next: SketchDoc) {
   doc.queued = next.queued;
   doc.dragRateHz = next.dragRateHz;
   doc.debug = next.debug;
+  doc.spread = next.spread;
   doc.playMode = next.playMode;
   project.changed();
 }
@@ -129,4 +130,10 @@ export function setPlayMode(mode: PlayMode) {
   history.commit(mode === "queue" ? "play: queue" : "play: together", (d) => {
     d.playMode = mode;
   });
+}
+
+export function setSpread(patch: Partial<SpreadSettings>, label: string) {
+  history.commit(`spread: ${label}`, (d) => {
+    d.spread = { ...d.spread, ...patch };
+  }, { coalesce: `spread:${Object.keys(patch).join(",")}` });
 }

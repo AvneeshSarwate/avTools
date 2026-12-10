@@ -1,7 +1,7 @@
 {
   "kind": "slice-melody",
   "name": "slice-melody",
-  "savedAt": 1796876329259,
+  "savedAt": 1796881153399,
   "data": {
     "version": 1,
     "bpm": 100,
@@ -140,14 +140,17 @@
       "mode": "drone",
       "levelDb": -8,
       "depthDb": 10,
-      "spreadCents": 8,
       "lfoMinHz": 0.05,
       "lfoMaxHz": 6,
       "repeatMinHz": 0.25,
       "repeatMaxHz": 12
     },
-    "dragRateHz": 8,
+    "dragRateHz": 22,
     "debug": true,
-    "playMode": "queue"
+    "playMode": "together",
+    "spread": {
+      "cents": 8,
+      "stereo": 0.35
+    }
   }
 }

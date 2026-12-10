@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, NumberBox, Toggle } from "./ui/controls/controls";
 import { QUEUED_MODES, REFERENCE_BPM, speedOf, type QueuedMode } from "./model";
-import { doc, setBpm, setDragRate, setPlayMode, setQueued, toggleDebug } from "./store";
+import { doc, setBpm, setDragRate, setPlayMode, setQueued, setSpread, toggleDebug } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -60,6 +60,19 @@ export function QueuedPanel() {
       </section>
 
       <section className="props__section">
+        <header className="props__header">Spread</header>
+        <Row label="Detune" hint="Detune per spread step, alternating sharp and flat">
+          <NumberBox value={snap.spread.cents} min={0} max={50} step={0.5} unit=" ¢" bar width={WIDTH} onChange={(cents) => setSpread({ cents }, "detune")} />
+        </Row>
+        <Row label="Stereo" hint="Pan per spread step: sharp to the right, flat to the left (1 = hard to the side at the first step)">
+          <NumberBox value={snap.spread.stereo} min={0} max={1} step={0.01} bar width={WIDTH} onChange={(stereo) => setSpread({ stereo }, "stereo")} />
+        </Row>
+        <p className="props__text dim">
+          Notes on the same pitch sounding at once (overlapping slice notes, drones, repeats) fan out: 0, +1, −1, +2, −2 … steps of detune and pan.
+        </p>
+      </section>
+
+      <section className="props__section">
         <header className="props__header">Drag drops</header>
         <Row label="Rate" hint="Held and dragged, a pointer drops a touch where it is this many times a second. 0 = off.">
           <NumberBox value={snap.dragRateHz} min={0} max={60} step={0.5} unit=" /s" bar width={WIDTH} onChange={setDragRate} />
@@ -94,9 +107,6 @@ export function QueuedPanel() {
           <header className="props__header">Drone</header>
           <Row label="Depth" hint="How far each pulse dips below the level (about 23 dB at most). 0 = steady.">
             <NumberBox value={q.depthDb} min={0} max={23} step={0.5} unit=" dB" bar width={WIDTH} onChange={(depthDb) => setQueued({ depthDb }, "depth")} />
-          </Row>
-          <Row label="Spread" hint="Detune added for each further drone on the same pitch, alternating up and down">
-            <NumberBox value={q.spreadCents} min={0} max={50} step={0.5} unit=" ¢" bar width={WIDTH} onChange={(spreadCents) => setQueued({ spreadCents }, "spread")} />
           </Row>
           <Row label="LFO bottom" hint="Pulse rate for a touch at the bottom of the screen">
             <NumberBox value={q.lfoMinHz} min={0.01} max={20} step={0.01} unit=" Hz" width={WIDTH} onChange={(lfoMinHz) => setQueued({ lfoMinHz }, "LFO bottom")} />

@@ -25,8 +25,6 @@ export interface QueuedSettings {
   levelDb: number;
   /** drone: how far the volume LFO dips below the level, dB (0 = no pulse). */
   depthDb: number;
-  /** drone: each further drone on the same pitch is detuned by this much more, alternating up and down. */
-  spreadCents: number;
   /** drone: the volume LFO's rate range. */
   lfoMinHz: number;
   lfoMaxHz: number;
@@ -47,6 +45,13 @@ export interface SketchDoc {
    * fast multi-touch with a mouse. Not scaled by the tempo.
    */
   dragRateHz: number;
+  /**
+   * Voices sounding on the same pitch at once (overlapping slice notes, stacked
+   * drones, repeats) fan out like a synth's spread: slot 0, +1, -1, +2, -2 ...,
+   * each step detuned by `cents` and panned `stereo` further out (0..1 of the
+   * way to the side per step), sharp to the right, flat to the left.
+   */
+  spread: SpreadSettings;
   /** Debug view: the playing slice's edges and a playhead on the canvas. */
   debug: boolean;
   /**
@@ -56,11 +61,25 @@ export interface SketchDoc {
   playMode: PlayMode;
 }
 
+export interface SpreadSettings {
+  cents: number;
+  stereo: number;
+}
+
+export const DEFAULT_SPREAD: SpreadSettings = { cents: 8, stereo: 0.35 };
+
+/** A spread slot's tuning (semitones) and CLAP pan (0 left .. 0.5 centre .. 1 right). */
+export function spreadOffsets(slot: number, spread: SpreadSettings): { tuning: number; pan: number } {
+  if (slot === 0) return { tuning: 0, pan: 0.5 };
+  const side = slot % 2 ? 1 : -1;
+  const step = Math.ceil(slot / 2);
+  return { tuning: (side * step * spread.cents) / 100, pan: 0.5 + 0.5 * side * Math.min(1, step * spread.stereo) };
+}
+
 export const DEFAULT_QUEUED: QueuedSettings = {
   mode: "drone",
   levelDb: -8,
   depthDb: 10,
-  spreadCents: 8,
   lfoMinHz: 0.05,
   lfoMaxHz: 6,
   repeatMinHz: 0.25,
@@ -133,6 +152,7 @@ export function defaultDoc(): SketchDoc {
     synth: structuredClone(splitSweepPatch) as SynthPatch,
     queued: { ...DEFAULT_QUEUED },
     dragRateHz: DEFAULT_DRAG_RATE_HZ,
+    spread: { ...DEFAULT_SPREAD },
     debug: true,
     playMode: "queue",
   };

@@ -38,6 +38,17 @@ patch, so the editor's PolyLimit knob has no effect here. Queued-touch sounds on
 queue. Switching mode keeps what is playing: the rest of a queue still plays
 in order.
 
+**Spread** (properties panel): notes on the same pitch sounding at once fan
+out like a synth's spread. That covers overlapping slice notes (together mode,
+or a note carried across a slice boundary), stacked drones and repeats. Each
+engine keeps the slots in use per key, and a note takes the lowest free one:
+0, +1, −1, +2, −2 … Each step is detuned by **Detune** (default 8 cents) and
+panned **Stereo** further out (default 0.35 of the way to the side per step,
+reaching the side at the third step), sharp to the right, flat to the left. A
+lone voice is slot 0: in tune and centred. A slot frees up at its note-off.
+Detune and pan are per-note CLAP expressions (tuning and pan; Six Sines honours
+both). They are read when a note starts.
+
 **Debug view** (properties panel or D, default on) draws the playing slice
 on the canvas: its left and right edges, the span between (in two parts when
 it wraps past the loop end), and a playhead at its progress.
@@ -73,10 +84,7 @@ presentation corner, or with Q:
   drone). The rate is linear in the touch's height, from **LFO bottom** to
   **LFO top** (default 0.05–6 Hz). Each LFO starts at its peak at its own
   touch, so a drone is heard at once and the phases are wherever the touches
-  fell. Drones on the same pitch are detuned
-  further out each time, 0, +s, −s, +2s, −2s … (s = **Spread**, default 8
-  cents), so a stack thickens like a synth's spread. A slot frees up when its
-  drone stops.
+  fell. Drones on the same pitch spread (below).
 - **repeat**: the note retriggered at a rate linear in height, **Rate
   bottom** to **Rate top** (default 0.25–12 per second). Each note
   lasts 120 ms, or half the period if that is shorter.
