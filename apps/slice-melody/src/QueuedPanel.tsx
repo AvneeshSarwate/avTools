@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, NumberBox } from "./ui/controls/controls";
 import { QUEUED_MODES, REFERENCE_BPM, speedOf, type QueuedMode } from "./model";
-import { doc, setBpm, setQueued } from "./store";
+import { doc, setBpm, setDragRate, setQueued } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -36,6 +36,16 @@ export function QueuedPanel() {
         </Row>
         <p className="props__text dim">
           Scales everything: slices, drone pulses and repeats. The rates below are at {REFERENCE_BPM} bpm, so they run ×{speed.toFixed(2)} now.
+        </p>
+      </section>
+
+      <section className="props__section">
+        <header className="props__header">Drag drops</header>
+        <Row label="Rate" hint="Held and dragged, a pointer drops a touch where it is this many times a second. 0 = off.">
+          <NumberBox value={snap.dragRateHz} min={0} max={60} step={0.5} unit=" /s" bar width={WIDTH} onChange={setDragRate} />
+        </Row>
+        <p className="props__text dim">
+          Press and drag: a touch drops where the pointer is, {snap.dragRateHz > 0 ? `${snap.dragRateHz} times a second` : "off"}. Not scaled by the tempo.
         </p>
       </section>
 

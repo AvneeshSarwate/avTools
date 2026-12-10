@@ -39,6 +39,12 @@ export interface SketchDoc {
   notes: PianoRollNote[];
   synth: SynthPatch;
   queued: QueuedSettings;
+  /**
+   * Drag drops: while a pointer is held, a touch is dropped where it is this
+   * many times a second (the press itself is the first). 0 = off. Simulates
+   * fast multi-touch with a mouse. Not scaled by the tempo.
+   */
+  dragRateHz: number;
 }
 
 export const DEFAULT_QUEUED: QueuedSettings = {
@@ -84,6 +90,7 @@ const OCTAVES = 2;
 export type TimedNote = Pick<PianoRollNote, "pitch" | "position" | "duration">;
 
 export const DEFAULT_BPM = 100;
+export const DEFAULT_DRAG_RATE_HZ = 8;
 /**
  * The tempo the queued rates are given at. The tempo scales every speed: the
  * slices (their lengths are in beats), the drone LFOs and the repeats (set in
@@ -116,6 +123,7 @@ export function defaultDoc(): SketchDoc {
     // The split-sweep project's patch: parameter values over the init preset.
     synth: structuredClone(splitSweepPatch) as SynthPatch,
     queued: { ...DEFAULT_QUEUED },
+    dragRateHz: DEFAULT_DRAG_RATE_HZ,
   };
 }
 

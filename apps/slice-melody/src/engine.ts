@@ -116,6 +116,41 @@ class Engine {
     audioContext();
   }
 
+  /** Pointers held down: where each is now, and its drop timer. */
+  private drags = new Map<number, { x: number; y: number; timer: Branch }>();
+
+  /**
+   * A pointer pressed at (x, y): a touch now, then one every 1/doc.dragRateHz
+   * seconds where the pointer is, until it is released. The rate is read
+   * per drop, so changing it mid-drag applies from the next one.
+   */
+  pressPointer(pointerId: number, x: number, y: number) {
+    this.releasePointer(pointerId);
+    this.touch(x, y);
+    const drag = { x, y, timer: null as unknown as Branch };
+    drag.timer = rootContext().branch(async (ctx) => {
+      while (true) {
+        const rate = doc.dragRateHz;
+        if (rate <= 0) return;
+        await ctx.waitSec(1 / rate);
+        this.touch(drag.x, drag.y);
+      }
+    }, "drag drops");
+    this.drags.set(pointerId, drag);
+  }
+
+  movePointer(pointerId: number, x: number, y: number) {
+    const drag = this.drags.get(pointerId);
+    if (!drag) return;
+    drag.x = Math.min(1, Math.max(0, x));
+    drag.y = Math.min(1, Math.max(0, y));
+  }
+
+  releasePointer(pointerId: number) {
+    this.drags.get(pointerId)?.timer.cancel();
+    this.drags.delete(pointerId);
+  }
+
   /** A touch at (x, y), 0..1 of the canvas: queue its slice. */
   touch(x: number, y: number) {
     this.start();
@@ -300,6 +335,7 @@ class Engine {
 
   /** Stop everything: the queue empties and every note is released. */
   panic() {
+    for (const id of [...this.drags.keys()]) this.releasePointer(id);
     this.player?.cancel();
     this.player = null;
     for (const voice of this.queuedVoices.values()) voice.stop();

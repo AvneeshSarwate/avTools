@@ -27,6 +27,13 @@ The screen is a simplified piano roll of the melody, drawn with p5. A touch
   half note at the bottom (`sliceWidthBeats` in `src/model.ts`: equal height
   per halving). Neither axis is quantized.
 
+**Drag drops** (properties panel, default 8 per second) simulate fast
+multi-touch with a mouse: press and drag, and besides the touch on press, a
+touch is dropped wherever the pointer is every 1/rate seconds until you let
+go. Each held pointer runs its own core-timing timer, unquantized; the rate is
+read per drop, so a change applies mid-drag. 0 turns it off (a press is one
+touch). The rate is not scaled by the tempo.
+
 A slice plays every note sounding inside it: a note already sounding at the
 slice's start plays the rest of its length, one still sounding at its end is
 cut off there. Fragments cut down to under 15 ms are skipped (they would only

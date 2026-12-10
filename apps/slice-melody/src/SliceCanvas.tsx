@@ -93,11 +93,21 @@ export function SliceCanvas({ width, height }: { width: number; height: number }
         const renderer = p.createCanvas(size.current.width, size.current.height);
         const canvas = renderer.elt as HTMLCanvasElement;
         canvas.classList.add("slice-canvas");
+        const at = (event: PointerEvent) => {
+          const rect = canvas.getBoundingClientRect();
+          return [(event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height] as const;
+        };
+        // A press is a touch; held and dragged, it keeps dropping touches (engine.pressPointer).
         canvas.addEventListener("pointerdown", (event) => {
           event.preventDefault();
-          const rect = canvas.getBoundingClientRect();
-          engine.touch((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
+          canvas.setPointerCapture(event.pointerId);
+          engine.pressPointer(event.pointerId, ...at(event));
         });
+        canvas.addEventListener("pointermove", (event) => engine.movePointer(event.pointerId, ...at(event)));
+        const release = (event: PointerEvent) => engine.releasePointer(event.pointerId);
+        canvas.addEventListener("pointerup", release);
+        canvas.addEventListener("pointercancel", release);
+        canvas.addEventListener("lostpointercapture", release);
         canvas.addEventListener("contextmenu", (event) => event.preventDefault());
         p.noLoop();
         ready.current = true;
