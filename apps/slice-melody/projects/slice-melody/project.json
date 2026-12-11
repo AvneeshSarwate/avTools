@@ -155,6 +155,7 @@
     "doubleTapLoops": true,
     "queueGap": "fraction",
     "queueDelaySec": 0.25,
-    "queueFraction": 0.5
+    "queueFraction": 0.5,
+    "playbackRate": 0.25
   }
 }

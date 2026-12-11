@@ -44,6 +44,12 @@ export interface QueuedSettings {
 export interface SketchDoc {
   version: 1;
   bpm: number;
+  /**
+   * How fast the playhead moves through a slice, times the tempo (0.25 = 4×
+   * slower). A touch's height still picks how much of the melody the slice
+   * covers; this only stretches how long it takes to play.
+   */
+  playbackRate: number;
   notes: PianoRollNote[];
   synth: SynthPatch;
   queued: QueuedSettings;
@@ -140,6 +146,9 @@ export const DEFAULT_DRAG_RATE_HZ = 8;
  */
 export const REFERENCE_BPM = 100;
 export const speedOf = (bpm: number) => bpm / REFERENCE_BPM;
+export const DEFAULT_PLAYBACK_RATE = 0.25;
+/** Seconds per beat while a slice plays: the tempo times the playback rate. */
+export const sliceSecPerBeat = (d: { bpm: number; playbackRate: number }) => 60 / (d.bpm * d.playbackRate);
 export const VELOCITY = 100;
 
 export function defaultMelody(): PianoRollNote[] {
@@ -161,6 +170,7 @@ export function defaultDoc(): SketchDoc {
   return {
     version: 1,
     bpm: DEFAULT_BPM,
+    playbackRate: DEFAULT_PLAYBACK_RATE,
     notes: defaultMelody(),
     // The split-sweep project's patch: parameter values over the init preset.
     synth: structuredClone(splitSweepPatch) as SynthPatch,

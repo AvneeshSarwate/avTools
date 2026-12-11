@@ -49,6 +49,7 @@ export const project = createProject<SketchDoc>({
 function replaceDoc(next: SketchDoc) {
   doc.version = next.version;
   doc.bpm = next.bpm;
+  doc.playbackRate = next.playbackRate;
   doc.notes = next.notes;
   doc.synth = next.synth;
   doc.queued = next.queued;
@@ -164,4 +165,10 @@ export function setQueueFraction(fraction: number) {
   history.commit("queue fraction", (d) => {
     d.queueFraction = Math.max(0, fraction);
   }, { coalesce: "queue-fraction" });
+}
+
+export function setPlaybackRate(rate: number) {
+  history.commit("playback rate", (d) => {
+    d.playbackRate = Math.min(8, Math.max(0.01, rate));
+  }, { coalesce: "playback-rate" });
 }

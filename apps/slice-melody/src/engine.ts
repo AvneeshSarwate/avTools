@@ -31,7 +31,7 @@ import type { TimeContext } from "@avtools/core-timing";
 import { audioContext } from "./shared/audio";
 import { asBrowser, rootContext } from "./shared/clock";
 import { SixSinesSynth } from "./shared/sixSines/synth";
-import { loopLength, pitchAt, rateAt, sliceNotes, sliceWidthBeats, speedOf, spreadOffsets, type QueuedMode } from "./model";
+import { loopLength, pitchAt, rateAt, sliceNotes, sliceSecPerBeat, sliceWidthBeats, speedOf, spreadOffsets, type QueuedMode } from "./model";
 import { doc } from "./store";
 
 const NOTE_VELOCITY = 0.8;
@@ -250,7 +250,7 @@ class Engine {
       this.player = rootContext().branch(async (ctx) => {
         while (this.queue.length) {
           const next = this.queue.shift()!;
-          const length = sliceWidthBeats(next.y) * (60 / doc.bpm);
+          const length = sliceWidthBeats(next.y) * sliceSecPerBeat(doc);
           this.launch(next);
           const gap = doc.queueGap === "time" ? doc.queueDelaySec
             : doc.queueGap === "fraction" ? doc.queueFraction * length
@@ -285,7 +285,7 @@ class Engine {
     const loop = loopLength(notes);
     const width = sliceWidthBeats(slice.y);
     const start = slice.x * loop - width / 2;
-    const secPerBeat = 60 / doc.bpm;
+    const secPerBeat = sliceSecPerBeat(doc);
     const duration = width * secPerBeat;
     const t0 = ctx.time;
     slice.range = { start, width, loop };

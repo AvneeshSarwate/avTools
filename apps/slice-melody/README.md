@@ -106,6 +106,13 @@ presentation corner, or with Q:
   bottom** to **Rate top** (default 0.25–12 per second). Each note
   lasts 120 ms, or half the period if that is shorter.
 
+**Playback** (under the tempo, default ×0.25) sets how fast the playhead
+moves through a slice, times the tempo. A touch's height still picks how much
+of the melody a slice covers (16th to half note); at ×0.25 that takes 4× as
+long to play, notes and dot fade included. The queue's gaps follow it (they
+are measured in slice lengths), except a fixed time delay. It is read when
+each slice starts.
+
 The tempo (top of the properties panel) scales every speed: the slices
 (their lengths are in beats), the drone LFOs and the repeats. Their rates are
 set as they run at 100 bpm, so 200 bpm doubles them. A tempo change reaches

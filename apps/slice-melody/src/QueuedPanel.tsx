@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, NumberBox, Toggle } from "./ui/controls/controls";
 import { QUEUE_GAPS, QUEUED_MODES, REFERENCE_BPM, speedOf, type QueueGap, type QueuedMode } from "./model";
-import { doc, setBpm, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, toggleDebug, toggleDoubleTapLoops } from "./store";
+import { doc, setBpm, setPlaybackRate, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, toggleDebug, toggleDoubleTapLoops } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -40,6 +40,9 @@ export function QueuedPanel() {
         <header className="props__header">Tempo</header>
         <Row label="Tempo" hint="Scales every speed: slice lengths, drone pulses and repeats">
           <NumberBox value={snap.bpm} min={20} max={300} step={1} unit=" bpm" bar width={WIDTH} onChange={setBpm} />
+        </Row>
+        <Row label="Playback" hint="How fast the playhead moves through a slice, times the tempo. Height still picks how much of the melody a slice covers.">
+          <NumberBox value={snap.playbackRate} min={0.01} max={8} step={0.01} unit="×" bar width={WIDTH} onChange={setPlaybackRate} />
         </Row>
         <p className="props__text dim">
           Scales everything: slices, drone pulses and repeats. The rates below are at {REFERENCE_BPM} bpm, so they run ×{speed.toFixed(2)} now.
