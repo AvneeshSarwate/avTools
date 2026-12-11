@@ -259,6 +259,22 @@ overrides them for development. Output: `prebuilt/windows-x64/` and
 `apps/td-projects/Plugins`); publish with `npm run td:release`. Design and status:
 [plans/windows-build-plan.md](plans/windows-build-plan.md).
 
+**Incremental rebuilds.** After a pull, `npm run td:build && npm run td:build:chop`
+is all that's needed (set `AVTOOLS_BUILD_JOBS=4` on a 4-core machine). The cached
+build state is all gitignored and lives outside the repo or beside it:
+
+| What | Where | Lost if |
+| --- | --- | --- |
+| Dawn/V8 sources, applied patches, ninja objects (`out/avtools-win`, ~8 GB) | `C:\src\avtools-upstream` (`AVTOOLS_UPSTREAM_DIR`), reached through the `upstream\` junction | the folder is deleted; avoid `git clean -x` here, which can follow the junction |
+| libuv static lib | `build/libuv-win` | `build/` deleted |
+| Rust staticlib | `native/rust-windows/target` | `cargo clean` |
+
+Staging writes a file only when its bytes change, so ninja recompiles just the
+edited embedded sources, newly applied patches and the relink (minutes, against
+~40 min for a clean V8 + Dawn build). New patches are applied in place on top of the
+existing tree. Changing `args.gn` (in `embedding-win.mjs`) invalidates most of
+the cache. Keep a Defender exclusion on `C:\src\avtools-upstream`.
+
 The pinned Chromium Clang archive is checksum verified. Apple CLT supplies the
 SDK and the two symbol inspection tools omitted from that archive. The standalone
 V8 build has no ICU, Wasm, external startup blob, Node runtime, or non-Metal
