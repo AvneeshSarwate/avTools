@@ -39,6 +39,12 @@ export interface QueuedSettings {
   /** repeat: notes per second. */
   repeatMinHz: number;
   repeatMaxHz: number;
+  /**
+   * Multiplies every rate that comes from a touch's height (drone LFOs,
+   * repeats), keeping the height-to-rate mapping: the min..max ranges above
+   * are scaled by it. Read live, like the tempo.
+   */
+  heightSpeed: number;
 }
 
 export interface SketchDoc {
@@ -98,6 +104,7 @@ export const DEFAULT_QUEUED: QueuedSettings = {
   lfoMaxHz: 6,
   repeatMinHz: 0.25,
   repeatMaxHz: 12,
+  heightSpeed: 0.25,
 };
 
 /** Rate from a touch's height: y is 0 at the top, so height is 1 - y. Linear between min and max. */
