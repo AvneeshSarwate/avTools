@@ -357,7 +357,7 @@ class Engine {
       let sent = 0;
       while (true) {
         await frames.waitFrame();
-        phase += rateHz * doc.queued.heightSpeed * speedOf(doc.bpm) * (frames.time - last);
+        phase += rateHz * speedOf(doc.bpm) * (frames.time - last);
         last = frames.time;
         // 0 at the peak, 1 at the trough
         const dip = 0.5 - 0.5 * Math.cos(2 * Math.PI * phase);
@@ -383,7 +383,7 @@ class Engine {
       while (true) {
         // The tempo is read per note, so a change applies from the next one.
         const speed = speedOf(doc.bpm);
-        const period = 1 / (rateHz * doc.queued.heightSpeed * speed);
+        const period = 1 / (rateHz * speed);
         const gate = Math.min(REPEAT_GATE_SEC / speed, period / 2);
         sounding = this.spreadOn(synth, this.queuedSlots, key);
         await ctx.waitSec(gate);

@@ -111,11 +111,6 @@ The tempo (top of the properties panel) scales every speed: the slices
 set as they run at 100 bpm, so 200 bpm doubles them. A tempo change reaches
 drones and repeats already sounding, without a jump in an LFO's phase.
 
-**Height speed** (default ×0.25) multiplies both height rates, the drone LFO
-and the repeat rate. It keeps how they follow the height: it scales the
-min..max ranges, so with the defaults a drone pulses at 0.0125–1.5 Hz and a
-repeat runs 0.0625–3 times a second at 100 bpm. Like the tempo it is read live.
-
 None of it is on a grid: rates are continuous and nothing aligns to the
 beat. The drone's volume LFO is a per-note offset of Macro 4 Level (−1..0,
 about −23 dB to 0 dB), which this patch routes to Main Amplitude. Depth in dB

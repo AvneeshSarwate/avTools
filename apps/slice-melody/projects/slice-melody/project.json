@@ -143,8 +143,7 @@
       "lfoMinHz": 0.05,
       "lfoMaxHz": 6,
       "repeatMinHz": 0.25,
-      "repeatMaxHz": 12,
-      "heightSpeed": 0.25
+      "repeatMaxHz": 12
     },
     "dragRateHz": 9.5,
     "spread": {

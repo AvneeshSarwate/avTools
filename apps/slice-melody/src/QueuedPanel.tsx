@@ -127,14 +127,6 @@ export function QueuedPanel() {
       </section>
 
       <section className={`props__section${q.mode === "none" ? " is-off" : ""}`}>
-        <header className="props__header">Height speed</header>
-        <Row label="Speed" hint="Multiplies the pulse and repeat rates that come from a touch's height (the ranges below), keeping how they follow the height">
-          <NumberBox value={q.heightSpeed} min={0.01} max={8} step={0.01} unit="×" bar width={WIDTH} onChange={(heightSpeed) => setQueued({ heightSpeed }, "height speed")} />
-        </Row>
-        <p className="props__text dim">Scales the LFO and repeat rates below, live. With the tempo too, they run ×{(q.heightSpeed * speed).toFixed(2)} of what is set.</p>
-      </section>
-
-      <section className={`props__section${q.mode === "none" ? " is-off" : ""}`}>
         <header className="props__header">Volume</header>
         <Row label="Level" hint="The queued engine's level. The slices play at 0 dB.">
           <NumberBox value={q.levelDb} min={-40} max={6} step={0.5} unit=" dB" bar width={WIDTH} onChange={(levelDb) => setQueued({ levelDb }, "level")} />
