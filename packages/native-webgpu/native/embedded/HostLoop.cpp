@@ -37,7 +37,13 @@ Platform* platform(){static auto* p=[] {v8::V8::InitializeICUDefaultLocation(nul
 }
 v8::Platform* hostPlatform(){return platform();}
 std::shared_ptr<Foreground> attachForeground(v8::Isolate* i,std::shared_ptr<Wake> wake){auto* p=platform();std::lock_guard lock(p->mutex);auto runner=std::make_shared<Foreground>(wake);p->runners[i]=runner;return runner;}
-void detachForeground(v8::Isolate* i){auto* p=platform();std::lock_guard lock(p->mutex);auto it=p->runners.find(i);if(it!=p->runners.end()){it->second->close();p->runners.erase(it);}}
+void detachForeground(v8::Isolate* i,const std::shared_ptr<Foreground>& runner){
+  auto* p=platform();
+  std::lock_guard lock(p->mutex);
+  auto it=p->runners.find(i);
+  // Dispose can free the isolate address before this thread reaches the map.
+  if(it!=p->runners.end()&&it->second==runner)p->runners.erase(it);
+}
 Watchdog::Watchdog(v8::Isolate* i):isolate_(i),thread_([this]{loop();}){}
 Watchdog::~Watchdog(){{std::lock_guard lock(mutex_);stopping_=true;}cv_.notify_one();thread_.join();}
 void Watchdog::arm(int ms){{std::lock_guard lock(mutex_);expired_=false;deadline_=Clock::now()+std::chrono::milliseconds(ms);++revision_;}cv_.notify_one();}

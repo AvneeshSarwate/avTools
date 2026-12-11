@@ -46,6 +46,9 @@ catch{
 }
 run('git',['apply',retirementPatch],dawn);
 }
+const finalizationPatch=resolve(root,'patches/0008-napi-v8-post-gc-finalization.patch');
+try{execFileSync('git',['apply','--reverse','--check',finalizationPatch],{cwd:dawn,stdio:'pipe'});}
+catch{run('git',['apply',finalizationPatch],dawn);}
 const patch=resolve(root,'patches/embedding-clt-sdk.patch');
 try{execFileSync('git',['apply','--reverse','--check',patch],{cwd:resolve(dawn,'build'),stdio:'pipe'});}
 catch{run('git',['apply',patch],resolve(dawn,'build'));}

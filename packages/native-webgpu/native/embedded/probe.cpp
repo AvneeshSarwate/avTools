@@ -1,12 +1,61 @@
 #include "Runtime.h"
+#include "src/dawn/node/napi_v8/napi_v8.h"
 #include <fstream>
 #include <iostream>
 #include <chrono>
 #include <thread>
 #include <algorithm>
+
+static bool checkCollectedFinalizer() {
+  avtools::hostPlatform();
+  std::unique_ptr<v8::ArrayBuffer::Allocator> allocator(
+      v8::ArrayBuffer::Allocator::NewDefaultAllocator());
+  v8::Isolate::CreateParams params;
+  params.array_buffer_allocator = allocator.get();
+  auto* isolate = v8::Isolate::Allocate();
+  auto runner = avtools::attachForeground(isolate, std::make_shared<avtools::Wake>());
+  v8::Isolate::Initialize(isolate, params);
+  bool passed;
+  {
+    v8::Isolate::Scope scope(isolate);
+    v8::HandleScope handles(isolate);
+    auto context = v8::Context::New(isolate);
+    v8::Context::Scope current(context);
+    auto env = dawn::napi_v8::CreateEnv(isolate, context);
+    int callbacks = 0;
+    napi_status registration;
+    {
+      v8::HandleScope objectHandles(isolate);
+      auto object = dawn::napi_v8::ToNapi(v8::Object::New(isolate));
+      registration = napi_add_finalizer(env, object, &callbacks,
+          [](napi_env env, void* data, void*) {
+            napi_handle_scope scope;
+            if (napi_open_handle_scope(env, &scope) == napi_ok) {
+              ++*static_cast<int*>(data);
+              napi_close_handle_scope(env, scope);
+            }
+          }, nullptr, nullptr);
+    }
+    isolate->LowMemoryNotification();
+    passed = registration == napi_ok && callbacks == 0 && !env->collected_finalizers.empty();
+    env->FinalizeCollectedReferences();
+    passed = passed && callbacks == 1;
+    dawn::napi_v8::DestroyEnv(env);
+    passed = passed && callbacks == 1;
+  }
+  runner->close();
+  isolate->Dispose();
+  avtools::detachForeground(isolate, runner);
+  return passed;
+}
+
 int main(int argc,char**argv) {
   if(argc!=2) { std::cerr<<"Usage: embedded-probe script.js\n";return 2; }
   std::ifstream file(argv[1]);std::string source((std::istreambuf_iterator<char>(file)),{});
+  if(!checkCollectedFinalizer()) {
+    std::cerr<<"Collected N-API finalizer did not run exactly once after GC\n";
+    return 1;
+  }
   // A foreground post from another thread must wake a sleeping owner promptly.
   {
     auto wake=std::make_shared<avtools::Wake>();

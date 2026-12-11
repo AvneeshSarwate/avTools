@@ -223,7 +223,12 @@ extern "C" int avCook(AVSketch* sketch,const AVFrame* frame,AVStats* stats,char*
   try{
     if(!sketch||!frame||!stats||!frame->source||!frame->output||frame->width<1||frame->height<1||frame->width>4096||frame->height>4096||frame->outputSize<(frame->syphonOnly?4:size_t(frame->width)*frame->height*4)||frame->imageCount>4||frame->pulseCount>256)throw std::runtime_error("Invalid sketch frame");
     for(uint32_t i=0;i<frame->imageCount;i++){auto& image=frame->images[i];if(!image.pixels||!image.width||!image.height||image.width>8192||image.height>8192||image.size<size_t(image.width)*image.height*4)throw std::runtime_error("Invalid input image");}
-    int result=0;sketch->sync([&]{result=sketch->cook(*frame,*stats);});report(error,size,sketch->error);return result;
+    int result=0;
+    sketch->sync([&]{
+      result=sketch->cook(*frame,*stats);
+      report(error,size,sketch->error);
+    });
+    return result;
   }catch(const std::exception& e){report(error,size,e.what());return 0;}
 }
 extern "C" void avDestroy(AVSketch* sketch){delete sketch;}

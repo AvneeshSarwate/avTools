@@ -188,7 +188,7 @@ class SketchTOP final:public TOP_CPlusPlusBase {
     if(index>=0&&index<22){channel->name->setString(names[index]);channel->value=float(values[index]);}
   }
   bool getInfoDATSize(OP_InfoDATSize* size,void*)override{return logging.size(size,opContext,8);}
-  void getInfoDATEntries(int32_t index,int32_t,OP_InfoDATEntries* entries,void*)override{if(logging.row(index,entries,8))return;
+  void getInfoDATEntries(int32_t index,int32_t nEntries,OP_InfoDATEntries* entries,void*)override{if(logging.row(index,nEntries,entries,8))return;
     if(index>=6){entries->values[0]->setString(index==6?"reload_state":"source_identity");entries->values[1]->setString((index==6?activation.status():activation.identities()).c_str());return;}
     if(index==4||index==5){entries->values[0]->setString(index==4?"build_state":"build_diagnostics");entries->values[1]->setString(index==4?nativeBuild.status().c_str():nativeBuild.message().c_str());return;}
     std::string publication="clients="+std::to_string(stats.syphonClients)+" published="+std::to_string(stats.syphonPublished)+" dropped="+std::to_string(stats.syphonDropped);

@@ -85,6 +85,8 @@ if (!applied(chain.at(-1))) for (const name of chain) run('git', ['apply', '-'],
 // unset internal field. Correct on macOS too; not yet applied there.
 const windowsPatches = ['0007-napi-v8-construct-wrap-state.patch'];
 for (const name of windowsPatches) if (!applied(name)) run('git', ['apply', '-'], dawn, patchText(name));
+const finalizationPatch = '0008-napi-v8-post-gc-finalization.patch';
+if (!applied(finalizationPatch)) run('git', ['apply', '-'], dawn, patchText(finalizationPatch));
 
 // 3. libuv: pinned, checksummed, static, static CRT (/MT). C only: no C++ ABI.
 const uvBase = resolve(root, 'build/libuv-win'), uvSource = resolve(uvBase, `libuv-v${manifest.libuv.version}`), uvOut = resolve(uvBase, 'out');

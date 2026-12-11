@@ -244,7 +244,7 @@ Runtime::~Runtime() {
   owner();
   { v8::Isolate::Scope scope(isolate_); v8::HandleScope handles(isolate_); auto context=context_.Get(isolate_); v8::Context::Scope current(context);
     watchdog_.reset();wgpu::interop::RetireEnvironment(env_);dawn::napi_v8::DestroyEnv(env_);state_.reset(); context_.Reset(); }
-  foreground_->close();isolate_->Dispose();detachForeground(isolate_);
+  foreground_->close();isolate_->Dispose();detachForeground(isolate_,foreground_);
 }
 void Runtime::owner() const { if(std::this_thread::get_id()!=owner_) std::terminate(); }
 bool Runtime::caught(v8::TryCatch& catcher) {
@@ -277,6 +277,7 @@ bool Runtime::call(const char* name,int budgetMs){
 Clock::time_point Runtime::deadline(){
   owner();if(poisoned_)return Clock::time_point::max();
   while(!state_->immediates.empty()&&!state_->tasks.count(state_->immediates.front()))state_->immediates.pop_front();
+  if(!env_->collected_finalizers.empty())return Clock::now();
   if(!state_->immediates.empty()||((state_->midi&&state_->midi->pending())||(state_->io&&state_->io->pending())||(state_->websockets&&state_->websockets->pending())))return Clock::now();
   auto due=foreground_->deadline();if(!state_->timers.empty())due=std::min(due,state_->timers.begin()->first.first);return due;
 }
@@ -347,6 +348,7 @@ bool Runtime::pump(int budgetMs) {
     if(auto task=foreground_->take()){++state_->foregroundCalls;worked=true;v8::TryCatch catcher(isolate_);watchdog_->arm(budgetMs);auto prior=state_->generation();state_->generation(0);task->Run();isolate_->PerformMicrotaskCheckpoint();state_->flushRejections();state_->generation(prior);if(!finish(catcher))return false;}
     if(!worked||Clock::now()-roundStart>=std::chrono::milliseconds(2))break;
   }
+  env_->FinalizeCollectedReferences();
   std::erase_if(env_->callback_bindings,[](const auto& binding){return binding->liveness.IsEmpty();});
   std::erase_if(env_->references,[](const auto& ref){return !ref->is_userland_ref&&ref->handle.IsEmpty()&&!ref->finalize_cb;});
   return true;
@@ -355,6 +357,7 @@ void Runtime::collect() {
   owner(); v8::Isolate::Scope scope(isolate_); v8::HandleScope handles(isolate_);
   auto context=context_.Get(isolate_); v8::Context::Scope current(context);
   isolate_->LowMemoryNotification();
+  env_->FinalizeCollectedReferences();
   std::erase_if(env_->callback_bindings, [](const auto& binding) { return binding->liveness.IsEmpty(); });
   std::erase_if(env_->references, [](const auto& ref) { return !ref->is_userland_ref && ref->handle.IsEmpty() && !ref->finalize_cb; });
 }

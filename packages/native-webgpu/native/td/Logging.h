@@ -41,7 +41,9 @@ class Logging {
     if(logsView_)avLogRead(log_,snapshot_.get());else avLogStats(log_,snapshot_.get());
     size->rows=logsView_?int(snapshot_->count+1):diagnosticRows+4;size->cols=logsView_?5:2;size->byColumn=false;return true;
   }
-  bool row(int index,TD::OP_InfoDATEntries* entries,int diagnosticRows){
+  bool row(int index,int nEntries,TD::OP_InfoDATEntries* entries,int diagnosticRows){
+    // Use the actual row width supplied by TD before writing through its array.
+    if(index<0||nEntries!=(logsView_?5:2)||!entries||!entries->values)return true;
     if(logsView_){
       if(index==0){const char* keys[]={"sequence","time_ms","generation","level","message"};for(int n=0;n<5;n++)entries->values[n]->setString(keys[n]);}
       else if(index>0&&uint32_t(index)<=snapshot_->count){const auto& e=snapshot_->entries[index-1];const char* levels[]={"debug","info","warning","error"};

@@ -46,7 +46,7 @@ class Foreground final : public v8::TaskRunner {
 };
 v8::Platform* hostPlatform();
 std::shared_ptr<Foreground> attachForeground(v8::Isolate*,std::shared_ptr<Wake>);
-void detachForeground(v8::Isolate*);
+void detachForeground(v8::Isolate*,const std::shared_ptr<Foreground>&);
 // One sleeping watchdog for the lifetime of an isolate, never one per callback.
 class Watchdog {
  public:
