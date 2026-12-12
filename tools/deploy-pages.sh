@@ -15,7 +15,10 @@ set -euo pipefail
 # music-runners and visual-nodes also build as static sites, but their tldraw
 # canvases need a licence key once deployed; add them here when the key is in
 # place.
-APPS=(fm-explainer sketches plaits-preview slice-melody)
+# A path under apps/ works too: sketches/slice-melody is its own Vite project
+# inside sketches, built into sketches/' output, so it must come after sketches
+# (whose build empties that folder).
+APPS=(fm-explainer sketches plaits-preview sketches/slice-melody)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="$ROOT/.pages-build"

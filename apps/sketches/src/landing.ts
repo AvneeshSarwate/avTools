@@ -6,7 +6,7 @@ const list = document.getElementById("sketches")!;
 for (const sketch of SKETCHES) {
   const item = document.createElement("li");
   const link = document.createElement("a");
-  link.href = `./${sketch.slug}/`;
+  link.href = import.meta.env.DEV && sketch.devHref ? sketch.devHref : `./${sketch.slug}/`;
   link.textContent = sketch.title;
   const description = document.createElement("p");
   description.textContent = sketch.description;

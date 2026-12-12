@@ -9,10 +9,13 @@ import { projectFilesPlugin } from "./server/projectFiles";
 import { sixSinesUiAssets } from "../livecode-tldraw/sixSinesUiAssets";
 
 // Pages: the landing page plus every folder with an index.html (one per sketch).
+// Folders in OWN_PROJECTS are sketches with their own Vite project (own
+// package.json and dev server), built separately by tools/deploy-pages.sh.
+const OWN_PROJECTS = ["slice-melody"];
 const root = fileURLToPath(new URL(".", import.meta.url));
 const pages: Record<string, string> = { index: resolve(root, "index.html") };
 for (const entry of readdirSync(root, { withFileTypes: true })) {
-  if (entry.isDirectory() && !["node_modules", "src", "server", "projects", "dist"].includes(entry.name) && existsSync(resolve(root, entry.name, "index.html"))) {
+  if (entry.isDirectory() && !["node_modules", "src", "server", "projects", "dist", ...OWN_PROJECTS].includes(entry.name) && existsSync(resolve(root, entry.name, "index.html"))) {
     pages[entry.name] = resolve(root, entry.name, "index.html");
   }
 }

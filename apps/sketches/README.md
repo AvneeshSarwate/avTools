@@ -40,6 +40,12 @@ roll gained `onHistoryKey` so Cmd-Z goes to the host's history), the Six Sines
 engine wrapper and editor panel, MIDI input, the root core-timing clock, a
 snapshot undo history, and `logisticSigmoid` (from browser-projections).
 
+A sketch can also be its own Vite project, with its own `package.json` and
+dev server, in `<slug>/` here: list it in `OWN_PROJECTS` in `vite.config.ts`
+(the sketches build then skips it), give its registry entry a `devHref`, and add
+`sketches/<slug>` to `APPS` in `tools/deploy-pages.sh` after `sketches`.
+`slice-melody/` is one (see its README).
+
 ## split-sweep
 
 A square cut into rectangles. Each rectangle drones one Six Sines voice.

@@ -1,11 +1,13 @@
 # slice · melody
 
-A graphical control to slice and play a melody. Its own Vite + React +
-TypeScript app (own `package.json`, own dev server), deployed with the other
-apps by `tools/deploy-pages.sh`.
+A graphical control to slice and play a melody. A sketch in `apps/sketches`
+that is its own Vite + React + TypeScript project (own `package.json`, own
+dev server): the sketches build skips this folder, and `tools/deploy-pages.sh`
+builds it into the sketches site at `sketches/slice-melody/`. The sketches
+landing page links to it (to port 5193 in dev).
 
 ```sh
-cd apps/slice-melody
+cd apps/sketches/slice-melody
 npm install
 npm run dev          # http://localhost:5193
 npm run type-check

@@ -17,7 +17,7 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
-      "@avtools/core-timing": ["../../packages/core-timing/mod.ts"]
+      "@avtools/core-timing": ["../../../packages/core-timing/mod.ts"]
     },
     "allowImportingTsExtensions": true
   },

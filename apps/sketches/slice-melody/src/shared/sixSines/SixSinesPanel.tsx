@@ -6,7 +6,7 @@ import {
   registerSixSinesEditor,
   type SixSinesEditorElement,
   type SixSinesEditorEventMap,
-} from "../../../../../packages/six-sines/ui/six-sines-editor.js";
+} from "../../../../../../packages/six-sines/ui/six-sines-editor.js";
 import { sixSinesAssets, type SynthPatch } from "./synth";
 
 registerSixSinesEditor();
