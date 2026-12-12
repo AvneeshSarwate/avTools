@@ -26,7 +26,7 @@
 // Six Sines ignores the CLAP volume expression). If the patch loses that route, drones still sound but
 // stop pulsing.
 import { snapshot, subscribe } from "valtio";
-import { ClapNoteExpression, SixSinesEventType } from "../../../../packages/six-sines/six-sines-node.js";
+import { ClapNoteExpression, SixSinesEventType, type SixSinesEvent } from "../../../../packages/six-sines/six-sines-node.js";
 import type { TimeContext } from "@avtools/core-timing";
 import { audioContext } from "./shared/audio";
 import { asBrowser, rootContext } from "./shared/clock";
@@ -40,6 +40,8 @@ const AUDITION_SEC = 0.22;
 const MIN_FRAGMENT_SEC = 0.015;
 /** Macro 4 Level: the per-note volume offset for drones. */
 const MACRO_4_LEVEL = 40750;
+/** Macro 2 Level: a per-note offset set by dragging a press right. */
+const MACRO_2_LEVEL = 40250;
 /** repeat: a note's length at the reference tempo, at most half its period. */
 const REPEAT_GATE_SEC = 0.12;
 
@@ -80,6 +82,8 @@ export interface Slice {
    * across cycles.
    */
   speed: number;
+  /** Macro 2 offset (0..1) for this slice's notes: set by dragging right from its press, locked on release. */
+  macro2: number;
   /** The context playing it, while it plays: its own (cloned) tempo, so setBpm on it moves only this slice. */
   ctx?: TimeContext;
   playing: boolean;
@@ -155,8 +159,8 @@ class Engine {
     audioContext();
   }
 
-  /** Loops left by double taps, and their branches. */
-  private loops = new Map<Slice, Branch>();
+  /** Slices a double tap turned into loops (they repeat until removed). */
+  private loops = new Set<Slice>();
   /** Notes sounding per slice, so a removed loop can release them. */
   private sounding = new Map<Slice, Set<SpreadNote>>();
   /** The last press, for double-tap detection. */
@@ -173,6 +177,8 @@ class Engine {
     /** Where it was pressed (0..1) and the canvas height in px, for the upward distance. */
     y0: number;
     height: number;
+    x0: number;
+    width: number;
   }>();
 
   /**
@@ -186,12 +192,12 @@ class Engine {
     const tapped = this.doubleTap(x, y, size);
     if (tapped !== false) {
       // A double tap: no drag drops, but dragging up still sets the new loop's speed.
-      this.drags.set(pointerId, { x, y, timer: null, slice: tapped, y0: y, height: size.height });
+      this.drags.set(pointerId, { x, y, timer: null, slice: tapped, y0: y, height: size.height, x0: x, width: size.width });
       return;
     }
     const slice = this.touch(x, y);
     this.lastTap = { at: performance.now(), x, y, slice };
-    const drag = { x, y, timer: null as Branch | null, slice, y0: y, height: size.height };
+    const drag = { x, y, timer: null as Branch | null, slice, y0: y, height: size.height, x0: x, width: size.width };
     drag.timer = rootContext().branch(async (ctx) => {
       while (true) {
         const rate = doc.dragRateHz;
@@ -208,7 +214,10 @@ class Engine {
     if (!drag) return;
     drag.x = Math.min(1, Math.max(0, x));
     drag.y = Math.min(1, Math.max(0, y));
-    if (drag.slice) this.setSpeed(drag.slice, dragSpeed((drag.y0 - y) * drag.height, doc.dragSpeedPx));
+    if (!drag.slice) return;
+    this.setSpeed(drag.slice, dragSpeed((drag.y0 - y) * drag.height, doc.dragSpeedPx));
+    // Right of the press (left counts as 0): Macro 2, 0..1 over dragMacroPx.
+    this.setMacro2(drag.slice, Math.min(1, Math.max(0, (x - drag.x0) * drag.width) / Math.max(1, doc.dragMacroPx)));
   }
 
   /** Release locks the slice's speed in: it just stops following the pointer. */
@@ -222,6 +231,16 @@ class Engine {
     for (const id of [...this.drags.keys()]) this.releasePointer(id);
   }
 
+  /** A slice's Macro 2: kept for its notes still to start, and sent now to the ones sounding. */
+  private setMacro2(slice: Slice, value: number) {
+    if (Math.abs(value - slice.macro2) < 0.002) return;
+    slice.macro2 = value;
+    const voices = [...(this.sounding.get(slice) ?? [])];
+    if (voices.length) {
+      this.synth?.send(voices.map((voice) => ({ type: SixSinesEventType.paramMod, ...voice.identity, paramId: MACRO_2_LEVEL, value })));
+    }
+  }
+
   /** A slice's speed: kept for when it plays (or its next cycle), and applied now if it is playing. */
   private setSpeed(slice: Slice, speed: number) {
     if (speed === slice.speed) return;
@@ -232,8 +251,9 @@ class Engine {
   /**
    * A press that completes a double tap (doc.doubleTapLoops; within
    * doc.doubleTapMs and doc.doubleTapRadiusPx of the last press): removes the loop under
-   * it, or leaves a loop there. The first tap's slice is cancelled, whether it
-   * is waiting or already playing. Returns false if it was not one,
+   * it (and cancels the first tap's slice), or turns the first tap's slice into
+   * a loop: playing, it keeps repeating; waiting, it loops once it starts; already
+   * over (a short slice), it starts again as a loop. No second slice is made. Returns false if it was not one,
    * else the new loop (null when it removed one).
    */
   private doubleTap(x: number, y: number, size: { width: number; height: number }): Slice | null | false {
@@ -243,15 +263,16 @@ class Engine {
     const near = (a: { x: number; y: number }) => distance(a) <= doc.doubleTapRadiusPx;
     if (!doc.doubleTapLoops || !last || now - last.at > doc.doubleTapMs || !near(last)) return false;
     this.lastTap = null;
-    // The first tap was only half of this: its slice goes, waiting or playing.
-    if (last.slice) this.cancelSlice(last.slice);
-    // The nearest loop within reach, if any
-    const hit = [...this.loops.keys()].filter(near).sort((a, b) => distance(a) - distance(b))[0];
+    // The nearest loop within reach, if any (not the first tap's own slice)
+    const hit = [...this.loops].filter((loop) => loop !== last.slice && near(loop)).sort((a, b) => distance(a) - distance(b))[0];
     if (hit) {
+      // Removing a loop: the first tap was only half of this, so its slice goes too.
       this.removeLoop(hit);
+      if (last.slice) this.cancelSlice(last.slice);
       return null;
     }
-    return this.addLoop(x, y);
+    // Otherwise the first tap's slice becomes the loop: no second slice.
+    return last.slice ? this.makeLoop(last.slice) : null;
   }
 
   /** Stop a one-shot slice: out of the queue if waiting, cut off (notes released) if playing. */
@@ -277,30 +298,29 @@ class Engine {
     this.drop(slice);
   }
 
-  private addLoop(x: number, y: number): Slice {
-    this.start();
-    const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false, loop: true, speed: 1 };
-    this.slices.push(slice);
-    // Its own tempo (cloned), kept across cycles, so its speed moves only it.
-    this.loops.set(slice, rootContext().branch(async (ctx) => {
-      // Each cycle rereads the melody and tempo (play), so edits apply from the next one.
-      while (true) await this.play(ctx, slice);
-    }, "loop", { tempo: "cloned" }));
+  /** Mark a slice as a loop; its launch branch repeats it while it is one. */
+  private makeLoop(slice: Slice): Slice {
+    slice.loop = true;
+    this.loops.add(slice);
+    const over = !this.running.has(slice) && !this.queue.includes(slice);
+    if (over) {
+      // It already played out: start it again, now looping.
+      if (!this.slices.includes(slice)) this.slices.push(slice);
+      this.launch(slice);
+    }
     return slice;
   }
 
   private removeLoop(slice: Slice) {
-    this.loops.get(slice)?.cancel();
+    slice.loop = false;
     this.loops.delete(slice);
-    for (const voice of this.sounding.get(slice) ?? []) voice.release();
-    this.sounding.delete(slice);
-    this.drop(slice);
+    this.cancelSlice(slice);
   }
 
   /** A touch at (x, y), 0..1 of the canvas: queue its slice, or start it now (together mode). */
   touch(x: number, y: number): Slice {
     this.start();
-    const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false, speed: 1 };
+    const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false, speed: 1, macro2: 0 };
     this.slices.push(slice);
     if (doc.playMode === "together") {
       this.launch(slice);
@@ -343,7 +363,16 @@ class Engine {
     let resolveMark = () => {};
     const mark = new Promise<void>((resolve) => (resolveMark = resolve));
     const branch = rootContext().branch(async (ctx) => {
-      await this.play(ctx, slice, markAt !== undefined && markAt < 1 ? { at: markAt, reached: resolveMark } : undefined);
+      // One pass, repeated while the slice is a loop (a double tap can make it
+      // one at any time). Each pass rereads the melody and tempo, and the
+      // context's own (cloned) tempo keeps its speed across passes.
+      let first = true;
+      do {
+        await this.play(ctx, slice, first && markAt !== undefined && markAt < 1 ? { at: markAt, reached: resolveMark } : undefined);
+        // A loop lets the queue go on after its first pass.
+        if (first && slice.loop) resolveMark();
+        first = false;
+      } while (slice.loop);
       this.together.delete(branch);
       this.running.delete(slice);
       this.drop(slice);
@@ -394,7 +423,9 @@ class Engine {
       let voice: SpreadNote | null = null;
       // At the same beat: offs first (freeing spread slots), then ons, then the mark.
       events.push({ beat: note.offset, order: 1, run: () => {
-        voice = this.spreadOn(this.synth, this.mainSlots, note.pitch);
+        // Starts with the slice's Macro 2, in the same send as its note-on.
+        voice = this.spreadOn(this.synth, this.mainSlots, note.pitch, (identity) =>
+          slice.macro2 > 0 ? [{ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_2_LEVEL, value: slice.macro2 }] : []);
         sounding.add(voice);
       } });
       events.push({ beat: note.offset + note.duration, order: 0, run: () => {
@@ -519,7 +550,12 @@ class Engine {
    * starts), and gives the slot back on release. One voice on a pitch is slot 0:
    * centred and in tune.
    */
-  private spreadOn(synth: SixSinesSynth | null, slots: Map<number, Set<number>>, key: number): SpreadNote {
+  private spreadOn(
+    synth: SixSinesSynth | null,
+    slots: Map<number, Set<number>>,
+    key: number,
+    extra: (identity: SpreadNote["identity"]) => SixSinesEvent[] = () => [],
+  ): SpreadNote {
     const taken = slots.get(key) ?? new Set<number>();
     slots.set(key, taken);
     let slot = 0;
@@ -532,6 +568,7 @@ class Engine {
       { type: SixSinesEventType.noteOn, ...identity, value: NOTE_VELOCITY },
       { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.tuning, value: tuning },
       { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.pan, value: pan },
+      ...extra(identity),
     ]);
     let released = false;
     return {
@@ -587,7 +624,7 @@ class Engine {
     this.queuedVoices.clear();
     this.mainSlots.clear();
     this.queuedSlots.clear();
-    for (const slice of [...this.loops.keys()]) this.removeLoop(slice);
+    for (const slice of [...this.loops]) this.removeLoop(slice);
     this.lastTap = null;
     for (const branch of this.together) branch.cancel();
     this.together.clear();

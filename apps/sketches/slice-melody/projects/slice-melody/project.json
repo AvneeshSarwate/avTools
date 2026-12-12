@@ -169,6 +169,7 @@
     "dragSpeedPx": 55,
     "queueGap": "fraction",
     "queueDelaySec": 0.25,
-    "queueFraction": 0.5
+    "queueFraction": 0.5,
+    "dragMacroPx": 300
   }
 }

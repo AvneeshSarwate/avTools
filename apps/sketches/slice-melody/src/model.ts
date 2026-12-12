@@ -81,6 +81,8 @@ export interface SketchDoc {
   doubleTapRadiusPx: number;
   /** Dragging up from a press speeds its slice up: ×2 for every this many px (down counts as 0). */
   dragSpeedPx: number;
+  /** Dragging right from a press sets its slice's Macro 2 offset: 0..1 over this many px (left counts as 0). */
+  dragMacroPx: number;
   queueGap: QueueGap;
   /** Seconds (not scaled by the tempo). */
   queueDelaySec: number;
@@ -189,6 +191,7 @@ export function defaultDoc(): SketchDoc {
     doubleTapMs: 600,
     doubleTapRadiusPx: 50,
     dragSpeedPx: 120,
+    dragMacroPx: 300,
     queueGap: "end",
     queueDelaySec: 0.25,
     queueFraction: 0.5,

@@ -52,13 +52,14 @@ sound) while the player is in a gap.
 **Double-tap loops** (Playback section, default on): a double tap (two
 presses within **Tap time**, default 600 ms, a little longer than the usual
 500 ms system double-click, and **Tap radius**, default 50 CSS pixels, of
-each other; the radius is also how close it must land to a loop's dot to
-remove it) leaves the slice
-there looping, in parallel with everything else, until a double tap on its
-ringed dot removes it. Each cycle rereads the melody and tempo. The first tap
-still plays as usual (taps are never held back waiting for a second). When
-the second tap lands, the first tap's slice is cancelled, waiting or already
-playing (its notes are released), so a double tap only adds or removes a loop.
+each other) turns the first tap's slice into a loop. No second slice is made:
+if it is playing it keeps repeating, if it is waiting in the queue it loops
+once its turn comes, and if it already played out (a short slice) it starts
+again as a loop. It repeats in its own context, in parallel with everything
+else, and a queue moves on after its first pass. A double tap within the
+radius of a loop's ringed dot removes that loop, and the first tap of that
+double tap is cancelled too. Each pass rereads the melody and tempo. Loops are
+not saved with the project. Panic and Esc clear them.
 
 A press ends on release anywhere: on the canvas, elsewhere in the window, on a
 mouse move with no button down (a release outside the window that was
@@ -87,6 +88,13 @@ counts: below the press point is ×1. It doubles every **Per 2×** pixels
 for one-shot slices (queued or together; a queued one keeps the speed for when
 it plays) and for the loop a double tap leaves (drag from the second tap). A
 loop keeps its speed across cycles.
+
+**Drag right: Macro 2**: in the same gesture, how far right of the press the
+pointer is sets the slice's Macro 2 (Level, id 40250) as a per-note offset,
+0..1, reaching 1 at **Right: 0→1** pixels (default 300; left counts as 0).
+Notes already sounding get the change at once; notes still to start get it
+with their note-on. Release locks it in; a loop keeps it every cycle. It does
+whatever the patch routes Macro 2 to.
 
 How: every slice plays in its own core-timing branch with its own tempo
 (`branch(..., { tempo: "cloned" })`; branches share their parent's tempo by

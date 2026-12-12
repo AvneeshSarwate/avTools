@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, NumberBox, Toggle } from "./ui/controls/controls";
 import { QUEUE_GAPS, QUEUED_MODES, REFERENCE_BPM, speedOf, type QueueGap, type QueuedMode } from "./model";
-import { doc, setBpm, setPlaybackRate, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, setDoubleTap, setDragSpeedPx, toggleDebug, toggleDoubleTapLoops } from "./store";
+import { doc, setBpm, setPlaybackRate, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, setDoubleTap, setDragMacroPx, setDragSpeedPx, toggleDebug, toggleDoubleTapLoops } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -113,12 +113,15 @@ export function QueuedPanel() {
       </section>
 
       <section className="props__section">
-        <header className="props__header">Drag up: speed</header>
+        <header className="props__header">Drag: speed and Macro 2</header>
         <Row label="Per 2×" hint="Dragging up from a press speeds its slice (or the loop a double tap made) up: twice as fast for every this many pixels. Down counts as none. Release locks the speed in.">
           <NumberBox value={snap.dragSpeedPx} min={10} max={1000} step={5} unit=" px" bar width={WIDTH} onChange={setDragSpeedPx} />
         </Row>
+        <Row label="Right: 0→1" hint="Dragging right from a press sets its slice's Macro 2 (per note, 0..1): 1 at this many pixels. Left counts as 0. Release locks it in.">
+          <NumberBox value={snap.dragMacroPx} min={10} max={2000} step={5} unit=" px" bar width={WIDTH} onChange={setDragMacroPx} />
+        </Row>
         <p className="props__text dim">
-          While you hold a press, how far you are above where you pressed sets its slice's speed, live: up to speed up, back down to slow it again. Release locks it in. Works for one-shot slices and for the loop a double tap leaves.
+          While you hold a press, how far you are above where you pressed sets its slice's speed (up: faster), and how far right sets its notes' Macro 2 (0 to 1), live. Release locks both in. Works for one-shot slices and for the loop a double tap leaves.
         </p>
       </section>
 

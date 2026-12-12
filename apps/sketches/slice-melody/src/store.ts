@@ -61,6 +61,7 @@ function replaceDoc(next: SketchDoc) {
   doc.doubleTapMs = next.doubleTapMs;
   doc.doubleTapRadiusPx = next.doubleTapRadiusPx;
   doc.dragSpeedPx = next.dragSpeedPx;
+  doc.dragMacroPx = next.dragMacroPx;
   doc.queueGap = next.queueGap;
   doc.queueDelaySec = next.queueDelaySec;
   doc.queueFraction = next.queueFraction;
@@ -187,4 +188,10 @@ export function setDragSpeedPx(px: number) {
   history.commit("drag speed", (d) => {
     d.dragSpeedPx = Math.max(10, px);
   }, { coalesce: "drag-speed" });
+}
+
+export function setDragMacroPx(px: number) {
+  history.commit("drag macro 2", (d) => {
+    d.dragMacroPx = Math.max(10, px);
+  }, { coalesce: "drag-macro" });
 }
