@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, NumberBox, Toggle } from "./ui/controls/controls";
 import { QUEUE_GAPS, QUEUED_MODES, REFERENCE_BPM, speedOf, type QueueGap, type QueuedMode } from "./model";
-import { doc, setBpm, setPlaybackRate, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, toggleDebug, toggleDoubleTapLoops } from "./store";
+import { doc, setBpm, setPlaybackRate, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, setDoubleTap, toggleDebug, toggleDoubleTapLoops } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -90,6 +90,12 @@ export function QueuedPanel() {
         ) : null}
         <Row label="Double-tap loops" hint="Double-tap: the slice there loops until you double-tap its ringed dot again">
           <Toggle label={snap.doubleTapLoops ? "on" : "off"} on={snap.doubleTapLoops} onChange={toggleDoubleTapLoops} />
+        </Row>
+        <Row label="Tap time" hint="Two presses within this long are a double tap">
+          <NumberBox value={snap.doubleTapMs} min={50} max={2000} step={10} unit=" ms" bar width={WIDTH} onChange={(doubleTapMs) => setDoubleTap({ doubleTapMs })} />
+        </Row>
+        <Row label="Tap radius" hint="Two presses within this distance are a double tap; also how close a double tap must be to a loop's dot to remove it">
+          <NumberBox value={snap.doubleTapRadiusPx} min={1} max={300} step={1} unit=" px" bar width={WIDTH} onChange={(doubleTapRadiusPx) => setDoubleTap({ doubleTapRadiusPx })} />
         </Row>
       </section>
 

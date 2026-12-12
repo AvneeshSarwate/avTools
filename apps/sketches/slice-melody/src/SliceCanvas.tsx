@@ -138,7 +138,8 @@ export function SliceCanvas({ width, height }: { width: number; height: number }
         canvas.addEventListener("pointerdown", (event) => {
           event.preventDefault();
           canvas.setPointerCapture(event.pointerId);
-          engine.pressPointer(event.pointerId, ...at(event));
+          const rect = canvas.getBoundingClientRect();
+          engine.pressPointer(event.pointerId, ...at(event), { width: rect.width, height: rect.height });
         });
         canvas.addEventListener("pointermove", (event) => engine.movePointer(event.pointerId, ...at(event)));
         const release = (event: PointerEvent) => engine.releasePointer(event.pointerId);

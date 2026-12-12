@@ -156,6 +156,8 @@
     "queueGap": "fraction",
     "queueDelaySec": 0.25,
     "queueFraction": 0.5,
-    "playbackRate": 0.25
+    "playbackRate": 0.25,
+    "doubleTapMs": 600,
+    "doubleTapRadiusPx": 50
   }
 }

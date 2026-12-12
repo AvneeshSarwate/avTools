@@ -58,6 +58,8 @@ function replaceDoc(next: SketchDoc) {
   doc.spread = next.spread;
   doc.playMode = next.playMode;
   doc.doubleTapLoops = next.doubleTapLoops;
+  doc.doubleTapMs = next.doubleTapMs;
+  doc.doubleTapRadiusPx = next.doubleTapRadiusPx;
   doc.queueGap = next.queueGap;
   doc.queueDelaySec = next.queueDelaySec;
   doc.queueFraction = next.queueFraction;
@@ -171,4 +173,11 @@ export function setPlaybackRate(rate: number) {
   history.commit("playback rate", (d) => {
     d.playbackRate = Math.min(8, Math.max(0.01, rate));
   }, { coalesce: "playback-rate" });
+}
+
+export function setDoubleTap(patch: { doubleTapMs?: number; doubleTapRadiusPx?: number }) {
+  history.commit(patch.doubleTapMs !== undefined ? "double-tap time" : "double-tap radius", (d) => {
+    if (patch.doubleTapMs !== undefined) d.doubleTapMs = Math.max(50, patch.doubleTapMs);
+    if (patch.doubleTapRadiusPx !== undefined) d.doubleTapRadiusPx = Math.max(1, patch.doubleTapRadiusPx);
+  }, { coalesce: `double-tap:${Object.keys(patch).join(",")}` });
 }

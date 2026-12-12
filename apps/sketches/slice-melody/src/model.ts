@@ -75,6 +75,10 @@ export interface SketchDoc {
   playMode: PlayMode;
   /** A double tap leaves its slice looping; a double tap on a loop's dot removes it. */
   doubleTapLoops: boolean;
+  /** Two presses within this many ms ... */
+  doubleTapMs: number;
+  /** ... and this many CSS pixels of each other are a double tap (also the reach for hitting a loop's dot). */
+  doubleTapRadiusPx: number;
   queueGap: QueueGap;
   /** Seconds (not scaled by the tempo). */
   queueDelaySec: number;
@@ -180,6 +184,8 @@ export function defaultDoc(): SketchDoc {
     debug: true,
     playMode: "queue",
     doubleTapLoops: true,
+    doubleTapMs: 600,
+    doubleTapRadiusPx: 50,
     queueGap: "end",
     queueDelaySec: 0.25,
     queueFraction: 0.5,

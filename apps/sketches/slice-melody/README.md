@@ -50,7 +50,10 @@ the player only waits the gap. A touch counts as waiting (and gets its queued
 sound) while the player is in a gap.
 
 **Double-tap loops** (Playback section, default on): a double tap (two
-presses within 320 ms and 4% of the canvas of each other) leaves the slice
+presses within **Tap time**, default 600 ms, a little longer than the usual
+500 ms system double-click, and **Tap radius**, default 50 CSS pixels, of
+each other; the radius is also how close it must land to a loop's dot to
+remove it) leaves the slice
 there looping, in parallel with everything else, until a double tap on its
 ringed dot removes it. Each cycle rereads the melody and tempo. The first tap
 still plays as usual (taps are never held back waiting for a second). If its

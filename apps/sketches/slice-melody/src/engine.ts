@@ -51,9 +51,6 @@ const dbToGain = (db: number) => 10 ** (db / 20);
  * stolen until this many are sounding at once.
  */
 const VOICES = 256;
-/** Two presses this close in time (ms) and place (0..1 of the canvas, each axis) are a double tap. */
-const DOUBLE_TAP_MS = 320;
-const DOUBLE_TAP_DIST = 0.04;
 
 /**
  * The Macro 4 Level offset that turns a note down by `db` (<= 0) under this
@@ -157,9 +154,10 @@ class Engine {
    * seconds where the pointer is, until it is released. The rate is read
    * per drop, so changing it mid-drag applies from the next one.
    */
-  pressPointer(pointerId: number, x: number, y: number) {
+  /** `size`: the canvas in CSS pixels, so double taps are measured in pixels. */
+  pressPointer(pointerId: number, x: number, y: number, size: { width: number; height: number }) {
     this.releasePointer(pointerId);
-    if (this.doubleTap(x, y)) return;
+    if (this.doubleTap(x, y, size)) return;
     const slice = this.touch(x, y);
     this.lastTap = { at: performance.now(), x, y, slice };
     const drag = { x, y, timer: null as unknown as Branch };
@@ -188,18 +186,20 @@ class Engine {
 
   /**
    * A press that completes a double tap (doc.doubleTapLoops; within
-   * DOUBLE_TAP_MS and DOUBLE_TAP_DIST of the last press): removes the loop under
+   * doc.doubleTapMs and doc.doubleTapRadiusPx of the last press): removes the loop under
    * it, or leaves a loop there. The first tap's slice is dropped if it is still
    * waiting; one already playing plays out. Returns whether it was one.
    */
-  private doubleTap(x: number, y: number): boolean {
+  private doubleTap(x: number, y: number, size: { width: number; height: number }): boolean {
     const last = this.lastTap;
     const now = performance.now();
-    const near = (a: { x: number; y: number }) => Math.abs(a.x - x) < DOUBLE_TAP_DIST && Math.abs(a.y - y) < DOUBLE_TAP_DIST;
-    if (!doc.doubleTapLoops || !last || now - last.at > DOUBLE_TAP_MS || !near(last)) return false;
+    const distance = (a: { x: number; y: number }) => Math.hypot((a.x - x) * size.width, (a.y - y) * size.height);
+    const near = (a: { x: number; y: number }) => distance(a) <= doc.doubleTapRadiusPx;
+    if (!doc.doubleTapLoops || !last || now - last.at > doc.doubleTapMs || !near(last)) return false;
     this.lastTap = null;
     if (last.slice && !last.slice.playing) this.cancelWaiting(last.slice);
-    const hit = [...this.loops.keys()].find(near);
+    // The nearest loop within reach, if any
+    const hit = [...this.loops.keys()].filter(near).sort((a, b) => distance(a) - distance(b))[0];
     if (hit) this.removeLoop(hit);
     else this.addLoop(x, y);
     return true;
