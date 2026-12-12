@@ -56,8 +56,13 @@ each other; the radius is also how close it must land to a loop's dot to
 remove it) leaves the slice
 there looping, in parallel with everything else, until a double tap on its
 ringed dot removes it. Each cycle rereads the melody and tempo. The first tap
-still plays as usual (taps are never held back waiting for a second). If its
-slice is still waiting in the queue when the second tap lands, it is dropped.
+still plays as usual (taps are never held back waiting for a second). When
+the second tap lands, the first tap's slice is cancelled, waiting or already
+playing (its notes are released), so a double tap only adds or removes a loop.
+
+A press ends on release anywhere: on the canvas, elsewhere in the window, on a
+mouse move with no button down (a release outside the window that was
+missed), or when the window loses focus.
 Loops are not saved with the project. Panic and Esc clear them.
 
 **Spread** (properties panel): notes on the same pitch sounding at once fan

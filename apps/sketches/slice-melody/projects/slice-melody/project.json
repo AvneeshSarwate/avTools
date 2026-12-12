@@ -1,7 +1,7 @@
 {
   "kind": "slice-melody",
   "name": "slice-melody",
-  "savedAt": 1797099440686,
+  "savedAt": 1797100118587,
   "data": {
     "version": 1,
     "bpm": 100,
@@ -166,9 +166,9 @@
     "doubleTapLoops": true,
     "doubleTapMs": 600,
     "doubleTapRadiusPx": 50,
+    "dragSpeedPx": 55,
     "queueGap": "fraction",
     "queueDelaySec": 0.25,
-    "queueFraction": 0.5,
-    "dragSpeedPx": 120
+    "queueFraction": 0.5
   }
 }

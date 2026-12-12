@@ -107,6 +107,8 @@ class Engine {
   private queue: Slice[] = [];
   /** Slices playing in their own branches (together mode, and queue mode's starts). */
   private together = new Set<Branch>();
+  /** The same branches by slice, so one can be cut off (a double tap's first tap). */
+  private running = new Map<Slice, Branch>();
   private nextSliceId = 1;
   private nextNoteId = 1;
   private player: Branch | null = null;
@@ -215,6 +217,11 @@ class Engine {
     this.drags.delete(pointerId);
   }
 
+  /** Every press ends (the window lost focus, so a release may never come). */
+  releaseAllPointers() {
+    for (const id of [...this.drags.keys()]) this.releasePointer(id);
+  }
+
   /** A slice's speed: kept for when it plays (or its next cycle), and applied now if it is playing. */
   private setSpeed(slice: Slice, speed: number) {
     if (speed === slice.speed) return;
@@ -225,8 +232,8 @@ class Engine {
   /**
    * A press that completes a double tap (doc.doubleTapLoops; within
    * doc.doubleTapMs and doc.doubleTapRadiusPx of the last press): removes the loop under
-   * it, or leaves a loop there. The first tap's slice is dropped if it is still
-   * waiting; one already playing plays out. Returns false if it was not one,
+   * it, or leaves a loop there. The first tap's slice is cancelled, whether it
+   * is waiting or already playing. Returns false if it was not one,
    * else the new loop (null when it removed one).
    */
   private doubleTap(x: number, y: number, size: { width: number; height: number }): Slice | null | false {
@@ -236,7 +243,8 @@ class Engine {
     const near = (a: { x: number; y: number }) => distance(a) <= doc.doubleTapRadiusPx;
     if (!doc.doubleTapLoops || !last || now - last.at > doc.doubleTapMs || !near(last)) return false;
     this.lastTap = null;
-    if (last.slice && !last.slice.playing) this.cancelWaiting(last.slice);
+    // The first tap was only half of this: its slice goes, waiting or playing.
+    if (last.slice) this.cancelSlice(last.slice);
     // The nearest loop within reach, if any
     const hit = [...this.loops.keys()].filter(near).sort((a, b) => distance(a) - distance(b))[0];
     if (hit) {
@@ -244,6 +252,22 @@ class Engine {
       return null;
     }
     return this.addLoop(x, y);
+  }
+
+  /** Stop a one-shot slice: out of the queue if waiting, cut off (notes released) if playing. */
+  private cancelSlice(slice: Slice) {
+    const running = this.running.get(slice);
+    if (!running) {
+      this.cancelWaiting(slice);
+      return;
+    }
+    running.cancel();
+    this.running.delete(slice);
+    this.together.delete(running);
+    for (const voice of this.sounding.get(slice) ?? []) voice.release();
+    this.sounding.delete(slice);
+    slice.ctx = undefined;
+    this.drop(slice);
   }
 
   private cancelWaiting(slice: Slice) {
@@ -321,6 +345,7 @@ class Engine {
     const branch = rootContext().branch(async (ctx) => {
       await this.play(ctx, slice, markAt !== undefined && markAt < 1 ? { at: markAt, reached: resolveMark } : undefined);
       this.together.delete(branch);
+      this.running.delete(slice);
       this.drop(slice);
       if (markAt !== undefined && markAt >= 1) {
         await ctx.waitSec((markAt - 1) * sliceWidthBeats(slice.y) * 60 / sliceBpm(slice));
@@ -329,6 +354,7 @@ class Engine {
     }, "slice", { tempo: "cloned" });
     branch.handleCancel(resolveMark);
     this.together.add(branch);
+    this.running.set(slice, branch);
     return markAt === undefined ? Promise.resolve() : mark;
   }
 
@@ -565,6 +591,7 @@ class Engine {
     this.lastTap = null;
     for (const branch of this.together) branch.cancel();
     this.together.clear();
+    this.running.clear();
     this.queue.length = 0;
     this.slices.length = 0;
     this.held.clear();

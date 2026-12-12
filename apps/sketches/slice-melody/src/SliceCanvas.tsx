@@ -125,6 +125,8 @@ export function SliceCanvas({ width, height }: { width: number; height: number }
 
   useEffect(() => {
     const element = host.current!;
+    let removeWindowListeners = () => {};
+    const releaseAll = () => engine.releaseAllPointers();
     const instance = new p5((p: p5) => {
       p.setup = () => {
         const renderer = p.createCanvas(size.current.width, size.current.height);
@@ -141,11 +143,25 @@ export function SliceCanvas({ width, height }: { width: number; height: number }
           const rect = canvas.getBoundingClientRect();
           engine.pressPointer(event.pointerId, ...at(event), { width: rect.width, height: rect.height });
         });
-        canvas.addEventListener("pointermove", (event) => engine.movePointer(event.pointerId, ...at(event)));
+        canvas.addEventListener("pointermove", (event) => {
+          // No button down: the release was missed (let go outside the window).
+          if (event.pointerType === "mouse" && event.buttons === 0) engine.releasePointer(event.pointerId);
+          else engine.movePointer(event.pointerId, ...at(event));
+        });
         const release = (event: PointerEvent) => engine.releasePointer(event.pointerId);
         canvas.addEventListener("pointerup", release);
         canvas.addEventListener("pointercancel", release);
         canvas.addEventListener("lostpointercapture", release);
+        // Releases outside the canvas or the window: the window still sees most of
+        // them, and losing focus (a release outside the browser) ends every press.
+        window.addEventListener("pointerup", release);
+        window.addEventListener("pointercancel", release);
+        window.addEventListener("blur", releaseAll);
+        removeWindowListeners = () => {
+          window.removeEventListener("pointerup", release);
+          window.removeEventListener("pointercancel", release);
+          window.removeEventListener("blur", releaseAll);
+        };
         canvas.addEventListener("contextmenu", (event) => event.preventDefault());
         p.noLoop();
         ready.current = true;
@@ -164,6 +180,7 @@ export function SliceCanvas({ width, height }: { width: number; height: number }
     });
     return () => {
       stop();
+      removeWindowListeners();
       instance.remove();
       ready.current = false;
     };
