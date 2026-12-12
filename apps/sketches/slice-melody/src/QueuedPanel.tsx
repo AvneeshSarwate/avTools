@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, NumberBox, Toggle } from "./ui/controls/controls";
 import { QUEUE_GAPS, QUEUED_MODES, REFERENCE_BPM, speedOf, type QueueGap, type QueuedMode } from "./model";
-import { doc, setBpm, setPlaybackRate, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, setDoubleTap, toggleDebug, toggleDoubleTapLoops } from "./store";
+import { doc, setBpm, setPlaybackRate, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, setDoubleTap, setDragSpeedPx, toggleDebug, toggleDoubleTapLoops } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -109,6 +109,16 @@ export function QueuedPanel() {
         </Row>
         <p className="props__text dim">
           Notes on the same pitch sounding at once (overlapping slice notes, drones, repeats) fan out: 0, +1, −1, +2, −2 … steps of detune and pan.
+        </p>
+      </section>
+
+      <section className="props__section">
+        <header className="props__header">Drag up: speed</header>
+        <Row label="Per 2×" hint="Dragging up from a press speeds its slice (or the loop a double tap made) up: twice as fast for every this many pixels. Down counts as none. Release locks the speed in.">
+          <NumberBox value={snap.dragSpeedPx} min={10} max={1000} step={5} unit=" px" bar width={WIDTH} onChange={setDragSpeedPx} />
+        </Row>
+        <p className="props__text dim">
+          While you hold a press, how far you are above where you pressed sets its slice's speed, live: up to speed up, back down to slow it again. Release locks it in. Works for one-shot slices and for the loop a double tap leaves.
         </p>
       </section>
 

@@ -75,6 +75,25 @@ both). They are read when a note starts.
 on the canvas: its left and right edges, the span between (in two parts when
 it wraps past the loop end), and a playhead at its progress.
 
+**Drag up: speed**: while a press is held, how far the pointer is above where
+it pressed sets that press's slice's speed, live. Only the upward distance
+counts: below the press point is ×1. It doubles every **Per 2×** pixels
+(default 120). Move back down to slow it again; release locks it in. It works
+for one-shot slices (queued or together; a queued one keeps the speed for when
+it plays) and for the loop a double tap leaves (drag from the second tap). A
+loop keeps its speed across cycles.
+
+How: every slice plays in its own core-timing branch with its own tempo
+(`branch(..., { tempo: "cloned" })`; branches share their parent's tempo by
+default, so a `setBpm` would otherwise move everything). A slice's playback is
+flattened into that one context: its note ons and offs are one sorted list of
+events, played with `wait(beats)` in melody beats. The context's tempo is
+bpm × playback rate × the slice's speed. Dragging calls `setBpm` on just that
+context, and core-timing retimes the waits still pending. The dot's fade
+branch shares the slice's tempo, so it follows. Queue gaps ("after end",
+"fraction") are marks on the slice's own clock, so a sped-up slice brings the
+next one forward. The fixed time delay stays in seconds.
+
 **Drag drops** (properties panel, default 8 per second) simulate fast
 multi-touch with a mouse: press and drag, and besides the touch on press, a
 touch is dropped wherever the pointer is every 1/rate seconds until you let

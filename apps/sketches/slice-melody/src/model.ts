@@ -79,6 +79,8 @@ export interface SketchDoc {
   doubleTapMs: number;
   /** ... and this many CSS pixels of each other are a double tap (also the reach for hitting a loop's dot). */
   doubleTapRadiusPx: number;
+  /** Dragging up from a press speeds its slice up: ×2 for every this many px (down counts as 0). */
+  dragSpeedPx: number;
   queueGap: QueueGap;
   /** Seconds (not scaled by the tempo). */
   queueDelaySec: number;
@@ -186,6 +188,7 @@ export function defaultDoc(): SketchDoc {
     doubleTapLoops: true,
     doubleTapMs: 600,
     doubleTapRadiusPx: 50,
+    dragSpeedPx: 120,
     queueGap: "end",
     queueDelaySec: 0.25,
     queueFraction: 0.5,

@@ -60,6 +60,7 @@ function replaceDoc(next: SketchDoc) {
   doc.doubleTapLoops = next.doubleTapLoops;
   doc.doubleTapMs = next.doubleTapMs;
   doc.doubleTapRadiusPx = next.doubleTapRadiusPx;
+  doc.dragSpeedPx = next.dragSpeedPx;
   doc.queueGap = next.queueGap;
   doc.queueDelaySec = next.queueDelaySec;
   doc.queueFraction = next.queueFraction;
@@ -180,4 +181,10 @@ export function setDoubleTap(patch: { doubleTapMs?: number; doubleTapRadiusPx?: 
     if (patch.doubleTapMs !== undefined) d.doubleTapMs = Math.max(50, patch.doubleTapMs);
     if (patch.doubleTapRadiusPx !== undefined) d.doubleTapRadiusPx = Math.max(1, patch.doubleTapRadiusPx);
   }, { coalesce: `double-tap:${Object.keys(patch).join(",")}` });
+}
+
+export function setDragSpeedPx(px: number) {
+  history.commit("drag speed", (d) => {
+    d.dragSpeedPx = Math.max(10, px);
+  }, { coalesce: "drag-speed" });
 }

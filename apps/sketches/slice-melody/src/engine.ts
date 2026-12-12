@@ -31,7 +31,7 @@ import type { TimeContext } from "@avtools/core-timing";
 import { audioContext } from "./shared/audio";
 import { asBrowser, rootContext } from "./shared/clock";
 import { SixSinesSynth } from "./shared/sixSines/synth";
-import { loopLength, pitchAt, rateAt, sliceNotes, sliceSecPerBeat, sliceWidthBeats, speedOf, spreadOffsets, type QueuedMode } from "./model";
+import { loopLength, pitchAt, rateAt, sliceNotes, sliceWidthBeats, speedOf, spreadOffsets, type QueuedMode } from "./model";
 import { doc } from "./store";
 
 const NOTE_VELOCITY = 0.8;
@@ -44,6 +44,12 @@ const MACRO_4_LEVEL = 40750;
 const REPEAT_GATE_SEC = 0.12;
 
 const dbToGain = (db: number) => 10 ** (db / 20);
+
+/** A slice's tempo: the base tempo × playback rate × its own speed. */
+const sliceBpm = (slice: Slice) => doc.bpm * doc.playbackRate * slice.speed;
+
+/** Speed from how far a press has been dragged up (px; down counts as 0): doubles every `pxPerDoubling`. */
+const dragSpeed = (upPx: number, pxPerDoubling: number) => 2 ** (Math.max(0, upPx) / Math.max(1, pxPerDoubling));
 
 /**
  * Voices per engine. Every note has its own id, so a pitch hit again while it
@@ -68,6 +74,14 @@ export interface Slice {
   y: number;
   /** 0 until it starts playing, then up to 1 at its end. */
   progress: number;
+  /**
+   * Playback speed of this slice, times the tempo and playback rate: set by
+   * dragging up from its press (dragSpeed), locked on release. A loop keeps it
+   * across cycles.
+   */
+  speed: number;
+  /** The context playing it, while it plays: its own (cloned) tempo, so setBpm on it moves only this slice. */
+  ctx?: TimeContext;
   playing: boolean;
   /** A loop (left by a double tap): plays its slice over and over until removed. */
   loop?: boolean;
@@ -147,7 +161,17 @@ class Engine {
   private lastTap: { at: number; x: number; y: number; slice: Slice | null } | null = null;
 
   /** Pointers held down: where each is now, and its drop timer. */
-  private drags = new Map<number, { x: number; y: number; timer: Branch }>();
+  private drags = new Map<number, {
+    x: number;
+    y: number;
+    /** Drag drops' timer (none for the press of a double tap). */
+    timer: Branch | null;
+    /** The press's slice (a loop for a double tap's press): dragging up sets its speed. */
+    slice: Slice | null;
+    /** Where it was pressed (0..1) and the canvas height in px, for the upward distance. */
+    y0: number;
+    height: number;
+  }>();
 
   /**
    * A pointer pressed at (x, y): a touch now, then one every 1/doc.dragRateHz
@@ -157,10 +181,15 @@ class Engine {
   /** `size`: the canvas in CSS pixels, so double taps are measured in pixels. */
   pressPointer(pointerId: number, x: number, y: number, size: { width: number; height: number }) {
     this.releasePointer(pointerId);
-    if (this.doubleTap(x, y, size)) return;
+    const tapped = this.doubleTap(x, y, size);
+    if (tapped !== false) {
+      // A double tap: no drag drops, but dragging up still sets the new loop's speed.
+      this.drags.set(pointerId, { x, y, timer: null, slice: tapped, y0: y, height: size.height });
+      return;
+    }
     const slice = this.touch(x, y);
     this.lastTap = { at: performance.now(), x, y, slice };
-    const drag = { x, y, timer: null as unknown as Branch };
+    const drag = { x, y, timer: null as Branch | null, slice, y0: y, height: size.height };
     drag.timer = rootContext().branch(async (ctx) => {
       while (true) {
         const rate = doc.dragRateHz;
@@ -177,20 +206,30 @@ class Engine {
     if (!drag) return;
     drag.x = Math.min(1, Math.max(0, x));
     drag.y = Math.min(1, Math.max(0, y));
+    if (drag.slice) this.setSpeed(drag.slice, dragSpeed((drag.y0 - y) * drag.height, doc.dragSpeedPx));
   }
 
+  /** Release locks the slice's speed in: it just stops following the pointer. */
   releasePointer(pointerId: number) {
-    this.drags.get(pointerId)?.timer.cancel();
+    this.drags.get(pointerId)?.timer?.cancel();
     this.drags.delete(pointerId);
+  }
+
+  /** A slice's speed: kept for when it plays (or its next cycle), and applied now if it is playing. */
+  private setSpeed(slice: Slice, speed: number) {
+    if (speed === slice.speed) return;
+    slice.speed = speed;
+    slice.ctx?.setBpm(sliceBpm(slice));
   }
 
   /**
    * A press that completes a double tap (doc.doubleTapLoops; within
    * doc.doubleTapMs and doc.doubleTapRadiusPx of the last press): removes the loop under
    * it, or leaves a loop there. The first tap's slice is dropped if it is still
-   * waiting; one already playing plays out. Returns whether it was one.
+   * waiting; one already playing plays out. Returns false if it was not one,
+   * else the new loop (null when it removed one).
    */
-  private doubleTap(x: number, y: number, size: { width: number; height: number }): boolean {
+  private doubleTap(x: number, y: number, size: { width: number; height: number }): Slice | null | false {
     const last = this.lastTap;
     const now = performance.now();
     const distance = (a: { x: number; y: number }) => Math.hypot((a.x - x) * size.width, (a.y - y) * size.height);
@@ -200,9 +239,11 @@ class Engine {
     if (last.slice && !last.slice.playing) this.cancelWaiting(last.slice);
     // The nearest loop within reach, if any
     const hit = [...this.loops.keys()].filter(near).sort((a, b) => distance(a) - distance(b))[0];
-    if (hit) this.removeLoop(hit);
-    else this.addLoop(x, y);
-    return true;
+    if (hit) {
+      this.removeLoop(hit);
+      return null;
+    }
+    return this.addLoop(x, y);
   }
 
   private cancelWaiting(slice: Slice) {
@@ -212,14 +253,16 @@ class Engine {
     this.drop(slice);
   }
 
-  private addLoop(x: number, y: number) {
+  private addLoop(x: number, y: number): Slice {
     this.start();
-    const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false, loop: true };
+    const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false, loop: true, speed: 1 };
     this.slices.push(slice);
+    // Its own tempo (cloned), kept across cycles, so its speed moves only it.
     this.loops.set(slice, rootContext().branch(async (ctx) => {
       // Each cycle rereads the melody and tempo (play), so edits apply from the next one.
       while (true) await this.play(ctx, slice);
-    }, "loop"));
+    }, "loop", { tempo: "cloned" }));
+    return slice;
   }
 
   private removeLoop(slice: Slice) {
@@ -233,7 +276,7 @@ class Engine {
   /** A touch at (x, y), 0..1 of the canvas: queue its slice, or start it now (together mode). */
   touch(x: number, y: number): Slice {
     this.start();
-    const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false };
+    const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false, speed: 1 };
     this.slices.push(slice);
     if (doc.playMode === "together") {
       this.launch(slice);
@@ -250,12 +293,15 @@ class Engine {
       this.player = rootContext().branch(async (ctx) => {
         while (this.queue.length) {
           const next = this.queue.shift()!;
-          const length = sliceWidthBeats(next.y) * sliceSecPerBeat(doc);
-          this.launch(next);
-          const gap = doc.queueGap === "time" ? doc.queueDelaySec
-            : doc.queueGap === "fraction" ? doc.queueFraction * length
-            : length;
-          await ctx.waitSec(gap);
+          if (doc.queueGap === "time") {
+            this.launch(next);
+            await ctx.waitSec(doc.queueDelaySec);
+            continue;
+          }
+          // end / fraction: measured on the slice's own clock (its speed can change
+          // while it plays), as a mark at that fraction of its length.
+          const fraction = doc.queueGap === "fraction" ? doc.queueFraction : 1;
+          await this.launch(next, fraction);
         }
         this.player = null;
       }, "slice player");
@@ -263,14 +309,27 @@ class Engine {
     return slice;
   }
 
-  /** Play a slice now, in its own branch; it is dropped when it ends. */
-  private launch(slice: Slice) {
+  /**
+   * Play a slice now, in its own branch with its own (cloned) tempo; it is
+   * dropped when it ends. With `markAt` (a fraction of its length) the returned
+   * promise resolves when its playhead gets there (at its end for anything
+   * past 1, after the extra fraction at its final speed).
+   */
+  private launch(slice: Slice, markAt?: number): Promise<void> {
+    let resolveMark = () => {};
+    const mark = new Promise<void>((resolve) => (resolveMark = resolve));
     const branch = rootContext().branch(async (ctx) => {
-      await this.play(ctx, slice);
+      await this.play(ctx, slice, markAt !== undefined && markAt < 1 ? { at: markAt, reached: resolveMark } : undefined);
       this.together.delete(branch);
       this.drop(slice);
-    }, "slice");
+      if (markAt !== undefined && markAt >= 1) {
+        await ctx.waitSec((markAt - 1) * sliceWidthBeats(slice.y) * 60 / sliceBpm(slice));
+      }
+      resolveMark();
+    }, "slice", { tempo: "cloned" });
+    branch.handleCancel(resolveMark);
     this.together.add(branch);
+    return markAt === undefined ? Promise.resolve() : mark;
   }
 
   private drop(slice: Slice) {
@@ -278,44 +337,69 @@ class Engine {
     if (index >= 0) this.slices.splice(index, 1);
   }
 
-  private async play(ctx: TimeContext, slice: Slice) {
+  /**
+   * Play one pass of a slice in `ctx`, which must have its own tempo (a branch
+   * with { tempo: "cloned" }). Flattened: the notes' ons and offs are one
+   * sorted list of events, played by this one loop with wait(beats), so a
+   * setBpm on ctx (the slice's speed) retimes everything still to come and
+   * reaches nothing else. Beats here are melody beats; the tempo is
+   * bpm × playback rate × the slice's speed.
+   */
+  private async play(ctx: TimeContext, slice: Slice, mark?: { at: number; reached: () => void }) {
     this.stopQueued(slice);
     // Read the melody and tempo when the slice starts, so edits apply to what is queued.
     const notes = snapshot(doc).notes;
     const loop = loopLength(notes);
     const width = sliceWidthBeats(slice.y);
     const start = slice.x * loop - width / 2;
-    const secPerBeat = sliceSecPerBeat(doc);
-    const duration = width * secPerBeat;
-    const t0 = ctx.time;
+    ctx.setBpm(sliceBpm(slice));
+    const startSecPerBeat = 60 / sliceBpm(slice);
     slice.range = { start, width, loop };
     slice.playing = true;
     slice.progress = 0;
+    slice.ctx = ctx;
     const sounding = this.sounding.get(slice) ?? new Set<SpreadNote>();
     this.sounding.set(slice, sounding);
 
+    type Event = { beat: number; order: number; run: () => void };
+    const events: Event[] = [];
     for (const note of sliceNotes(notes, loop, start, width)) {
-      if (note.duration * secPerBeat < MIN_FRAGMENT_SEC) continue;
-      ctx.branch(async (n) => {
-        await n.waitSec(note.offset * secPerBeat);
-        const voice = this.spreadOn(this.synth, this.mainSlots, note.pitch);
+      if (note.duration * startSecPerBeat < MIN_FRAGMENT_SEC) continue;
+      let voice: SpreadNote | null = null;
+      // At the same beat: offs first (freeing spread slots), then ons, then the mark.
+      events.push({ beat: note.offset, order: 1, run: () => {
+        voice = this.spreadOn(this.synth, this.mainSlots, note.pitch);
         sounding.add(voice);
-        await n.waitSec(note.duration * secPerBeat);
+      } });
+      events.push({ beat: note.offset + note.duration, order: 0, run: () => {
+        if (!voice) return;
         voice.release();
         sounding.delete(voice);
-      }, "slice note");
+      } });
     }
+    if (mark) events.push({ beat: mark.at * width, order: 2, run: mark.reached });
+    events.sort((a, b) => a.beat - b.beat || a.order - b.order);
+
+    // The dot's fade follows the slice's own beats (it shares ctx's tempo).
+    const beat0 = ctx.beats;
     const fade = ctx.branch(async (a) => {
       const frames = asBrowser(a);
       while (true) {
         await frames.waitFrame();
-        slice.progress = Math.min(1, (frames.time - t0) / duration);
+        slice.progress = Math.min(1, (frames.beats - beat0) / width);
       }
     }, "slice fade");
 
-    await ctx.waitSec(duration);
+    for (const event of events) {
+      const ahead = beat0 + event.beat - ctx.beats;
+      if (ahead > 0) await ctx.wait(ahead);
+      event.run();
+    }
+    const rest = beat0 + width - ctx.beats;
+    if (rest > 0) await ctx.wait(rest);
     fade.cancel();
     slice.progress = 1;
+    slice.ctx = undefined;
     // A loop keeps its set for the next cycle; anything else is done with it.
     if (!slice.loop) this.sounding.delete(slice);
   }
