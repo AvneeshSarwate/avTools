@@ -100,6 +100,11 @@ for (const name of windowsPatches) if (!applied(name)) run('git', ['apply', '-']
 const finalizationPatch = '0008-napi-v8-post-gc-finalization.patch';
 if (!applied(finalizationPatch)) run('git', ['apply', '-'], dawn, patchText(finalizationPatch));
 
+const interfacePatch = '0009-webgpu-interface-unwrap.patch';
+if (!applied(interfacePatch)) run('git', ['apply', '-'], dawn, patchText(interfacePatch));
+const callbackScopePatch = '0010-napi-callback-exception-scope.patch';
+if (!applied(callbackScopePatch)) run('git', ['apply', '-'], dawn, patchText(callbackScopePatch));
+
 // 3. libuv: pinned, checksummed, static, static CRT (/MT). C only: no C++ ABI.
 const uvBase = resolve(root, 'build/libuv-win'), uvSource = resolve(uvBase, `libuv-v${manifest.libuv.version}`), uvOut = resolve(uvBase, 'out');
 mkdirSync(uvBase, {recursive: true});
@@ -160,6 +165,7 @@ dawn_use_built_dxc = false
 # which Windows rejects (error 87), so Vulkan never loads; it also prevents picking up
 # a stray copy beside TouchDesigner.exe.
 dawn_force_system_component_load = true
+avtools_v8_handles = true
 v8_monolithic = true
 v8_monolithic_for_shared_library = true
 v8_enable_i18n_support = false
@@ -180,5 +186,5 @@ run(resolve(dawn, 'buildtools/win/gn.exe'), ['gen', build, `--root=${dawn}`], da
 if (step === 'stage') process.exit(0);
 if (step !== 'build') throw new Error('Usage: node scripts/embedding-win.mjs [stage|build] [--jobs N] [--targets a,b]');
 
-// 7. Build. Outputs: out/avtools-win/AvToolsSketch.dll, AvToolsChannels.dll, embedded-probe.exe
+// 7. Build. Outputs: out/avtools-win/TDTypeScriptTOP.dll, TDTypeScriptCHOP.dll, embedded-probe.exe
 run(resolve(dawn, 'third_party/ninja/ninja.exe'), ['-C', build, '-j', jobs, ...targets], dawn);

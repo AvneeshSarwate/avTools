@@ -8,7 +8,7 @@ from pathlib import Path
 
 def onStart():
     folder = Path(project.folder)
-    plugin = folder / ('Plugins/AvToolsSketch'+PLUGIN)
+    plugin = folder / ('Plugins/TDTypeScriptTOP'+PLUGIN)
     if not plugin.exists():
         prebuilt = folder / ('../../../packages/native-webgpu/prebuilt/'+PLATFORM)
         plugin = prebuilt / (prebuilt / 'current.txt').read_text().strip()

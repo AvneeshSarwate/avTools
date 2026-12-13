@@ -1,4 +1,4 @@
-# avTools Sketch example
+# TDTypeScriptTOP example
 
 **Open `Sketch.toe` to run the example.** It is a standalone TouchDesigner project
 with the network and a live output preview. Its embedded startup script finds this
@@ -42,7 +42,7 @@ see its network; view `out1` or `out2` to start animation.
 
 Alternatively, drag `Sketch.tox` into any TD project and set its **Plugin Path**
 parameter to the complete built `.plugin` bundle. Both internal TOPs use that one
-parameter. The default is `Plugins/AvToolsSketch.plugin` relative to your project, which
+parameter. The default is `Plugins/TDTypeScriptTOP.plugin` relative to your project, which
 matches the release ZIP: place its `Plugins` directory beside your saved `.toe`.
 
 ## Try it
@@ -93,7 +93,7 @@ errors, reset, resizing, and Syphon orientation.
 
 To update the example, edit its embedded DAT, copy the source back to `sketch.js`,
 restore Amount=40 and CPU output, set **Plugin Path** to the literal relative
-value `Plugins/AvToolsSketch.plugin`, and save the component over `Sketch.tox`.
+value `Plugins/TDTypeScriptTOP.plugin`, and save the component over `Sketch.tox`.
 Avoid a machine-specific absolute path or an expression on this exposed parameter;
 TouchEngine supplies exposed input values from their saved/default values.
 To rebuild `Sketch.toe`, open TouchDesigner's empty Base project template and run

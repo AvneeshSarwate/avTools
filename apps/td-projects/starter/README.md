@@ -70,7 +70,7 @@ run setup to regenerate absolute IDE mappings. The shared avTools source checkou
 is still a build dependency, not a published npm SDK.
 
 To hand off the **running piece**, include `project.toe`, `dist/`, and a compatible
-plugin at `Plugins/AvToolsSketch.plugin`. The recipient needs TouchDesigner but
+plugin at `Plugins/TDTypeScriptTOP.plugin`. The recipient needs TouchDesigner but
 does not need Node, the source checkout, or the watcher. Third-party data/assets
 read at runtime must travel separately. `project.tox` is an optional reusable
 component: set its Plugin Path, and keep `dist/` beside the receiving `.toe`.

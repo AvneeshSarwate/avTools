@@ -12,7 +12,7 @@ static void probeParameters(TD::OP_ParameterManager* m){
 }
 `;
 const sdk=execFileSync('xcrun',['--show-sdk-path'],{encoding:'utf8'}).trim();
-for(const [kind,marker,name,header] of [['CHOP','current-chop.txt','AvToolsChannels','CHOP'],['TOP','current.txt','AvToolsSketch','CPUMemoryTOP']]){
+for(const [kind,marker,name,header] of [['CHOP','current-chop.txt','TDTypeScriptCHOP','CHOP'],['TOP','current.txt','TDTypeScriptTOP','CPUMemoryTOP']]){
  const source=readFileSync(resolve(root,`native/td/Sketch${kind}.cpp`),'utf8').replace('using namespace TD;','using namespace TD;\n'+declarations).replace('void setupParameters(OP_ParameterManager* manager,void*)override{','void setupParameters(OP_ParameterManager* manager,void*)override{probeParameters(manager);');
  const cpp=resolve(out,`RuntimeProbe${kind}.cpp`);writeFileSync(cpp,source);
  const bundle=resolve(out,name+'.plugin');cpSync(resolve(pre,readFileSync(resolve(pre,marker),'utf8').trim()),bundle,{recursive:true,verbatimSymlinks:true});

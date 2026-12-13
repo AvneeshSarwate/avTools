@@ -12,18 +12,18 @@ supplied SDK. The [older Node runner](../td-sketch-build/README.md) remains avai
 1. Load the current [prebuilt TOP or CHOP](../../packages/native-webgpu/prebuilt/README.md)
    into your project. Each complete `.plugin` bundle includes its statically linked builder; it can be copied independently.
 2. On its **Build** page, choose a **Template Parent Folder**, usually your TD
-   project directory. The button creates an `avtools-project/` child folder.
+   project directory. The button creates an `td-typescript/` child folder.
 3. Press **Create Template Project**. This creates a local SDK, `tsconfig.json`,
-   TOP/CHOP sources under `examples/` and a README. It selects the matching **TypeScript File**
+   TOP/CHOP sources under `builtin-examples/` and a README. It selects the matching **TypeScript File**
    on this operator, enables Automatic Builds, and configures the starter CHOP's
    `value ticks` output channels and one output sample, or the TOP's 1280×720 output.
    The [generated README](template/README.md) includes the complete offline
    TouchDesigner-facing script API reference for coding agents and users.
-4. Open the new `avtools-project/` folder in VS Code and edit the sources. Saving rebuilds the affected
+4. Open the new `td-typescript/` folder in VS Code and edit the sources. Saving rebuilds the affected
    entries; successful changed bundles restart their instances.
 
 Creation is optional. For an existing TypeScript project, just select its entry
-file. Creation refuses an existing `avtools-project` child, including symlinks;
+file. Creation refuses an existing `td-typescript` child, including symlinks;
 it never replaces an existing project or silently upgrades its SDK. Unrelated
 files such as a `.toe` are preserved. Filesystem failures can leave a partial
 new template; diagnostics explain the failure. No `.toe` or plugin copy is generated
@@ -51,8 +51,10 @@ a broken shared helper affects every entry importing that helper. VS Code still
 checks the full project selected by its tsconfig. Use `import` for executable
 helpers; unrelated global-script `.ts` files are not implicit dependencies.
 
-TOP entries export `draw`, optionally `setup` and `onPulse`. CHOP entries export
-`setup` and/or `onCook`, optionally `onPulse`. The operator determines the target.
+TOP entries export `draw` or `setup`, optionally `onPulse`. A WebGPU canvas can
+produce the TOP output from a browser-style animation loop started in `setup`.
+CHOP entries export `setup` and/or `onCook`, optionally `onPulse`. The operator
+determines the target.
 CHOP Output Channels and Output Samples define the runtime schema; there is no
 manifest schema to keep in sync. Import runtime timing functions from `@avtools/core-timing`.
 
@@ -100,9 +102,9 @@ copies it from `prebuilt/macos-arm64/native-build/<version>/`;
 
 ```sh
 avtools-build init /path/to/project
-avtools-build build-file /path/to/project/examples/background/main.ts top
-avtools-build check-file /path/to/project/examples/channels/main.ts chop
-avtools-build watch-file /path/to/project/examples/channels/main.ts chop
+avtools-build build-file /path/to/project/builtin-examples/TOP/background.ts top
+avtools-build check-file /path/to/project/builtin-examples/CHOP/channels.ts chop
+avtools-build watch-file /path/to/project/builtin-examples/CHOP/channels.ts chop
 ```
 
 `check-file` checks types/generated shader types, without bundling or a runtime

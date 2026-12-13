@@ -57,7 +57,7 @@ trace_source = OUT / 'TraceSketch.cpp'
 trace_source.write_text(source)
 sdk = subprocess.check_output(['xcrun', '--show-sdk-path'], text=True).strip()
 mac = bundle / 'Contents/MacOS'
-run(['clang++', '-isysroot', sdk, '-isystem', sdk + '/usr/include/c++/v1', '-std=c++17', '-O2', '-fvisibility=hidden', '-bundle', '-arch', 'arm64', '-mmacosx-version-min=15.0', '-I/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/CPlusPlus/CPUMemoryTOP', trace_source, '-L' + str(mac), '-lavtools_runtime', '-o', mac / 'AvToolsSketch'])
+run(['clang++', '-isysroot', sdk, '-isystem', sdk + '/usr/include/c++/v1', '-std=c++17', '-O2', '-fvisibility=hidden', '-bundle', '-arch', 'arm64', '-mmacosx-version-min=15.0', '-I/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/CPlusPlus/CPUMemoryTOP', trace_source, '-L' + str(mac), '-lavtools_runtime', '-o', mac / 'TDTypeScriptTOP'])
 run(['codesign', '--force', '--sign', '-', bundle], capture_output=True)
 
 # Reuse serialized parameter definitions; construct graphs without editor automation.

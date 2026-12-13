@@ -13,7 +13,7 @@
     "skipLibCheck": true
   },
   "include": [
-    "examples/**/*.ts",
+    "builtin-examples/**/*.ts",
     "sketches/**/*.ts",
     "generated/**/*.ts",
     "sdk/wgsl.d.ts",

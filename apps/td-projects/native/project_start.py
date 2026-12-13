@@ -27,7 +27,7 @@ def onStart():
     for kind,marker,entry in [('channels','current-chop.txt','channels'),('background','current.txt','background')]:
         for i in range(1,5):
             node=component.op(kind+str(i))
-            node.par.plugin=str(find_plugin(folder,'AvToolsChannels' if kind=='channels' else 'AvToolsSketch',marker))
+            node.par.plugin=str(find_plugin(folder,'TDTypeScriptCHOP' if kind=='channels' else 'TDTypeScriptTOP',marker))
             node.cook(force=True)
             node.par.Projectdir=''
             selected=entry if i % 2 else ('offset' if kind=='channels' else 'orbit')

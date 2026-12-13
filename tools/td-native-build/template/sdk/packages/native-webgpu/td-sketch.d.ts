@@ -3,12 +3,13 @@ import type {IOHost} from './td-io.d.ts';
 import type {ParameterDefinitions, ParameterValues} from './td-parameters.d.ts';
 import type {P5GPU, P5GPUImage} from './td-types/p5.d.ts';
 import type * as Timing from '../core-timing/mod.ts';
+import type {Canvas2DHost} from './td-canvas2d.d.ts';
 export interface SketchControls {
   readonly sampleRate: number;
   readonly startIndex: number;
   readonly channels: ReadonlyArray<{readonly name: string; readonly samples: Float32Array}>;
 }
-export interface SketchHost<P extends ParameterDefinitions = ParameterDefinitions> extends IOHost {
+export interface SketchHost<P extends ParameterDefinitions = ParameterDefinitions> extends IOHost, Partial<Canvas2DHost> {
   readonly midi: MidiHost<P>;
   readonly params: ParameterValues<P>;
   readonly device: GPUDevice;
@@ -48,5 +49,7 @@ export type Setup<P extends ParameterDefinitions = ParameterDefinitions> = (p: P
  * Buffered TOPs skip input captures while busy; frame callbacks are not replayed.
  */
 export type Draw<P extends ParameterDefinitions = ParameterDefinitions> = (p: P5GPU, frame: SketchFrame<P>) => void;
+/** Graphite development runtime only. Return the final same-device RGBA8 texture. */
+export type CanvasDraw<P extends ParameterDefinitions = ParameterDefinitions> = (p: P5GPU, frame: SketchFrame<P>) => GPUTexture;
 /** FIFO event name captured when Send Pulse is pressed; delivered on the next accepted render. */
 export type OnPulse<P extends ParameterDefinitions = ParameterDefinitions> = (name: string, p: P5GPU, frame: SketchFrame<P>) => void;

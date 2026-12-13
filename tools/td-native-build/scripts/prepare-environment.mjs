@@ -19,10 +19,10 @@ assert.equal(JSON.parse(readFileSync(resolve(upstream,'package.json'))).version,
 cpSync(resolve(upstream,'LICENSE'),resolve(dest,'WEBGPU-LICENSE'));
 let gpu=readFileSync(resolve(upstream,'dist/index.d.ts'),'utf8');
 function patch(pattern,replacement,count=1){let n=0;gpu=gpu.replace(pattern,(...args)=>{n++;return typeof replacement==='function'?replacement(...args):replacement});assert.equal(n,count,String(pattern));}
-patch(/\/\/ Stronger typing for getContext\(\)[\s\S]*?interface HTMLVideoElement \{\}/,'// Browser canvas/video objects are not part of the TD host.');
+patch(/\/\/ Stronger typing for getContext\(\)[\s\S]*?interface HTMLVideoElement \{\}/,'// The TOP profile declares its own WebGPU canvas.');
 patch(/type GPUCopyExternalImageSource =[\s\S]*?;/,'type GPUCopyExternalImageSource = never;');
 patch(/source:\s*\| HTMLVideoElement\s*\| VideoFrame;/,'source: never;');
-patch(/readonly canvas:\s*\| HTMLCanvasElement\s*\| OffscreenCanvas;/,'readonly canvas: never;');
+patch(/readonly canvas:\s*\| HTMLCanvasElement\s*\| OffscreenCanvas;/,'readonly canvas: HTMLCanvasElement;');
 // Dawn exposes these objects but they have illegal constructors, even with arguments.
 for(const name of ['GPUValidationError','GPUOutOfMemoryError','GPUInternalError']) {
  patch(new RegExp('declare var '+name+': \\{[\\s\\S]*?\\n\\};'),'declare var '+name+': { prototype: '+name+'; };');
@@ -32,4 +32,5 @@ patch(/declare var (\w+): \{[^}]*\};/g,(block,name)=>{constructors.push(block.re
 patch(/declare var (\w+): (\w+);/g,(block)=>{constructors.push(block);return '';},5);
 // Value declarations live only in the TOP profile; interface names do not imply constructors.
 writeFileSync(resolve(dest,'webgpu.d.ts'),'// Derived from @webgpu/types 0.1.72; see WEBGPU-LICENSE. Generated; do not edit.\n'+'type BufferSource = ArrayBufferView | ArrayBuffer;\ntype PredefinedColorSpace = "srgb" | "display-p3";\n'+gpu);
-writeFileSync(resolve(native,'td-top-runtime.d.ts'),'/// <reference path="./td-runtime.d.ts" />\n/// <reference path="./td-types/webgpu.d.ts" />\n/** TOP-only Dawn globals. Mixed projects opt into this union profile. */\n'+constructors.join('\n')+'\n');
+const canvas=readFileSync(resolve(native,'td-webgpu-canvas.d.ts'),'utf8');
+writeFileSync(resolve(native,'td-top-runtime.d.ts'),'/// <reference path="./td-runtime.d.ts" />\n/// <reference path="./td-types/webgpu.d.ts" />\n/** TOP-only WebGPU globals. Mixed projects opt into this union profile. */\n'+constructors.join('\n')+'\n\n'+canvas);

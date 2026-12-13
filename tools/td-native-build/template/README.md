@@ -2,9 +2,11 @@
 
 This is the complete TouchDesigner-facing script guide for this generated
 project, including instructions for coding agents. It is usable offline and
-is created alongside `tsconfig.json` and `examples/` by **Create Template Project**.
-All supplied sketches live under `examples/`. Create `sketches/` for your own work;
-the TypeScript config includes both directories.
+is created alongside `tsconfig.json` and `builtin-examples/` by **Create Template Project**.
+[Browse all examples](#example-catalog). Each file is one complete sketch.
+Use `builtin-examples/TOP/` for images and `builtin-examples/CHOP/` for channels.
+Copy any single file into `sketches/` and select it in **Build → TypeScript File**.
+The opening comments list any inputs, devices or servers you need.
 The SDK declarations are the exact API contracts; this guide explains how to
 use them. It does not attempt to document the full p5 drawing API.
 
@@ -31,8 +33,8 @@ Start with the setup and example catalog below, then use these reference section
 Open this folder in VS Code. The local SDK and tsconfig provide TypeScript types
 without installing Node or an editor extension.
 
-In an avTools TOP's **Build** page, select `examples/background/main.ts` as
-**TypeScript File**. In an avTools CHOP, select `examples/channels/main.ts` and set
+In an avTools TOP's **Build** page, select `builtin-examples/TOP/background.ts` as
+**TypeScript File**. In an avTools CHOP, select `builtin-examples/CHOP/channels.ts` and set
 **Output Channels** to `value ticks`, **Output Samples** to `1`. A wired input
 channel named `value` is doubled; `ticks` advances independently with TimeContext.
 The default TOP exposes Size, Color and Speed on its **Controls** page. The
@@ -64,13 +66,13 @@ Local WGSL files can be imported as strings. Shader conventions `.material.wgsl`
 under `generated/`, retaining the shader's project-relative directories. Only
 wrappers used by the selected entry affect its build.
 
-Optional CLI: `avtools-build build-file examples/background/main.ts top` or
-`avtools-build watch-file examples/channels/main.ts chop`. No terminal watcher is
+Optional CLI: `avtools-build build-file builtin-examples/TOP/background.ts top` or
+`avtools-build watch-file builtin-examples/CHOP/channels.ts chop`. No terminal watcher is
 required when using the plugin's Automatic Builds toggle.
 
 ## Script-declared controls
 
-Try `examples/parameters/picture.ts` on a TOP or `examples/parameters/channels.ts`
+Try `builtin-examples/TOP/parameters.ts` on a TOP or `builtin-examples/CHOP/parameters.ts`
 on a CHOP (Output Channels: `value`). Their exported `parameters` object creates
 native controls on a **Controls** page, including named pulse buttons. Read
 `host.params` in setup/timing/CHOP callbacks or `frame.params` in TOP draw/pulses.
@@ -95,23 +97,27 @@ script or Reset; they do not roll back a successfully installed schema.
 Select one entry per operator using **Build → TypeScript File**. All examples
 share this project's SDK; you do not need to generate another template per OP.
 
-| Entry under `examples/` | Operator and configuration | Demonstrates |
+| Entry under `builtin-examples/` | Operator and configuration | Demonstrates |
 | --- | --- | --- |
-| `background/main.ts` | TOP | p5 draw callback and shared helper import |
-| `channels/main.ts` | CHOP, outputs `value ticks`, 1 sample | Current inputs, same-cook math, independent timing |
-| `parameters/picture.ts` | TOP | Color, menu, toggle, size, Shuffle pulse |
-| `parameters/channels.ts` | CHOP, output `value`, 1 sample | Animate pulse, replaceable TimeContext ramp, latest parameter/input reads |
-| `parameters/all-controls.ts` | CHOP, outputs `value count x y z red alpha textlength pulses`, 1 sample | Every control type, custom page, typed snapshots and named pulses |
-| `buffers/interpolate.ts` | CHOP, outputs `x y`, 10000 samples | Blend two XY input buffers, missing samples, reusable output arrays |
-| `inputs/picture.ts` | TOP, optional wired TOP and Controls CHOP | Image input, named CHOP reads, missing-input fallback |
-| `timing/picture.ts` | TOP | Independent TimeContext loop updates state; draw presents it, cleanup on reload |
-| `osc/channels.ts` | CHOP, outputs `value target messages port`, 1 sample | Async JSON file read, incoming OSC, TimeContext easing, OSC reply |
-| `osc/picture.ts` | TOP | Async JSON file read, OSC position control |
-| `osc/udp.ts` | CHOP, outputs `port bytes messages`, 1 sample | Raw UDP reception and echo |
-| `canvas/picture.ts` | TOP, 1280×720 | Live shapes from the TD Canvas browser editor |
-| `canvas/channels.ts` | CHOP, outputs `shapes revision connected` | Drawing statistics and connection state |
-| `websocket/picture.ts` | TOP | Circle positioned by WebSocket JSON messages |
-| `websocket/channels.ts` | CHOP, outputs `value connected` | WebSocket JSON to channels |
+| `TOP/background.ts` | TOP | p5 draw callback and editable color, speed and diameter |
+| `TOP/canvas2d.ts` | Canvas2D-enabled TOP | Animated petals, gradients and transforms |
+| `TOP/triangle.ts` | TOP, no input | Shade a triangle with WebGPU vertex and fragment shaders |
+| `TOP/three.ts` | TOP, run `npm install three@0.187.0` first | A rotating cube using the Three.js WebGPU renderer |
+| `TOP/inputs.ts` | TOP, optional wired TOP and Controls CHOP | Image input, named CHOP reads, missing-input fallback |
+| `TOP/midi.ts` | TOP, select a MIDI device | Move and brighten a circle |
+| `TOP/osc.ts` | TOP | OSC position control |
+| `TOP/parameters.ts` | TOP | Color, menu, toggle, size, Shuffle pulse |
+| `TOP/timing.ts` | TOP | Independent TimeContext loop updates state; draw presents it, cleanup on reload |
+| `TOP/websocket.ts` | TOP | Circle positioned by WebSocket JSON messages |
+| `CHOP/channels.ts` | CHOP, outputs `value ticks`, 1 sample | Current inputs, same-cook math, independent timing |
+| `CHOP/all-controls.ts` | CHOP, outputs `value count x y z red alpha textlength pulses`, 1 sample | Every control type, custom page, typed snapshots and named pulses |
+| `CHOP/interpolate.ts` | CHOP, outputs `x y`, 10000 samples | Blend two XY input buffers, missing samples, reusable output arrays |
+| `CHOP/midi-ports.ts` | CHOP, output `value` | Open MIDI ports by ID and send a control change |
+| `CHOP/midi.ts` | CHOP, outputs `value note velocity` | Smooth knob motion and read notes |
+| `CHOP/osc.ts` | CHOP, outputs `value target messages port`, 1 sample | Incoming OSC, TimeContext easing, OSC reply |
+| `CHOP/parameters.ts` | CHOP, output `value`, 1 sample | Animate pulse, replaceable TimeContext ramp, latest parameter/input reads |
+| `CHOP/udp-echo.ts` | CHOP, outputs `port bytes messages`, 1 sample | Raw UDP reception and echo |
+| `CHOP/websocket.ts` | CHOP, outputs `value connected` | WebSocket JSON to channels |
 
 For the buffer example, wire two CHOPs with `x` and `y` channels and matching
 sample counts. Enable **Wait for Current Result** when same-cook data is required.
@@ -138,7 +144,7 @@ channel named `size` controls the circle; an optional TOP supplies its backgroun
 
 ## Git and SDK restoration
 
-The plugin creates this `avtools-project/` directory inside the selected **Template
+The plugin creates this `td-typescript/` directory inside the selected **Template
 Parent Folder**. Open this directory itself in VS Code. The button refuses to
 merge with an existing directory; other operators should select its existing
 entry files instead of pressing Create Template Project again.
@@ -154,11 +160,11 @@ modified SDK files. You can choose to vendor the SDK instead by removing the
 ## Files and OSC / UDP
 
 Both hosts include `files`, `udp` and `osc`; no npm dependency is necessary.
-Select `examples/osc/channels.ts` on a CHOP with Output Channels
+Select `builtin-examples/CHOP/osc.ts` on a CHOP with Output Channels
 `value target messages port` for TimeContext easing driven by `/target` OSC
-messages. Select `examples/osc/picture.ts` on a TOP for `/x` position control.
-`examples/osc/udp.ts` is a raw UDP echo example (channels `port bytes messages`).
-These entries load `config.json` asynchronously during setup. Relative file
+messages. Select `builtin-examples/TOP/osc.ts` on a TOP for `/x` position control.
+`builtin-examples/CHOP/udp-echo.ts` is a raw UDP echo example (channels `port bytes messages`).
+The OSC examples keep their defaults inline. For your own assets, relative file
 paths resolve beside the entrypoint. Use `await host.files.readText(path)` or
 `readBytes(path)`; missing/unreadable files reject. Regular files up to 64 MiB
 are supported, with four simultaneous reads. Reset rereads assets.
@@ -227,7 +233,8 @@ Supported global host facilities, in addition to standard ECMAScript objects:
 | `crypto.randomUUID()` | OS-backed UUID generation |
 | TOP WebGPU globals | Dawn types/constants; use the supplied `host.device` |
 
-There is no `window`, `document`, browser canvas, `navigator.gpu`, `fetch`,
+TOPs provide limited `window` and `document` objects for WebGPU canvases and `navigator.gpu`.
+The runtime lacks `fetch`,
 `WebSocket`, `process`, Node `fs`/`dgram`, Node `Buffer`, `setInterval`, or global
 `TextEncoder`/`TextDecoder` API. Use `host.files`, `host.udp`, and `host.osc` for the
 supported I/O. npm packages are usable when their executed code fits this host;
@@ -342,7 +349,7 @@ In buffered mode `deltaSeconds` accumulates elapsed absolute TD time across
 coalesced requests; backwards absolute time resets its anchor. Timeline seeks
 and loops do not rewind the independent TimeContext clock.
 
-See `examples/buffers/interpolate.ts` for interpolation between two 10,000-point
+See `builtin-examples/CHOP/interpolate.ts` for interpolation between two 10,000-point
 XY buffers. Configure its output as `x y`, 10000 samples.
 
 ## TOP API
@@ -423,21 +430,30 @@ register additional resource cleanup with `onDispose`. A CHOP has no equivalent
 GPU API. Bundled fonts initialize the renderer automatically; this guide leaves
 p5 drawing/font methods to the SDK's p5 declarations.
 
+### WebGPU examples
+
+Open `builtin-examples/TOP/triangle.ts` for a raw WebGPU example. Change a
+vertex color in the WGSL shader and save to see how the gradient changes.
+The sketch draws once at load time and the TOP keeps displaying the canvas.
+
+For `builtin-examples/TOP/three.ts`, run `npm install three@0.187.0` inside
+`td-typescript/`, then select the cube again.
+The `three/webgpu` import comes with the same npm package. For optional editor
+types, run `npm install -D @types/three@0.187`. The other sketches work offline.
+
 ### WebGPU lifecycle in this host
 
 You can use raw WebGPU, `@avtools/power2d/raw` and `@avtools/shader-fx/raw` for
 your rendering or compute work. The TD integration differences from a browser are:
 
 - **Device:** use `host.device` in TOP setup. The host already selected Dawn's
-  Metal adapter and created the device. There is no `navigator.gpu`, adapter
-  negotiation or browser canvas to configure. Check the supplied device's
+  Metal adapter and created the device. You can use this device directly. Check the supplied device's
   `features`/`limits` if your code needs an optional capability; an adapter's
   possible feature is not necessarily enabled on this device.
 - **Output:** render into your own same-device texture, then pass it to
-  `p.image({texture}, 0, 0, frame.width, frame.height)` in draw. This is the current
-  presentation bridge even if you use no other p5 drawing functions. There is
-  no exported `render(device)` callback, canvas swapchain, or return-a-texture
-  output API. A `draw` export is still required.
+  `p.image({texture}, 0, 0, frame.width, frame.height)` in draw. For native Canvas2D, return
+  `canvas.flush()` from `draw` instead. A WebGPU renderer can also present
+  its canvas directly through the TOP.
 - **Texture contract:** use a sampleable 2D color texture (the simple path is
   single-sample `rgba8unorm` with `TEXTURE_BINDING`, plus the usage your renderer
   needs). Resolve multisampling and visualize depth/integer/storage data into
@@ -715,8 +731,7 @@ Missing files, permission errors, directories and oversized files reject.
 
 Use `async setup` for initialization and validate parsed JSON before use. Asset
 file changes alone do not rebuild TypeScript; Reset rereads setup assets, or your
-code can explicitly reread them. There are no file-write/directory APIs. See
-`examples/osc/config.json` and the matching TOP/CHOP entries for complete examples.
+code can explicitly reread them. There are no file-write/directory APIs.
 
 ```ts
 // Target: chop
@@ -965,8 +980,8 @@ a plugin does not overwrite an existing generated project's files.
 
 MIDI device input/output is built into the macOS TOP and CHOP. No browser MIDI,
 Node, Deno, npm install, or separately installed MIDI library is needed. See
-`examples/midi/picture.ts`, `examples/midi/channels.ts` (Output Channels:
-`value note velocity`), and `examples/midi/explicit.ts`.
+`builtin-examples/TOP/midi.ts`, `builtin-examples/CHOP/midi.ts` (Output Channels:
+`value note velocity`), and `builtin-examples/CHOP/midi-ports.ts`.
 
 Declare a device selector as literal entrypoint metadata:
 
@@ -1133,38 +1148,18 @@ There is no automatic reconnect: scripts can use a timer from `onClose`, with a
 stopped flag registered through `host.onDispose`. On reconnect, request a current
 snapshot instead of assuming messages sent while disconnected will be replayed.
 
-Generated examples: `examples/websocket/picture.ts` and `channels.ts`. They expect
-an external server at port 8080. The avTools repository also has `apps/td-canvas`,
-a standalone Vue drawing app, local WebSocket relay, and TOP/CHOP examples with
-reconnect and full-state recovery.
+Generated examples: `builtin-examples/TOP/websocket.ts` and `builtin-examples/CHOP/websocket.ts`. They expect
+an external server at port 8080.
 
-## Canvas editor example
+## Native Canvas2D
 
-Select `examples/canvas/picture.ts` on a TOP (1280×720), or
-`examples/canvas/channels.ts` on a CHOP with Output Channels
-`shapes revision connected`. All sketch dependencies are included in this project.
-The TOP draws circle, polygon and freehand outlines, including transformed/grouped
-shapes. Its **Drawing URL** parameter defaults to
-`ws://127.0.0.1:5177/canvas?drawing=main`; Reset after changing it.
+Select `builtin-examples/TOP/canvas2d.ts` with a Canvas2D-enabled TOP.
+Adjust **Controls → Petals** to reshape the rotating flower. It runs locally
+without a browser or server.
 
-Run the browser editor/relay separately from the avTools checkout:
-
-```sh
-cd apps/td-canvas
-npm ci
-npm run dev
-```
-
-Open http://127.0.0.1:5177 and draw. The browser app needs Node 22.20+;
-the TOP/CHOP sketches themselves need only the plugins. The browser app is not
-copied into this template. The repository also includes a ready-to-open
-`apps/td-canvas/td/Canvas.toe`. See `apps/td-canvas/README.md` for setup.
-
-The included `examples/canvas/subscribe.ts` helper handles reconnect, snapshots,
-preview revisions and acknowledgments. It retains the last drawing while
-disconnected and restores current state after Reset or TypeScript reload.
-`protocol.ts` defines messages; the pure drawing-document library in the SDK
-bakes shape transforms. Edit `picture.ts` to customize rendering.
+`host.createCanvas2D()` creates a surface at the TOP resolution during setup.
+Use `canvas.getContext('2d')` for familiar drawing commands. Returning
+`canvas.flush()` from `draw` sends the resulting GPU texture to the TOP.
 
 ## Offline typechecking for coding agents
 
@@ -1173,11 +1168,11 @@ The plugin distribution includes a standalone `Plugins/avtools-build` executable
 no Node, npm, Deno, `tsc`, Rust, or running TouchDesigner. Keep it with the project.
 It uses the entry's nearest `tsconfig.json`, SDK and installed dependencies.
 
-From the generated `avtools-project/` directory, assuming `Plugins/` is beside it:
+From the generated `td-typescript/` directory, assuming `Plugins/` is beside it:
 
 ```sh
-../Plugins/avtools-build check-file examples/background/main.ts top
-../Plugins/avtools-build check-file examples/channels/main.ts chop
+../Plugins/avtools-build check-file builtin-examples/TOP/background.ts top
+../Plugins/avtools-build check-file builtin-examples/CHOP/channels.ts chop
 # Your own entry:
 ../Plugins/avtools-build check-file sketches/my-sketch/main.ts top
 ```

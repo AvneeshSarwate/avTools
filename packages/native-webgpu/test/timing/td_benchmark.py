@@ -4,7 +4,7 @@ import json,os,subprocess,time
 root=Path(__file__).resolve().parents[2]
 output=root/'artifacts/timing'/('td-comparison-'+str(time.time_ns()));output.mkdir()
 current=Path((root/'build/td-plugin-path.txt').read_text().strip())
-baseline=Path(os.environ.get('AVTOOLS_TIMING_BASELINE') or root/'build/AvToolsSketch-ff53beb1bfa2.plugin')
+baseline=Path(os.environ.get('AVTOOLS_TIMING_BASELINE') or root/'build/TDTypeScriptTOP-ff53beb1bfa2.plugin')
 assert baseline.is_dir(), 'Supply the pre-TimeContext baseline plugin before comparing'
 results=[]
 frames=os.environ.get('AVTOOLS_TIMING_FRAMES','240')

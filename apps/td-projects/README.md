@@ -116,12 +116,12 @@ uses ES2022 plus the embedded host API; Node/browser globals are not enabled by 
 ## Script-declared controls
 
 TOP and CHOP TypeScript entries can export native parameter definitions. The new
-template includes `sketches/parameters/picture.ts` and `channels.ts`; see the
+template includes `builtin-examples/TOP/parameters.ts` and `CHOP/parameters.ts`; see the
 [parameter API](../../packages/native-webgpu/PARAMETERS.md) and openable
 [Parameters.toe example](../../packages/native-webgpu/native/td/parameter-example/Parameters.toe).
 
 The plugin's **Template Parent Folder** picker selects the enclosing directory.
-**Create Template Project** creates `avtools-project/` inside it and selects the
+**Create Template Project** creates `td-typescript/` inside it and selects the
 starter TypeScript entry. Open that child folder in VS Code. Its README lists API
 examples (controls, buffers, input images and timing); its `.gitignore` excludes
 the generated SDK. Restore the SDK from a fresh template of the same plugin

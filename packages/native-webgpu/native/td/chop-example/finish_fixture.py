@@ -25,7 +25,7 @@ if s:
     s.par.Points=10000
     for n in s.ops('points*'):
         n.par.Sketch=s.op('lerp_source');n.par.Reset.pulse();n.cook(force=True)
-    s.par.Pluginpath='Plugins/AvToolsChannels.plugin'
+    s.par.Pluginpath='Plugins/TDTypeScriptCHOP.plugin'
     s.save(str(example/'Stress.tox'))
     s.par.Pluginpath=c.par.Pluginpath.eval()
 print('Saved Channels.tox / Stress.tox; points:',node.numSamples,'errors:',node.errors())

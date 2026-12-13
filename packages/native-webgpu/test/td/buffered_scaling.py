@@ -35,7 +35,7 @@ wrapper = OUT / 'TraceSketch.cpp'
 # TouchEngine children do not inherit the probe's stderr. Capture in the private
 # benchmark plugin only; shipped plugins keep their normal console behavior.
 wrapper.write_text('#include <cstdio>\nstatic const bool capture = []{freopen(' + json.dumps(str(OUT/'runtime.log')) + ', "a", stderr); return true;}();\n#include ' + json.dumps(str(ROOT/'native/td/SketchTOP.cpp')) + '\n')
-run(['clang++', '-isysroot', sdk, '-isystem', sdk + '/usr/include/c++/v1', '-std=c++17', '-O2', '-fvisibility=hidden', '-bundle', '-arch', 'arm64', '-mmacosx-version-min=15.0', '-I/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/CPlusPlus/CPUMemoryTOP', '-DAVTOOLS_TOP_TRACE_PATH="' + str(OUT/'trace.jsonl') + '"', wrapper, '-L'+str(mac), '-lavtools_runtime', '-o', mac/'AvToolsSketch'])
+run(['clang++', '-isysroot', sdk, '-isystem', sdk + '/usr/include/c++/v1', '-std=c++17', '-O2', '-fvisibility=hidden', '-bundle', '-arch', 'arm64', '-mmacosx-version-min=15.0', '-I/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/CPlusPlus/CPUMemoryTOP', '-DAVTOOLS_TOP_TRACE_PATH="' + str(OUT/'trace.jsonl') + '"', wrapper, '-L'+str(mac), '-lavtools_runtime', '-o', mac/'TDTypeScriptTOP'])
 run(['codesign', '--force', '--sign', '-', bundle], capture_output=True)
 
 # Reuse serialized parameter definitions; construct graphs without editor automation.

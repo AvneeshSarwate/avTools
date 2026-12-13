@@ -132,5 +132,5 @@ the native flood measurement and fixed storage dimensions for logging's bound.
 
 Raw measurements: `native-result.json`, `td-result.json`, `td-performance.json`,
 and `td-performance-summary.json`. New shipping tags for this run:
-`AvToolsSketch-c03de3a82add.plugin`, `AvToolsChannels-b0db06eab073.plugin`;
+`TDTypeScriptTOP-c03de3a82add.plugin`, `TDTypeScriptCHOP-b0db06eab073.plugin`;
 native builder `731c1a28ce12`.

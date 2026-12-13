@@ -11,7 +11,8 @@ namespace avtools {
 // One owner thread per isolate. No Node runtime or process-level exit API.
 class Runtime {
  public:
-  explicit Runtime(std::shared_ptr<Wake> wake = std::make_shared<Wake>(), std::shared_ptr<LogSink> logs = {}, uint64_t logGeneration = 0);
+  using InstallBindings = void (*)(napi_env);
+  explicit Runtime(std::shared_ptr<Wake> wake = std::make_shared<Wake>(), std::shared_ptr<LogSink> logs = {}, uint64_t logGeneration = 0, InstallBindings installBindings = nullptr);
   ~Runtime();
   Runtime(const Runtime&) = delete;
   Runtime& operator=(const Runtime&) = delete;

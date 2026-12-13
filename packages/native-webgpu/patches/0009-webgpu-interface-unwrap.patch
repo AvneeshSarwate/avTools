@@ -1,0 +1,81 @@
+--- a/src/dawn/node/interop/WebGPU.cpp.tmpl
++++ b/src/dawn/node/interop/WebGPU.cpp.tmpl
+@@ -49,6 +49,10 @@
+ 
+ #include "src/dawn/node/utils/Debug.h"
+ #include "src/dawn/node/binding/Errors.h"
++
++#if defined(AVTOOLS_V8_HANDLES)
++extern void* AvToolsWebGPUHandle(napi_env, napi_value, napi_value);
++#endif
+ 
+ namespace wgpu {
+ namespace interop {
+@@ -423,10 +427,19 @@
+ {{-  if not (HasAnnotation $ "ManualImplementation")}}
+ {{$.Name}}* {{$.Name}}::Unwrap(Napi::Object object) {
+   auto* wrappers = Wrappers::For(object.Env());
++#if defined(AVTOOLS_V8_HANDLES)
++  auto* native = AvToolsWebGPUHandle(object.Env(), object, wrappers->{{$.Name}}_ctor.Value());
++#else
+   if (!object.InstanceOf(wrappers->{{$.Name}}_ctor.Value())) {
+     return nullptr;
+   }
+-  return Wrappers::W{{$.Name}}::Unwrap(object)->impl.get();
++  void* native = nullptr;
++  if (napi_unwrap(object.Env(), object, &native) != napi_ok) {
++    return nullptr;
++  }
++#endif
++  auto* wrapper = static_cast<Wrappers::W{{$.Name}}*>(native);
++  return wrapper ? wrapper->impl.get() : nullptr;
+ }
+ 
+ Interface<{{$.Name}}> {{$.Name}}::Bind(Napi::Env env, std::unique_ptr<{{$.Name}}>&& impl) {
+--- a/src/dawn/node/BUILD.gn
++++ b/src/dawn/node/BUILD.gn
+@@ -145,7 +145,14 @@
+   output = "$interop_gen_dir/WebGPU.cpp"
+ }
+ 
++declare_args() {
++  avtools_v8_handles = false
++}
++
+ static_library("dawn_node_interop") {
++  if (avtools_v8_handles) {
++    defines = [ "AVTOOLS_V8_HANDLES=1" ]
++  }
+   public_configs = [ ":common_config" ]
+   sources = [
+     "$interop_gen_dir/WebGPU.cpp",
+--- a/src/dawn/node/napi_v8/napi_v8.h
++++ b/src/dawn/node/napi_v8/napi_v8.h
+@@ -126,6 +126,10 @@
+     v8::Isolate* isolate = nullptr;
+     v8::Global<v8::Context> context;
+     v8::Global<v8::Value> last_exception;
++    // One template per native class, scoped to this isolate.
++    std::vector<v8::Global<v8::FunctionTemplate>> class_templates;
++    v8::Global<v8::Private> class_index;
++    v8::Global<v8::Private> gpu_handler;
+     napi_extended_error_info last_error{};
+     std::vector<std::unique_ptr<napi_handle_scope__>> open_handle_scopes;
+     std::vector<std::unique_ptr<CallbackBinding>> callback_bindings;
+--- a/src/dawn/node/napi_v8/napi_v8.cpp
++++ b/src/dawn/node/napi_v8/napi_v8.cpp
+@@ -1162,6 +1162,14 @@
+         return env->SetLastError(napi_generic_failure, "Failed to create class constructor");
+     }
+     v8::Local<v8::Function> ctor_fn = maybe_ctor.ToLocalChecked();
++    if (env->class_index.IsEmpty()) {
++        env->class_index.Reset(env->isolate, v8::Private::New(env->isolate));
++    }
++    auto index = v8::Integer::NewFromUnsigned(env->isolate, env->class_templates.size());
++    if (!ctor_fn->SetPrivate(ctx, env->class_index.Get(env->isolate), index).FromMaybe(false)) {
++        return env->SetLastError(napi_generic_failure, "Failed to register native class");
++    }
++    env->class_templates.emplace_back(env->isolate, class_template);
+ 
+     v8::Local<v8::Object> proto_obj;
+     if (property_count > 0) {

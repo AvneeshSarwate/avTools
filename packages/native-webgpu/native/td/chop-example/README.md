@@ -13,7 +13,7 @@ The Info CHOPs expose timings. `points1` generates 10,000 animated XY samples. I
 
 [Channels.tox](Channels.tox) is the reusable component. When importing it into
 another project, set its Plugin Path to the bundle named by `current-chop.txt`.
-For a standalone copy, place that entire bundle at `Plugins/AvToolsChannels.plugin`
+For a standalone copy, place that entire bundle at `Plugins/TDTypeScriptCHOP.plugin`
 next to the `.toe`. See [CHOP.md](../../../CHOP.md) for the API and parameters, and
 [the TypeScript project](../../../../../apps/td-projects/channels/README.md) for
 IDE editing and automatic reload.

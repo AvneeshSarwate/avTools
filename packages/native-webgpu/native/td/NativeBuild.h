@@ -61,13 +61,13 @@ class NativeBuild {
       TDParameters pars(context);const auto parent=pars.path("Templatedir");
       if(parent.empty())throw std::runtime_error("Choose a Template Parent Folder first");
       if(!api){static API shared(resources);api=&shared;}
-      const auto directory=(std::filesystem::path(parent)/"avtools-project").generic_string();
+      const auto directory=(std::filesystem::path(parent)/"td-typescript").generic_string();
       // Reserve our child directory atomically, including against existing symlinks.
       // Never scaffold into the selected parent or merge with an existing project.
       if(!std::filesystem::create_directory(directory))throw std::runtime_error("Template would replace "+directory+"; choose another parent folder. Existing files were not changed.");
       char message[4096]{};if(!api->init(directory.c_str(),message,sizeof(message)))throw std::runtime_error(message);
       clear();setupError.clear();
-      pars.set("Typescript",(std::filesystem::path(directory)/"examples"/(chop?"channels":"background")/"main.ts").generic_string());
+      pars.set("Typescript",(std::filesystem::path(directory)/"builtin-examples"/(chop?"CHOP/channels.ts":"TOP/background.ts")).generic_string());
       if(chop){pars.set("Outputchannels","value ticks");pars.set("Outputsamples",1);}
       else{pars.set("Width",1280);pars.set("Height",720);}
       pars.set("Autobuild",1);

@@ -17,7 +17,7 @@ function log(mode){if(mode===1)console.info('frame',frames);else if(mode===2)con
 """
 top_source=root.create(textDAT,'top_source');top_source.text=common+"function draw(p,f){frames++;log(f.chop('mode'));p.background(10,20,30);p.noStroke();p.fill(255,160,20);p.circle(960+Math.sin(frames/40)*400,540,300)}"
 chop_source=root.create(textDAT,'chop_source');chop_source.text=common+"""function onCook(h){frames++;log(h.inputs.get('mode',1));const a=h.inputs.samples('ax'),b=h.inputs.samples('bx'),y=h.inputs.samples('ay'),z=h.inputs.samples('by');const t=.5+.5*Math.sin(frames/60);for(let i=0;i<a.length;i++){a[i]+=(b[i]-a[i])*t;y[i]+=(z[i]-y[i])*t;}h.outputs.setSamples('x',a);h.outputs.setSamples('y',y)}"""
-oldtop='AvToolsSketch-fb99bddcf431.plugin';oldchop='AvToolsChannels-ab5e3d6d5fef.plugin'
+oldtop='TDTypeScriptTOP-fb99bddcf431.plugin';oldchop='TDTypeScriptCHOP-ab5e3d6d5fef.plugin'
 baseline=repo/'packages/native-webgpu/build/logging-baseline'
 if not (baseline/oldtop).is_dir():baseline=pre
 groups=[('new',str(pre/(pre/'current.txt').read_text().strip()),str(pre/(pre/'current-chop.txt').read_text().strip()))]

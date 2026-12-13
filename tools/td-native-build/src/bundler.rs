@@ -63,7 +63,7 @@ pub async fn bundle(
             let required = if entry.target == "chop" {
                 vec!["setup", "onCook"]
             } else {
-                vec!["draw"]
+                vec!["draw", "setup"]
             };
             if !required
                 .iter()
@@ -74,7 +74,7 @@ pub async fn bundle(
             let footer = if entry.target == "chop" {
                 "\nfunction setup(host) { return __tdSketch.setup?.(host); }\nfunction onCook(host, frame) { return __tdSketch.onCook?.(host, frame); }\nconst onPulse = __tdSketch.onPulse;\n"
             } else {
-                "\nfunction setup(p, host) { return __tdSketch.setup?.(p, host); }\nfunction draw(p, frame) { return __tdSketch.draw(p, frame); }\nconst onPulse = __tdSketch.onPulse;\n"
+                "\nfunction setup(p, host) { return __tdSketch.setup?.(p, host); }\nconst draw = typeof __tdSketch.draw === 'function' ? (p, frame) => __tdSketch.draw(p, frame) : undefined;\nconst onPulse = __tdSketch.onPulse;\n"
             };
             bytes.extend_from_slice(footer.as_bytes());
             let path = root.join(&entry.entry);

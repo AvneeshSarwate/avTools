@@ -123,7 +123,7 @@ class SketchCHOP final:public CHOP_CPlusPlusBase {
 };
 }
 extern "C" {
-AV_API DLLEXPORT void FillCHOPPluginInfo(CHOP_PluginInfo* info){if(!info->setAPIVersion(CHOPCPlusPlusAPIVersion))return;info->customOPInfo.opType->setString("Avtoolschannels");info->customOPInfo.opLabel->setString("avTools Channels");info->customOPInfo.opIcon->setString("AVC");info->customOPInfo.authorName->setString("avTools");info->customOPInfo.minInputs=0;info->customOPInfo.maxInputs=4;info->customOPInfo.cookOnStart=true;}
+AV_API DLLEXPORT void FillCHOPPluginInfo(CHOP_PluginInfo* info){if(!info->setAPIVersion(CHOPCPlusPlusAPIVersion))return;info->customOPInfo.opType->setString("Tdtypescriptchop");info->customOPInfo.opLabel->setString("TDTypeScriptCHOP");info->customOPInfo.opIcon->setString("TSC");info->customOPInfo.authorName->setString("avTools");info->customOPInfo.minInputs=0;info->customOPInfo.maxInputs=4;info->customOPInfo.cookOnStart=true;}
 AV_API DLLEXPORT CHOP_CPlusPlusBase* CreateCHOPInstance(const OP_NodeInfo* info){return new SketchCHOP(info);}
 AV_API DLLEXPORT void DestroyCHOPInstance(CHOP_CPlusPlusBase* instance){delete static_cast<SketchCHOP*>(instance);}
 }

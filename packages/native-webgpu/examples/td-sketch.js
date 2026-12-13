@@ -1,4 +1,4 @@
-// Paste into a Text DAT and select it in avTools Sketch's Sketch DAT parameter.
+// Paste into a Text DAT and select it in TDTypeScriptTOP's Sketch DAT parameter.
 // Event Name = Trigger; Send Pulse captures the current Controls CHOP's radius.
 let radius = 40;
 function setup(p) { p.textSize(28); }

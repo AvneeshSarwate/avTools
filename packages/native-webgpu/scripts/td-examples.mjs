@@ -43,7 +43,7 @@ Open any \`.toe\` below in TouchDesigner. Keep this \`Examples\` folder next to 
 ${examples.map(e => `- **${e.name}/**: ${e.summary}`).join('\n')}
 
 More examples are generated for you: on any avTools TOP or CHOP, press **Build →
-Create Template Project**. The template's \`examples/\` folder covers parameters
+Create Template Project**. The template's \`builtin-examples/\` folder covers parameters
 (controls declared in TypeScript), OSC/UDP and files, MIDI, WebSockets, the browser
 canvas, TimeContext timing and TOP inputs, with a README describing the full API.
 

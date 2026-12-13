@@ -40,7 +40,7 @@ def layout(c, display):
 
 def onStart():
     folder = Path(project.folder)
-    plugin = find_plugin(folder, 'AvToolsChannels', 'current-chop.txt')
+    plugin = find_plugin(folder, 'TDTypeScriptCHOP', 'current-chop.txt')
     c = op('/project1/avtools_channels_example')
     c.par.Pluginpath = str(plugin.resolve())
     for name in ['animation1','animation2','pass1','pass2','pass3','pass4','points1']:

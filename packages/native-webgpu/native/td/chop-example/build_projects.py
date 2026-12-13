@@ -34,12 +34,12 @@ with tempfile.TemporaryDirectory(prefix='avtools-chop-') as temp:
     # Avoid machine-specific plugin paths in shipped fixtures.
     p=fixture/(name+'.parm')
     lines=[line for line in p.read_text().splitlines() if not line.startswith('Pluginpath ') and line!='?']
-    p.write_text('?\n'+'\n'.join(lines)+'\nPluginpath 67108928 Plugins/AvToolsChannels.plugin\n?\n')
+    p.write_text('?\n'+'\n'.join(lines)+'\nPluginpath 67108928 Plugins/TDTypeScriptCHOP.plugin\n?\n')
     # The default value is also serialized in the custom parameter declaration.
     p=fixture/(name+'.cparm')
     s=p.read_text()
     import re
-    s=re.sub(r'/[^\s"\n]*AvToolsChannels-[^\s"\n]*\.plugin','Plugins/AvToolsChannels.plugin',s)
+    s=re.sub(r'/[^\s"\n]*TDTypeScriptCHOP-[^\s"\n]*\.plugin','Plugins/TDTypeScriptCHOP.plugin',s)
     p.write_text(s)
     collapse(tox); shutil.copy2(tox,example/'Channels.tox')
     for file_backed,destination,title in [(False,example,'Channels'),(True,ide,'project')]:

@@ -26,7 +26,7 @@ def layout(c, display):
 
 def onStart():
     folder = Path(project.folder)
-    plugin = folder / ('Plugins/AvToolsChannels'+PLUGIN)
+    plugin = folder / ('Plugins/TDTypeScriptCHOP'+PLUGIN)
     if not plugin.exists():
         for ancestor in [folder, *folder.parents]:
             prebuilt = ancestor / ('packages/native-webgpu/prebuilt/'+PLATFORM)
@@ -34,7 +34,7 @@ def onStart():
                 plugin = prebuilt / (prebuilt / 'current-chop.txt').read_text().strip()
                 break
     if not plugin.exists():
-        raise RuntimeError('Missing avTools Channels plugin; see the adjacent README.md.')
+        raise RuntimeError('Missing TDTypeScriptCHOP plugin; see the adjacent README.md.')
     c = op('/project1/avtools_channels_example')
     c.par.Pluginpath = str(plugin.resolve())
     for name in ['animation1','animation2','pass1','pass2','pass3','pass4','points1']:

@@ -34,6 +34,106 @@ int main(int argc,char**argv){try{
     f.source="let level=0;function onPulse(name,p,f){if(name==='Trigger')level+=f.chop('amount',1)+f.chop('missing');}function draw(p){p.background(level,0,0)}";f.reset=1;
     const char* pulses[]={"Trigger","Trigger"};f.pulses=pulses;f.pulseCount=2;require(render(b),error);require(pixels[0]==80,"Pulse handlers did not read CHOP snapshot exactly twice");f.reset=0;f.pulseCount=0;require(render(b),error);require(pixels[0]==80,"Pulse was replayed");
     f.source="async function setup(p,h){const d=h.device;const buffers=Array.from({length:100},()=>d.createBuffer({size:256,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST}));const shader=d.createShaderModule({code:'@compute @workgroup_size(1) fn main() {}'});await Promise.all([...buffers.map(b=>b.mapAsync(GPUMapMode.READ)),d.queue.onSubmittedWorkDone(),shader.getCompilationInfo(),d.createComputePipelineAsync({layout:'auto',compute:{module:shader,entryPoint:'main'}})]);for(const b of buffers){b.unmap();b.destroy();}}function draw(p){p.background(23,45,67);}";f.reset=1;require(render(b),error);require(!*error,error);require(pixels[0]==23&&pixels[1]==45&&pixels[2]==67,"Batched/mixed async futures failed");f.reset=0;
+    f.source=R"JS(
+      async function setup() {
+        const adapter = await navigator.gpu.requestAdapter();
+        const device = await adapter.requestDevice();
+        const auxiliary = document.createElement('canvas').getContext('webgpu');
+        auxiliary.configure({device, format: navigator.gpu.getPreferredCanvasFormat()});
+        auxiliary.getCurrentTexture();
+
+        const canvas = document.createElementNS('http://www.w3.org/1999/xhtml', 'canvas');
+        const context = canvas.getContext('webgpu');
+        document.body.appendChild(canvas);
+        let frame = 0;
+        function render() {
+          frame++;
+          const direct = frame === 1;
+          canvas.width = direct ? innerWidth : 32;
+          canvas.height = direct ? innerHeight : 16;
+          context.configure({
+            device, format: direct ? navigator.gpu.getPreferredCanvasFormat() : 'bgra8unorm',
+            alphaMode: direct ? 'premultiplied' : 'opaque',
+          });
+          const texture = context.getCurrentTexture();
+          if (context.canvas !== canvas || context.getCurrentTexture() !== texture ||
+              !(canvas instanceof HTMLCanvasElement) || !(context instanceof GPUCanvasContext)) {
+            throw Error('WebGPU canvas identity');
+          }
+          const encoder = device.createCommandEncoder();
+          // Three r187 uses reusable WebIDL dictionaries. Include a private
+          // getter and unrelated fields that an eager JS clone would read.
+          class Attachment {
+            #view = texture.createView();
+            get view() { return this.#view; }
+            loadOp = 'clear';
+            storeOp = 'store';
+            clearValue = direct ? [0.2, 0.4, 0.6, 0.8] : [0.6, 0.4, 0.2, 0];
+          }
+          class Pass {
+            colorAttachments = [Object.freeze(new Attachment())];
+          }
+          const descriptor = new Pass();
+          Object.defineProperty(descriptor, 'ignored', {
+            enumerable: true, get() { throw Error('unknown dictionary field read'); },
+          });
+          descriptor.unrelated = descriptor;
+          const pass = encoder.beginRenderPass(Object.freeze(descriptor));
+          pass.end();
+          device.queue.submit([encoder.finish()]);
+          requestAnimationFrame(render);
+        }
+        self.requestAnimationFrame(render);
+      }
+    )JS";
+    require(render(b)&&!*error,error);
+    require(pixels[0]==51&&pixels[1]==102&&pixels[2]==153&&pixels[3]==204,"WebGPU canvas RGBA output mismatch");
+    require(render(b)&&!*error,error);
+    const auto canvasLast=pixels.size()-4;
+    require(pixels[canvasLast]==153&&pixels[canvasLast+1]==102&&pixels[canvasLast+2]==51&&pixels[canvasLast+3]==255,
+            "WebGPU canvas scaled BGRA output mismatch");
+    // Invalid handle conversion must be catchable and must not poison later
+    // GPU calls or native device cleanup. Also cover the host.device path.
+    f.source=R"JS(
+      function setup(p, {device}) {
+        const texture = device.createTexture({
+          size: [2, 2], format: 'rgba8unorm', usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+        const view = texture.createView();
+        const encoder = device.createCommandEncoder();
+        for (const invalid of [new Proxy(view, {}), Object.create(null)]) {
+          let rejected = false;
+          try {
+            encoder.beginRenderPass({colorAttachments: [
+              {view: invalid, loadOp: 'clear', storeOp: 'store'},
+            ]});
+          } catch (e) { rejected = e instanceof TypeError; }
+          if (!rejected) throw Error('Expected a catchable attachment type error');
+        }
+
+        const layout = device.createBindGroupLayout({entries: [{
+          binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: {type: 'uniform'},
+        }]});
+        const buffer = device.createBuffer({size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST});
+        const data = new Uint32Array([1, 2, 3, 4]);
+        device.queue.writeBuffer(buffer, 0, data);
+        class Binding { get buffer() { return buffer; } }
+        const group = Object.assign(Object.create(null), {
+          layout, entries: [{binding: 0, resource: new Binding()}],
+        });
+        device.createBindGroup(group);
+        const module = device.createShaderModule({code: '@compute @workgroup_size(1) fn main() {}'});
+        class Stage { get module() { return module; } }
+        device.createComputePipeline({layout: 'auto', compute: new Stage()});
+        encoder.beginRenderPass({colorAttachments: [
+          {view, loadOp: 'clear', storeOp: 'store', clearValue: [0,0,0,1]},
+        ]}).end();
+        device.queue.submit([encoder.finish()]);
+      }
+      function draw(p) { p.background(25,50,75); }
+    )JS";
+    require(render(b)&&!*error,error);
+    require(pixels[0]==25&&pixels[1]==50&&pixels[2]==75,"GPU conversion recovery failed");
     f.source="async function setup(){await new Promise(()=>{})} function draw(){}";require(!render(b),"Unresolved setup accepted");require(strstr(error,"budget"),"Async timeout missing");
     destroy(b);destroy(a);printf("Bridge cycle %d passed: text, CHOP samples, TOP orientation, 100 cooks, two isolates, reload, reset, resize, errors, sync/async budgets, disposal\n",cycle);
   }

@@ -20,7 +20,7 @@ from pathlib import Path
 
 def onStart():
     folder=Path(project.folder)
-    plugin=find_plugin(folder,'AvToolsChannels','current-chop.txt')
+    plugin=find_plugin(folder,'TDTypeScriptCHOP','current-chop.txt')
     root=me.parent()
     for node in root.findChildren(depth=1,type=cplusplusCHOP):
         node.par.plugin=str(plugin)

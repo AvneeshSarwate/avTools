@@ -7,6 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync, mkdirSync, writeFileSync, renameSync, rmSync, existsSync, readFileSync, cpSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
+import {pruneBuilds} from './td-current.mjs';
 import {downloadURL, assetName, platform as hostPlatform} from './td-release.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -28,6 +29,12 @@ try {
   else execFileSync('unzip', ['-q', zip, '-d', staging], {stdio: 'inherit'});
   const plugins = resolve(staging, `avtools-td-${platform}`, 'Plugins');
   if (!existsSync(plugins)) throw new Error('Unexpected archive layout: missing Plugins folder');
+  const suffix = platform === 'windows-x64' ? '.dll' : '.plugin';
+  for (const name of ['TDTypeScriptTOP', 'TDTypeScriptCHOP']) {
+    if (!existsSync(resolve(plugins, name + suffix))) {
+      throw new Error(`Release lacks ${name}${suffix}. Keeping the installed plugins. Build locally until the renamed pair is published.`);
+    }
+  }
   // Swap whole directories; never copy over binaries a running TD may have loaded.
   const previous = resolve(staging, 'previous-Plugins');
   if (existsSync(target)) renameSync(target, previous);
@@ -39,14 +46,14 @@ try {
   // under versioned names (never overwrite one a running TD may have loaded).
   if (platform === hostPlatform) {
     const prebuilt = resolve(root, 'prebuilt', platform);
-    const suffix = platform === 'windows-x64' ? '.dll' : '.plugin';
     mkdirSync(prebuilt, {recursive: true});
-    for (const [name, marker] of [['AvToolsSketch', 'current.txt'], ['AvToolsChannels', 'current-chop.txt']]) {
+    for (const [name, marker] of [['TDTypeScriptTOP', 'current.txt'], ['TDTypeScriptCHOP', 'current-chop.txt']]) {
       const installed = `${name}-r${version.version}${suffix}`;
       if (!existsSync(resolve(prebuilt, installed))) cpSync(resolve(target, `${name}${suffix}`), resolve(prebuilt, installed), {recursive: true, verbatimSymlinks: true});
       writeFileSync(resolve(prebuilt, marker), installed + '\n');
     }
-    console.log(`Repository fixtures will load ${prebuilt}/AvTools*-r${version.version}${suffix}`);
+    pruneBuilds(prebuilt);
+    console.log(`Repository fixtures will load ${prebuilt}/TDTypeScript*-r${version.version}${suffix}`);
   }
 } finally {
   rmSync(staging, {recursive: true, force: true});

@@ -40,7 +40,7 @@ without running setup, use [Channels.toe](../../../packages/native-webgpu/native
 which embeds its JavaScript in DATs.
 
 For distribution outside the repository, include `project.toe`, built `dist/`,
-and the complete current CHOP plugin at `Plugins/AvToolsChannels.plugin`.
+and the complete current CHOP plugin at `Plugins/TDTypeScriptCHOP.plugin`.
 Startup locates that bundle first, then the repository's `current-chop.txt`.
 To import `project.tox` instead, set the component's Plugin Path and adjust Source
 File paths for your project directory.

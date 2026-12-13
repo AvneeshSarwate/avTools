@@ -67,7 +67,7 @@ callbacks.text = '''def onPulse(par):
 '''
 callbacks.nodeX = -450; callbacks.nodeY = 300
 readme = component.create(td.textDAT, 'README')
-readme.text = '''avTools Channels: V8 + TimeContext\n\nSelect the parent component to change Value / Target / Duration.\nPulse Trigger to ramp each instance's gain toward Target.\nvalue = current input value * animated gain in the same cook.\nReset restarts scripts and cancels their old tasks.\n\nThe lower chain passes absTime.frame through four CHOPs without buffering.\nThe two animation instances have independent persistent state.\nOpen animation_source to inspect the bundled script, or use the IDE project\nin apps/td-projects/channels. See the adjacent README.md for the host API.\n'''
+readme.text = '''TDTypeScriptCHOP: V8 + TimeContext\n\nSelect the parent component to change Value / Target / Duration.\nPulse Trigger to ramp each instance's gain toward Target.\nvalue = current input value * animated gain in the same cook.\nReset restarts scripts and cancels their old tasks.\n\nThe lower chain passes absTime.frame through four CHOPs without buffering.\nThe two animation instances have independent persistent state.\nOpen animation_source to inspect the bundled script, or use the IDE project\nin apps/td-projects/channels. See the adjacent README.md for the host API.\n'''
 readme.nodeX = -100; readme.nodeY = 300
 component.op('out1').display = True
 component.save(str(example / 'Channels.tox'))

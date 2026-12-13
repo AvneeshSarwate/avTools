@@ -107,3 +107,28 @@ napi_status napi_escape_handle(napi_env env,napi_escapable_handle_scope scope,na
   if(scope->escaped)return napi_escape_called_twice;scope->escaped=true;*result=ToNapi(scope->scope.Escape(ToV8(value)));return napi_ok;
 }
 }
+
+// WebIDL dictionary conversion stays in Dawn. Only interface-valued fields
+// cross this boundary. JS instanceof checks the prototype chain, whereas
+// FunctionTemplate::HasInstance checks the actual native class.
+void* AvToolsWebGPUHandle(napi_env env, napi_value object, napi_value constructor) {
+  auto* isolate = env->isolate;
+  auto context = env->GetContext();
+  auto value = ToV8(object);
+  if (value->IsProxy()) {
+    auto proxy = value.As<v8::Proxy>();
+    if (proxy->IsRevoked() || env->gpu_handler.IsEmpty()) return nullptr;
+    auto handler = proxy->GetHandler().As<v8::Object>();
+    if (!handler->HasPrivate(context, env->gpu_handler.Get(isolate)).FromMaybe(false)) return nullptr;
+    value = proxy->GetTarget();
+  }
+  v8::Local<v8::Value> index;
+  if (env->class_index.IsEmpty() ||
+      !ToV8(constructor).As<v8::Function>()->GetPrivate(context, env->class_index.Get(isolate)).ToLocal(&index) ||
+      !index->IsUint32()) return nullptr;
+  auto id = index.As<v8::Uint32>()->Value();
+  if (id >= env->class_templates.size() ||
+      !env->class_templates[id].Get(isolate)->HasInstance(value)) return nullptr;
+  void* native = nullptr;
+  return napi_unwrap(env, ToNapi(value), &native) == napi_ok ? native : nullptr;
+}

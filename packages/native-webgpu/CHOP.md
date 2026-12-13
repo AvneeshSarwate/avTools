@@ -1,4 +1,4 @@
-# avTools Channels CHOP
+# TDTypeScriptCHOP CHOP
 
 Current lifecycle: [Build, Reload, and Reset](RELOAD.md). Automatic Reload is per operator; Reload adopts available source, Reset restarts active source. Each activation creates a fresh isolate. SDK 3 supports ordinary TimeContext imports.
 

@@ -205,7 +205,7 @@ struct Runtime::State {
     if(!suppressed)report(r.reason.Get(isolate),r.generation);
   }}
 };
-Runtime::Runtime(std::shared_ptr<Wake> wake,std::shared_ptr<LogSink> logs,uint64_t logGeneration):logs_(std::move(logs)),logGeneration_(logGeneration),wake_(std::move(wake)) {
+Runtime::Runtime(std::shared_ptr<Wake> wake,std::shared_ptr<LogSink> logs,uint64_t logGeneration,InstallBindings installBindings):logs_(std::move(logs)),logGeneration_(logGeneration),wake_(std::move(wake)) {
   hostPlatform(); allocator_.reset(v8::ArrayBuffer::Allocator::NewDefaultAllocator());
   v8::Isolate::CreateParams params; params.array_buffer_allocator=allocator_.get();
   isolate_=v8::Isolate::Allocate(); foreground_=attachForeground(isolate_,wake_);v8::Isolate::Initialize(isolate_,params);
@@ -233,12 +233,31 @@ Runtime::Runtime(std::shared_ptr<Wake> wake,std::shared_ptr<LogSink> logs,uint64
   bind("__hostRegister",State::registerGeneration);bind("__hostInvalidate",State::invalidateGeneration);bind("__hostAlive",State::alive);bind("__avNativeWaitBudget",State::waitBudget);
   if (!evaluate(kPolyfills)) throw std::runtime_error(error_);
   env_=dawn::napi_v8::CreateEnv(isolate_,context);
+  // Only proxies created by the lifetime adapter may stand in for GPU handles.
+  // Capture the factory during bootstrap and remove it before sketch code runs.
+  env_->gpu_handler.Reset(isolate_, v8::Private::New(isolate_));
+  auto guardGPU = [](const v8::FunctionCallbackInfo<v8::Value>& args) {
+    auto* isolate = args.GetIsolate();
+    auto context = isolate->GetCurrentContext();
+    auto* env = static_cast<napi_env>(args.Data().As<v8::External>()->Value(v8::kExternalPointerTypeTagDefault));
+    if (args.Length() != 2 || !args[0]->IsObject() || !args[1]->IsObject()) return;
+    auto handler = args[1].As<v8::Object>();
+    if (!handler->SetPrivate(context, env->gpu_handler.Get(isolate), v8::True(isolate)).FromMaybe(false)) return;
+    v8::Local<v8::Proxy> proxy;
+    if (v8::Proxy::New(context, args[0].As<v8::Object>(), handler).ToLocal(&proxy)) {
+      args.GetReturnValue().Set(proxy);
+    }
+  };
+  auto data = v8::External::New(isolate_, env_, v8::kExternalPointerTypeTagDefault);
+  context->Global()->Set(context, str(isolate_, "__avGuardGPU"),
+                         v8::Function::New(context, guardGPU, data).ToLocalChecked()).Check();
   auto exports=Initialize(Napi::Env(env_),Napi::Object::New(env_));
   InitializeSyphon(Napi::Env(env_),exports);
   context->Global()->Set(context,str(isolate_,"nativeGPU"),dawn::napi_v8::ToV8(exports)).Check();
   auto text = Napi::Object::New(env_);
   InitializeAvToolsText(env_, text);
   context->Global()->Set(context,str(isolate_,"nativeText"),dawn::napi_v8::ToV8(text)).Check();
+  if(installBindings)installBindings(env_);
 }
 Runtime::~Runtime() {
   owner();

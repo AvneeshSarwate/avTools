@@ -18,8 +18,8 @@ MyProject\
   MyProject.toe
   Plugins\
     README.md                  <-- these instructions
-    AvToolsSketch.dll          <-- image output (TOP)
-    AvToolsChannels.dll        <-- numeric channel output (CHOP)
+    TDTypeScriptTOP.dll          <-- image output (TOP)
+    TDTypeScriptCHOP.dll        <-- numeric channel output (CHOP)
     avtools-build.exe          <-- standalone typechecker/build CLI
     avtools-build-VERSION.txt
     THIRD_PARTY_NOTICES.txt
@@ -47,7 +47,7 @@ position, gain or animation progress. Start with the TOP to see a picture quickl
 3. Select the new node. Press **P** over the network editor if its parameter
    panel is hidden.
 4. On the **Load** page, use the file chooser beside **Plugin Path** to select
-   `Plugins\AvToolsSketch.dll` for a TOP, or `Plugins\AvToolsChannels.dll` for a CHOP.
+   `Plugins\TDTypeScriptTOP.dll` for a TOP, or `Plugins\TDTypeScriptCHOP.dll` for a CHOP.
 5. If TouchDesigner asks whether to load this plugin, approve it. New pages such
    as **Build** and **Diagnostics** should appear.
 
@@ -57,13 +57,13 @@ See Derivative's [plugin loading instructions](https://docs.derivative.ca/Write_
 
 1. On the operator's **Build** page, set **Template Parent Folder** to `MyProject`
    (the folder containing your `.toe`), or another existing folder.
-2. Press **Create Template Project**. It creates an `avtools-project\` subfolder
+2. Press **Create Template Project**. It creates an `td-typescript\` subfolder
    containing the SDK, `tsconfig.json`, README and example sketches. Its README
    is the complete offline script/API guide. It refuses an existing child of that
    name, so repeated clicks cannot overwrite your edits.
 3. The operator selects the matching **TypeScript File** automatically:
-   `avtools-project\examples\background\main.ts` (TOP) or
-   `avtools-project\examples\channels\main.ts` (CHOP).
+   `td-typescript\builtin-examples\TOP\background.ts` (TOP) or
+   `td-typescript\builtin-examples\CHOP\channels.ts` (CHOP).
 4. Keep **Automatic Builds** and **Automatic Reload** on.
 5. Start TD's timeline playback and enable the node's viewer if needed. The TOP
    starter draws an orange circle at 1280×720. The CHOP starter has `value` and
@@ -72,8 +72,8 @@ See Derivative's [plugin loading instructions](https://docs.derivative.ca/Write_
 
 ## 4. Edit in VS Code
 
-Choose **File → Open Folder** and open **avtools-project**. Edit
-`examples\background\main.ts` and save: after a successful build TD restarts the
+Choose **File → Open Folder** and open **td-typescript**. Edit
+`builtin-examples\TOP\background.ts` and save: after a successful build TD restarts the
 sketch with your change. Types and IntelliSense come from the copied `sdk` folder.
 Do not edit files in `.avtools` (generated caches).
 
@@ -95,7 +95,7 @@ Windows-specific notes:
 - **Updating:** close TouchDesigner first (Windows locks loaded DLLs), then replace
   the whole `Plugins` folder.
 
-When sharing a project, include your `.toe`, `Plugins` and `avtools-project`
+When sharing a project, include your `.toe`, `Plugins` and `td-typescript`
 folders, and make plugin/TypeScript paths relative to the project folder.
 
 ## Offline typechecking for coding agents
@@ -104,8 +104,8 @@ folders, and make plugin/TypeScript paths relative to the project folder.
 Node, npm, `tsc` or running TouchDesigner. From the TD project folder:
 
 ```powershell
-.\Plugins\avtools-build.exe check-file avtools-project\examples\background\main.ts top
-.\Plugins\avtools-build.exe check-file avtools-project\examples\channels\main.ts chop
+.\Plugins\avtools-build.exe check-file td-typescript\builtin-examples\TOP\background.ts top
+.\Plugins\avtools-build.exe check-file td-typescript\builtin-examples\CHOP\channels.ts chop
 ```
 
 It prints JSON with `state`, `diagnostics` (file/line/column/message) and timing.

@@ -31,8 +31,10 @@ Locally built bundles live in `macos-arm64/` under versioned names, and
 `current.txt` / `current-chop.txt` name the current ones. The versioned filename
 avoids replacing a binary already loaded by TouchDesigner. Saved `Sketch.toe`,
 `TimeContext.toe`, and the IDE starter resolve these markers automatically when
-present. A project's adjacent `Plugins/AvToolsSketch.plugin` takes priority.
-These build outputs are local and gitignored.
+present. A project's adjacent `Plugins/TDTypeScriptTOP.plugin` takes priority.
+After a successful package or fetch, only the current pair and required compiler
+builds are retained. Rebuild older versions from their Git commits in a separate
+worktree. The binary outputs are local and gitignored.
 
 Supported macOS target: **macOS 15+, Apple Silicon, TouchDesigner 2025.31550 / 2025.33230**.
 Other TD versions are unverified. The bundle is locally ad-hoc signed, not Apple
@@ -93,11 +95,11 @@ using `python3 ../../tools/td-sketch-build/build-example.py`.
 
 ## Channels CHOP
 
-`macos-arm64/current-chop.txt` names the separate **AvToolsChannels** bundle.
+`macos-arm64/current-chop.txt` names the separate **TDTypeScriptCHOP** bundle.
 It supports TD 2025.31550 / CHOP API 10 on the same macOS Apple Silicon target.
 Open [Channels.toe](../native/td/chop-example/Channels.toe), or use the
 [channels IDE project](../../../apps/td-projects/channels/README.md).
-For standalone distribution, use `Plugins/AvToolsChannels.plugin` beside the `.toe`.
+For standalone distribution, use `Plugins/TDTypeScriptCHOP.plugin` beside the `.toe`.
 
 `npm run td:build:chop` builds/publishes this bundle after the shared embedded
 runtime has been rebuilt. The CHOP shares the V8/Dawn runtime binary for build

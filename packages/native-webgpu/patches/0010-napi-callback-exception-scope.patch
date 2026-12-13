@@ -1,0 +1,16 @@
+--- a/src/dawn/node/napi_v8/napi_v8.cpp
++++ b/src/dawn/node/napi_v8/napi_v8.cpp
+@@ -249,4 +249,7 @@
+     napi_env env = binding->env;
+ 
++    // Pending Node-API errors belong to this native call. V8 carries the
++    // thrown exception back to JS; a later callback must start clean.
++    auto outer_exception = std::move(env->last_exception);
+     napi_callback_info__ invocation_info;
+     invocation_info.v8_info = &v8_info;
+@@ -258,4 +261,5 @@
+         v8_info.GetReturnValue().Set(dawn::napi_v8::ToV8(return_val));
+     }
++    env->last_exception = std::move(outer_exception);
+ }
+ 

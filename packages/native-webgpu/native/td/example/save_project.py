@@ -33,7 +33,7 @@ pane.x = 145
 pane.y = -5
 pane.zoom = 0.8
 # Keep the .toe portable; startup resolves the checkout or release plugin.
-component.par.Pluginpath = 'Plugins/AvToolsSketch.plugin'
+component.par.Pluginpath = 'Plugins/TDTypeScriptTOP.plugin'
 if not td.project.save(str(example / 'Sketch.toe')):
     raise RuntimeError('Project save was cancelled.')
 # TD may append a revision number according to the user's save preferences.

@@ -15,9 +15,11 @@ The common [`td-runtime.d.ts`](td-runtime.d.ts) describes numeric timers,
 Timers advance independently of TD playback. `requestAnimationFrame` follows
 accepted TD frame requests; it does not generate frames while playback is paused.
 
-[`td-top-runtime.d.ts`](td-top-runtime.d.ts) adds Dawn WebGPU interfaces and actual
-TOP GPU globals. Unsupported browser image/canvas sources are narrowed to `never`;
-interfaces do not imply that their objects can be constructed with `new`.
+[`td-top-runtime.d.ts`](td-top-runtime.d.ts) adds Dawn WebGPU interfaces, TOP GPU
+globals, and a browser-style WebGPU canvas surface. The TOP provides
+`navigator.gpu`, canvas creation through `document`, and the dimensions of the
+output through `window.innerWidth` and `window.innerHeight`. External browser
+image sources are narrowed to `never`.
 P5 types describe the instance passed to `setup`/`draw`, without exporting a P5
 constructor, NodeTextEngine, GPUWindow or createGPU. Load fonts using string paths.
 
@@ -64,10 +66,10 @@ not provided by the embedded runtime/builder.
 
 ## What the types can and cannot catch
 
-Direct `document`, `window`, `fetch`, `WebSocket`, `process`, `Buffer`, string timer
-callbacks and Node timer methods fail under the default profile. Unsupported
-members of partial APIs (for example `performance.mark` and `AbortSignal.timeout`)
-also fail. This is editor guidance, not a compatibility proof or a sandbox:
+APIs such as `document.title`, `window.location`, `fetch`, `WebSocket`, `process`,
+`Buffer`, string timer callbacks and Node timer methods fail under the default
+profile. Unsupported members of partial APIs (for example `performance.mark`
+and `AbortSignal.timeout`) also fail. These checks provide editor guidance.
 
 - A package's compiled JS may call an unavailable API that its declarations never
   mention. Choose runtime-compatible packages and test their behavior.

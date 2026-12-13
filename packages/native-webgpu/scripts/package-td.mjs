@@ -1,3 +1,4 @@
+import {pruneBuilds} from './td-current.mjs';
 import {cpSync,mkdirSync,mkdtempSync,readFileSync,writeFileSync,renameSync,existsSync,rmSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -17,7 +18,7 @@ const release=resolve(staging,pluginsOnly?'avtools-td-macos-arm64':'avtools-sket
 // Keep signed bundles intact. Read each bundle's actual compiler reference,
 // rather than assuming today's compiler marker matches both shipped plugins.
 const compilerTags=new Set();
-for(const [marker,name] of [['current.txt','AvToolsSketch'],['current-chop.txt','AvToolsChannels']]){
+for(const [marker,name] of [['current.txt','TDTypeScriptTOP'],['current-chop.txt','TDTypeScriptCHOP']]){
   const plugin=resolve(prebuilt,readFileSync(resolve(prebuilt,marker),'utf8').trim());
   const reference=readFileSync(resolve(plugin,'Contents/Resources/native-build.txt'),'utf8').trim();
   const match=/^\.\.\/\.\.\/\.\.\/native-build\/([a-f0-9]+)\/libavtools_build\.dylib$/.exec(reference);
@@ -61,6 +62,7 @@ if(pluginsOnly){
     catch(error){if(existsSync(previous))renameSync(previous,projectPlugins);throw error;}
   }
   writeFileSync(resolve(root,'artifacts/td-plugins-release-path.txt'),resolve(projectPlugins,'..')+'\n');
+  pruneBuilds(prebuilt, compilerTags);
   rmSync(staging,{recursive:true,force:true});
   console.log(`TouchDesigner distribution ${version.version}: ${projectPlugins}\n${archive}`);process.exit(0);
 }

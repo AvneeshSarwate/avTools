@@ -18,8 +18,8 @@ MyProject/
   MyProject.toe
   Plugins/
     README.md                       <-- these instructions
-    AvToolsSketch.plugin            <-- image output (TOP)
-    AvToolsChannels.plugin          <-- numeric channel output (CHOP)
+    TDTypeScriptTOP.plugin            <-- image output (TOP)
+    TDTypeScriptCHOP.plugin          <-- numeric channel output (CHOP)
     avtools-build                    <-- standalone typechecker/build CLI
     avtools-build-VERSION.txt        <-- compiler version
     avtools-build-NOTICES.txt        <-- CLI third-party licenses
@@ -49,7 +49,7 @@ position, gain or animation progress. Start with the TOP to see a picture quickl
 3. Select the new node. Press **P** while the pointer is over the network editor
    if its parameter panel is hidden.
 4. On the **Load** page, use the file chooser beside **Plugin Path** to select
-   `Plugins/AvToolsSketch.plugin` for a TOP, or `Plugins/AvToolsChannels.plugin`
+   `Plugins/TDTypeScriptTOP.plugin` for a TOP, or `Plugins/TDTypeScriptCHOP.plugin`
    for a CHOP. Select the bundle itself, not a file inside it. The `+` button
    opens the chooser; you can drag the bundle from Finder into that dialog.
 5. If TouchDesigner asks whether to load this plugin, approve the avTools bundle
@@ -63,13 +63,13 @@ name to appear in the operator creation dialog first. See Derivative's
 
 1. On the operator's **Build** page, set **Template Parent Folder** to `MyProject`
    (the folder containing your `.toe`), or another existing folder.
-2. Press **Create Template Project**. It creates an `avtools-project/` subdirectory
+2. Press **Create Template Project**. It creates an `td-typescript/` subdirectory
    containing the SDK, `tsconfig.json`, README and example sketches. Its README
    is the complete offline TD script/API guide for users and coding agents. It refuses an
    existing child of that name, so repeated clicks cannot overwrite your edits.
 3. The operator automatically selects the matching **TypeScript File**:
-   `avtools-project/examples/background/main.ts` for the TOP, or
-   `avtools-project/examples/channels/main.ts` for the CHOP.
+   `td-typescript/builtin-examples/TOP/background.ts` for the TOP, or
+   `td-typescript/builtin-examples/CHOP/channels.ts` for the CHOP.
 4. Keep **Automatic Builds** and **Automatic Reload** on.
 5. Start TD's timeline playback and enable the node's viewer if needed. The TOP
    starter draws an orange circle at 1280×720 (720p). The CHOP starter has `value` and `ticks`
@@ -84,8 +84,8 @@ there is no terminal command or watcher process to start.
 
 ## 4. Edit in VS Code
 
-In VS Code choose **File → Open Folder** and open **avtools-project** (the folder containing
-`tsconfig.json`). Open `examples/background/main.ts`. Change the circle's size or
+In VS Code choose **File → Open Folder** and open **td-typescript** (the folder containing
+`tsconfig.json`). Open `builtin-examples/TOP/background.ts`. Change the circle's size or
 the `p.fill(...)` color and save. After a successful build, TD restarts this
 sketch and displays the change. Local variables and timing tasks start fresh.
 
@@ -101,17 +101,17 @@ own package manager; the supplied libraries need no installation.
 ## 5. Add another sketch or a CHOP
 
 Create another CPlusPlus TOP or CHOP and load the corresponding plugin as in
-step 2. On **Build → TypeScript File**, select another entry in the **same avtools-project
+step 2. On **Build → TypeScript File**, select another entry in the **same td-typescript
 folder**. Do not generate the template again. Every operator points directly to
 its own `.ts` entry; there is no manifest or bundle filename to configure.
 
-For example, duplicate `examples/background` as `sketches/second-image` in VS Code,
-then select `avtools-project/sketches/second-image/main.ts` on the second TOP. Helpers can be
+For example, duplicate `builtin-examples/TOP/background.ts` as `sketches/second-image.ts` in VS Code,
+then select `td-typescript/sketches/second-image.ts` on the second TOP. Helpers can be
 shared with normal imports. Two nodes may also use the same entry: their running
 state is independent.
 
 To use the existing CHOP starter on a second operator, select
-`avtools-project/examples/channels/main.ts`, then set **Script → Output Channels** to
+`td-typescript/builtin-examples/CHOP/channels.ts`, then set **Script → Output Channels** to
 `value ticks` and **Output Samples** to `1`. These are set automatically only
 on the CHOP that creates a template. To test an input, create a **Constant CHOP**,
 set its first channel's name to `value` and value to `0.25`, and wire its output
@@ -137,16 +137,16 @@ should be `0.5`. Keep **Wait for Current Result** on for same-cook transforms.
   File, both automatic toggles, and the build diagnostics. A runtime exception
   requires fixing the source and reloading; `console.error` alone is only a log.
 - **Cannot create template:** choose an existing Template Parent Folder without
-  an `avtools-project` child, and keep the entire `.plugin` bundle intact. The
+  an `td-typescript` child, and keep the entire `.plugin` bundle intact. The
   compiler and template are embedded; no sibling builder directory is needed.
 - **macOS blocks a downloaded plugin:** these bundles are ad-hoc signed, not
   Apple-notarized. macOS may require its normal security approval. Preserve the
   complete extracted bundles; downloading individual files from inside a bundle
   will not reproduce the signed plugin.
 
-When sharing the project, include your `.toe`, `Plugins`, and `avtools-project` folders.
+When sharing the project, include your `.toe`, `Plugins`, and `td-typescript` folders.
 Make plugin and TypeScript paths relative to the saved project folder (for
-example `Plugins/AvToolsSketch.plugin` and `avtools-project/examples/background/main.ts`)
+example `Plugins/TDTypeScriptTOP.plugin` and `td-typescript/builtin-examples/TOP/background.ts`)
 before moving it. Include any additional assets your sketches read.
 
 ## Download and packaging notes
@@ -199,9 +199,9 @@ maintainers, not plugin users.
 
 New template projects include two extra examples:
 
-* TOP: select `examples/parameters/picture.ts`, then open its **Controls** page.
+* TOP: select `builtin-examples/TOP/parameters.ts`, then open its **Controls** page.
   Change Size, Color, Visible or Shape, or press Shuffle.
-* CHOP: select `examples/parameters/channels.ts`, set Output Channels to `value`,
+* CHOP: select `builtin-examples/CHOP/parameters.ts`, set Output Channels to `value`,
   and use Gain, Duration and Animate on **Controls**.
 
 An exported literal `parameters` object defines these native controls. Read
@@ -220,8 +220,7 @@ in a different parent folder, then copy its `sdk/` into your code project.
 
 ## Files, UDP and OSC
 
-Generated templates include `examples/osc/channels.ts`, `picture.ts`, `udp.ts`
-and `config.json`. Both operators offer asynchronous `host.files.readText()` /
+Generated templates include `builtin-examples/CHOP/osc.ts`, `TOP/osc.ts` and `CHOP/udp-echo.ts`. Both operators offer asynchronous `host.files.readText()` /
 `readBytes()`, `host.udp.open()` and `host.osc.open()`. OSC callbacks run even
 when TD is not cooking; output becomes visible when TD next cooks the operator.
 The channel example uses TimeContext to ease toward incoming `/target` values
@@ -239,19 +238,17 @@ contains examples; the full repository API guide is `packages/native-webgpu/IO.m
 ## MIDI controllers
 
 The TOP and CHOP both include native MIDI input and output. In a generated project,
-try `examples/midi/channels.ts` or `examples/midi/picture.ts`, then choose a device
+try `builtin-examples/CHOP/midi.ts` or `builtin-examples/TOP/midi.ts`, then choose a device
 on the operator’s **MIDI** parameter page. Multiple operators can use the same
-controller. `examples/midi/explicit.ts` demonstrates enumeration and sending.
+controller. `builtin-examples/CHOP/midi-ports.ts` demonstrates enumeration and sending.
 The generated project README contains the full typed API, batching options, and
 reload behavior. No extra MIDI library installation is required.
 
-## Browser canvas example
+## Native Canvas2D example
 
-All supplied template sketches are under `examples/`; create `sketches/` for your
-own code. Select `examples/canvas/picture.ts` on a TOP to display drawings from
-the separate `apps/td-canvas` browser app. The generated README explains how to
-start its local server. `examples/canvas/channels.ts` reports shape count, revision
-and connection state. Generic WebSocket examples are under `examples/websocket/`.
+With a Canvas2D-enabled TOP, select `builtin-examples/TOP/canvas2d.ts` and
+adjust **Controls → Petals**. The sketch draws directly into the TOP without
+an external server. For WebSocket examples, see `websocket.ts` in either operator folder.
 
 ## Offline typechecking for coding agents
 
@@ -260,13 +257,13 @@ The plugin distribution includes a standalone `Plugins/avtools-build` executable
 no Node, npm, Deno, `tsc`, Rust, or running TouchDesigner. Keep it with the project.
 It uses the entry's nearest `tsconfig.json`, SDK and installed dependencies.
 
-From the TD project directory, with `Plugins/` and `avtools-project/` beside the `.toe`:
+From the TD project directory, with `Plugins/` and `td-typescript/` beside the `.toe`:
 
 ```sh
-./Plugins/avtools-build check-file avtools-project/examples/background/main.ts top
-./Plugins/avtools-build check-file avtools-project/examples/channels/main.ts chop
+./Plugins/avtools-build check-file td-typescript/builtin-examples/TOP/background.ts top
+./Plugins/avtools-build check-file td-typescript/builtin-examples/CHOP/channels.ts chop
 # Your own entry:
-./Plugins/avtools-build check-file avtools-project/sketches/my-sketch/main.ts top
+./Plugins/avtools-build check-file td-typescript/sketches/my-sketch/main.ts top
 ```
 
 Adjust the executable path if the folders are elsewhere. Check each entry with

@@ -22,7 +22,7 @@ from pathlib import Path
 
 def onStart():
     folder = Path(project.folder)
-    plugin = find_plugin(folder, 'AvToolsSketch', 'current.txt')
+    plugin = find_plugin(folder, 'TDTypeScriptTOP', 'current.txt')
     component = op('/project1/avtools_sketch_example')
     component.par.Pluginpath = str(plugin.resolve())
     for name in ('sketch1', 'sketch2'):

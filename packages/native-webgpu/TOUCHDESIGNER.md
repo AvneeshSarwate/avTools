@@ -1,4 +1,4 @@
-# avTools Sketch TOP (macOS Apple Silicon)
+# TDTypeScriptTOP TOP (macOS Apple Silicon)
 
 This plugin embeds V8, the pinned upstream Dawn WebGPU bindings, the shared P5GPU
 renderer, and the existing Rust text engine. It does not require Node, Deno, or a
@@ -26,12 +26,12 @@ the complete `.plugin` bundle under `Plugins/` (builders can use the path in
 `build/td-plugin-path.txt`). The entire bundle must
 stay together. Two operators can use the same bundle. To register it in the OP
 Create dialog, copy the whole bundle into your project's `Plugins` directory and
-restart TD. Registration uses the operator type `Avtoolssketch`; verification here
+restart TD. Registration uses the operator type `Tdtypescripttop`; verification here
 used CPlusPlus TOP loading. See [Derivative's custom operator installation guide](https://docs.derivative.ca/Custom_Operators).
 
 For the supplied `Sketch.tox`, put `Plugins/` beside your saved `.toe` and drag in
 the component. Its component-level **Plugin Path** defaults to
-`Plugins/AvToolsSketch.plugin` relative to the project; both CPlusPlus TOPs use it.
+`Plugins/TDTypeScriptTOP.plugin` relative to the project; both CPlusPlus TOPs use it.
 The embedded sketch demonstrates Event Name / Send Pulse; `sketch.js` is a readable
 copy of that DAT. The two-instance fixture also demonstrates CHOP and TOP inputs.
 
@@ -61,6 +61,24 @@ function draw(p, frame) {
   p.text('Dawn + Rust', 16, 40);
 }
 ```
+
+## WebGPU canvas output
+
+Browser WebGPU renderers can create a canvas using `document.createElement('canvas')`
+and request a Dawn device through `navigator.gpu`. Libraries that create their
+own canvas, such as Three.js `WebGPURenderer`, use the same surface automatically.
+Start the library's animation loop in `setup`. Animation callbacks run on
+accepted TOP cooks. `window.innerWidth` and `window.innerHeight` expose the TOP size.
+
+The TOP presents the canvas appended to `document.body`, or the first canvas
+used for WebGPU rendering. Attaching a canvas makes the output explicit when a
+sketch uses several canvases. The runtime sends it through the existing TOP and
+Syphon output paths. The TOP canvas uses an sRGB WebGPU surface with support for
+RGBA8, BGRA8 and RGBA16F render targets.
+
+Use `draw(p, frame)` for p5 sketches. When a sketch uses both paths, a selected
+WebGPU canvas supplies the output. Keep p5 and canvas textures on the same
+device when sharing GPU resources between them.
 
 ## TimeContext
 
@@ -245,8 +263,8 @@ node scripts/embedding.mjs              # patches, libuv, Rust, gn gen, embedded
 # .cargo/config.toml (static CRT); --manifest-path from elsewhere silently skips both.
 (cd ../../tools/td-native-build && cargo build --release)
 node ../../tools/td-native-build/scripts/package.mjs   # avtools-build.exe
-node scripts/build-td-plugin.mjs        # AvToolsSketch-<tag>.dll
-node scripts/build-td-plugin.mjs --chop # AvToolsChannels-<tag>.dll, then the ZIP
+node scripts/build-td-plugin.mjs        # TDTypeScriptTOP-<tag>.dll
+node scripts/build-td-plugin.mjs --chop # TDTypeScriptCHOP-<tag>.dll, then the ZIP
 ```
 
 Each operator is **one self-contained DLL**: TD glue, V8, Dawn (D3D12 default,

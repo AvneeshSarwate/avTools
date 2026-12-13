@@ -19,14 +19,28 @@ if (is_mac) {
     frameworks = [ "Foundation.framework", "CoreMIDI.framework", "CoreAudio.framework", "CoreFoundation.framework", "Security.framework" ]
   }
 
-  shared_library("avtools_runtime") {
+  template("canvas_target") {
+    target(invoker.kind, target_name) {
+      sources = invoker.sources + [ "Canvas2D.cpp" ]
+      ldflags = invoker.ldflags
+      include_dirs = [ "//", "$root_gen_dir/src/dawn/node", "$root_gen_dir/src", "@SKIA@" ]
+      defines = [ "NAPI_VERSION=8", "SK_GRAPHITE", "SK_DAWN", "AVTOOLS_GRAPHITE_CANVAS2D" ]
+      configs -= [ "//build/config/compiler:no_exceptions" ]
+      configs += [ "//build/config/compiler:exceptions", "//src/dawn/node:common_config" ]
+      deps = [ ":runtime", "//src/dawn/native:sources", "//src/dawn/node/napi_v8:napi_v8", "//third_party/v8/src:v8_libplatform" ]
+      libs = [ "@SKIA@/out/avtools/libskia.a", "@SKIA@/out/avtools/libskcms.a", "@LIBUV_LIBRARY@", "@RUST_RUNTIME_LIBRARY@", "@SYPHON_LIBRARY@", "iconv" ]
+      frameworks = [ "Foundation.framework", "CoreMIDI.framework", "CoreAudio.framework", "CoreFoundation.framework", "Security.framework",
+                     "AppKit.framework", "ApplicationServices.framework", "CoreText.framework", "ImageIO.framework" ]
+    }
+  }
+  canvas_target("canvas2d-probe") {
+    kind = "executable"
+    sources = [ "canvas2d_probe.cpp" ]
+    ldflags = [ "-Wl,-rpath,@SYPHON_FRAMEWORK_DIR@" ]
+  }
+  canvas_target("avtools_runtime") {
+    kind = "shared_library"
     sources = [ "Bridge.cpp", "Bridge.h", "ChopExchange.h" ]
-    include_dirs = [ "//" ]
-    configs -= [ "//build/config/compiler:no_exceptions" ]
-    configs += [ "//build/config/compiler:exceptions" ]
-    deps = [ ":runtime", "//src/dawn/node/napi_v8:napi_v8", "//third_party/v8/src:v8_libplatform" ]
-    libs = [ "@LIBUV_LIBRARY@", "@RUST_RUNTIME_LIBRARY@", "@SYPHON_LIBRARY@", "iconv" ]
-    frameworks = [ "Foundation.framework", "CoreMIDI.framework", "CoreAudio.framework", "CoreFoundation.framework", "Security.framework" ]
     ldflags = [ "-Wl,-rpath,@loader_path", "-Wl,-exported_symbols_list," + rebase_path("exports.txt", root_build_dir), "-Wl,-install_name,@loader_path/libavtools_runtime.dylib" ]
   }
 } else if (is_win) {
@@ -69,11 +83,11 @@ if (is_mac) {
       libs = _avtools_win_libs
     }
   }
-  avtools_operator("AvToolsSketch") {
+  avtools_operator("TDTypeScriptTOP") {
     glue = "@TD_SOURCE_DIR@/SketchTOP.cpp"
     td_headers = "@TD_TOP_HEADERS@"
   }
-  avtools_operator("AvToolsChannels") {
+  avtools_operator("TDTypeScriptCHOP") {
     glue = "@TD_SOURCE_DIR@/SketchCHOP.cpp"
     td_headers = "@TD_CHOP_HEADERS@"
   }

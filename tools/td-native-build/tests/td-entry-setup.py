@@ -25,7 +25,7 @@ for kind,marker,typ in [('top','current.txt',cplusplusTOP),('chop','current-chop
  node.par.Templatedir=os.path.relpath(folder,project.folder) # Exercise TD relative-path expansion too.
  node.par.Createtemplate.pulse();node.cook(force=True)
  assert not (folder/'tsconfig.json').exists()
- folder=folder/'avtools-project'
+ folder=folder/'td-typescript'
  assert (folder/'tsconfig.json').exists(),node.warnings()
  assert '/sdk/' in (folder/'.gitignore').read_text()
  assert not (folder/'avtools.json').exists()
@@ -44,14 +44,17 @@ for kind,marker,typ in [('top','current.txt',cplusplusTOP),('chop','current-chop
  nodes.append(node)
  records.append({'template':kind,'relative_directory':True,'selected':str(Path(node.par.Typescript.eval()).relative_to(folder)),'preserved_existing_files':True})
 # Another entry under the CHOP's tsconfig; use the same helper but different output.
-other=temporary/'chop/avtools-project/examples/other.ts'
-other.write_text('import {scale} from "./channels/math.ts";export function onCook(h:any){h.outputs.set("value",scale(h.inputs.get("value"))+100);}')
+other=temporary/'chop/td-typescript/builtin-examples/other.ts'
+(other.parent/'CHOP/math.ts').write_text('export const scale=(v:number)=>v*2;')
+entry=other.parent/'CHOP/channels.ts'
+entry.write_text('import {scale} from "./math.ts";'+entry.read_text().replace('input * 2','scale(input)'))
+other.write_text('import {scale} from "./CHOP/math.ts";export function onCook(h:any){h.outputs.set("value",scale(h.inputs.get("value"))+100);}')
 second=root.create(cplusplusCHOP,'second');second.par.plugin=str(prebuilt/(prebuilt/'current-chop.txt').read_text().strip());second.cook(force=True)
 second.par.Typescript=os.path.relpath(other,project.folder);second.par.Outputchannels='value ticks';second.inputConnectors[0].connect(controls)
 info=root.create(infoDAT,'info_second');info.par.op=second.name
 nodes.append(second)
-source=temporary/'chop/avtools-project/examples/channels/main.ts';saved=source.read_text()
-helper=temporary/'chop/avtools-project/examples/channels/math.ts';original_helper=helper.read_text()
+source=temporary/'chop/td-typescript/builtin-examples/CHOP/channels.ts';saved=source.read_text()
+helper=temporary/'chop/td-typescript/builtin-examples/CHOP/math.ts';original_helper=helper.read_text()
 started=time.perf_counter();stage=0
 def onFrameStart(frame):
  global stage,started

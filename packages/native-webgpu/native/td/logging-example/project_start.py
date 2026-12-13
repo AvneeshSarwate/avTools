@@ -23,7 +23,7 @@ def onStart():
     folder=Path(project.folder)
     root=op('/project1/logging_example')
     for name,marker in [('sketch','current.txt'),('channels','current-chop.txt')]:
-        node=root.op(name);node.par.plugin=str(find_plugin(folder,'AvToolsSketch' if marker=='current.txt' else 'AvToolsChannels',marker));node.cook(force=True)
+        node=root.op(name);node.par.plugin=str(find_plugin(folder,'TDTypeScriptTOP' if marker=='current.txt' else 'TDTypeScriptCHOP',marker));node.cook(force=True)
         node.par.Infoview='logs';node.par.Loglevel='debug';node.cook(force=True)
     pane=ui.panes[0];kind=type(pane.type)
     if pane.type!=kind.NETWORKEDITOR:pane=pane.changeType(kind.NETWORKEDITOR)

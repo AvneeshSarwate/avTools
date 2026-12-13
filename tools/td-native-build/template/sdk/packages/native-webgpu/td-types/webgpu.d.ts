@@ -19,7 +19,7 @@ type GPUAllowSharedBufferSource =
     | BufferSource
     | SharedArrayBuffer;
 
-// Browser canvas/video objects are not part of the TD host.
+// The TOP profile declares its own WebGPU canvas.
 
 // Strict types defined to help developers catch a common class of errors.
 // This interface defines depth as an undefined, which will cause a type check failure if someone
@@ -2276,7 +2276,7 @@ interface GPUCanvasContext {
   /**
    * The canvas this context was created from.
    */
-  readonly canvas: never;
+  readonly canvas: HTMLCanvasElement;
   /**
    * Configures the context for this canvas.
    * This clears the drawing buffer to transparent black (in [$Replace the drawing buffer$]).

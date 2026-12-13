@@ -1,3 +1,4 @@
+import {currentPair} from './td-current.mjs';
 // Windows x64 counterpart of build-td-plugin.mjs (invoked by it on Windows):
 //   node scripts/build-td-plugin.mjs [--chop]
 // Produces ONE self-contained DLL per operator. Its Resources (renderer/chop JS,
@@ -16,7 +17,7 @@ import {createHash} from 'node:crypto';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const repo = resolve(root, '../..');
 const chop = process.argv.includes('--chop');
-const name = chop ? 'AvToolsChannels' : 'AvToolsSketch';
+const name = chop ? 'TDTypeScriptCHOP' : 'TDTypeScriptTOP';
 const jobs = process.env.AVTOOLS_BUILD_JOBS ?? '3';
 
 // 1. Script host bundle (identical to macOS).
@@ -81,5 +82,5 @@ writeFileSync(resolve(notices, 'seedrandom-LICENSE.txt'), seedrandomNotices(root
 if (!chop) for (const [path, bytes] of files) if (/LICENSE/i.test(path)) writeFileSync(resolve(notices, path.replace('fonts/', 'font-')), bytes);
 writeFileSync(resolve(prebuilt, chop ? 'current-chop.txt' : 'current.txt'), `${name}-${tag}.dll\n`);
 console.log(`${relative(repo, published)} (resources ${(blob.length / 1048576).toFixed(1)} MiB, sha256 ${blobHash.slice(0, 16)})`);
-if (existsSync(resolve(prebuilt, 'current.txt')) && existsSync(resolve(prebuilt, 'current-chop.txt')))
+if (currentPair(prebuilt))
   execFileSync(process.execPath, [resolve(root, 'scripts/package-td.mjs')], {stdio: 'inherit'});

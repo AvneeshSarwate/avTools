@@ -18,6 +18,9 @@
 #include <vector>
 #include <deque>
 #include <cmath>
+#ifdef AVTOOLS_GRAPHITE_CANVAS2D
+void InstallGraphiteCanvas(napi_env);
+#endif
 using Clock=std::chrono::steady_clock;
 static double ms(Clock::time_point start){return std::chrono::duration<double,std::milli>(Clock::now()-start).count();}
 static std::string quoted(const std::string& value){std::string s="\"";for(unsigned char c:value){if(c=='"'||c=='\\'){s+='\\';s+=c;}else if(c<32){char b[7];snprintf(b,sizeof(b),"\\u%04x",c);s+=b;}else s+=c;}return s+'"';}
@@ -81,7 +84,12 @@ struct AVSketch {
     // Keep it resettable even for failures before the renderer is installed.
     ++logGeneration;
     if(logs)logs->capture(1,logGeneration,"[runtime activation]");
-    poisoned=true;runtime=std::make_unique<avtools::Runtime>(wake,logs,logGeneration);
+    poisoned=true;
+#ifdef AVTOOLS_GRAPHITE_CANVAS2D
+    runtime=std::make_unique<avtools::Runtime>(wake,logs,logGeneration,chop?nullptr:InstallGraphiteCanvas);
+#else
+    runtime=std::make_unique<avtools::Runtime>(wake,logs,logGeneration);
+#endif
     if(chop){
       std::ifstream file(resources+"/chop.js");if(!file)throw std::runtime_error("Missing bundled chop.js");
       eval(std::string((std::istreambuf_iterator<char>(file)),{}),1000);applyMidi();poisoned=false;return;

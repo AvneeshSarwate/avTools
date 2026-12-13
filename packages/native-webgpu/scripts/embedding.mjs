@@ -49,6 +49,12 @@ run('git',['apply',retirementPatch],dawn);
 const finalizationPatch=resolve(root,'patches/0008-napi-v8-post-gc-finalization.patch');
 try{execFileSync('git',['apply','--reverse','--check',finalizationPatch],{cwd:dawn,stdio:'pipe'});}
 catch{run('git',['apply',finalizationPatch],dawn);}
+const interfacePatch=resolve(root,'patches/0009-webgpu-interface-unwrap.patch');
+try{execFileSync('git',['apply','--reverse','--check',interfacePatch],{cwd:dawn,stdio:'pipe'});}
+catch{run('git',['apply',interfacePatch],dawn);}
+const callbackScopePatch=resolve(root,'patches/0010-napi-callback-exception-scope.patch');
+try{execFileSync('git',['apply','--reverse','--check',callbackScopePatch],{cwd:dawn,stdio:'pipe'});}
+catch{run('git',['apply',callbackScopePatch],dawn);}
 const patch=resolve(root,'patches/embedding-clt-sdk.patch');
 try{execFileSync('git',['apply','--reverse','--check',patch],{cwd:resolve(dawn,'build'),stdio:'pipe'});}
 catch{run('git',['apply',patch],resolve(dawn,'build'));}
@@ -58,8 +64,9 @@ writeFileSync(resolve(target,'Polyfills.h'),'static const char* kPolyfills = R"A
 cpSync(resolve(root,'build/syphon-embedded/AvToolsSyphonPrefix.h'),resolve(target,'AvToolsSyphonPrefix.h'));
 for(const name of ['dawn_syphon.mm','text_addon.cpp','text_engine.h'])cpSync(resolve(root,'native',name),resolve(target,name));
 run('cargo',['build','--release','--locked','--manifest-path',resolve(root,'native/rust/Cargo.toml')]);
+cpSync(resolve(root,'test/canvas2d/probe.cpp'),resolve(target,'canvas2d_probe.cpp'));
 const stagedGN=resolve(target,'BUILD.gn');
-writeFileSync(stagedGN,readFileSync(stagedGN,'utf8').replaceAll('@SYPHON_INCLUDE@',resolve(root,'build/syphon-embedded/include')).replaceAll('@SYPHON_LIBRARY@',resolve(root,'build/syphon-embedded/AVToolsSyphon.framework/Versions/A/AVToolsSyphon')).replaceAll('@SYPHON_FRAMEWORK_DIR@',resolve(root,'build/syphon-embedded')).replaceAll('@LIBUV_INCLUDE@',resolve(root,'build/libuv/libuv-v'+manifest.libuv.version+'/include')).replaceAll('@LIBUV_LIBRARY@',resolve(root,'build/libuv/out/libuv.a')).replaceAll('@RUST_RUNTIME_LIBRARY@',resolve(root,'native/rust/target/release/libavtools_runtime_deps.a')));
+writeFileSync(stagedGN,readFileSync(stagedGN,'utf8').replaceAll('@SKIA@',resolve(root,'build/canvas2d/skia')).replaceAll('@SYPHON_INCLUDE@',resolve(root,'build/syphon-embedded/include')).replaceAll('@SYPHON_LIBRARY@',resolve(root,'build/syphon-embedded/AVToolsSyphon.framework/Versions/A/AVToolsSyphon')).replaceAll('@SYPHON_FRAMEWORK_DIR@',resolve(root,'build/syphon-embedded')).replaceAll('@LIBUV_INCLUDE@',resolve(root,'build/libuv/libuv-v'+manifest.libuv.version+'/include')).replaceAll('@LIBUV_LIBRARY@',resolve(root,'build/libuv/out/libuv.a')).replaceAll('@RUST_RUNTIME_LIBRARY@',resolve(root,'native/rust/target/release/libavtools_runtime_deps.a')));
 const top=resolve(dawn,'BUILD.gn');let gn=readFileSync(top,'utf8');
 if(!gn.includes('group("avtools_embedding")'))writeFileSync(top,gn+'\n# avTools embedding integration, sources staged from packages/native-webgpu/native/embedded.\ngroup("avtools_embedding") { deps = [ "//avtools/embedded:embedded-probe" ] }\n');
 const build=resolve(dawn,'out/avtools-v8');mkdirSync(resolve(build,'sdk'),{recursive:true});
@@ -85,6 +92,7 @@ mac_sdk_min = "15.0"
 avtools_clt_sdk_path = "//out/avtools-v8/sdk/clt"
 avtools_clt_sdk_version = "${out('xcrun',['--show-sdk-version'])}"
 avtools_clt_sdk_build = "${out('xcrun',['--show-sdk-build-version'])}"
+avtools_v8_handles = true
 v8_monolithic = true
 v8_monolithic_for_shared_library = true
 v8_enable_i18n_support = false
@@ -96,4 +104,8 @@ v8_enable_webassembly = false
 // Chromium's compiler archive omits these two inspection tools; use the installed Apple CLT tools.
 for(const name of ['nm','otool']) {const path=resolve(dawn,'third_party/llvm-build/Release+Asserts/bin/llvm-'+name);if(!existsSync(path))symlinkSync(out('xcrun',['--find',name]),path);}
 run(resolve(dawn,'buildtools/mac/gn'),['gen',build,`--root=${dawn}`]);
-run('ninja',['-C',build,'avtools_embedding','avtools/embedded:avtools_runtime','-j',process.env.AVTOOLS_BUILD_JOBS??'6']);
+run('ninja',['-C',build,'avtools_embedding','-j',process.env.AVTOOLS_BUILD_JOBS??'6']);
+// Graphite needs the generated Dawn headers from the embedding build.
+const {buildSkia} = await import('./skia.mjs');
+buildSkia();
+run('ninja',['-C',build,'avtools/embedded:avtools_runtime','-j',process.env.AVTOOLS_BUILD_JOBS??'6']);

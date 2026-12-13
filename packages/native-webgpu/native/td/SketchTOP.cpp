@@ -170,7 +170,7 @@ class SketchTOP final:public TOP_CPlusPlusBase {
     source.name="Controls";source.label="Controls CHOP";manager->appendCHOP(source);
     for(const char* name:{"Width","Height"}){OP_NumericParameter p;p.name=name;p.label=name;p.page="Sketch";p.defaultValues[0]=!strcmp(name,"Width")?1280:720;p.minValues[0]=1;p.maxValues[0]=4096;p.minSliders[0]=1;p.maxSliders[0]=1920;p.clampMins[0]=p.clampMaxes[0]=true;manager->appendInt(p);}
     source.name="Eventname";source.label="Event Name";source.defaultValue="Trigger";manager->appendString(source);
-    source.page="Output";source.name="Syphonname";source.label="Syphon Name";source.defaultValue="avTools Sketch";manager->appendString(source);
+    source.page="Output";source.name="Syphonname";source.label="Syphon Name";source.defaultValue="TDTypeScriptTOP";manager->appendString(source);
     for(const char* name:{"Syphonenabled","Syphononly"}){OP_NumericParameter p;p.name=name;p.label=!strcmp(name,"Syphonenabled")?"Enable Syphon":"Syphon Only (1px TOP)";p.page="Output";p.defaultValues[0]=0;manager->appendToggle(p);}
     {OP_NumericParameter p;p.name="Samecook";p.label="Wait for Current Result";p.page="Output";p.defaultValues[0]=0;manager->appendToggle(p);}
     {OP_NumericParameter p;p.name="Pretrigger";p.label="Pre-trigger Mode";p.page="Output";p.defaultValues[0]=0;manager->appendToggle(p);}
@@ -198,7 +198,7 @@ class SketchTOP final:public TOP_CPlusPlusBase {
 };
 }
 extern "C" {
-AV_API DLLEXPORT void FillTOPPluginInfo(TOP_PluginInfo* info){if(!info->setAPIVersion(TOPCPlusPlusAPIVersion))return;info->executeMode=TOP_ExecuteMode::CPUMem;info->customOPInfo.opType->setString("Avtoolssketch");info->customOPInfo.opLabel->setString("avTools Sketch");info->customOPInfo.opIcon->setString("AVS");info->customOPInfo.authorName->setString("avTools");info->customOPInfo.minInputs=0;info->customOPInfo.maxInputs=4;info->customOPInfo.cookOnStart=true;}
+AV_API DLLEXPORT void FillTOPPluginInfo(TOP_PluginInfo* info){if(!info->setAPIVersion(TOPCPlusPlusAPIVersion))return;info->executeMode=TOP_ExecuteMode::CPUMem;info->customOPInfo.opType->setString("Tdtypescripttop");info->customOPInfo.opLabel->setString("TDTypeScriptTOP");info->customOPInfo.opIcon->setString("TST");info->customOPInfo.authorName->setString("avTools");info->customOPInfo.minInputs=0;info->customOPInfo.maxInputs=4;info->customOPInfo.cookOnStart=true;}
 AV_API DLLEXPORT TOP_CPlusPlusBase* CreateTOPInstance(const OP_NodeInfo* info,TOP_Context* context){return new SketchTOP(context,info);}
 AV_API DLLEXPORT void DestroyTOPInstance(TOP_CPlusPlusBase* instance,TOP_Context*){delete instance;}
 }

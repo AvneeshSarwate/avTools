@@ -1,11 +1,12 @@
+import {pruneBuilds} from './td-current.mjs';
 // Windows x64 counterpart of package-td.mjs (invoked by it on Windows).
 // End-user layout (one ZIP, one folder to copy beside the .toe):
 //   avtools-td-windows-x64/   (ZIP: prebuilt/avtools-td-plugins-windows-x64.zip; Plugins also refreshed at apps/td-projects/Plugins)
 //     README.md
 //     Plugins/
 //       README.md                  GUI walkthrough (Windows)
-//       AvToolsSketch.dll          TOP, fully self-contained
-//       AvToolsChannels.dll        CHOP, fully self-contained
+//       TDTypeScriptTOP.dll          TOP, fully self-contained
+//       TDTypeScriptCHOP.dll        CHOP, fully self-contained
 //       avtools-build.exe          offline typechecker CLI
 //       avtools-build-VERSION.txt
 //       THIRD_PARTY_NOTICES.txt    every bundled component's notices in one file
@@ -26,7 +27,7 @@ const release = resolve(staging, 'avtools-td-windows-x64'), plugins = resolve(re
 mkdirSync(plugins, {recursive: true});
 
 // Operators: versioned DLLs selected by the current markers, shipped under stable names.
-for (const [marker, name] of [['current.txt', 'AvToolsSketch'], ['current-chop.txt', 'AvToolsChannels']]) {
+for (const [marker, name] of [['current.txt', 'TDTypeScriptTOP'], ['current-chop.txt', 'TDTypeScriptCHOP']]) {
   const file = readFileSync(resolve(prebuilt, marker), 'utf8').trim();
   if (!new RegExp(`^${name}-[a-f0-9]{12}\\.dll$`).test(file)) throw new Error(`Unexpected ${marker}: ${file}`);
   cpSync(resolve(prebuilt, file), resolve(plugins, `${name}.dll`));
@@ -69,5 +70,6 @@ const previous = resolve(staging, 'previous-Plugins');
 if (existsSync(projectPlugins)) renameSync(projectPlugins, previous);
 try { renameSync(plugins, projectPlugins); }
 catch (error) { if (existsSync(previous)) renameSync(previous, projectPlugins); throw error; }
+pruneBuilds(prebuilt);
 rmSync(staging, {recursive: true, force: true});
 console.log(`TouchDesigner Windows distribution ${version.version}: ${archive}\nLocal copy: ${projectPlugins}\nPublish: npm run td:release`);

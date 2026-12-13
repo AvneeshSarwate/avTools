@@ -28,7 +28,7 @@ run('/usr/bin/ditto',['-x','-k',resolve(root,'artifacts/avtools-sketch-macos-arm
 const release=resolve(unpack,'avtools-sketch-macos-arm64');
 const bundle=resolve(release,'Plugins',readdirSync(resolve(release,'Plugins')).find(s=>s.endsWith('.plugin')));
 run('/usr/bin/codesign',['--verify','--deep','--strict',bundle]);
-for(const file of ['AvToolsSketch','libavtools_runtime.dylib']){const deps=run('/usr/bin/otool',['-L',resolve(bundle,'Contents/MacOS',file)]).split('\n').slice(1).join('\n');assert(!deps.includes('/Users/'),'Build-machine dependency leaked into plugin');}
+for(const file of ['TDTypeScriptTOP','libavtools_runtime.dylib']){const deps=run('/usr/bin/otool',['-L',resolve(bundle,'Contents/MacOS',file)]).split('\n').slice(1).join('\n');assert(!deps.includes('/Users/'),'Build-machine dependency leaked into plugin');}
 const bridge=run(resolve(root,'build/bridge-probe'),[resolve(bundle,'Contents/MacOS/libavtools_runtime.dylib'),resolve(bundle,'Contents/Resources')]);
 writeFileSync(resolve(root,'artifacts/td/clean-runtime.log'),bridge);
 const output=run(resolve(root,'build/touchengine-probe'),[resolve(release,'Sketch.tox'),'60','--sketch'],release);

@@ -3,7 +3,7 @@ import json,time,traceback
 ROOT=Path('/Users/avneeshsarwate/agentCombine/avTools/packages/native-webgpu');OUT=ROOT/'artifacts/parameters'
 b=parent();records=[];stage=0;started=time.perf_counter();nodes=[]
 (OUT/'schema.txt').write_text('1\n')
-for name,typ,plugin in [('runtime_chop',cplusplusCHOP,'AvToolsChannels'),('runtime_top',cplusplusTOP,'AvToolsSketch')]:
+for name,typ,plugin in [('runtime_chop',cplusplusCHOP,'TDTypeScriptCHOP'),('runtime_top',cplusplusTOP,'TDTypeScriptTOP')]:
  n=b.create(typ,name);n.par.plugin=str(OUT/(plugin+'.plugin'));n.cook(force=True)
  n.par.Templatedir=str(OUT/name);n.par.Createtemplate.pulse();n.cook(force=True)
  n.par.Probespeed=7;n.par.Probeexpr.expr='2 + 3';n.par.Probebind.bindExpr='parent().par.Master'
