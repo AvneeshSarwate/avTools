@@ -42,7 +42,7 @@ function scopeDependencies(dir){for(const name of readdirSync(dir)){const path=r
 scopeDependencies(resolve(sdk,'packages'));
 writeFileSync(resolve(sdk,'tsconfig.json'),JSON.stringify({compilerOptions:{paths,types:[],skipLibCheck:true},files:['./packages/native-webgpu/td-runtime.d.ts']},null,2));
 writeFileSync(resolve(sdk,'wgsl.d.ts'),'declare module "*.wgsl" { const source: string; export default source; }\n');
-writeFileSync(resolve(sdk,'VERSION'),'avtools-sdk-8\n');
+writeFileSync(resolve(sdk,'VERSION'),'avtools-sdk-9\n');
 // Embed a deterministic text asset archive; extracted only by explicit init.
 const files={};function walk(dir){for(const name of readdirSync(dir).sort()){if(dir===resolve(tool,'template')&&['dist','generated','.avtools','Backup'].includes(name))continue;const path=resolve(dir,name);if(statSync(path).isDirectory())walk(path);else files[relative(resolve(tool,'template'),path)]=readFileSync(path,'utf8');}}
 walk(resolve(tool,'template'));writeFileSync(resolve(tool,'assets/template.json'),JSON.stringify(files));

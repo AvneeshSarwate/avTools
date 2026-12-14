@@ -100,6 +100,7 @@ share this project's SDK; you do not need to generate another template per OP.
 | Entry under `builtin-examples/` | Operator and configuration | Demonstrates |
 | --- | --- | --- |
 | `TOP/background.ts` | TOP | p5 draw callback and editable color, speed and diameter |
+| `TOP/layers.ts` | macOS TOP | Mix Canvas2D, a reusable graphics layer and batched circles |
 | `TOP/canvas2d.ts` | Canvas2D-enabled TOP | Animated petals, gradients and transforms |
 | `TOP/triangle.ts` | TOP, no input | Shade a triangle with WebGPU vertex and fragment shaders |
 | `TOP/three.ts` | TOP, run `npm install three@0.187.0` first | A rotating cube using the Three.js WebGPU renderer |
@@ -362,15 +363,50 @@ Import from `@avtools/native-webgpu/td-sketch`:
 | Export | Signature | Purpose |
 | --- | --- | --- |
 | `setup` | `(p, host) => void \| Promise<void>` | Optional one-time initialization |
-| `draw` | `(p, frame) => void` | Required synchronous image drawing |
-| `onPulse` | `(name, p, frame) => void` | Optional synchronous event handling before draw |
+| `draw` | `(p, frame) => void` | Draw the frame. May be async or return a GPUTexture |
+| `onPulse` | `(name, p, frame) => void` | Optional event handling, awaited before draw |
 
 TD supplies `p` and owns the image/render lifecycle. Do not create a browser
 canvas, instantiate a second renderer, call `beginFrame`/`endFrame`, or implement
-your own draw scheduling. Keep drawing in `draw` (or a synchronous TOP pulse
-handler); timers should update state for a later draw. Set resolution with
+your own draw scheduling. Keep drawing in `draw` or a TOP pulse
+handler. Timers should update state for a later draw. Set resolution with
 **Sketch → Width/Height**, not by resizing `p`. A resolution change restarts the
 active script and its GPU resources.
+
+### Drawing with p5
+
+The TOP implements a subset of p5 instance mode. Use `p.frameCount` for the
+number of draws since setup, `p.deltaTime` for elapsed milliseconds per frame,
+and `frame.time` for the TD timeline. Transforms reset before each draw. Paint
+`p.background(...)` each time for a fresh frame or leave it out to keep trails.
+
+```ts
+import type { P5GPU } from '@avtools/native-webgpu/td-p5'
+
+export function draw(p: P5GPU) {
+  p.background(12, 32)
+  p.noStroke()
+  p.fill('coral')
+  const x = p.width * (0.5 + 0.4 * p.sin(p.frameCount * 0.03))
+  p.circle(x, p.height / 2, 48)
+}
+```
+
+On macOS you can mix `p.drawingContext` calls with p5 commands, draw into a
+`p.createGraphics(w, h)` layer and composite it with `p.image(layer, x, y)`.
+Create layers in setup and reuse them. Call `layer.remove()` when finished.
+Use `await p.loadImage(path)` and `await p.loadFont(path)` in setup for local
+files. Pass the font object to `p.textFont(font, 24)` or `layer.textFont(font)`.
+Supplying a second argument to `loadFont` registers and returns a family name.
+`p.get(x, y)` and `p.loadPixels()` read pixels back to the CPU. For shaders,
+use the borrowed GPU texture from `p.flush()`, or pass `p.canvas` to Three.js
+as a CanvasTexture and mark the texture dirty after drawing.
+
+Simple geometry batches on the GPU. Wrap direct Canvas2D styles and clips in
+`p.push()` and `p.pop()` so batching can resume after those effects. You can
+keep a reference to the context across frames. Get it again after resizing
+a layer. See [the compatibility table](P5.md) for the supported subset.
+The TOP uses one pixel per texel. DOM, p5 WEBGL and filters are outside this API.
 
 ```ts
 // Target: top
@@ -447,7 +483,8 @@ You can use raw WebGPU, `@avtools/power2d/raw` and `@avtools/shader-fx/raw` for
 your rendering or compute work. The TD integration differences from a browser are:
 
 - **Device:** use `host.device` in TOP setup. The host already selected Dawn's
-  Metal adapter and created the device. You can use this device directly. Check the supplied device's
+  adapter and created the device. A library calling `requestDevice()` borrows
+  the same device. Check the supplied device's
   `features`/`limits` if your code needs an optional capability; an adapter's
   possible feature is not necessarily enabled on this device.
 - **Output:** render into your own same-device texture, then pass it to
@@ -464,7 +501,7 @@ your rendering or compute work. The TD integration differences from a browser ar
   submission. Do not wait for `queue.onSubmittedWorkDone()` or map a readback just
   to present an image. Keep the texture alive and unchanged through the end of
   draw; `p.image` queues its use, it does not take an immediate pixel copy.
-- **Frames:** TD invokes synchronous draw on accepted cook requests. RAF is a
+- **Frames:** TD awaits draw on accepted cook requests. RAF is a
   TD request event, not a screen refresh loop. Timers may update CPU state
   independently; render/present it in draw. The host begins/ends the renderer
   frame and handles output readback/TD upload or Syphon after draw returns.

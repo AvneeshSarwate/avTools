@@ -91,7 +91,8 @@ class GraphiteCanvas final : public Napi::ObjectWrap<GraphiteCanvas> {
       InstanceMethod("readPixels", &GraphiteCanvas::ReadPixels),
       InstanceMethod("writePixels", &GraphiteCanvas::WritePixels),
       InstanceMethod("drawImage", &GraphiteCanvas::DrawImage),
-      InstanceMethod("namedColor", &GraphiteCanvas::NamedColor),
+      StaticMethod("namedColor", &GraphiteCanvas::NamedColor),
+      InstanceMethod("addFont", &GraphiteCanvas::AddFont),
       InstanceMethod("measureText", &GraphiteCanvas::MeasureText),
       InstanceMethod("drawText", &GraphiteCanvas::DrawText),
       StaticMethod("decodeImage", &GraphiteCanvas::DecodeImage),
@@ -104,7 +105,7 @@ class GraphiteCanvas final : public Napi::ObjectWrap<GraphiteCanvas> {
     auto env = info.Env();
     wgpu::interop::Interface<wgpu::interop::GPUDevice> wrappedDevice;
     wgpu::interop::Interface<wgpu::interop::GPUTexture> wrappedTexture;
-    if (info.Length() != 2 ||
+    if ((info.Length() != 2 && info.Length() != 3) ||
         !wgpu::interop::FromJS(env, info[0], wrappedDevice) ||
         !wgpu::interop::FromJS(env, info[1], wrappedTexture)) {
       Error(env, "Expected a Dawn GPUDevice and GPUTexture");
@@ -136,7 +137,9 @@ class GraphiteCanvas final : public Napi::ObjectWrap<GraphiteCanvas> {
         if (surface_) {
           device_ = device;
           texture_ = texture;
-          surface_->getCanvas()->clear(SK_ColorTRANSPARENT);
+          // A live p5 surface may already contain submitted batches.
+          if (info.Length() < 3 || !info[2].ToBoolean().Value())
+            surface_->getCanvas()->clear(SK_ColorTRANSPARENT);
           return;
         }
       }
@@ -187,7 +190,22 @@ class GraphiteCanvas final : public Napi::ObjectWrap<GraphiteCanvas> {
 
   SkCanvas* Canvas() const { return surface_ ? surface_->getCanvas() : nullptr; }
 
-  Napi::Value NamedColor(const Napi::CallbackInfo& info) {
+  // Scope local fonts to the surface. Never install fonts into the process or OS.
+  void AddFont(const Napi::CallbackInfo& info) {
+    if (!info[0].IsString() || !info[1].IsTypedArray() ||
+        info[1].As<Napi::TypedArray>().TypedArrayType() != napi_uint8_array) {
+      Error(info.Env(), "Expected a family name and font bytes");
+      return;
+    }
+    auto bytes = info[1].As<Napi::Uint8Array>();
+    sk_cfp<CFDataRef> data(CFDataCreate(nullptr, bytes.Data(), bytes.ByteLength()));
+    sk_cfp<CGDataProviderRef> provider(data ? CGDataProviderCreateWithCFData(data.get()) : nullptr);
+    sk_cfp<CGFontRef> font(provider ? CGFontCreateWithDataProvider(provider.get()) : nullptr);
+    if (!font) { Error(info.Env(), "Cannot decode canvas font"); return; }
+    fonts_[info[0].As<Napi::String>().Utf8Value()] = std::move(font);
+  }
+
+  static Napi::Value NamedColor(const Napi::CallbackInfo& info) {
     if (!info[0].IsString()) return info.Env().Undefined();
     const auto name = info[0].As<Napi::String>().Utf8Value();
     SkColor color;
@@ -806,7 +824,9 @@ class GraphiteCanvas final : public Napi::ObjectWrap<GraphiteCanvas> {
     auto name=string(family);
     auto contents=string(value);
     if (!name || !contents) return {};
-    sk_cfp<CTFontRef> face(CTFontCreateWithName(name.get(),pixels,nullptr));
+    const auto local = fonts_.find(family.As<Napi::String>().Utf8Value());
+    sk_cfp<CTFontRef> face(local == fonts_.end() ? CTFontCreateWithName(name.get(),pixels,nullptr)
+        : CTFontCreateWithGraphicsFont(local->second.get(),pixels,nullptr,nullptr));
     if (!face) return {};
     const auto traits=CTFontSymbolicTraits((bold.ToBoolean()?kCTFontBoldTrait:0)|
         (italic.ToBoolean()?kCTFontItalicTrait:0));
@@ -903,6 +923,7 @@ class GraphiteCanvas final : public Napi::ObjectWrap<GraphiteCanvas> {
   }
 
   void Dispose(const Napi::CallbackInfo&) {
+    fonts_.clear();
     surface_.reset();
     recorder_.reset();
     context_.reset();
@@ -916,6 +937,7 @@ class GraphiteCanvas final : public Napi::ObjectWrap<GraphiteCanvas> {
   SkPathBuilder path_;
   std::vector<SkPathBuilder> savedPaths_;
   wgpu::Device device_;
+  std::unordered_map<std::string, sk_cfp<CGFontRef>> fonts_;
   wgpu::Texture texture_;
 };
 
@@ -925,4 +947,3 @@ void InstallGraphiteCanvas(napi_env env) {
   Napi::Env napi(env);
   napi.Global().Set("GraphiteCanvas", GraphiteCanvas::Define(napi));
 }
-

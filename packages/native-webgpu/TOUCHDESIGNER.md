@@ -78,7 +78,39 @@ RGBA8, BGRA8 and RGBA16F render targets.
 
 Use `draw(p, frame)` for p5 sketches. When a sketch uses both paths, a selected
 WebGPU canvas supplies the output. Keep p5 and canvas textures on the same
-device when sharing GPU resources between them.
+device when sharing GPU resources between them. The TOP lends its device to
+`requestDevice()` callers and rejects unsupported limits or features.
+`p.flush()` submits pending work and returns the borrowed texture. The host
+owns that texture and the device. Canvas2D on macOS can continue drawing onto
+the same allocation. Its state stays live so cached contexts continue to work.
+
+### Standalone p5 checks on macOS arm64
+
+After the native runtime, fonts and Syphon framework have been built, run
+these from `packages/native-webgpu`. Rebuild the runtime after C++ changes.
+Each run bundles the current TypeScript directly.
+
+- `npm run test:td:p5 -- --quick` exercises Three.js, the shared device, mixed
+  2D drawing, local files, pixels and asynchronous draw in the V8 bridge.
+- `npm run test:td:p5` also compares frames against p5 1.x and 2.x in headless
+  Chromium and benchmarks 10,000 shapes. Install Chromium with
+  `npx playwright install chromium` or set `CHROMIUM_PATH`.
+- `npm run test:td:p5 -- --stress` reloads six sketches and checks font bounds,
+  word wrapping, transforms and 120 layer resize, texture copy and removal cycles.
+- `npm run test:td:p5 -- --audit` compares the installed p5 browser methods with
+  the SDK declarations, checks the matching methods in V8 and saves the inventory
+  to `build/td-p5-check/audit.json`. Browser function lengths omit optional and
+  rest parameters. Review the flagged signatures before changing an overload.
+- `npm run test:td:p5 -- --bench-only` reports median draw and submission time
+  after warmup. The optional baseline is the local project plugin's renderer.
+  These measurements exclude GPU completion, output readback and TD upload.
+
+The standalone tests need Metal access. TouchDesigner can remain closed.
+After packaging a release build, run `python3 test/td-p5/host.py` for the
+optional host test. It initializes a fresh project, opens a disposable copy
+of the repository fixture in a separate TD process, verifies pixels from
+`layers.ts` and `three.ts`, then closes that process. The report is in
+`build/td-p5-check/host.json`. See the [p5 compatibility table](../../tools/td-native-build/template/P5.md).
 
 ## TimeContext
 

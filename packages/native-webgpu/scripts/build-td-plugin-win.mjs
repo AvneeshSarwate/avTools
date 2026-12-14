@@ -7,6 +7,7 @@ import {currentPair} from './td-current.mjs';
 // Output: prebuilt/windows-x64/<Name>-<tag>.dll and current[-chop].txt, then the
 // distribution ZIP is refreshed (as on macOS) once both operators exist.
 import {build} from 'esbuild';
+import {p5Notices} from './p5-notices.mjs';
 import {seedrandomNotices} from './seedrandom-notices.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, copyFileSync, realpathSync, statSync} from 'node:fs';
@@ -79,6 +80,7 @@ copyFileSync(resolve(root, 'dist/THIRD_PARTY_NOTICES.txt'), resolve(notices, 'TH
 const libuv = JSON.parse(readFileSync(resolve(root, 'native-manifest.json'), 'utf8')).libuv.version;
 copyFileSync(resolve(root, `build/libuv-win/libuv-v${libuv}/LICENSE`), resolve(notices, 'libuv-LICENSE.txt'));
 writeFileSync(resolve(notices, 'seedrandom-LICENSE.txt'), seedrandomNotices(root));
+if (!chop) writeFileSync(resolve(notices, 'p5-math-LICENSE.txt'), p5Notices(root));
 if (!chop) for (const [path, bytes] of files) if (/LICENSE/i.test(path)) writeFileSync(resolve(notices, path.replace('fonts/', 'font-')), bytes);
 writeFileSync(resolve(prebuilt, chop ? 'current-chop.txt' : 'current.txt'), `${name}-${tag}.dll\n`);
 console.log(`${relative(repo, published)} (resources ${(blob.length / 1048576).toFixed(1)} MiB, sha256 ${blobHash.slice(0, 16)})`);

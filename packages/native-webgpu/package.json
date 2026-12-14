@@ -13,6 +13,7 @@
     "dawn:patch": "node scripts/dawn.mjs patch",
     "dawn:build": "node scripts/dawn.mjs build --extension",
     "typecheck": "tsc -p tsconfig.json",
+    "test:td:p5": "node test/td-p5/run.mjs",
     "test:p5": "node --expose-gc test/p5.mjs",
     "test:lifetime": "node --expose-gc test/lifetime.mjs",
     "test:window": "node --expose-gc test/window.mjs",
@@ -32,15 +33,19 @@
     "test:websocket": "node test/websocket/transport.mjs && node test/websocket/run.mjs && node --test test/websocket/sdk.mjs"
   },
   "dependencies": {
-    "@webgpu/types": "0.1.72",
-    "@types/seedrandom": "3.0.8"
+    "@types/seedrandom": "3.0.8",
+    "@webgpu/types": "0.1.72"
   },
   "devDependencies": {
     "@types/earcut": "3.0.0",
     "@types/node": "22.19.0",
     "earcut": "3.0.2",
     "esbuild": "0.25.12",
+    "p5": "2.4.0",
+    "p5-v1": "npm:p5@1.11.11",
+    "playwright": "1.60.0",
     "seedrandom": "3.0.5",
+    "three": "0.187.0",
     "typescript": "5.9.3",
     "webgpu": "0.6.1"
   },

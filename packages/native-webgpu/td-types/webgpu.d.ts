@@ -149,7 +149,7 @@ type GPUColor =
     | GPUColorDict;
 type GPUColorWriteFlags =
   number;
-type GPUCopyExternalImageSource = never;
+type GPUCopyExternalImageSource = import("../td-canvas2d.d.ts").Canvas2DSurface | import("../td-canvas2d.d.ts").CanvasTextureImage;
 type GPUDepthBias =
   number;
 type GPUExtent3D =

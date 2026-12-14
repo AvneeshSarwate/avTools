@@ -2,7 +2,7 @@ import {P5GPU as PortableP5GPU, type P5GPUOptions} from '../../../apps/deno-note
 import {HostTextEngine, type NativeEngine} from './text-core.ts';
 declare const nativeText: {TextEngine: new () => NativeEngine};
 declare const readFile: (path:string) => Uint8Array;
-export class EmbeddedP5GPU extends PortableP5GPU {
+export class EmbeddedP5GPU<Font=never> extends PortableP5GPU<Font> {
   constructor(device:GPUDevice, options:P5GPUOptions, fonts:readonly string[]) {
     super(device,options,{
       createTextEngine:()=>{

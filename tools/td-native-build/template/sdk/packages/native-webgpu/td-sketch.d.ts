@@ -48,8 +48,8 @@ export type Setup<P extends ParameterDefinitions = ParameterDefinitions> = (p: P
  * TD cook waits; Pre-trigger Mode always submits/collects without waiting.
  * Buffered TOPs skip input captures while busy; frame callbacks are not replayed.
  */
-export type Draw<P extends ParameterDefinitions = ParameterDefinitions> = (p: P5GPU, frame: SketchFrame<P>) => void;
+export type Draw<P extends ParameterDefinitions = ParameterDefinitions> = (p: P5GPU, frame: SketchFrame<P>) => void | Promise<void>;
 /** Graphite development runtime only. Return the final same-device RGBA8 texture. */
-export type CanvasDraw<P extends ParameterDefinitions = ParameterDefinitions> = (p: P5GPU, frame: SketchFrame<P>) => GPUTexture;
+export type CanvasDraw<P extends ParameterDefinitions = ParameterDefinitions> = (p: P5GPU, frame: SketchFrame<P>) => GPUTexture | Promise<GPUTexture>;
 /** FIFO event name captured when Send Pulse is pressed; delivered on the next accepted render. */
-export type OnPulse<P extends ParameterDefinitions = ParameterDefinitions> = (name: string, p: P5GPU, frame: SketchFrame<P>) => void;
+export type OnPulse<P extends ParameterDefinitions = ParameterDefinitions> = (name: string, p: P5GPU, frame: SketchFrame<P>) => void | Promise<void>;

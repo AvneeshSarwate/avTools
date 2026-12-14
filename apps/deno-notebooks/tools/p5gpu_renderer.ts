@@ -17,6 +17,8 @@ export interface P5GPUOptions {
   format?: GPUTextureFormat;
   sampleCount?: number;
   optimizedMode?: boolean;
+  /** Offscreen layers usually need neither CPU pixels nor a font atlas. */
+  lazyLayer?: boolean;
 }
 
 /** Borrowed same-device texture. Keep it live and unchanged until endFrame submits.
@@ -502,7 +504,7 @@ const IMAGE_SHADER_SOURCE = TEXT_SHADER_SOURCE.replace(
   "return textureSample(uAtlas, uSampler, v.uv) * v.color;",
 );
 
-export class P5GPU {
+export class P5GPU<Font = never> {
   public readonly CORNER = P5_CONST.CORNER;
   public readonly CORNERS = P5_CONST.CORNERS;
   public readonly CENTER = P5_CONST.CENTER;
@@ -566,17 +568,20 @@ export class P5GPU {
   public readonly TAU = Math.PI * 2;
 
   readonly device: GPUDevice;
-  readonly width: number;
-  readonly height: number;
+  private _width: number;
+  get width(): number { return this._width; }
+  private _height: number;
+  get height(): number { return this._height; }
   readonly format: GPUTextureFormat;
-  readonly outputTexture: GPUTexture;
+  private _outputTexture: GPUTexture;
+  get outputTexture(): GPUTexture { return this._outputTexture; }
   optimizedMode: boolean;
 
   pixels: Uint8ClampedArray;
 
-  private _state: DrawState;
-  private _stack: DrawState[] = [];
-  private _shape: ShapeBuilder | null = null;
+  protected _state: DrawState;
+  protected _stack: DrawState[] = [];
+  protected _shape: ShapeBuilder | null = null;
 
   private _geomShaderModule: GPUShaderModule;
   private _textShaderModule: GPUShaderModule;
@@ -600,7 +605,7 @@ export class P5GPU {
   private _geomVertexCount = 0;
   private _textVertices: number[] = [];
   private _textVertexCount = 0;
-  private _batches: DrawBatch[] = [];
+  protected _batches: DrawBatch[] = [];
 
   private _geomVertexBuffer: GPUBuffer | null = null;
   private _geomVertexBufferCapacityBytes = 0;
@@ -612,7 +617,8 @@ export class P5GPU {
   private _stencilTextureSampleCount = 0;
   private _stencilUnavailable = false;
 
-  private _textEngine: TextEngine | null = null;
+  private _deferText = false;
+  protected _textEngine: TextEngine | null = null;
   private _textAtlas: GlyphAtlas | null = null;
   private _textBindGroup: GPUBindGroup | null = null;
   private _textBindGroupAtlasVersion = -1;
@@ -641,18 +647,18 @@ export class P5GPU {
   private _textAtlasGrowthDebug = false;
   private _textAtlasGrowthDebugBudget = 32;
 
-  private _clearRequested = false;
-  private _clearColor: ColorTuple = [0, 0, 0, 0];
-  private _hasRenderedFrame = false;
+  protected _clearRequested = false;
+  protected _clearColor: ColorTuple = [0, 0, 0, 0];
+  protected _hasRenderedFrame = false;
 
   constructor(device: GPUDevice, opts: P5GPUOptions, private readonly host: P5GPUHost) {
     this.device = device;
-    this.width = Math.max(1, Math.floor(opts.width));
-    this.height = Math.max(1, Math.floor(opts.height));
+    this._width = Math.max(1, Math.floor(opts.width));
+    this._height = Math.max(1, Math.floor(opts.height));
     this.format = opts.format ?? "rgba8unorm";
     this.optimizedMode = opts.optimizedMode ?? false;
-    this._textEngine = host.createTextEngine();
-    this.outputTexture = this.device.createTexture({
+    this._deferText = opts.lazyLayer ?? false;
+    this._outputTexture = this.device.createTexture({
       size: { width: this.width, height: this.height },
       format: this.format,
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING,
@@ -718,19 +724,27 @@ export class P5GPU {
       entries: [{ binding: 0, resource: { buffer: this._uniformBuffer } }],
     });
 
-    if (this._textEngine) {
-      this._textAtlas = new GlyphAtlas(this.device, this.device.queue, {
-        initialSize: 512,
-        maxSize: 4096,
-        maxEntries: 65536,
-      });
-    }
+    if (!this._deferText) this._initText();
     this._textMetricsDebug = host.env?.("P5_TEXT_METRICS_DEBUG") === "1";
     this._textMetricsDebugVerbose = host.env?.("P5_TEXT_METRICS_DEBUG_VERBOSE") === "1";
     this._textAtlasGrowthDebug = host.env?.("P5_TEXT_ATLAS_GROW_DEBUG") === "1";
 
-    this.pixels = new Uint8ClampedArray(this.width * this.height * 4);
+    this.pixels = new Uint8ClampedArray(opts.lazyLayer ? 0 : this.width * this.height * 4);
     this._geomStagingBuffer = new Float32Array(4096);
+  }
+
+  /** Replace a single-sampled offscreen target after its previous draws have submitted. */
+  protected _replaceTarget(texture: GPUTexture): void {
+    if (this._sampleCount !== 1) throw new Error("Expected single-sample target");
+    this._stencilTexture?.destroy();
+    this._stencilTexture = null;
+    this._outputTexture.destroy();
+    this._outputTexture = texture;
+    this._width = texture.width;
+    this._height = texture.height;
+    this.device.queue.writeBuffer(this._uniformBuffer, 0, new Float32Array([this.width, this.height]));
+    this.pixels = new Uint8ClampedArray(0);
+    this._hasRenderedFrame = true;
   }
 
   beginFrame(): void {
@@ -899,6 +913,7 @@ export class P5GPU {
   }
 
   dispose(): void {
+    this._deferText = false;
     this._batches.length = 0; // Release borrowed image views and bind groups.
     try { this._geomVertexBuffer?.destroy(); } catch (_) { /* ignore */ }
     try { this._textVertexBuffer?.destroy(); } catch (_) { /* ignore */ }
@@ -1174,7 +1189,7 @@ export class P5GPU {
     }
   }
 
-  async loadFont(path: string | URL, name?: string): Promise<string> {
+  async loadFont(path: string | URL, name?: string): Promise<string | Font> {
     const text = this._requireTextSubsystem();
     if (!text) {
       throw new Error("P5GPU text subsystem is unavailable. Build native text engine first.");
@@ -1593,33 +1608,46 @@ export class P5GPU {
     }
   }
 
+  // Reuse unit rings across different radii. Bound the cache for large animated ellipses.
+  private readonly _rings = new Map<number, Float64Array>();
+
   ellipse(x: number, y: number, w: number, h?: number): void {
     const e = this._resolveEllipse(x, y, w, h);
     if (e.rx <= EPS || e.ry <= EPS) return;
 
-    const points = this._buildEllipsePoints(e.cx, e.cy, e.rx, e.ry, 0, Math.PI * 2);
-
     if (this._state.fillEnabled) {
-      const fillColor = this._effectiveFillColor();
-      const blend = this._currentBlendMode();
-      this._ensureBatch(blend, false);
-      const m = this._state.matrix;
-      const ccx = m[0] * e.cx + m[2] * e.cy + m[4];
-      const ccy = m[1] * e.cx + m[3] * e.cy + m[5];
-      const p0 = points[0];
-      let prevX = m[0] * p0[0] + m[2] * p0[1] + m[4];
-      let prevY = m[1] * p0[0] + m[3] * p0[1] + m[5];
-      for (let i = 0; i < points.length; i++) {
-        const np = points[(i + 1) % points.length];
-        const nextX = m[0] * np[0] + m[2] * np[1] + m[4];
-        const nextY = m[1] * np[0] + m[3] * np[1] + m[5];
-        this._pushTriangleVertices(ccx, ccy, prevX, prevY, nextX, nextY, fillColor);
-        prevX = nextX;
-        prevY = nextY;
+      const segments = this._ellipseSegments(e.rx, e.ry, Math.PI * 2);
+      if (!Number.isFinite(segments)) return;
+      let ring = this._rings.get(segments);
+      if (!ring) {
+        ring = new Float64Array(segments * 2);
+        const step = Math.PI * 2 / segments;
+        for (let i = 0; i < segments; ++i) {
+          ring[2 * i] = Math.cos(step * i);
+          ring[2 * i + 1] = Math.sin(step * i);
+        }
+        if (segments <= 128) this._rings.set(segments, ring);
       }
+      const color = this._effectiveFillColor();
+      this._ensureBatch(this._currentBlendMode(), false);
+      const m = this._state.matrix;
+      const cx = m[0] * e.cx + m[2] * e.cy + m[4];
+      const cy = m[1] * e.cx + m[3] * e.cy + m[5];
+      const ax = m[0] * e.rx, ay = m[1] * e.rx;
+      const bx = m[2] * e.ry, by = m[3] * e.ry;
+      let px = cx + ax, py = cy + ay;
+      for (let i = 2; i < ring.length; i += 2) {
+        const nx = cx + ax * ring[i] + bx * ring[i + 1];
+        const ny = cy + ay * ring[i] + by * ring[i + 1];
+        this._pushTriangleVertices(cx, cy, px, py, nx, ny, color);
+        px = nx;
+        py = ny;
+      }
+      this._pushTriangleVertices(cx, cy, px, py, cx + ax, cy + ay, color);
     }
 
     if (this._state.strokeEnabled && this._state.strokeWeight > 0) {
+      const points = this._buildEllipsePoints(e.cx, e.cy, e.rx, e.ry, 0, Math.PI * 2);
       this._emitStrokePathLocal(points, true, this._effectiveStrokeColor());
     }
   }
@@ -2031,7 +2059,20 @@ export class P5GPU {
     }
   }
 
-  private _requireTextSubsystem(): { engine: TextEngine; atlas: GlyphAtlas } | null {
+  private _initText(): void {
+    this._textEngine = this.host.createTextEngine();
+    if (this._textEngine) {
+      this._textAtlas = new GlyphAtlas(this.device, this.device.queue, {
+        initialSize: 512,
+        maxSize: 4096,
+        maxEntries: 65536,
+      });
+    }
+    this._deferText = false;
+  }
+
+  protected _requireTextSubsystem(): { engine: TextEngine; atlas: GlyphAtlas } | null {
+    if (this._deferText) this._initText();
     if (!this._textEngine || !this._textAtlas) return null;
     return { engine: this._textEngine, atlas: this._textAtlas };
   }
@@ -2554,7 +2595,7 @@ export class P5GPU {
     return true;
   }
 
-  private _parseColor(v1?: unknown, v2?: unknown, v3?: unknown, v4?: unknown): ColorTuple {
+  protected _parseColor(v1?: unknown, v2?: unknown, v3?: unknown, v4?: unknown): ColorTuple {
     if (typeof v1 === "string") {
       const parsed = this._parseColorString(v1);
       if (parsed) return parsed;
@@ -2704,7 +2745,7 @@ export class P5GPU {
     return null;
   }
 
-  private _resolveRect(x: number, y: number, w: number, h?: number): { x: number; y: number; w: number; h: number } {
+  protected _resolveRect(x: number, y: number, w: number, h?: number): { x: number; y: number; w: number; h: number } {
     let rx = toNumber(x);
     let ry = toNumber(y);
     let rw = toNumber(w);
@@ -2751,7 +2792,7 @@ export class P5GPU {
     return { x: rx, y: ry, w: rw, h: rh };
   }
 
-  private _resolveEllipse(x: number, y: number, w: number, h?: number): { cx: number; cy: number; rx: number; ry: number } {
+  protected _resolveEllipse(x: number, y: number, w: number, h?: number): { cx: number; cy: number; rx: number; ry: number } {
     let xx = toNumber(x);
     let yy = toNumber(y);
     let ww = toNumber(w);
@@ -2793,14 +2834,17 @@ export class P5GPU {
     }
   }
 
-  private _buildEllipsePoints(cx: number, cy: number, rx: number, ry: number, start: number, stop: number): Vec2[] {
-    const arcLength = Math.max(EPS, Math.abs(stop - start));
+  private _ellipseSegments(rx: number, ry: number, span: number): number {
+    const arcLength = Math.max(EPS, Math.abs(span));
     const circumference = Math.PI * 2 * Math.sqrt((rx * rx + ry * ry) * 0.5);
     const scaledLength = circumference * (arcLength / (Math.PI * 2));
-    const segments = this.optimizedMode
+    return this.optimizedMode
       ? Math.max(8, Math.ceil(scaledLength / 8))
       : Math.max(12, Math.ceil(scaledLength / 4));
+  }
 
+  private _buildEllipsePoints(cx: number, cy: number, rx: number, ry: number, start: number, stop: number): Vec2[] {
+    const segments = this._ellipseSegments(rx, ry, stop - start);
     const points: Vec2[] = [];
     const step = (stop - start) / segments;
     for (let i = 0; i <= segments; i++) {
@@ -3324,7 +3368,7 @@ export class P5GPU {
    * Converts 4 Catmull-Rom control points to 4 cubic bezier control points.
    * Uses the standard p5.js v2 catmullRomToBezier conversion.
    */
-  private _catmullRomToBezier(
+  protected _catmullRomToBezier(
     p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, tightness: number
   ): [Vec2, Vec2, Vec2, Vec2] {
     const s = (1 - tightness) / 6;

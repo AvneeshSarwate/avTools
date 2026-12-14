@@ -32,14 +32,15 @@ interface GraphiteSurface {
   readPixels(x:number,y:number,w:number,h:number):Uint8Array;
   writePixels(x:number,y:number,w:number,h:number,data:Uint8Array):void;
   drawImage(texture:GPUTexture,args:number[],premultiplied:boolean,sampling:number,effects:Effects):void;
-  namedColor(name:string):number|undefined;
+  addFont(name:string,bytes:Uint8Array):void;
   measureText(text:string,font:TextStyle):TextMetrics|undefined;
   drawText(text:string,font:TextStyle,position:number[],paint:Paint|StrokeStyle,stroke:boolean):void;
   flush():void;
   dispose():void;
 }
 type GraphiteConstructor={
-  new(device:GPUDevice,texture:GPUTexture):GraphiteSurface;
+  new(device:GPUDevice,texture:GPUTexture,preserve?:boolean):GraphiteSurface;
+  namedColor(name:string):number|undefined;
   decodeImage(bytes:Uint8Array):{width:number;height:number;bytes:Uint8Array<ArrayBuffer>};
 };
 
@@ -123,25 +124,35 @@ function useEvenOdd(rule:FillRule):boolean {
   return rule==='evenodd';
 }
 
+const lossStates = new WeakMap<GPUDevice,{lost:boolean}>();
+function deviceState(device:GPUDevice){
+  const current=lossStates.get(device);
+  if(current)return current;
+  const state={lost:false};
+  lossStates.set(device,state);
+  device.lost.then(()=>{state.lost=true});
+  return state;
+}
 export function canvas2DBinding(
   device:GPUDevice, life:SketchLifetime, Surface:GraphiteConstructor,
-  defaultWidth?:number, defaultHeight?:number,
+  defaultWidth?:number, defaultHeight?:number, borrowed?:GPUTexture,owner?:{readonly width:number;readonly height:number;flush():GPUTexture},
 ){
-  let lost=false;
-  device.lost.then(()=>{lost=true;});
+  const status=deviceState(device);
   return (width=defaultWidth!,height=defaultHeight!) => life.run(()=>{
     const limit=device.limits.maxTextureDimension2D;
     if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>limit||height>limit){
       throw new RangeError('Canvas dimensions must be positive integers within the device limit');
     }
-    const texture=device.createTexture({
+    const texture=borrowed??device.createTexture({
       label:'Canvas 2D',size:[width,height],format:'rgba8unorm',
       usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_SRC|GPUTextureUsage.COPY_DST,
     });
     let surface:GraphiteSurface;
-    try{surface=new Surface(device,texture);}catch(error){texture.destroy();throw error;}
-    life.onDispose(()=>{surface.dispose();texture.destroy();});
-    const parseColor=(text:string)=>parseCanvasColor(text,value=>surface.namedColor(value));
+    try{surface=new Surface(device,texture,!!borrowed);}catch(error){if(!borrowed)texture.destroy();throw error;}
+    let closed=false;
+    const dispose=()=>{if(!closed){closed=true;unregister();surface.dispose();if(!borrowed)texture.destroy();}};
+    const unregister=life.trackCleanup(dispose);
+    const parseColor=(text:string)=>parseCanvasColor(text,value=>Surface.namedColor(value));
     const initialState=()=>({fillStyle:'#000000' as Style,argb:0xff000000,strokeStyle:'#000000' as Style,strokeArgb:0xff000000,
       alpha:1,matrix:identity,lineWidth:1,lineCap:0,lineJoin:0,miterLimit:10,
       dash:new Float32Array(0),dashOffset:0,smoothing:true,composite:'source-over',
@@ -195,10 +206,10 @@ export function canvas2DBinding(
       } finally {surface.popPath();}
     };
     const context={
-      get canvas(){return canvas;},
+      get canvas(){return owner??canvas;},
       getContextAttributes(){return {alpha:true,colorSpace:'srgb',colorType:'unorm8',
         desynchronized:false,willReadFrequently:false};},
-      isContextLost(){return lost;},
+      isContextLost(){return status.lost;},
       get fillStyle(){return state.fillStyle;},
       set fillStyle(value:Style){
         if(value instanceof CanvasGradient||value instanceof CanvasPattern){state.fillStyle=value;return;}
@@ -453,20 +464,22 @@ export function canvas2DBinding(
           dx+(left-sx)*dw/sw,dy+(top-sy)*dh/sh,(right-left)*dw/sw,(bottom-top)*dh/sh,state.alpha,
           composites[state.composite]],
         premultiplied,sampling(),effects());
+        // A mutable canvas can be repainted or removed by the next statement.
+        // Submit the consumer before another producer can change its texture.
+        if('flush' in source)surface.flush();
       },
     };
-    const canvas:{
-      width:number;height:number;getContext(kind:string):typeof context|null;flush():GPUTexture;
-    }={
+    const canvas={
+      dispose, addFont(name:string,bytes:Uint8Array){surface.addFont(name,bytes);},
       width,height,
       getContext(kind:string){return kind==='2d'?context:null;},
       flush(){surface.flush();return texture;},
     };
-    return life.guard(canvas);
+    return borrowed?canvas:life.guard(canvas);
   });
 }
 
-export function canvasImageDecoder(device:GPUDevice,life:SketchLifetime,Surface:GraphiteConstructor){
+export function canvasImageDecoder(device:GPUDevice,life:SketchLifetime,Surface:GraphiteConstructor,temporary=false){
   return (encoded:Uint8Array)=>life.run(()=>{
     const {width,height,bytes}=Surface.decodeImage(encoded);
     if(width>device.limits.maxTextureDimension2D||height>device.limits.maxTextureDimension2D){
@@ -476,7 +489,7 @@ export function canvasImageDecoder(device:GPUDevice,life:SketchLifetime,Surface:
       usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC});
     try{device.queue.writeTexture({texture},bytes,{bytesPerRow:width*4},[width,height]);}
     catch(error){texture.destroy();throw error;}
-    life.onDispose(()=>texture.destroy());
+    if(!temporary)life.onDispose(()=>texture.destroy());
     return life.guard({texture,width,height,premultiplied:true});
   });
 }

@@ -4,6 +4,8 @@ const g=globalThis as any;
 // original WebIDL dictionaries and recognizes handles at interface conversion.
 const guardGPU: <T extends object>(target: T, handler: ProxyHandler<T>) => T = g.__avGuardGPU;
 delete g.__avGuardGPU;
+// Array helpers intentionally update the caller's array in place.
+const mutatesArray=new Set<PropertyKey>(['append','reverse','shorten','splice','arrayCopy','shuffle']);
 const scopes=new Map<number,SketchLifetime>();
 /** Ownership is propagated by V8 through promises; host callbacks capture it too. */
 export class SketchLifetime {
@@ -13,10 +15,34 @@ export class SketchLifetime {
   private roots=new Set<timing.CancelablePromiseProxy<any>>();
   private cleanups: (()=>void)[]=[];
   private resources=new Set<{destroy():void}>();
-  private devices=new Set<GPUDevice>();
+  private shared?:GPUDevice;
+  private copyExternal?:GPUQueue['copyExternalImageToTexture'];
+  shareDevice(device:GPUDevice,copy:GPUQueue['copyExternalImageToTexture']){
+    this.shared=device;
+    this.copyExternal=copy;
+    this.guard(device,'webgpu');
+    this.guard(device.queue,'webgpu');
+  }
+  private async borrowDevice(descriptor:GPUDeviceDescriptor={}){
+    const device=this.shared!;
+    for(const feature of descriptor.requiredFeatures??[]){
+      if(!device.features.has(feature))throw new TypeError('Unavailable shared device feature: '+feature);
+    }
+    for(const [key,value] of Object.entries(descriptor.requiredLimits??{})){
+      if(value===undefined)continue;
+      const limit=device.limits[key as keyof GPUSupportedLimits];
+      if(typeof limit!=='number'||(key.startsWith('min')?value<limit:value>limit))
+        throw new RangeError('Unavailable shared device limit: '+key);
+    }
+    return this.guard(device,'webgpu');
+  }
   private disposing=false;
   /** Synchronous, reverse registration order; called before GPU resources expire. */
   onDispose(callback:()=>void){this.run(()=>{if(this.disposing)throw new Error('Sketch cleanup has already started');if(typeof callback!=='function')throw new TypeError('onDispose requires a function');this.cleanups.push(callback);});}
+  trackCleanup(fn:()=>void){
+    this.onDispose(fn);
+    return ()=>{const i=this.cleanups.indexOf(fn);if(i>=0)this.cleanups.splice(i,1)};
+  }
   constructor(){scopes.set(this.id,this);}
   run<T>(fn:()=>T):T {
     if(!this.active)throw new Error('Sketch generation has been disposed');
@@ -51,8 +77,7 @@ export class SketchLifetime {
     }
     for(const resource of this.resources){try{resource.destroy();}catch(error){console.error('GPU cleanup failed:',String(error));}}
     this.resources.clear();
-    for(const device of this.devices)device.destroy();
-    this.devices.clear();
+
     g.__hostInvalidate(this.id);g.__hostCancelFrames(this.id);this.active=false;scopes.delete(this.id);
   }
   private wrapped=new WeakMap<object,any>();
@@ -74,23 +99,24 @@ export class SketchLifetime {
       if(target instanceof Promise)return target.then(wrap);
       if(raw.has(target))return target;
       if(wrapped.has(target))return wrapped.get(target);
+      if(api!=='webgpu'&&this.shared&&target instanceof GPUTexture)return this.guard(target,'webgpu');
       const methods=new Map<PropertyKey,unknown>();
       const handler:ProxyHandler<any>={get:(object,key)=>{
+        if(methods.has(key))return methods.get(key);
+        // The host owns the one device until the generation is retired.
+        if(this.shared&&api==='webgpu'){
+          if(key==='requestDevice')return (desc?:GPUDeviceDescriptor)=>this.run(()=>this.borrowDevice(desc));
+          if(object===this.shared && key==='destroy')return ()=>this.run(()=>{});
+          if(key==='copyExternalImageToTexture' && object===this.shared.queue)
+            return (...args:Parameters<GPUQueue['copyExternalImageToTexture']>)=>this.run(()=>this.copyExternal!(...args));
+        }
         const result=this.run(()=>Reflect.get(object,key,object));
         if(typeof result!=='function')return wrap(result);
         if(!methods.has(key))methods.set(key,(...args:unknown[])=>this.run(()=>{
-          const value:any=Reflect.apply(result,object,args.map(unwrap));
-          if(key==='requestDevice')return wrap((value as Promise<GPUDevice>).then(device=>{
-            if(!this.active){device.destroy();throw new Error('Sketch generation has been disposed');}
-            this.devices.add(device);
-            device.addEventListener('uncapturederror',event=>this.fail(event.error));
-            device.lost.then(info=>{
-              if(info.reason!=='destroyed')this.fail(new Error(`Device lost: ${info.message}; reset the operator`));
-            });
-            return device;
-          }));
+          if(api==='default'&&mutatesArray.has(key)&&!Array.isArray(object))return Reflect.apply(result,object,args);
+          const value:any=Reflect.apply(result,object,args.length&&args.every(v=>typeof v!=='object')?args:args.map(unwrap));
           if((key==='createBuffer'||key==='createTexture')&&value&&typeof value.destroy==='function')this.resources.add(value);
-          if(key==='destroy'){this.resources.delete(object);this.devices.delete(object);}
+          if(key==='destroy'){this.resources.delete(object);}
           return wrap(value);
         }));
         return methods.get(key);

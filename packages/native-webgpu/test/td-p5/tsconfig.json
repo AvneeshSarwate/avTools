@@ -1,0 +1,5 @@
+{
+  "extends": "../../../../tools/td-native-build/template/tsconfig.json",
+  "compilerOptions": {"types": [], "skipLibCheck": false},
+  "include": ["api.ts", "../../../../tools/td-native-build/template/sdk/packages/native-webgpu/td-top-runtime.d.ts"]
+}
