@@ -108,32 +108,26 @@ struct AVSketch {
   }
   // Ordered owner-thread lifetime boundary. Record attempts before initialization
   // so a bad bundle is not retried every frame; Reset or changed source retries.
-  void prepare(const std::string& source,const std::string& shape,bool reset){
-    if(!attempted||reset||source!=attemptedSource||shape!=attemptedShape){
-      attempted=true;attemptedSource=source;attemptedShape=shape;
-      try{initialize();error.clear();}catch(const std::exception& e){error=e.what();poisoned=true;throw;}
+  void prepare(const char* source,const std::string& shape,bool reset){
+    if(!attempted&&!source)throw std::runtime_error("First frame needs source");
+    if(!attempted||reset||(source&&source!=attemptedSource)||shape!=attemptedShape){
+      attempted=true;if(source)attemptedSource=source;attemptedShape=shape;
+      try{initialize();if(!runtime->setString("__avSource",attemptedSource))throw std::runtime_error(runtime->error());error.clear();}catch(const std::exception& e){error=e.what();poisoned=true;throw;}
     }else if(poisoned)throw std::runtime_error(error.empty()?"Execution stopped; Reload or Reset to retry":error);
   }
   int cook(const AVFrame& f,AVStats& stats){
     auto start=Clock::now();stats={};stats.cooks=++cooks;
     prepare(f.source,std::to_string(f.width)+"x"+std::to_string(f.height),f.reset);
     if(!runtime->pump(1000)){poisoned=true;throw std::runtime_error(runtime->error());}
-    runtime->setString("__avSource",f.source);
-    runtime->setString("__avBaseDirectory",f.baseDirectory?f.baseDirectory:"");
-    runtime->setString("__avSyphonName",f.syphonName?f.syphonName:"");
-    std::string pulses="[";for(uint32_t i=0;i<f.pulseCount;i++){if(i)pulses+=',';pulses+=quoted(f.pulses[i]);}pulses+=']';runtime->setString("__avPulsesJSON",pulses);
-    std::ostringstream json;json.precision(17);json<<"{\"width\":"<<f.width<<",\"height\":"<<f.height<<",\"reset\":"<<f.reset<<",\"syphonOnly\":"<<f.syphonOnly<<",\"frame\":"<<f.frame<<",\"rate\":"<<f.rate<<",\"deltaSeconds\":"<<f.deltaSeconds<<",\"absFrame\":"<<f.absFrame<<",\"sampleRate\":"<<f.sampleRate<<",\"startIndex\":"<<f.startIndex<<",\"params\":"<<(f.parametersJSON?f.parametersJSON:"{}")<<"}";
-    runtime->setString("__avFrameJSON",json.str());eval("__avInputs()");
-    for(uint32_t i=0;i<f.channelCount;i++){const auto& c=f.channels[i];runtime->setBytes("__avData",c.samples,c.count*sizeof(float));eval("__avChannel("+quoted(c.name)+")");}
-    for(uint32_t i=0;i<f.imageCount;i++){const auto& image=f.images[i];runtime->setBytes("__avData",image.pixels,size_t(image.width)*image.height*4);eval("__avImage("+std::to_string(i)+","+std::to_string(image.width)+","+std::to_string(image.height)+")");}
-    eval("__avTrimImages("+std::to_string(f.imageCount)+");globalThis.__avData=null;globalThis.__avSubmitted=false");stats.inputMs=ms(start);
+    if(!runtime->setFrame(&f,nullptr)||!runtime->call("__avAccept"))throw std::runtime_error(runtime->error());
+    stats.inputMs=ms(start);
     if(!runtime->call("__avRender",1000)){poisoned=true;throw std::runtime_error(runtime->error());}wait(3000);stats.drawMs=std::stod(runtime->value("__avDrawMs"));stats.readbackMs=std::stod(runtime->value("__avReadbackMs"));
     stats.syphonClients=std::stoul(runtime->value("__avSyphonClients"));stats.syphonPublished=std::stoul(runtime->value("__avSyphonPublished"));stats.syphonDropped=std::stoul(runtime->value("__avSyphonDropped"));
     error=runtime->value("__avError");if(!error.empty()){poisoned=true;return 0;}
     if(runtime->value("__avHasFrame")=="true"){
       // A rejected resize keeps the old frame in TD; do not interpret its rows as the requested size.
-      if(!runtime->copyRows("__avBytes",f.output,f.outputSize,size_t(f.width)*4,((size_t(f.width)*4+255)/256)*256,f.height)){eval("__avUnmap()");throw std::runtime_error(runtime->error());}
-      eval("__avUnmap()");stats.ready=1;
+      if(!runtime->copyRows("__avBytes",f.output,f.outputSize,size_t(f.width)*4,((size_t(f.width)*4+255)/256)*256,f.height)){if(!runtime->call("__avUnmap"))throw std::runtime_error(runtime->error());throw std::runtime_error(runtime->error());}
+      if(!runtime->call("__avUnmap"))throw std::runtime_error(runtime->error());stats.ready=1;
     }
     stats.totalMs=ms(start);if(stats.ready)return 1;
     if(runtime->value("__avRendered")=="true"){stats.ready=1;return 2;}return 0;
@@ -166,21 +160,9 @@ struct AVSketch {
   int cookChop(const AVChopFrame& f,AVStats& stats){
     if(!chop)throw std::runtime_error("Expected a CHOP runtime");
     auto start=Clock::now();stats={};stats.cooks=++cooks;
-    std::string shape=std::to_string(f.outputSamples);for(uint32_t i=0;i<f.outputCount;i++)shape+="\n"+std::string(f.names[i]);
-    prepare(f.source,shape,f.reset);
-    runtime->setString("__avSource",f.source);
-    runtime->setString("__avBaseDirectory",f.baseDirectory?f.baseDirectory:"");
-    std::ostringstream json;json.precision(17);
-    json<<"{\"reset\":"<<f.reset<<",\"frame\":"<<f.frame<<",\"rate\":"<<f.rate<<",\"deltaSeconds\":"<<f.deltaSeconds<<",\"absFrame\":"<<f.absFrame<<",\"channels\":[";
-    std::vector<float> samples;
-    for(uint32_t i=0;i<f.channelCount;i++){
-      const auto& c=f.channels[i];if(i)json<<',';
-      json<<"{\"input\":"<<c.input<<",\"name\":"<<quoted(c.channel.name)<<",\"offset\":"<<samples.size()<<",\"count\":"<<c.channel.count<<'}';
-      if(c.channel.count)samples.insert(samples.end(),c.channel.samples,c.channel.samples+c.channel.count);
-    }
-    json<<"],\"outputSamples\":"<<std::max(1u,f.outputSamples)<<",\"names\":[";for(uint32_t i=0;i<f.outputCount;i++){if(i)json<<',';json<<quoted(f.names[i]);}
-    json<<"],\"pulses\":[";for(uint32_t i=0;i<f.pulseCount;i++){if(i)json<<',';json<<quoted(f.pulses[i]);}json<<"],\"params\":"<<(f.parametersJSON?f.parametersJSON:"{}")<<"}";
-    runtime->setString("__avFrameJSON",json.str());runtime->setBytes("__avData",samples.data(),samples.size()*sizeof(float));
+    // Output layout changes resize JS channel views without retiring the isolate.
+    prepare(f.source,"chop",f.reset);
+    if(!runtime->setFrame(nullptr,&f))throw std::runtime_error(runtime->error());
     // No pump between receiving the job and publishing its complete snapshot.
     if(!runtime->call("__avChopAccept",1000))throw std::runtime_error(runtime->error());
     stats.inputMs=ms(start);
@@ -229,7 +211,7 @@ extern "C" int avDispatch(AVSketch* sketch,AVWork work,void* user){
 }
 extern "C" int avCook(AVSketch* sketch,const AVFrame* frame,AVStats* stats,char* error,size_t size){
   try{
-    if(!sketch||!frame||!stats||!frame->source||!frame->output||frame->width<1||frame->height<1||frame->width>4096||frame->height>4096||frame->outputSize<(frame->syphonOnly?4:size_t(frame->width)*frame->height*4)||frame->imageCount>4||frame->pulseCount>256)throw std::runtime_error("Invalid sketch frame");
+    if(!sketch||!frame||!stats||!frame->output||frame->width<1||frame->height<1||frame->width>4096||frame->height>4096||frame->outputSize<(frame->syphonOnly?4:size_t(frame->width)*frame->height*4)||frame->imageCount>4||frame->pulseCount>256)throw std::runtime_error("Invalid sketch frame");
     for(uint32_t i=0;i<frame->imageCount;i++){auto& image=frame->images[i];if(!image.pixels||!image.width||!image.height||image.width>8192||image.height>8192||image.size<size_t(image.width)*image.height*4)throw std::runtime_error("Invalid input image");}
     int result=0;
     sketch->sync([&]{
@@ -246,7 +228,7 @@ extern "C" AVSketch* avChopCreate(const char* resources,char* error,size_t size)
 }
 extern "C" int avChopExecute(AVSketch* sketch,const AVChopFrame* f,uint32_t blocking,AVStats* stats,AVChopDiagnostics* diagnostics,char* error,size_t size){
   try{
-    if(!sketch||!f||!stats||!f->source||!f->output||!f->names||!f->outputCount||f->outputCount>1024||size_t(f->outputCount)*std::max(1u,f->outputSamples)>1048576||f->channelCount>4096||f->pulseCount>256||(f->channelCount&&!f->channels)||(f->pulseCount&&!f->pulses)||!std::isfinite(f->frame)||!std::isfinite(f->absFrame)||!std::isfinite(f->rate)||f->rate<=0||!std::isfinite(f->deltaSeconds))throw std::runtime_error("Invalid CHOP frame");
+    if(!sketch||!f||!stats||!f->output||!f->names||!f->outputCount||f->outputCount>1024||size_t(f->outputCount)*std::max(1u,f->outputSamples)>1048576||f->channelCount>4096||f->pulseCount>256||(f->channelCount&&!f->channels)||(f->pulseCount&&!f->pulses)||!std::isfinite(f->frame)||!std::isfinite(f->absFrame)||!std::isfinite(f->rate)||f->rate<=0||!std::isfinite(f->deltaSeconds))throw std::runtime_error("Invalid CHOP frame");
     size_t count=0;
     for(uint32_t i=0;i<f->channelCount;i++){const auto& c=f->channels[i];count+=c.channel.count;if(c.input>=4||!c.channel.name||(c.channel.count&&!c.channel.samples)||count>1048576)throw std::runtime_error("Invalid/oversized CHOP inputs (maximum 1M samples)");}
     for(uint32_t i=0;i<f->outputCount;i++)if(!f->names[i])throw std::runtime_error("Missing output channel name");

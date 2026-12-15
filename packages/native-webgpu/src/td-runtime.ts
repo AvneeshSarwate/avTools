@@ -11,11 +11,7 @@ import {installWebGPUCanvas} from './td-webgpu-canvas.ts';
 declare const nativeGPU:{create(flags:string[]):GPU,globals:Record<string,unknown>};
 declare const __avFontsJSON:string;
 declare const __avSource:string;
-declare const __avFrameJSON:string;
-// Runtime::setBytes creates owned ArrayBuffer-backed snapshots.
-declare const __avData:Uint8Array<ArrayBuffer>;
 declare const __avSyphonName:string;
-declare const __avPulsesJSON:string;
 const g=globalThis as any;
 Object.assign(g,nativeGPU.globals);
 const graphiteCanvas=typeof g.GraphiteCanvas==='function'?g.GraphiteCanvas:undefined;
@@ -29,7 +25,7 @@ let canvasOutput:ReturnType<typeof installWebGPUCanvas>;
 let stagingDevice:GPUDevice|undefined;
 let width=0,height=0,stride=0, blocked=false;
 let images:{texture:GPUTexture}[]=[];
-let channels:{name:string,samples:Float32Array}[]=[],incomingChannels:typeof channels=[];
+let channels:{name:string,samples:Float32Array}[]=[];
 let params=parameterSnapshot({});
 let controlsMeta={sampleRate:0,startIndex:0};
 const message=(error:any)=>String(error?.stack??error);
@@ -38,7 +34,7 @@ let syphon:any,syphonName='',syphonDevice:GPUDevice|undefined;
 let lifetime:SketchLifetime|undefined,sketchP:TOPRenderer|undefined;
 // Channels are owned copies; callers receive fresh read-only records and sample copies.
 const latestControls=()=>Object.freeze({...controlsMeta,channels:Object.freeze(channels.map(c=>Object.freeze({name:c.name,samples:c.samples.slice()})))});
-const chop=(name:string,index=0)=>channels.find(channel=>channel.name===name)?.samples[index]??0;
+const chop=(name:string,index=0)=>byName.get(name)?.[index]??0;
 (async()=>{
   // Ordered backend preference from the host: macOS "metal"; Windows "d3d12,vulkan"
   // (automatic Vulkan fallback), or a single backend forced via AVTOOLS_GPU_BACKEND.
@@ -57,17 +53,41 @@ const chop=(name:string,index=0)=>channels.find(channel=>channel.name===name)?.s
   device.addEventListener('uncapturederror',event=>{g.__avError=event.error.message;blocked=true;});
   device.lost.then(info=>{blocked=true;g.__avError=`Device lost: ${info.message}; reset the operator`;});
 })().catch(error=>{g.__avError=message(error);}).finally(()=>{g.__avDone=true;});
-g.__avInputs=()=>{incomingChannels=[];};
-g.__avChannel=(name:string)=>{incomingChannels.push({name,samples:new Float32Array(__avData.buffer,__avData.byteOffset,__avData.byteLength/4)});};
-g.__avImage=(index:number,w:number,h:number)=>{
-  let image=images[index];
-  if(!image||image.texture.width!==w||image.texture.height!==h){image?.texture.destroy();image={texture:device.createTexture({size:[w,h],format:'rgba8unorm',usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING})};images[index]=image;}
-  device.queue.writeTexture({texture:image.texture},__avData,{bytesPerRow:w*4},[w,h]);
+let accepted:any, lastParameters='', pulses:string[]=[];
+const byName=new Map<string,Float32Array>();
+g.__avAccept=()=>{
+  const f=g.__avFrame;
+  g.__avFrame=null;
+  g.__avSubmitted=false;
+  const {images:incoming,channels:controls,parameters,pulses:events,...frame}=f;
+  accepted=frame;
+  pulses=events;
+  channels=controls;
+  byName.clear();
+  for(const ch of channels)if(!byName.has(ch.name))byName.set(ch.name,ch.samples);
+  if(parameters!==lastParameters){
+    params=parameterSnapshot(JSON.parse(parameters));
+    lastParameters=parameters;
+  }
+  controlsMeta={sampleRate:f.sampleRate,startIndex:f.startIndex};
+  for(let i=0;i<incoming.length;i++){
+    const {width:w,height:h,pixels}=incoming[i];
+    let image=images[i];
+    if(!image||image.texture.width!==w||image.texture.height!==h){
+      image?.texture.destroy();
+      image={texture:device.createTexture({size:[w,h],format:'rgba8unorm',usage:GPUTextureUsage.COPY_DST|GPUTextureUsage.TEXTURE_BINDING})};
+      images[i]=image;
+    }
+    device.queue.writeTexture({texture:image.texture},pixels,{bytesPerRow:w*4},[w,h]);
+  }
+  while(images.length>incoming.length)images.pop()!.texture.destroy();
 };
-g.__avTrimImages=(count:number)=>{channels=incomingChannels;const f=JSON.parse(__avFrameJSON);params=parameterSnapshot(f.params);controlsMeta={sampleRate:f.sampleRate,startIndex:f.startIndex};for(const image of images.splice(count))image.texture.destroy();};
+let frameCount=0;
+let drawing=false;
+let renderer:()=>TOPRenderer;
 g.__avRender=async()=>{
   g.__avDone=false;g.__avError='';g.__avHasFrame=false;g.__avRendered=false;g.__avDrawMs=0;g.__avReadbackMs=0;
-  const frame=JSON.parse(__avFrameJSON);frame.params=params;
+  const frame=accepted;frame.params=params;
   try {
     if(!device)throw new Error('GPU initialization failed');
     if(!lifetime){
@@ -76,27 +96,49 @@ g.__avRender=async()=>{
       canvasOutput=installWebGPUCanvas(browserGPU,lifetime,frame.width,frame.height);
       sketch=lifetime.run(()=>new Function(`${__avSource}\n;return {setup:typeof setup==='function'?setup:undefined,draw:typeof draw==='function'?draw:undefined,onPulse:typeof onPulse!=='undefined'?onPulse:undefined};`)());
       const io=createIO(lifetime);
-      p=new TOPRenderer(device,frame.width,frame.height,{fonts,life:lifetime,Surface:graphiteCanvas,read:io.files.readBytes});
-      p.targetRate=frame.rate;
-      sketchP=lifetime.guard(p);
       const life=lifetime;
+      const w=frame.width,h=frame.height;
+      // Keep setup(p, host) stable without allocating any p5 resources for raw GPU sketches.
+      renderer=()=>{
+        if(!p){
+          p=new TOPRenderer(device,w,h,{fonts,life,Surface:graphiteCanvas,read:io.files.readBytes},true);
+          life.alias(sketchP!,p);
+          if(drawing)p.beginFrame();
+          p.targetRate=accepted.rate;
+          p.frameCount=frameCount;
+          p.deltaTime=accepted.deltaSeconds*1000;
+        }
+        return p;
+      };
+      const guarded=()=>life.guard(renderer());
+      sketchP=new Proxy(Object.create(TOPRenderer.prototype),{
+        get:(_,key)=>{
+          if(key==='width')return w;
+          if(key==='height')return h;
+          if(key==='device')return life.guard(device,'webgpu');
+          return Reflect.get(guarded(),key);
+        },
+        set:(_,key,value)=>Reflect.set(guarded(),key,value),
+        has:(_,key)=>Reflect.has(guarded(),key),
+      });
       const canvas2D=graphiteCanvas?{
         createCanvas2D:canvas2DBinding(device,life,graphiteCanvas,frame.width,frame.height),
         decodeCanvasImage:canvasImageDecoder(device,life,graphiteCanvas),
       }:{};
       const host=Object.freeze({...io,...canvas2D,midi: createMIDI(life),get params(){return params;},device:life.guard(device, 'webgpu'),readFile:(path:string)=>life.run(()=>g.readFile(path)),timing:life.timing,onDispose:(callback:()=>void)=>life.onDispose(callback),chop,latestControls});
       await life.run(()=>sketch.setup?.(sketchP,host));
-      if(sketch.setup&&sketch.draw)p.flush();
+      if(sketch.setup&&sketch.draw)p?.flush();
       if(life.error)throw new Error(life.error);
       width=frame.width;height=frame.height;stride=Math.ceil(width*4/256)*256;
       g.__avPulseNames=JSON.stringify(sketch.onPulse&&typeof sketch.onPulse==='object'?Object.keys(sketch.onPulse).filter(name=>typeof sketch.onPulse[name]==='function'):[]);
     }
-    if(!p||!sketch)throw new Error('No valid sketch');
+    if(!sketch)throw new Error('No valid sketch');
     if(lifetime?.error)throw new Error(lifetime.error);
     if(g.__avBackgroundError)throw new Error(g.__avBackgroundError);
     if(blocked)throw new Error('Draw stopped after an error; edit the source or reset');
     // Accepted cook is the only frame source; real-time timers never depend on it.
-    p.beginFrame();
+    drawing=true;
+    p?.beginFrame();
     await g.__hostFrame();
     if(lifetime?.error)throw new Error(lifetime.error);
     frame.time=(frame.frame-1)/frame.rate;
@@ -105,10 +147,11 @@ g.__avRender=async()=>{
     frame.top=(index:number)=>images[index];
     if(frame.syphonOnly&&!__avSyphonName)throw new Error('Syphon-only output requires an enabled, named Syphon channel');
     const drawStart=g.hostNow();
-    p.targetRate=frame.rate;p.frameCount++;p.deltaTime=frame.deltaSeconds*1000;
+    frameCount++;
+    if(p){p.targetRate=frame.rate;p.frameCount=frameCount;p.deltaTime=frame.deltaSeconds*1000;}
     let result:unknown;
     try {
-      for(const name of JSON.parse(__avPulsesJSON)){
+      for(const name of pulses){
         const handler=typeof sketch.onPulse==='function'?()=>sketch.onPulse(name,sketchP,frame):()=>sketch.onPulse?.[name]?.(sketchP,frame);
         if(handler)await lifetime.run(handler);
       }
@@ -129,7 +172,7 @@ g.__avRender=async()=>{
     }else {
       const canvas=canvasOutput();
       if(canvas){texture=canvas.texture;outputDevice=canvas.device;}
-      else if(sketch.draw)texture=p.flush();
+      else if(sketch.draw)texture=renderer().flush();
       else throw new Error('Sketch must draw to a WebGPU canvas or define draw(p, frame)');
     }
     if(syphonName!==__avSyphonName||syphonDevice!==outputDevice){
@@ -159,7 +202,7 @@ g.__avRender=async()=>{
     await staging!.mapAsync(GPUMapMode.READ);
     g.__avReadbackMs=g.hostNow()-readbackStart;
     g.__avBytes=new Uint8Array(staging!.getMappedRange());g.__avHasFrame=true;g.__avError='';
-  }catch(error){lifetime?.fail(error);g.__avError=message(error);}finally{g.__avDone=true;}
+  }catch(error){lifetime?.fail(error);g.__avError=message(error);}finally{drawing=false;g.__avDone=true;}
 };
 g.__avUnmap=()=>{g.__avBytes=null;if(staging?.mapState==='mapped')staging.unmap();};
 g.__avDispose=()=>{g.__avDone=false;g.__avUnmap();syphon?.dispose();staging?.destroy();lifetime?.dispose();for(const image of images)image.texture.destroy();images=[];p?.dispose();device?.destroy();g.__avDone=true;};

@@ -23,7 +23,7 @@ struct ChopRequest {
   std::vector<AVChopChannel> channels;
   std::vector<const char*> namePointers,eventPointers;
   std::shared_ptr<std::promise<bool>> waiter;
-  explicit ChopRequest(const AVChopFrame& f):frame(f),submitted(std::chrono::steady_clock::now()),source(f.source),parametersJSON(f.parametersJSON?f.parametersJSON:"{}"),baseDirectory(f.baseDirectory?f.baseDirectory:""){
+  explicit ChopRequest(const AVChopFrame& f):frame(f),submitted(std::chrono::steady_clock::now()),source(f.source?f.source:""),parametersJSON(f.parametersJSON?f.parametersJSON:"{}"),baseDirectory(f.baseDirectory?f.baseDirectory:""){
     size_t total=0;for(uint32_t i=0;i<f.channelCount;i++)total+=f.channels[i].channel.count;
     samples.reserve(total);channelNames.reserve(f.channelCount);channels.reserve(f.channelCount);
     for(uint32_t i=0;i<f.channelCount;i++){
@@ -38,7 +38,7 @@ struct ChopRequest {
   void bind(float* output){
     namePointers.clear();for(auto& n:names)namePointers.push_back(n.c_str());
     eventPointers.clear();for(auto& n:events)eventPointers.push_back(n.c_str());
-    frame.baseDirectory=baseDirectory.c_str();frame.parametersJSON=parametersJSON.c_str();frame.source=source.c_str();frame.channels=channels.data();frame.names=namePointers.data();
+    frame.baseDirectory=baseDirectory.c_str();frame.parametersJSON=parametersJSON.c_str();frame.source=source.empty()?nullptr:source.c_str();frame.channels=channels.data();frame.names=namePointers.data();
     frame.pulses=eventPointers.data();frame.pulseCount=uint32_t(eventPointers.size());frame.output=output;
     frame.deltaSeconds=elapsed;
   }
@@ -77,13 +77,15 @@ struct ChopExchange {
     std::unique_ptr<ChopRequest> retired;
     auto& r=*request;
     const bool schemaChange=names!=r.names||sampleCount!=r.frame.outputSamples;
-    const bool control=r.frame.reset||source!=r.source||schemaChange;
+    if(r.source.empty()&&source.empty())throw std::runtime_error("First CHOP request needs source");
+    const bool reload=r.frame.reset||(!r.source.empty()&&source!=r.source);
+    const bool control=reload||schemaChange;
     std::string nextSource=control?r.source:std::string();
     std::vector<std::string> nextNames=schemaChange?r.names:std::vector<std::string>();
     std::lock_guard lock(mutex);
     if((control||r.waiter)&&controls.size()+(control&&pending?1:0)>=16)throw std::runtime_error("CHOP control queue full (16); retry Reset/Reload");
     if(events.size()+r.events.size()>256){++overflows;throw std::runtime_error("CHOP pulse queue full (256); request not accepted");}
-    if(control){++generation;source.swap(nextSource);}
+    if(reload){++generation;if(!nextSource.empty())source.swap(nextSource);}
     if(schemaChange){++schema;names.swap(nextNames);sampleCount=r.frame.outputSamples;}
     // Accumulate TD elapsed time on EVERY offer, including replaced inputs.
     // absFrame is independent of looping/seekable timeline frame. Backwards

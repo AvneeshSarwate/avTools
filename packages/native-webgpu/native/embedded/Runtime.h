@@ -4,6 +4,7 @@
 #include <thread>
 #include <v8.h>
 #include "HostLoop.h"
+#include "Bridge.h"
 #include "LogSink.h"
 #include "src/dawn/node/napi_v8/napi_v8.h"
 
@@ -25,6 +26,7 @@ class Runtime {
   bool call(const char* name, int budgetMs = 1000);
   std::string value(const char* name);
   void collect();
+  bool setFrame(const AVFrame*,const AVChopFrame*);
   bool setString(const char* name, const std::string& value);
   bool setBytes(const char* name, const void* data, size_t size);
   bool copyRows(const char* name, void* destination, size_t capacity, size_t rowBytes, size_t stride, size_t height);

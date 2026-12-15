@@ -8,12 +8,12 @@ import type {ChopHost as PublicChopHost, ChopFrame} from '../td-chop.d.ts';
 type ChopHost = Omit<PublicChopHost, 'timing'> & { readonly timing: typeof import('../../core-timing/mod.ts') };
 const g = globalThis as any;
 type Program = {setup?: (host: ChopHost) => unknown; onCook?: (host: ChopHost, frame: ChopFrame) => unknown; onPulse?: (name: string, host: ChopHost) => unknown};
-type Generation = {signature: string; life: SketchLifetime; host: ChopHost; program: Program; values: Map<string, Float32Array>};
+type Generation = {life: SketchLifetime; host: ChopHost; program: Program};
 let active: Generation | undefined;
 let inputs: Map<string, Float32Array>[] = [];
 let frame: ChopFrame;
 let params = parameterSnapshot({});
-let names: string[] = [], pulses: string[] = [], reset = false;
+let names: string[] = [], pulses: string[] = [];
 let sampleCount = 1;
 const message = (error: any) => String(error?.stack ?? error);
 const synchronous = (value: any, name: string) => {
@@ -21,20 +21,42 @@ const synchronous = (value: any, name: string) => {
 };
 g.__avChopDirty = false;
 g.__avDone = true; g.__avError = ''; g.__avHasFrame = false;
+let values = new Map<string, Float32Array>();
+let bytes: Uint8Array;
+let scratch: Float32Array | undefined;
+let lastParameters = '';
+function resize(nextNames: string[], count: number) {
+  if (count === sampleCount && names.length === nextNames.length && names.every((n,i) => n === nextNames[i])) return;
+  const slab = new Float32Array(nextNames.length * count);
+  const next = new Map<string, Float32Array>();
+  nextNames.forEach((name, index) => {
+    const view = slab.subarray(index * count, (index + 1) * count);
+    const old = values.get(name);
+    if (old) view.set(old.subarray(0,count));
+    next.set(name,view);
+  });
+  values = next;
+  bytes = new Uint8Array(slab.buffer);
+  names = nextNames;
+  sampleCount = count;
+  scratch = undefined;
+}
 g.__avChopAccept = () => {
-  const incoming = JSON.parse(g.__avFrameJSON);
-  const data = new Float32Array(g.__avData.buffer, g.__avData.byteOffset, g.__avData.byteLength / 4);
-  const next = Array.from({length: 4}, () => new Map<string, Float32Array>());
-  for (const c of incoming.channels) next[c.input].set(c.name, data.subarray(c.offset, c.offset + c.count));
-  inputs = next; names = incoming.names; pulses = incoming.pulses; reset = !!incoming.reset; sampleCount = incoming.outputSamples;
-  params = parameterSnapshot(incoming.params);
+  const incoming = g.__avFrame;
+  g.__avFrame = null;
+  if (!inputs.length) inputs = Array.from({length: 4}, () => new Map<string, Float32Array>());
+  for (const input of inputs) input.clear();
+  for (const c of incoming.channels) inputs[c.input].set(c.name, c.samples);
+  pulses = incoming.pulses;
+  resize(incoming.names, incoming.outputSamples);
+  if (lastParameters !== incoming.parameters) {
+    params = parameterSnapshot(JSON.parse(incoming.parameters));
+    lastParameters = incoming.parameters;
+  }
   frame = Object.freeze({frame: incoming.frame, absFrame: incoming.absFrame, rate: incoming.rate, deltaSeconds: incoming.deltaSeconds, time: (incoming.frame - 1) / incoming.rate});
-  g.__avData = null;
 };
 function createGeneration(): Generation {
   const life = new SketchLifetime();
-  const count = sampleCount;
-  const values = new Map(names.map(name => [name, new Float32Array(count)]));
   const outputChannel = (name: string) => {
     const data = values.get(name);
     if (!data) throw Error(`Unknown output channel '${name}'; add it to Output Channels`);
@@ -54,10 +76,10 @@ function createGeneration(): Generation {
       names: (input = 0) => life.run(() => [...(inputs[input]?.keys() ?? [])]),
     }),
     outputs: Object.freeze({
-      sampleCount: count,
+      get sampleCount() { return sampleCount; },
       set: (name: string, value: number, sample = 0) => life.run(() => {
         const data = outputChannel(name);
-        if (!Number.isInteger(sample) || sample < 0 || sample >= count) throw Error('Output sample index out of range');
+        if (!Number.isInteger(sample) || sample < 0 || sample >= sampleCount) throw Error('Output sample index out of range');
         const next = finite(name, value);
         if (data[sample] !== next) { data[sample] = next; g.__avChopDirty = true; }
       }),
@@ -65,23 +87,25 @@ function createGeneration(): Generation {
       samples: (name: string) => life.run(() => values.get(name)?.slice() ?? new Float32Array()),
       setSamples: (name: string, source: ArrayLike<number>) => life.run(() => {
         const data = outputChannel(name);
-        if (!source || source.length !== count) throw Error(`Output '${name}' needs exactly ${count} samples`);
+        if (!source || source.length !== sampleCount) throw Error(`Output '${name}' needs exactly ${sampleCount} samples`);
         // Stage validation before modifying persistent state. The caller retains
         // its own buffer and can safely reuse it after this call.
-        const next = new Float32Array(count);
-        for (let i = 0; i < count; i++) next[i] = finite(name, source[i]);
+        // A getter can re-enter setSamples; lend the scratch array exclusively.
+        const next = scratch ?? new Float32Array(sampleCount);
+        scratch = undefined;
+        try { for (let i = 0; i < sampleCount; i++) next[i] = finite(name, source[i]); }
+        finally { scratch = next; }
         data.set(next); g.__avChopDirty = true;
       }),
       names: () => life.run(() => [...values.keys()]),
     }),
     onDispose: (fn: () => void) => life.onDispose(fn),
   });
-  return {signature: JSON.stringify([names, sampleCount]), life, host, values, program: {}};
+  return {life, host, program: {}};
 }
 g.__avChopCook = async () => {
   g.__avDone = false; g.__avError = ''; g.__avHasFrame = false;
   try {
-    const signature = JSON.stringify([names, sampleCount]);
     if (!active) {
       active = createGeneration();
       active.program = active.life.run(() => new Function(`${g.__avSource}\n;return {setup:typeof setup==='function'?setup:undefined,onCook:typeof onCook==='function'?onCook:undefined,onPulse:typeof onPulse==='function'?onPulse:undefined};`)());
@@ -98,25 +122,21 @@ g.__avChopCook = async () => {
     try {
       for (const name of pulses) synchronous(current.life.run(() => current.program.onPulse?.(name, current.host)), 'onPulse');
       synchronous(current.life.run(() => current.program.onCook?.(current.host, frame)), 'onCook');
-      snapshot(current);
+      snapshot();
     } catch (error) { current.life.fail(error); throw error; }
   } catch (error) { active?.life.fail(error); g.__avError = message(error); }
   finally { g.__avDone = true; }
 };
-function snapshot(current: Generation) {
-  const output = new Float32Array(names.length * sampleCount);
-  names.forEach((name, index) => {
-    const data = current.values.get(name);
-    if (data) output.set(data.subarray(0, sampleCount), index * sampleCount);
-  });
-  g.__avBytes = new Uint8Array(output.buffer); g.__avHasFrame = true; g.__avChopDirty = false;
+function snapshot() {
+  // Native copies the contiguous channel views before this worker runs another turn.
+  g.__avBytes = bytes; g.__avHasFrame = true; g.__avChopDirty = false;
 }
 // Native worker calls this only between bounded event-loop turns, never inside
 // a synchronous callback or while an async setup/reload is incomplete.
 g.__avChopFlush = () => {
   g.__avHasFrame = false;
-  if (!active || !g.__avDone || active.signature !== JSON.stringify([names, sampleCount])) return;
+  if (!active || !g.__avDone) return;
   if (active.life.error || g.__avBackgroundError) { g.__avError = active.life.error || g.__avBackgroundError; return; }
-  if (g.__avChopDirty) snapshot(active);
+  if (g.__avChopDirty) snapshot();
 };
 g.__avDispose = () => { g.__avDone = false; try { active?.life.dispose(); active = undefined; } finally { g.__avDone = true; } };

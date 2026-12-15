@@ -20,7 +20,7 @@ export interface ChopHost<P extends ParameterDefinitions = ParameterDefinitions>
     names(input?: number): string[];
   };
   readonly outputs: {
-    /** Fixed Output Samples parameter for this generation (default 1). */
+    /** Current Output Samples. Resizing preserves overlapping samples and sketch state. */
     readonly sampleCount: number;
     /** Worker state, visible to get() immediately; TD sees complete callback-turn snapshots. Name must be in the TD Output Channels parameter; finite float32 only. */
     set(name: string, value: number, sample?: number): void;

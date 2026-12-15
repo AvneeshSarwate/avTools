@@ -31,6 +31,7 @@ int main(int argc, char** argv) try {
     f.source=source.c_str(); f.baseDirectory=argv[2];
     std::vector<double> timings;
     for (int j=1;j<=frames;++j) {
+      if(j>1)f.source=nullptr; // TD only sends a bundle on activation.
       AVStats stats{};
       f.frame=f.absFrame=j;
       if (!cook(sketch.get(),&f,&stats,error,sizeof(error)) || *error)

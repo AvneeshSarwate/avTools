@@ -42,8 +42,10 @@ Once activation begins, the old environment stops first. Failed replacement does
 not roll back or automatically retry on every cook. Edit source, Reload, or Reset
 to retry. A compatible native last-output buffer may remain visible, but it is not
 a running old sketch. CHOP schema changes cannot expose an incompatible old buffer.
-Resizing a TOP or changing a CHOP output schema restarts the active source even
-with Automatic Reload off; these are structural changes.
+Resizing a TOP restarts the active source even with Automatic Reload off.
+Changing CHOP output names or length keeps the running program, timers and ports.
+At the next accepted cook, matching channels retain their overlapping samples.
+New channels and additional samples start at zero. Read sampleCount each cook.
 
 Buffered and pre-trigger cooks do not wait for restart. Blocking mode waits for the
 accepted request, including initialization. Real-time timers still run without TD

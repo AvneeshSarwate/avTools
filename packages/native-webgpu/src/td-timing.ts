@@ -6,6 +6,7 @@ const guardGPU: <T extends object>(target: T, handler: ProxyHandler<T>) => T = g
 delete g.__avGuardGPU;
 // Array helpers intentionally update the caller's array in place.
 const mutatesArray=new Set<PropertyKey>(['append','reverse','shorten','splice','arrayCopy','shuffle']);
+const destroyResource=(object:{destroy():void})=>object.destroy();
 const scopes=new Map<number,SketchLifetime>();
 /** Ownership is propagated by V8 through promises; host callbacks capture it too. */
 export class SketchLifetime {
@@ -14,7 +15,22 @@ export class SketchLifetime {
   error='';
   private roots=new Set<timing.CancelablePromiseProxy<any>>();
   private cleanups: (()=>void)[]=[];
-  private resources=new Set<{destroy():void}>();
+  // Keep user callbacks strong, but never make the lifetime registry the
+  // owner of a GPU object. Dawn releases unreachable JS wrappers itself.
+  private owners=new Map<WeakRef<object>,(owner:any)=>void>();
+  private finalizers=new FinalizationRegistry<WeakRef<object>>(ref=>this.owners.delete(ref));
+  private releases=new WeakMap<object,WeakRef<object>>();
+  trackResource<T extends object>(owner:T,release:(owner:T)=>void){
+    const ref=new WeakRef(owner);
+    this.owners.set(ref,release);
+    this.releases.set(owner,ref);
+    this.finalizers.register(owner,ref,ref);
+  }
+  forget(owner:object){
+    const ref=this.releases.get(owner);
+    if(ref){this.finalizers.unregister(ref);this.owners.delete(ref);this.releases.delete(owner);}
+  }
+  alias(proxy:object,target:object){this.raw.set(proxy,target);}
   private shared?:GPUDevice;
   private copyExternal?:GPUQueue['copyExternalImageToTexture'];
   shareDevice(device:GPUDevice,copy:GPUQueue['copyExternalImageToTexture']){
@@ -39,10 +55,6 @@ export class SketchLifetime {
   private disposing=false;
   /** Synchronous, reverse registration order; called before GPU resources expire. */
   onDispose(callback:()=>void){this.run(()=>{if(this.disposing)throw new Error('Sketch cleanup has already started');if(typeof callback!=='function')throw new TypeError('onDispose requires a function');this.cleanups.push(callback);});}
-  trackCleanup(fn:()=>void){
-    this.onDispose(fn);
-    return ()=>{const i=this.cleanups.indexOf(fn);if(i>=0)this.cleanups.splice(i,1)};
-  }
   constructor(){scopes.set(this.id,this);}
   run<T>(fn:()=>T):T {
     if(!this.active)throw new Error('Sketch generation has been disposed');
@@ -75,8 +87,12 @@ export class SketchLifetime {
       try {const result:any=this.run(cleanup);if(result&&typeof result.then==='function'){result.catch(()=>{});throw new Error('onDispose callbacks must be synchronous');}}
       catch(error){console.error('Sketch cleanup failed:',String(error));}
     }
-    for(const resource of this.resources){try{resource.destroy();}catch(error){console.error('GPU cleanup failed:',String(error));}}
-    this.resources.clear();
+    for(const [ref,release] of Array.from(this.owners).reverse()){
+      this.finalizers.unregister(ref);
+      const owner=ref.deref();
+      if(owner)try{release(owner);}catch(error){console.error('GPU cleanup failed:',String(error));}
+    }
+    this.owners.clear();
 
     g.__hostInvalidate(this.id);g.__hostCancelFrames(this.id);this.active=false;scopes.delete(this.id);
   }
@@ -115,8 +131,8 @@ export class SketchLifetime {
         if(!methods.has(key))methods.set(key,(...args:unknown[])=>this.run(()=>{
           if(api==='default'&&mutatesArray.has(key)&&!Array.isArray(object))return Reflect.apply(result,object,args);
           const value:any=Reflect.apply(result,object,args.length&&args.every(v=>typeof v!=='object')?args:args.map(unwrap));
-          if((key==='createBuffer'||key==='createTexture')&&value&&typeof value.destroy==='function')this.resources.add(value);
-          if(key==='destroy'){this.resources.delete(object);}
+          if((key==='createBuffer'||key==='createTexture')&&value&&typeof value.destroy==='function')this.trackResource(value,destroyResource);
+          if(key==='destroy'){this.forget(object);}
           return wrap(value);
         }));
         return methods.get(key);

@@ -785,6 +785,13 @@ class GraphiteCanvas final : public Napi::ObjectWrap<GraphiteCanvas> {
     paint.setAlphaf(v[8]);
     paint.setBlendMode(static_cast<SkBlendMode>(static_cast<int>(v[9])));
     SetEffects(paint,info[4],Canvas());
+    if (info.Length()>5 && info[5].IsArray()) {
+      std::array<float,3> tint;
+      if (!ReadArray(info[5],tint)) return;
+      const float matrix[20]={tint[0],0,0,0,0, 0,tint[1],0,0,0,
+                              0,0,tint[2],0,0, 0,0,0,1,0};
+      paint.setColorFilter(SkColorFilters::Matrix(matrix));
+    }
     const auto sampling = info[3].IsNumber()?Sampling(info[3].As<Napi::Number>().FloatValue()):Sampling(0);
     CompositeDraw(Canvas(),paint,[&](const SkPaint& ink){
       Canvas()->drawImageRect(image,SkRect::MakeXYWH(v[0],v[1],v[2],v[3]),

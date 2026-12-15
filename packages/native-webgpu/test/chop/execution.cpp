@@ -65,6 +65,27 @@ int main(int argc,char** argv){try{
   f.source="function onCook(){let t=performance.now();while(performance.now()-t<50){}}";run(false);pause(5);
   std::vector<const char*> pulses(256,"1");f.pulses=pulses.data();f.pulseCount=256;run(false);pulse="2";f.pulses=&pulse;f.pulseCount=1;
   run(false);check(std::string(error).find("queue full")!=std::string::npos,"Pulse overflow not reported");f.pulseCount=0;await(d.submitted);
+  // Output resizing must preserve JS state, without reinstalling the bundle.
+  {
+    const char* layout[]={"out","pair"};
+    float result[12]{};
+    f={};f.rate=60;f.names=layout;f.output=result;f.outputCount=2;f.outputSamples=2;
+    std::string large="let tick=0;function setup(h){h.outputs.set('pair',42)}"
+      "function onCook(h){h.outputs.set('out',++tick);h.outputs.set('out',h.outputs.sampleCount,1)}//";
+    large.append(5000000,'x');
+    f.source=large.c_str();
+    check(run(true)&&result[0]==1&&result[2]==42,"Initial layout");
+    const auto generation=d.generation;
+    f.source=nullptr;
+    for(int i=0;i<100;i++){
+      f.outputSamples=i%2?2:6;
+      check(run(true)&&d.generation==generation&&result[0]==i+2&&result[1]==f.outputSamples&&
+            result[f.outputSamples]==42,"Resizing reset state or lost channel values");
+    }
+    f.reset=1;
+    check(run(true)&&result[0]==1&&d.generation>generation,"Explicit reset failed");
+    f.reset=0;f.source=nullptr;
+  }
   destroy(s);
   std::cout<<"PASS buffered init, fresh blocking, mode-state continuity, bounded coalescing, pulse FIFO, elapsed time, timer snapshots, schema isolation, timeout/reset, overflow\n";
   if(argc>3&&std::string(argv[3])=="soak"){

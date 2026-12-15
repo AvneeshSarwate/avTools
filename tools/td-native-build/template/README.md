@@ -296,7 +296,7 @@ start index is zero; this is a fixed-size output buffer, not CHOP time slicing.
 
 | Member | Behavior |
 | --- | --- |
-| `host.outputs.sampleCount` | Configured samples per channel for this activation |
+| `host.outputs.sampleCount` | Current samples per channel. Resizing preserves matching values and starts new samples at zero. |
 | `host.outputs.set(name, value, sample = 0)` | Write one sample of a configured channel |
 | `host.outputs.get(name, sample = 0)` | Read persistent worker state immediately; missing data gives `0` |
 | `host.outputs.setSamples(name, values)` | Copy exactly `sampleCount` finite numbers from an array-like object |
@@ -904,8 +904,10 @@ A previously completed output may remain visible, which does not mean the old
 script is still running. Pending actions need a normal TD cook to take effect.
 
 Every activation creates a fresh isolate: module variables, globals, timers,
-promises, listeners and sockets start over. TOP resize and CHOP output-schema
-changes also restart the active source. A TOP recreates its device and renderer.
+promises, listeners and sockets start over. Resizing a TOP restarts the active
+source and recreates its device and renderer. Changing Output Channels or Output
+Samples on a CHOP keeps the script running. Read host.outputs.sampleCount each
+cook so your loops follow the current size.
 There is no state-preserving hot module replacement or serialization of live JS
 state into the `.toe`. Source/config/assets must travel with the saved project.
 

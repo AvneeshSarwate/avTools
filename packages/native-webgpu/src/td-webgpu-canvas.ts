@@ -42,7 +42,7 @@ export function installWebGPUCanvas(gpu: GPU, life: SketchLifetime, width: numbe
       },
     }),
   });
-  const contexts = new Map<Canvas, CanvasContext>();
+  const contexts = new WeakMap<Canvas, CanvasContext>();
   let firstUsed: Canvas | undefined;
   let attached: Canvas | undefined;
 
@@ -164,7 +164,7 @@ export function installWebGPUCanvas(gpu: GPU, life: SketchLifetime, width: numbe
   } | undefined;
 
   life.onDispose(() => {
-    for (const context of contexts.values()) context.unconfigure();
+    attached = firstUsed = undefined;
     blit?.texture.destroy();
   });
 

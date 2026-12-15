@@ -51,6 +51,11 @@ function native(name, body, frames = 3, base = resources) {
   const ms = Number(run(probe, [runtime, base, String(frames), file]));
   return { ms, pixels: readFileSync(file + '.rgba') };
 }
+if (process.argv.includes('--gc')) {
+  native('gc',readFileSync('test/td-p5/gc.js','utf8'),120);
+  console.log('Dropped layers, canvas contexts, patterns and GPU handles collected');
+  process.exit(0);
+}
 if (process.argv.includes('--audit')) {
   const { coverage } = await import('./audit.mjs');
   native(

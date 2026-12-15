@@ -1,4 +1,5 @@
 #pragma once
+#include "SourceActivation.h"
 #include "../embedded/Platform.h"
 #include "TDParameters.h"
 #include <filesystem>
@@ -34,26 +35,26 @@ class NativeBuild {
 #undef LOAD
     }
   };
-  API* api=nullptr;void* subscription=nullptr;void* fileWatch=nullptr;std::string fileKey,fileCode,fileError;std::string key,code,state,detail,setupError;
+  API* api=nullptr;void* subscription=nullptr;void* fileWatch=nullptr;Bundle code,fileCode;std::string fileKey,fileError,key,state,detail,setupError;
  public:
   ~NativeBuild(){clear();clearFile();}
   void clearFile(){if(fileWatch)api->file_destroy(fileWatch);fileWatch=nullptr;fileKey.clear();fileCode.clear();fileError.clear();}
   void clear(){if(subscription)api->destroy(subscription);subscription=nullptr;key.clear();code.clear();state.clear();detail.clear();}
-  std::string read(const std::string& resources,const char* project,const char* entry,bool automatic){
+  Bundle read(const std::string& resources,const char* project,const char* entry,bool automatic){
     clearFile();
     const auto path=std::filesystem::absolute(project).lexically_normal().generic_string();
     const std::string next=path+"\n"+(entry?entry:"")+"\n"+(automatic?"1":"0");
     if(key!=next){clear();if(!api){static API shared(resources);api=&shared;}subscription=api->subscribe(path.c_str(),entry?entry:"",automatic);if(!subscription)throw std::runtime_error("Cannot subscribe to Project Directory; check the directory and filesystem access");key=next;}
-    if(api->poll(subscription)){code=api->source(subscription);state=api->status(subscription);detail=api->message(subscription);}
+    if(api->poll(subscription)){code.update(api->source(subscription));state=api->status(subscription);detail=api->message(subscription);}
     return code;
   }
-  std::string readTyped(const std::string& resources,const char* file,const char* target,bool automatic,TD::OP_Context* context){
+  Bundle readTyped(const std::string& resources,const char* file,const char* target,bool automatic,TD::OP_Context* context){
     clearFile();
     // Resolve via TD only when the parameter changes. Keep the subscription stable
     // while an editor temporarily removes a relative entry during atomic saves.
     const std::string next="typescript\n"+std::string(file)+"\n"+target+"\n"+(automatic?"1":"0");
     if(key!=next){TDParameters pars(context);const auto path=std::filesystem::absolute(pars.path("Typescript")).lexically_normal().generic_string();clear();if(!api){static API shared(resources);api=&shared;}subscription=api->subscribe_file(path.c_str(),target,automatic);if(!subscription)throw std::runtime_error("Cannot build TypeScript File: choose a .ts file with an enclosing tsconfig.json (or create a template first)");key=next;}
-    if(api->poll(subscription)){code=api->source(subscription);state=api->status(subscription);detail=api->message(subscription);}
+    if(api->poll(subscription)){code.update(api->source(subscription));state=api->status(subscription);detail=api->message(subscription);}
     return code;
   }
   void createTemplate(const std::string& resources,TD::OP_Context* context,bool chop){
@@ -78,10 +79,10 @@ class NativeBuild {
   const std::string& status()const{return state;}
   const std::string& message()const{return setupError.empty()?detail:setupError;}
   std::string warning()const{return !setupError.empty()?setupError:!fileError.empty()?fileError:state=="error"?detail:"";}
-  std::string readFile(const std::string& resources,const char* path){
+  Bundle readFile(const std::string& resources,const char* path){
     clear();const auto next=std::filesystem::absolute(path).lexically_normal().generic_string();
     if(next!=fileKey){clearFile();if(!api){static API shared(resources);api=&shared;}fileWatch=api->file_create(next.c_str());if(!fileWatch)throw std::runtime_error("Cannot watch Source File directory");fileKey=next;}
-    if(api->file_poll(fileWatch)){fileCode=api->file_source(fileWatch);fileError=api->file_error(fileWatch);}
+    if(api->file_poll(fileWatch)){fileCode.update(api->file_source(fileWatch));fileError=api->file_error(fileWatch);}
     return fileCode;
   }
   template<class Manager> static void parameters(Manager* manager){

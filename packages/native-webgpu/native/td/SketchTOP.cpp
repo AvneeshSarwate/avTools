@@ -28,13 +28,13 @@ const std::string& resources(){static const std::string path=avtools::platform::
 class SketchTOP final:public TOP_CPlusPlusBase {
   struct Channel {std::string name;std::vector<float> samples;};
   struct Job {
-    AVFrame frame{};std::string baseDirectory,source,syphonName,eventName,error,parameterValues;
+    AVFrame frame{};Bundle source;std::string baseDirectory,syphonName,eventName,error,parameterValues;
     std::vector<Channel> channels;std::vector<OP_SmartRef<OP_TOPDownloadResult>> downloads;
     std::vector<std::string> events;AVStats stats{};OP_SmartRef<TOP_Buffer> buffer;
     double inputDownloadMs=0,workerMs=0;int ready=0;
     int64_t startNs=0,endNs=0;
   };
-  TOP_Context* context;AVSketch* runtime=nullptr;NativeBuild nativeBuild;Logging logging;SourceActivation activation;DeclaredParameters declared;std::string selectionError;
+  TOP_Context* context;AVSketch* runtime=nullptr;NativeBuild nativeBuild;Bundle datCode;Logging logging;SourceActivation activation;DeclaredParameters declared;std::string selectionError;
   // Only the short ownership exchanges take this lock. GPU waits and buffer
   // allocation happen on workers, never while holding it.
   std::mutex mutex;std::condition_variable completionCV;bool busy=false;std::unique_ptr<Job> pending,completed,fallback;
@@ -48,7 +48,7 @@ class SketchTOP final:public TOP_CPlusPlusBase {
   void render(Job& job){
     const auto start=Clock::now();job.startNs=std::chrono::duration_cast<std::chrono::nanoseconds>(start.time_since_epoch()).count();
     try {
-      auto& frame=job.frame;frame.baseDirectory=job.baseDirectory.c_str();frame.source=job.source.c_str();frame.parametersJSON=job.parameterValues.c_str();frame.syphonName=job.syphonName.c_str();
+      auto& frame=job.frame;frame.baseDirectory=job.baseDirectory.c_str();frame.source=frame.reset?job.source.text().c_str():nullptr;frame.parametersJSON=job.parameterValues.c_str();frame.syphonName=job.syphonName.c_str();
       std::vector<const char*> pulses;for(auto& name:job.events)pulses.push_back(name.c_str());frame.pulses=pulses.data();frame.pulseCount=uint32_t(pulses.size());
       std::vector<AVChannel> channels;
       for(const auto& channel:job.channels)channels.push_back({channel.name.c_str(),channel.samples.data(),static_cast<uint32_t>(channel.samples.size())});
@@ -104,13 +104,13 @@ class SketchTOP final:public TOP_CPlusPlusBase {
       // Build controls must take effect even on a collection-only cook or while
       // the rendering worker is busy (including a parameter edit while paused).
       const char* typescript=inputs->getParString("Typescript");
-      const char* project=inputs->getParString("Projectdir");std::string builtSource,identity;
+      const char* project=inputs->getParString("Projectdir");Bundle builtSource;std::string identity;
       selectionError.clear();try{
       if(typescript&&*typescript){identity="ts:"+std::string(typescript);builtSource=nativeBuild.readTyped(resources(),typescript,"top",inputs->getParInt("Autobuild")!=0,opContext);}
       else if(project&&*project){identity="project:"+std::string(project)+":"+inputs->getParString("Entry");builtSource=nativeBuild.read(resources(),project,inputs->getParString("Entry"),inputs->getParInt("Autobuild")!=0);}
       else {
         nativeBuild.clear();
-        if(const auto* dat=inputs->getParDAT("Sketch")){identity="dat:"+std::string(inputs->getParString("Sketch"));nativeBuild.clearFile();if(dat->isTable)throw std::runtime_error("Sketch must reference a Text DAT");if(dat->numRows&&dat->numCols)builtSource=dat->getCell(0,0);}
+        if(const auto* dat=inputs->getParDAT("Sketch")){identity="dat:"+std::string(inputs->getParString("Sketch"));nativeBuild.clearFile();if(dat->isTable)throw std::runtime_error("Sketch must reference a Text DAT");if(dat->numRows&&dat->numCols){datCode.update(dat->getCell(0,0));builtSource=datCode;}}
         else {const char* path=inputs->getParString("Sourcefile");if(path&&*path){identity="file:"+std::string(path);builtSource=nativeBuild.readFile(resources(),path);}}
       }
       }catch(const std::exception& e){selectionError=e.what();}

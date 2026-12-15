@@ -41,13 +41,16 @@ class DeclaredParameters {
   bool pulse(const char* name)const{for(const auto& p:parameters)if(p.name==name&&p.type=="pulse")return true;return false;}
   // Returns false while deferred reinit is pending. Invalid metadata continues
   // the previously active source and reports a warning, without changing its UI.
+  Bundle checkedSource;
   bool prepare(SourceActivation& activation,SourceActivation::Choice& choice){
     if(scheduled)return false;
     // A saved schema must survive startup while its source is unavailable.
     // Empty source is not an accepted script declaring an empty UI.
     if(choice.version.code.empty())return true;
+    if(checkedSource==choice.version.code && error.empty())return true;
+    checkedSource=choice.version.code;
     static const std::string prefix="// avtools-parameters-v1:";
-    const auto& source=choice.version.code;
+    const auto& source=choice.version.code.text();
     auto metadata=source.rfind(prefix,0)==0?source.substr(prefix.size(),source.find('\n')-prefix.size()):"{}";
     if(metadata!=checked){
       checked=metadata;error.clear();

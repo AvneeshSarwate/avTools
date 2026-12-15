@@ -1,5 +1,5 @@
 import { ColorRenderer, css } from './td-p5-color.ts';
-import { canvas2DBinding } from './td-canvas2d.ts';
+import { beforeTextureWrite, canvas2DBinding } from './td-canvas2d.ts';
 import type { SketchLifetime } from './td-timing.ts';
 
 type Surface = ReturnType<ReturnType<typeof canvas2DBinding>>;
@@ -86,6 +86,7 @@ export class ShapeRenderer extends ColorRenderer {
   private submitBatch() {
     if (this._batches.length || this._clearRequested || !this._hasRenderedFrame) {
       const shape = this._shape;
+      beforeTextureWrite(this.outputTexture);
       super.endFrame();
       super.beginFrame();
       this._shape = shape;
@@ -215,6 +216,7 @@ export class ShapeRenderer extends ColorRenderer {
     return this.publicContext;
   }
   protected replaceTarget(texture: GPUTexture) {
+    beforeTextureWrite(this.outputTexture);
     this.surface?.dispose();
     this.surface = undefined;
     this.ctx = undefined;
@@ -261,6 +263,7 @@ export class ShapeRenderer extends ColorRenderer {
   dispose() {
     if (this.closed) return;
     this.closed = true;
+    beforeTextureWrite(this.outputTexture);
     this.surface?.dispose();
     this.faces.clear();
     super.dispose();

@@ -97,6 +97,8 @@ Each run bundles the current TypeScript directly.
   `npx playwright install chromium` or set `CHROMIUM_PATH`.
 - `npm run test:td:p5 -- --stress` reloads six sketches and checks font bounds,
   word wrapping, transforms and 120 layer resize, texture copy and removal cycles.
+- `npm run test:td:p5 -- --gc` checks that dropped graphics objects become
+  collectible during one activation under allocation pressure.
 - `npm run test:td:p5 -- --audit` compares the installed p5 browser methods with
   the SDK declarations, checks the matching methods in V8 and saves the inventory
   to `build/td-p5-check/audit.json`. Browser function lengths omit optional and

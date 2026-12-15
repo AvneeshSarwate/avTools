@@ -19,8 +19,8 @@ using namespace TD;
 namespace {
 using Clock=std::chrono::steady_clock;
 const std::string& resources(){static const std::string path=avtools::platform::pluginResources(reinterpret_cast<const void*>(&resources)).generic_string();return path;}
-std::vector<std::string> channelNames(const OP_Inputs* inputs){
-  std::istringstream stream(inputs->getParString("Outputchannels"));std::vector<std::string> names;std::set<std::string> seen;std::string name;
+std::vector<std::string> parseNames(const std::string& raw){
+  std::istringstream stream(raw);std::vector<std::string> names;std::set<std::string> seen;std::string name;
   while(stream>>name){
     if(name.size()>128||!(std::isalpha(static_cast<unsigned char>(name[0]))||name[0]=='_')||!std::all_of(name.begin(),name.end(),[](unsigned char c){return std::isalnum(c)||c=='_';})||!seen.insert(name).second)throw std::runtime_error("Output Channels must be unique identifiers separated by spaces");
     names.push_back(name);if(names.size()>1024)throw std::runtime_error("Maximum 1024 output channels");
@@ -28,7 +28,14 @@ std::vector<std::string> channelNames(const OP_Inputs* inputs){
   if(names.empty())throw std::runtime_error("Set at least one Output Channel");return names;
 }
 class SketchCHOP final:public CHOP_CPlusPlusBase {
-  AVSketch* runtime=nullptr;NativeBuild nativeBuild;Logging logging;SourceActivation activation;DeclaredParameters declared;std::string selectionError;AVStats stats{};std::string error,warning;bool reset=false;std::vector<std::string> pulses;TD::OP_Context* context;AVChopDiagnostics diagnostics{};uint64_t localPulseOverflows=0;std::vector<float> values;
+  std::string lastNames;
+  std::vector<std::string> parsed;
+  const std::vector<std::string>& channelNames(const OP_Inputs* inputs){
+    const char* raw=inputs->getParString("Outputchannels");
+    if(parsed.empty()||lastNames!=raw){parsed=parseNames(raw);lastNames=raw;}
+    return parsed;
+  }
+  AVSketch* runtime=nullptr;NativeBuild nativeBuild;Bundle datCode;Logging logging;SourceActivation activation;DeclaredParameters declared;std::string selectionError;AVStats stats{};std::string error,warning;bool reset=false;std::vector<std::string> pulses;TD::OP_Context* context;AVChopDiagnostics diagnostics{};uint64_t localPulseOverflows=0;std::vector<float> values;
   double cookMs=0,outputFrame=-1;
  public:
   explicit SketchCHOP(const OP_NodeInfo* info):declared(info->context,info->opId,resources()),context(info->context){declared.restore(activation,pulses);}
@@ -39,7 +46,7 @@ class SketchCHOP final:public CHOP_CPlusPlusBase {
     try{info->numChannels=int(channelNames(inputs).size());if(size_t(info->numChannels)*info->numSamples>1048576)throw std::runtime_error("Maximum 1M total output samples");}catch(const std::exception& e){error=e.what();info->numChannels=1;info->numSamples=1;}return true;
   }
   void getChannelName(int32_t index,OP_String* name,const OP_Inputs* inputs,void*)override{
-    try{auto names=channelNames(inputs);name->setString(index>=0&&size_t(index)<names.size()?names[index].c_str():"out");}catch(...){name->setString("out");}
+    try{const auto& names=channelNames(inputs);name->setString(index>=0&&size_t(index)<names.size()?names[index].c_str():"out");}catch(...){name->setString("out");}
   }
   void execute(CHOP_Output* output,const OP_Inputs* inputs,void*)override{
     declared.midi(runtime,inputs);
@@ -49,15 +56,15 @@ class SketchCHOP final:public CHOP_CPlusPlusBase {
     auto retain=[&](){for(int c=0;c<output->numChannels;c++)for(int n=0;n<output->numSamples;n++){size_t i=size_t(c)*output->numSamples+n;output->channels[c][n]=i<values.size()?values[i]:0.f;}};
     outputFrame=-1;warning.clear();
     try{
-      auto names=channelNames(inputs);
+      const auto& names=channelNames(inputs);
       if(size_t(inputs->getParInt("Outputsamples"))*names.size()>1048576||output->numSamples<1||size_t(output->numChannels)!=names.size()||size_t(output->numSamples)*names.size()>1048576)throw std::runtime_error("Maximum 1M total output samples");
-      std::string source,identity;
+      Bundle source;std::string identity;
       const char* typescript=inputs->getParString("Typescript");
       const char* project=inputs->getParString("Projectdir");if((!project||!*project)&&(!typescript||!*typescript))nativeBuild.clear();
       selectionError.clear();try{
       if(typescript&&*typescript){identity="ts:"+std::string(typescript);source=nativeBuild.readTyped(resources(),typescript,"chop",inputs->getParInt("Autobuild")!=0,context);}
       else if(project&&*project){identity="project:"+std::string(project)+":"+inputs->getParString("Entry");source=nativeBuild.read(resources(),project,inputs->getParString("Entry"),inputs->getParInt("Autobuild")!=0);}
-      else if(const auto* dat=inputs->getParDAT("Sketch")){identity="dat:"+std::string(inputs->getParString("Sketch"));nativeBuild.clearFile();if(dat->isTable)throw std::runtime_error("Sketch must be a Text DAT");if(dat->numRows&&dat->numCols)source=dat->getCell(0,0);}
+      else if(const auto* dat=inputs->getParDAT("Sketch")){identity="dat:"+std::string(inputs->getParString("Sketch"));nativeBuild.clearFile();if(dat->isTable)throw std::runtime_error("Sketch must be a Text DAT");if(dat->numRows&&dat->numCols){datCode.update(dat->getCell(0,0));source=datCode;}}
       else{const char* file=inputs->getParString("Sourcefile");if(file&&*file){identity="file:"+std::string(file);source=nativeBuild.readFile(resources(),file);}}
       }catch(const std::exception& e){selectionError=e.what();}
       activation.observe(identity,source,inputs->getParInt("Autoreload")!=0,[&]{return TDParameters(context).scriptDirectory(identity);});
@@ -77,7 +84,7 @@ class SketchCHOP final:public CHOP_CPlusPlusBase {
       std::vector<const char*> outputNames;for(auto& name:names)outputNames.push_back(name.c_str());
       values.resize(names.size()*output->numSamples);std::vector<const char*> events;for(auto& name:pulses)events.push_back(name.c_str());
       const auto* time=inputs->getTimeInfo();
-      AVChopFrame frame{source.c_str(),uint32_t(reset),time->frame,time->rate,time->deltaMS/1000,double(time->absFrame),channels.data(),uint32_t(channels.size()),outputNames.data(),uint32_t(names.size()),values.data(),events.data(),uint32_t(events.size()),uint32_t(output->numSamples),parameterValues.c_str(),choice.version.baseDirectory.c_str()};
+      AVChopFrame frame{reset?source.text().c_str():nullptr,uint32_t(reset),time->frame,time->rate,time->deltaMS/1000,double(time->absFrame),channels.data(),uint32_t(channels.size()),outputNames.data(),uint32_t(names.size()),values.data(),events.data(),uint32_t(events.size()),uint32_t(output->numSamples),parameterValues.c_str(),choice.version.baseDirectory.c_str()};
       const auto priorRequest=diagnostics.submitted;
       const int ready=avChopExecute(runtime,&frame,inputs->getParInt("Samecook")!=0,&stats,&diagnostics,detail,sizeof(detail));if(diagnostics.submitted>priorRequest){activation.accepted(choice);reset=false;pulses.clear();}error=(!ready&&inputs->getParInt("Samecook"))?detail:"";warning=error.empty()?detail:"";
       if(ready){for(size_t i=0;i<names.size();i++)std::copy_n(values.data()+i*output->numSamples,output->numSamples,output->channels[i]);outputFrame=diagnostics.sourceFrame;}

@@ -11,6 +11,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+// A null frame source reuses the last submitted program. Supply source on first use and reload.
 // All caller pointers are borrowed only for the synchronous call. No C++ ABI crosses this boundary.
 typedef struct AVSketch AVSketch;
 // MIDI selection control updates coalesce independently of frame submissions.

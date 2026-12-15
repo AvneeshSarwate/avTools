@@ -386,6 +386,74 @@ std::string Runtime::value(const char* name) {
   if(!context->Global()->Get(context,str(isolate_,name)).ToLocal(&result)) return "";
   v8::String::Utf8Value text(isolate_,result); return *text?*text:"";
 }
+// Owned frame snapshots. No generated scripts or text serialization of frame data.
+// JS may retain channel samples beyond this call, so never alias TD buffers.
+bool Runtime::setFrame(const AVFrame* top,const AVChopFrame* chop) {
+  owner();
+  v8::Isolate::Scope scope(isolate_);
+  v8::HandleScope handles(isolate_);
+  auto c=context_.Get(isolate_);
+  v8::Context::Scope current(c);
+  v8::TryCatch catcher(isolate_);
+  auto frame=v8::Object::New(isolate_);
+  auto put=[&](v8::Local<v8::Object> obj,const char* key,v8::Local<v8::Value> v){
+    if(!obj->CreateDataProperty(c,str(isolate_,key),v).FromMaybe(false))
+      throw std::runtime_error("Cannot install frame property");
+  };
+  auto push=[&](v8::Local<v8::Array> a,uint32_t index,v8::Local<v8::Value> v){
+    if(!a->CreateDataProperty(c,index,v).FromMaybe(false))throw std::runtime_error("Invalid frame array");
+  };
+  auto num=[&](double value){return v8::Number::New(isolate_,value);};
+  auto bytes=[&](const void* src,size_t size){
+    auto buffer=v8::ArrayBuffer::New(isolate_,size);
+    if(size)std::memcpy(buffer->GetBackingStore()->Data(),src,size);
+    return buffer;
+  };
+  auto strings=[&](const char* const* items,uint32_t n){
+    auto a=v8::Array::New(isolate_,n);
+    for(uint32_t i=0;i<n;i++)push(a,i,str(isolate_,items[i]));
+    return a;
+  };
+  auto common=[&](const auto& f){
+    put(frame,"frame",num(f.frame));put(frame,"rate",num(f.rate));
+    put(frame,"deltaSeconds",num(f.deltaSeconds));put(frame,"absFrame",num(f.absFrame));
+    put(frame,"reset",num(f.reset));
+    put(frame,"pulses",strings(f.pulses,f.pulseCount));
+    put(frame,"parameters",str(isolate_,f.parametersJSON?f.parametersJSON:"{}"));
+    put(c->Global(),"__avBaseDirectory",str(isolate_,f.baseDirectory?f.baseDirectory:""));
+  };
+  auto channels=v8::Array::New(isolate_,top?top->channelCount:chop->channelCount);
+  for(uint32_t i=0;i<(top?top->channelCount:chop->channelCount);++i){
+    const AVChannel& ch=top?top->channels[i]:chop->channels[i].channel;
+    auto entry=v8::Object::New(isolate_);
+    put(entry,"name",str(isolate_,ch.name));
+    if(chop)put(entry,"input",num(chop->channels[i].input));
+    put(entry,"samples",v8::Float32Array::New(bytes(ch.samples,size_t(ch.count)*sizeof(float)),0,ch.count));
+    push(channels,i,entry);
+  }
+  put(frame,"channels",channels);
+  if(top){
+    common(*top);
+    put(frame,"width",num(top->width));put(frame,"height",num(top->height));
+    put(frame,"sampleRate",num(top->sampleRate));put(frame,"startIndex",num(top->startIndex));
+    put(frame,"syphonOnly",num(top->syphonOnly));
+    put(c->Global(),"__avSyphonName",str(isolate_,top->syphonName?top->syphonName:""));
+    auto images=v8::Array::New(isolate_,top->imageCount);
+    for(uint32_t i=0;i<top->imageCount;i++){
+      const auto& image=top->images[i];auto item=v8::Object::New(isolate_);
+      put(item,"width",num(image.width));put(item,"height",num(image.height));
+      const auto size=size_t(image.width)*image.height*4;
+      put(item,"pixels",v8::Uint8Array::New(bytes(image.pixels,size),0,size));push(images,i,item);
+    }
+    put(frame,"images",images);
+  }else{
+    common(*chop);
+    put(frame,"names",strings(chop->names,chop->outputCount));
+    put(frame,"outputSamples",num(std::max(1u,chop->outputSamples)));
+  }
+  put(c->Global(),"__avFrame",frame);
+  return caught(catcher);
+}
 bool Runtime::setString(const char* name,const std::string& value) {
   owner(); v8::Isolate::Scope scope(isolate_); v8::HandleScope handles(isolate_); auto c=context_.Get(isolate_); v8::Context::Scope current(c); v8::TryCatch catcher(isolate_);
   auto text=v8::String::NewFromUtf8(isolate_,value.data(),v8::NewStringType::kNormal,static_cast<int>(value.size())).ToLocalChecked();

@@ -28,6 +28,7 @@ export class LocalFont {
     }
   }
 }
+function disposeLayer(layer:TOPRenderer){layer.dispose();}
 export class TOPRenderer extends ShapeRenderer {
   private unregister?: () => void;
   private validateSize(w: number, h: number) {
@@ -46,7 +47,8 @@ export class TOPRenderer extends ShapeRenderer {
   private layer(w: number, h: number) {
     this.validateSize(w, h);
     const layer = new TOPRenderer(this.device, w, h, this.services, true);
-    layer.unregister = this.services.life.trackCleanup(() => layer.dispose());
+    this.services.life.trackResource(layer,disposeLayer);
+    layer.unregister = () => this.services.life.forget(layer);
     return layer;
   }
   createGraphics(w: number, h: number, mode = this.P2D) {
@@ -326,23 +328,10 @@ export class TOPRenderer extends ShapeRenderer {
         c.translate(0, 2 * y + h);
         c.scale(1, -1);
       }
-      if (r === 1 && g === 1 && b === 1) c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-      else {
-        const buffer = this.layer(src.width, src.height);
-        try {
-          const t = buffer.drawingContext;
-          t.drawImage(img, 0, 0);
-          t.globalCompositeOperation = 'multiply';
-          t.fillStyle = 'rgb(' + r * 255 + ',' + g * 255 + ',' + b * 255 + ')';
-          t.fillRect(0, 0, src.width, src.height);
-          t.globalCompositeOperation = 'destination-in';
-          t.drawImage(img, 0, 0);
-          c.drawImage(buffer, sx, sy, sw, sh, x, y, w, h);
-          this.flush();
-        } finally {
-          buffer.remove();
-        }
-      }
+      // Apply tint in the image paint, without a full-sized temporary layer.
+      if (r !== 1 || g !== 1 || b !== 1) c._tint = [r, g, b];
+      try { c.drawImage(img, sx, sy, sw, sh, x, y, w, h); }
+      finally { c._tint = undefined; }
     } finally {
       c.restore();
     }

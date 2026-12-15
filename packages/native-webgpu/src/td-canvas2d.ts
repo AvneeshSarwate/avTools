@@ -31,7 +31,7 @@ interface GraphiteSurface {
   isPointInStroke(x:number,y:number,style:StrokeStyle):boolean;
   readPixels(x:number,y:number,w:number,h:number):Uint8Array;
   writePixels(x:number,y:number,w:number,h:number,data:Uint8Array):void;
-  drawImage(texture:GPUTexture,args:number[],premultiplied:boolean,sampling:number,effects:Effects):void;
+  drawImage(texture:GPUTexture,args:number[],premultiplied:boolean,sampling:number,effects:Effects,tint?:number[]):void;
   addFont(name:string,bytes:Uint8Array):void;
   measureText(text:string,font:TextStyle):TextMetrics|undefined;
   drawText(text:string,font:TextStyle,position:number[],paint:Paint|StrokeStyle,stroke:boolean):void;
@@ -133,6 +133,19 @@ function deviceState(device:GPUDevice){
   device.lost.then(()=>{state.lost=true});
   return state;
 }
+function disposeCanvas(canvas:{dispose():void}){canvas.dispose();}
+function destroyTexture(texture:GPUTexture){texture.destroy();}
+
+// Mutable drawImage sources stay valid until a conflicting write. Multiple
+// draws from the same unchanged layer can share one Graphite recording.
+const readers=new WeakMap<GPUTexture,Set<WeakRef<()=>void>>>();
+export function beforeTextureWrite(texture:GPUTexture){
+  const pending=readers.get(texture);
+  if(!pending)return;
+  readers.delete(texture);
+  for(const ref of pending)ref.deref()?.();
+}
+
 export function canvas2DBinding(
   device:GPUDevice, life:SketchLifetime, Surface:GraphiteConstructor,
   defaultWidth?:number, defaultHeight?:number, borrowed?:GPUTexture,owner?:{readonly width:number;readonly height:number;flush():GPUTexture},
@@ -150,8 +163,29 @@ export function canvas2DBinding(
     let surface:GraphiteSurface;
     try{surface=new Surface(device,texture,!!borrowed);}catch(error){if(!borrowed)texture.destroy();throw error;}
     let closed=false;
-    const dispose=()=>{if(!closed){closed=true;unregister();surface.dispose();if(!borrowed)texture.destroy();}};
-    const unregister=life.trackCleanup(dispose);
+    const sources=new Set<GPUTexture>();
+    const detach=()=>{
+      for(const input of sources)readers.get(input)?.delete(reader);
+      sources.clear();
+    };
+    let dirty=true;
+    const flush=()=>{
+      if(closed)throw Error('Disposed canvas');
+      if(!dirty)return;
+      detach();
+      surface.flush();
+      dirty=false;
+    };
+    const reader=new WeakRef(flush);
+    const dispose=()=>{
+      if(closed)return;
+      detach();
+      beforeTextureWrite(texture);
+      closed=true;
+      life.forget(canvas);
+      surface.dispose();
+      if(!borrowed)texture.destroy();
+    };
     const parseColor=(text:string)=>parseCanvasColor(text,value=>Surface.namedColor(value));
     const initialState=()=>({fillStyle:'#000000' as Style,argb:0xff000000,strokeStyle:'#000000' as Style,strokeArgb:0xff000000,
       alpha:1,matrix:identity,lineWidth:1,lineCap:0,lineJoin:0,miterLimit:10,
@@ -323,7 +357,7 @@ export function canvas2DBinding(
           encoder.copyTextureToTexture({texture},{texture:snapshot},size);
           device.queue.submit([encoder.finish()]);
         } catch(error){snapshot.destroy();throw error;}
-        life.onDispose(()=>snapshot.destroy());
+        life.trackResource(snapshot,destroyTexture);
         return new CanvasPattern(snapshot,premultiplied,repetition==='repeat'||repetition==='repeat-x',
           repetition==='repeat'||repetition==='repeat-y');
       },
@@ -447,6 +481,7 @@ export function canvas2DBinding(
         }
         surface.writePixels(x+left,y+top,right-left,bottom-top,bytes);
       },
+      _tint:undefined as number[]|undefined,
       drawImage(source:ImageSource,...args:[number,number]|[number,number,number,number]|
         [number,number,number,number,number,number,number,number]){
         const {texture:sourceTexture,premultiplied}=imageSource(source);
@@ -463,18 +498,32 @@ export function canvas2DBinding(
         surface.drawImage(sourceTexture,[left,top,right-left,bottom-top,
           dx+(left-sx)*dw/sw,dy+(top-sy)*dh/sh,(right-left)*dw/sw,(bottom-top)*dh/sh,state.alpha,
           composites[state.composite]],
-        premultiplied,sampling(),effects());
-        // A mutable canvas can be repainted or removed by the next statement.
-        // Submit the consumer before another producer can change its texture.
-        if('flush' in source)surface.flush();
+        premultiplied,sampling(),effects(),context._tint);
+        if('flush' in source && sourceTexture!==texture){
+          let pending=readers.get(sourceTexture);
+          if(!pending)readers.set(sourceTexture,pending=new Set());
+          pending.add(reader);
+          sources.add(sourceTexture);
+        }
       },
     };
+    // Drain dependent canvases before the first mutation, including self-copies.
+    for(const key of ['reset','clearRect','fillRect','strokeRect','fill','stroke','drawImage','fillText','strokeText','putImageData'] as const){
+      const paint=context[key];
+      Object.defineProperty(context,key,{configurable:true,writable:true,value:(...args:unknown[])=>{
+        beforeTextureWrite(texture);
+        dirty=true;
+        try{return Reflect.apply(paint,context,args);}
+        finally{dirty=true;}
+      }});
+    }
     const canvas={
       dispose, addFont(name:string,bytes:Uint8Array){surface.addFont(name,bytes);},
       width,height,
       getContext(kind:string){return kind==='2d'?context:null;},
-      flush(){surface.flush();return texture;},
+      flush(){flush();return texture;},
     };
+    life.trackResource(canvas,disposeCanvas);
     return borrowed?canvas:life.guard(canvas);
   });
 }
@@ -489,7 +538,7 @@ export function canvasImageDecoder(device:GPUDevice,life:SketchLifetime,Surface:
       usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.COPY_SRC});
     try{device.queue.writeTexture({texture},bytes,{bytesPerRow:width*4},[width,height]);}
     catch(error){texture.destroy();throw error;}
-    if(!temporary)life.onDispose(()=>texture.destroy());
+    if(!temporary)life.trackResource(texture,destroyTexture);
     return life.guard({texture,width,height,premultiplied:true});
   });
 }
