@@ -1,4 +1,4 @@
-# TDTypeScriptTOP TOP (macOS Apple Silicon)
+# TDTypeScriptTOP (macOS Apple Silicon)
 
 This plugin embeds V8, the pinned upstream Dawn WebGPU bindings, the shared P5GPU
 renderer, and the existing Rust text engine. It does not require Node, Deno, or a
@@ -320,7 +320,7 @@ Resources are embedded as RCDATA and extracted per content hash to
 `%LOCALAPPDATA%\avTools\resources`. A `<Dll>-resources` folder beside a DLL
 overrides them for development. Output: `prebuilt/windows-x64/` and
 `prebuilt/avtools-td-plugins-windows-x64.zip` (expanded copy in
-`apps/td-projects/Plugins`); publish with `npm run td:release`. Design and status:
+`apps/td-typescript/Plugins`); publish with `npm run td:release`. Design and status:
 [plans/windows-build-plan.md](plans/windows-build-plan.md).
 
 **Incremental rebuilds.** After a pull, `npm run td:build && npm run td:build:chop`
@@ -365,21 +365,13 @@ it does not implement a separate WebGPU binding.
 
 ## TypeScript projects and IDE development
 
-The [native project](../../apps/td-projects/native/README.md) builds TypeScript
-directly inside the TOP/CHOP, with a copied SDK, shader generation, background
-watching, type diagnostics and last-good retention. Open its `project.toe` and edit
-the folder in VS Code; no Node install or terminal watcher is needed. The Build
-page selects TypeScript File and Automatic Builds; Create Template Project can
-scaffold the SDK and sources in a chosen folder. No manifest is needed. Keep each
-entire `.plugin` bundle when copying it; its compiler is statically linked. See the
-[native build guide](../../tools/td-native-build/README.md).
+Follow [TD TypeScript](../../apps/td-typescript/README.md) to create a project
+with the SDK and built-in examples. Each TOP or CHOP selects a TypeScript File.
+The native compiler watches the entry and its imports and keeps the last working
+build on errors. See the [compiler guide](../../tools/td-native-build/README.md).
 
-The [TD starter project](../../apps/td-projects/starter/README.md) provides two
-file-backed sketches, TimeContext, raw Power2D/shader-fx, local WGSL generation,
-IDE types, and a save → rebuild → restart loop. Open its `project.toe` after setup.
-Use `host.onDispose(callback)` for synchronous cleanup on reload; buffers/textures
-created through `host.device` are also tracked and destroyed automatically.
-The [build-tool guide](../../tools/td-sketch-build/README.md) owns this workflow.
+Use `host.onDispose(callback)` for synchronous cleanup on reload. Buffers and
+textures created through `host.device` are also tracked and destroyed automatically.
 
 ## Execution policy
 

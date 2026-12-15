@@ -23,8 +23,8 @@ test('offline copied template, callbacks, unchanged output, syntax/type diagnost
 });
 test('four existing shader generators in QuickJS, WGSL text imports, invalid/deleted shaders',t=>{
  const dir=fixture(t),shaders=resolve(dir,'builtin-examples/shaders');mkdirSync(shaders);
- copyFileSync(resolve(repo,'apps/td-projects/starter/sketches/particles/shaders/dot.material.wgsl'),resolve(shaders,'dot.material.wgsl'));
- copyFileSync(resolve(repo,'apps/td-projects/starter/sketches/background/shaders/waves.fragFunc.wgsl'),resolve(shaders,'waves.fragFunc.wgsl'));
+ copyFileSync(resolve(repo,'tools/td-native-build/tests/fixtures/shaders/dot.material.wgsl'),resolve(shaders,'dot.material.wgsl'));
+ copyFileSync(resolve(repo,'tools/td-native-build/tests/fixtures/shaders/waves.fragFunc.wgsl'),resolve(shaders,'waves.fragFunc.wgsl'));
  writeFileSync(resolve(shaders,'basic.strokeMaterial.wgsl'),'struct Uniforms { color: vec4f }; fn vertShader(position: vec2f, uv: vec2f, normal: vec2f, side: f32, arcLength: f32, normalizedArc: f32, miterFactor: f32, uniforms: Uniforms) -> vec2f { return position; } fn fragShader(uv: vec2f, normal: vec2f, side: f32, arcLength: f32, normalizedArc: f32, miterFactor: f32, uniforms: Uniforms) -> vec4f { return uniforms.color; }');
  writeFileSync(resolve(shaders,'step.compute.wgsl'),'@group(0) @binding(0) var<storage, read_write> values: array<f32>; @compute @workgroup_size(1) fn main(@builtin(global_invocation_id) id: vec3u) { values[id.x] = 1.0; }');
  writeFileSync(resolve(shaders,'plain.wgsl'),'// plain source');

@@ -1,4 +1,4 @@
-"""Run from TD Textport after opening apps/td-projects/native/project.toe.
+"""Run from TD Textport after opening the multi-entry native fixture.
 Exercises the real shared compiler and four TOP/CHOP instances using a temporary
 copy. Restores every TypeScript File before completion; leaves the inactive test
 DAT for inspection. Result: tools/td-native-build/tests/results/environment-td.json.

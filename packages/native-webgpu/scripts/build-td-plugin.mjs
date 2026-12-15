@@ -32,7 +32,7 @@ function publish(){
   console.log(finalBundle);
   // Both normal plugin builds refresh the copyable distribution and its ZIP.
   // A first-ever build must publish both operators before packaging the pair.
-  if (currentPair(prebuilt)){
+  if (!process.env.TD_DEFER_PACKAGE && currentPair(prebuilt)){
     execFileSync(process.execPath,[resolve(root,'scripts/package-td.mjs')],{stdio:'inherit'});
   }
 }
@@ -53,7 +53,7 @@ cpSync(resolve(root,'upstream/node-webgpu/third_party/dawn/third_party/v8/src/LI
 cpSync(resolve(root,'build/syphon-embedded/AVToolsSyphon.framework'),resolve(mac,'AVToolsSyphon.framework'),{recursive:true,verbatimSymlinks:true});
 cpSync(resolve(root,'upstream/node-webgpu/third_party/dawn/out/avtools-v8/libavtools_runtime.dylib'),resolve(mac,'libavtools_runtime.dylib'));
 writeFileSync(resolve(bundle,'Contents/Info.plist'),`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>${name}</string><key>CFBundleIdentifier</key><string>org.avtools.${name.toLowerCase()}</string><key>CFBundleName</key><string>${name}</string><key>CFBundlePackageType</key><string>BNDL</string><key>CFBundleVersion</key><string>1</string></dict></plist>`);
-const headers='/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/CPlusPlus/'+(chop?'CHOP':'CPUMemoryTOP');
+const headers=resolve(process.env.TOUCHDESIGNER_INSTALL ?? '/Applications/TouchDesigner.app','Contents/Resources/tfs/Samples/CPlusPlus',chop?'CHOP':'CPUMemoryTOP');
 const sdk=execFileSync('xcrun',['--show-sdk-path'],{encoding:'utf8'}).trim();
 execFileSync('clang++',['-isysroot',sdk,'-isystem',sdk+'/usr/include/c++/v1','-std=c++17','-O2','-fvisibility=hidden','-bundle','-arch','arm64','-mmacosx-version-min=15.0','-I'+headers,resolve(root,cpp),'-L'+mac,'-lavtools_runtime','-Wl,-load_hidden,'+resolve(root,'../../tools/td-native-build/target/release/libavtools_build.a'),'-Wl,-dead_strip','-framework','Security','-framework','CoreFoundation','-framework','CoreServices','-liconv','-lresolv','-o',resolve(mac,name)],{stdio:'inherit'});
 execFileSync('strip',['-x',resolve(mac,name)],{stdio:'inherit'});

@@ -56,6 +56,5 @@
     "proxyquire": "latest",
     "qunit": "latest",
     "requirejs": "latest"
-  },
-  "types": "../@types/seedrandom/index.d.ts"
+  }
 }

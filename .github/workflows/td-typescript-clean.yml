@@ -1,0 +1,59 @@
+name: TD TypeScript clean native build
+on:
+  workflow_dispatch:
+    inputs:
+      test_gpu:
+        description: Require a GPU runner and run hardware checks
+        type: boolean
+        default: false
+      build_plugins:
+        description: Require TouchDesigner headers and package both operators
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  clean:
+    # Use disposable runners with enough disk for Chromium sources. Each job
+    # starts without a native checkout, compiler target directory or build cache.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macOS
+            arch: ARM64
+          - os: Windows
+            arch: X64
+    runs-on: [self-hosted, "${{ matrix.os }}", "${{ matrix.arch }}", td-clean, "${{ inputs.test_gpu && 'td-gpu' || 'td-cpu' }}"]
+    timeout-minutes: 330
+    defaults:
+      run:
+        working-directory: apps/td-typescript
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          clean: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/td-projects/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.20.0
+      - name: Check for a source-only workspace
+        run: node -e "for (const p of ['node_modules','../../packages/native-webgpu/upstream','../../packages/native-webgpu/build','../../tools/td-native-build/target',...(process.platform==='win32'?[process.env.AVTOOLS_UPSTREAM_DIR||'C:/src/td-typescript-deps']:[])]) if (require('node:fs').existsSync(p)) throw Error('Expected disposable runner, found '+p)"
+      - run: npm ci
+      - run: npm run doctor ${{ inputs.build_plugins && '-- --plugins' || '' }}
+      - run: npm run test:setup
+      - run: npm run bootstrap
+      - run: npm run build -- ${{ inputs.build_plugins && '--plugins' || '--standalone' }}
+      - run: npm run test:cpu
+      - if: inputs.test_gpu
+        run: npm test
+      - if: inputs.test_gpu && runner.os == 'macOS'
+        run: npm start
+      - if: inputs.test_gpu && inputs.build_plugins && runner.os == 'macOS'
+        run: npm run test:packaged

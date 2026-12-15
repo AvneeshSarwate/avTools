@@ -40,6 +40,7 @@ if (newer(runtime, compiled)) {
 cpSync('dist/fonts', join(resources, 'fonts'), { recursive: true });
 await build({
   entryPoints: ['src/td-runtime.ts'],
+  nodePaths: [resolve('node_modules')],
   bundle: true,
   platform: 'neutral',
   target: 'es2022',
@@ -226,7 +227,7 @@ if (!process.argv.includes('--bench-only')) {
     await browser.close();
   }
 }
-const baseline = resolve('../../apps/td-projects/Plugins/TDTypeScriptTOP.plugin/Contents/Resources');
+const baseline = resolve('../../apps/td-typescript/Plugins/TDTypeScriptTOP.plugin/Contents/Resources');
 for (const [name, command, count] of [
   ['rect', 'p.rect(x,y,3,3)', 10000],
   ['circle', 'p.circle(x,y,3)', 10000],

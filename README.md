@@ -35,9 +35,9 @@ The [example projects](apps/livecode-tldraw/example-projects/README.md) cover ti
 
 ### TouchDesigner
 
-The [TouchDesigner integration](packages/native-webgpu/TOUCHDESIGNER.md) brings TypeScript, TimeContext, and WebGPU into TouchDesigner through C++ plugins embedding V8 and Dawn. The **Sketch TOP** runs P5GPU graphics with TOP inputs and CHOP controls. The **[Channels CHOP](packages/native-webgpu/CHOP.md)** runs timed processes and transforms channel or point buffers. Scripts can declare operator parameters, handle MIDI, and communicate through files, OSC/UDP, and WebSockets.
+The [TouchDesigner integration](packages/native-webgpu/TOUCHDESIGNER.md) brings TypeScript, TimeContext, and WebGPU into TouchDesigner through C++ plugins embedding V8 and Dawn. The **TDTypeScriptTOP** runs P5GPU graphics with TOP inputs and CHOP controls. The **[TDTypeScriptCHOP](packages/native-webgpu/CHOP.md)** runs timed processes and transforms channel or point buffers. Scripts can declare operator parameters, handle MIDI, and communicate through files, OSC/UDP, and WebSockets.
 
-The [native TypeScript workflow](apps/td-projects/native/README.md) watches and compiles source inside TouchDesigner, so editing a sketch or its controls does not require a separate Node or Deno process. The [project guide](apps/td-projects/README.md) also covers the Node-based build workflow.
+[TD TypeScript](apps/td-typescript/README.md) includes plugin downloads, a first sketch, and a [contributor setup guide](apps/td-typescript/CONTRIBUTING.md). The plugins watch and compile source inside TouchDesigner.
 
 [TD Canvas](apps/td-canvas/README.md) connects this work back to the browser editors. It wraps the shared drawing component in a customizable Vue app and streams shapes to TOPs and CHOPs over WebSockets. The browser interface and the TouchDesigner process can be developed together around the same drawing.
 

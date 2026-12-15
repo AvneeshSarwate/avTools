@@ -84,5 +84,5 @@ if (!chop) writeFileSync(resolve(notices, 'p5-math-LICENSE.txt'), p5Notices(root
 if (!chop) for (const [path, bytes] of files) if (/LICENSE/i.test(path)) writeFileSync(resolve(notices, path.replace('fonts/', 'font-')), bytes);
 writeFileSync(resolve(prebuilt, chop ? 'current-chop.txt' : 'current.txt'), `${name}-${tag}.dll\n`);
 console.log(`${relative(repo, published)} (resources ${(blob.length / 1048576).toFixed(1)} MiB, sha256 ${blobHash.slice(0, 16)})`);
-if (currentPair(prebuilt))
+if (!process.env.TD_DEFER_PACKAGE && currentPair(prebuilt))
   execFileSync(process.execPath, [resolve(root, 'scripts/package-td.mjs')], {stdio: 'inherit'});

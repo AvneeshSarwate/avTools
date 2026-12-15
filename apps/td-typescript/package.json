@@ -1,0 +1,22 @@
+{
+  "name": "td-typescript",
+  "private": true,
+  "scripts": {
+    "fetch": "node ../../packages/native-webgpu/scripts/fetch-td-plugins.mjs",
+    "pack:plugins": "npm --prefix ../../packages/native-webgpu run td:pack",
+    "doctor": "node scripts/contributor.mjs doctor",
+    "bootstrap": "node scripts/contributor.mjs bootstrap",
+    "build": "node scripts/contributor.mjs build",
+    "build:runtime": "node scripts/contributor.mjs runtime",
+    "build:plugins": "node scripts/contributor.mjs plugins",
+    "test": "node scripts/contributor.mjs test",
+    "test:cpu": "node scripts/contributor.mjs test --cpu",
+    "test:quick": "node scripts/contributor.mjs test",
+    "test:browser": "npm --prefix ../../packages/native-webgpu run test:td:p5",
+    "test:stress": "npm --prefix ../../packages/native-webgpu run test:td:p5 -- --stress",
+    "test:cli": "node --test ../../tools/td-native-build/tests/distributed-cli.mjs",
+    "start": "node scripts/contributor.mjs start",
+    "test:packaged": "node run-mac.mjs --packaged",
+    "test:setup": "node --test scripts/contributor.test.mjs"
+  }
+}

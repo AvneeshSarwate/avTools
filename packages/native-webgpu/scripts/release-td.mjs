@@ -19,6 +19,6 @@ if (!exists) gh(['release', 'create', tag, '--title', 'avTools TouchDesigner plu
   `- macOS Apple Silicon: ${downloadURL('macos-arm64')}\n- Windows x64: ${downloadURL('windows-x64')}\n\n` +
   'Extract the ZIP and follow Plugins/README.md. Each Plugins/version.json identifies the build.'], {stdio: 'inherit'});
 gh(['release', 'upload', tag, zip, '--clobber'], {stdio: 'inherit'});
-const plugins = resolve(root, '../../apps/td-projects/Plugins');  // refreshed by td:pack on each platform
+const plugins = resolve(root, '../../apps/td-typescript/Plugins');  // refreshed by td:pack on each platform
 const version = existsSync(resolve(plugins, 'version.json')) ? JSON.parse(readFileSync(resolve(plugins, 'version.json'), 'utf8')).version : '?';
 console.log(`Published ${platform} distribution ${version}: ${downloadURL()}`);

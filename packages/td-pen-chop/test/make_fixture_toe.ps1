@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 
 $tdBin = 'C:\Program Files\Derivative\TouchDesigner\bin'
 $repo = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
-$starter = Join-Path $repo 'apps\td-projects\starter\project.toe'
+$starter = Join-Path $repo 'packages\native-webgpu\native\td\example\Sketch.toe'
 $scriptPath = (Resolve-Path (Join-Path $PSScriptRoot $Script)).Path
 
 $outDir = Split-Path -Parent $Out

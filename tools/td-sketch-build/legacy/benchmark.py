@@ -1,7 +1,8 @@
 """Benchmark the built starter bundles in real TouchEngine at 1080p.
-python3 tools/td-sketch-build/benchmark.py [frames=360] [counts=2,4]
+python3 tools/td-sketch-build/legacy/benchmark.py [frames=360] [counts=2,4]
 Requires the existing native plugin, touchengine-probe and Metal access.
 """
+import os
 from pathlib import Path
 import importlib.util
 import json
@@ -9,9 +10,9 @@ import shutil
 import subprocess
 import sys
 
-repo = Path(__file__).resolve().parents[2]
+repo = Path(__file__).resolve().parents[3]
 native = repo / 'packages/native-webgpu'
-starter = repo / 'apps/td-projects/starter'
+starter = Path(os.environ['TD_STARTER_FIXTURE']).resolve(strict=True)
 # Reuse the established upload/fence benchmark and its private tracing plugin.
 frames = int(sys.argv[1]) if len(sys.argv) > 1 else 360
 counts = [int(x) for x in sys.argv[2].split(',')] if len(sys.argv) > 2 else [2, 4]

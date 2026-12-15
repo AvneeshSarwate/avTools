@@ -15,15 +15,9 @@ and pulse Trigger to animate gain. Value is multiplied by the current gain in
 the same cook. Two independent instances and a four-CHOP pass-through chain are
 included. See the [example guide](native/td/chop-example/README.md).
 
-For TypeScript editing without a terminal watcher, open the
-[native project](../../apps/td-projects/native/README.md). Its Build page selects
-a project and entry; checking, bundling and watching happen inside the plugin.
-The copied SDK works in VS Code. See the [native build guide](../../tools/td-native-build/README.md).
-
-The existing Node workflow remains in [apps/td-projects/channels](../../apps/td-projects/channels/README.md).
-Run `npm run setup`, open that directory in VS Code, run `npm run dev`, and open
-its `project.toe`. Saving a valid change rebuilds the bundle and restarts the
-corresponding instances on their next cook. No browser or server is required.
+To edit TypeScript, create a [TD TypeScript project](../../apps/td-typescript/README.md).
+Select `builtin-examples/CHOP/channels.ts` on the Build page. The plugin handles
+checking, bundling and watching. See the [native build guide](../../tools/td-native-build/README.md).
 
 ## State and timing
 

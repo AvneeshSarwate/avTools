@@ -1,14 +1,15 @@
 """Package the TD-saved Channels.tox into portable standalone .toe examples.
 Run create_fixture.py in TD first. Uses vendor serialization tools, not UI.
 """
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
-example = Path(__file__).resolve().parent
+example = Path(__file__).resolve().parent.parent
 repo = example.parents[4]
-ide = repo / 'apps/td-projects/channels'
+ide = Path(os.environ['TD_CHANNELS_FIXTURE']).resolve(strict=True)
 name = 'avtools_channels_example'
 
 def expand(path):

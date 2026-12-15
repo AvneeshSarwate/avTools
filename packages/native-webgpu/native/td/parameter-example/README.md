@@ -22,7 +22,7 @@ while Reset restarts the active version. See [PARAMETERS.md](../../../PARAMETERS
 for the complete API and limits.
 
 This example references the repo SDK through its tsconfig. To work outside the
-checkout, copy `apps/td-projects/Plugins` beside a new saved `.toe`, use Create
+checkout, copy `apps/td-typescript/Plugins` beside a new saved `.toe`, use Create
 Template Project, and choose its `examples/parameters/` entries instead.
 
 Regenerate by running `create_fixture.py` in TD with `__file__` set to its absolute

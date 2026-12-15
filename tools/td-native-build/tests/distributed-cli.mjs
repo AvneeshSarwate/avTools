@@ -9,7 +9,7 @@ test('distributed CLI checks standalone TOP/CHOP projects and preserves publishe
   const temporary = mkdtempSync('/private/tmp/avtools-distributed-cli-');
   t.after(() => rmSync(temporary, {recursive: true, force: true}));
   const cli = resolve(temporary, 'avtools-build');
-  copyFileSync(resolve(import.meta.dirname, '../../../apps/td-projects/Plugins/avtools-build'), cli);
+  copyFileSync(resolve(import.meta.dirname, '../../../apps/td-typescript/Plugins/avtools-build'), cli);
   const env = {...process.env, PATH: '/usr/bin:/bin'};
   const project = resolve(temporary, 'project');
   execFileSync(cli, ['init', project], {env});

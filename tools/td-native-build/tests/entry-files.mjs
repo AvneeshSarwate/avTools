@@ -44,7 +44,7 @@ test('template creation preserves unrelated TD content and refuses collisions an
  const second=mkdtempSync('/private/tmp/avtools-init-link-');t.after(()=>rmSync(second,{recursive:true,force:true}));symlinkSync('/missing-template-target',resolve(second,'sdk'));assert.throws(()=>execFileSync(binary,['init',second],{stdio:'pipe'}));assert.equal(existsSync(resolve(second,'tsconfig.json')),false);
 });
 test('only requested WGSL wrappers affect an entry; invalid unrelated shader does not block it',t=>{
- const root=fixture(t);const shader=resolve(root,'builtin-examples/waves.fragFunc.wgsl');copyFileSync(resolve(repo,'apps/td-projects/starter/sketches/background/shaders/waves.fragFunc.wgsl'),shader);
+ const root=fixture(t);const shader=resolve(root,'builtin-examples/waves.fragFunc.wgsl');copyFileSync(resolve(repo,'tools/td-native-build/tests/fixtures/shaders/waves.fragFunc.wgsl'),shader);
  put(root,'builtin-examples/broken.compute.wgsl','invalid shader');
  const entry=put(root,'builtin-examples/shader.ts','import * as shader from "../generated/builtin-examples/waves.frag.raw.generated.ts";export function draw(){return shader;}');
  let r=build(entry,'top');assert.equal(r.state,'ready',JSON.stringify(r));assert.ok(existsSync(resolve(root,'generated/builtin-examples/waves.frag.raw.generated.ts')));

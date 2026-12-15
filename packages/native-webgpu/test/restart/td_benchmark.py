@@ -1,4 +1,4 @@
-"""Run in native/project.toe after reloading it. Measures TD CPU including upload calls."""
+"""Run in the multi-entry native fixture after reloading it. Measures TD CPU including upload calls."""
 from pathlib import Path
 root=op('/project1/native_build_test')
 runner=root.create(executeDAT,'reload_benchmark');runner.par.active=False;runner.par.framestart=True

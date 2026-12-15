@@ -1,8 +1,8 @@
 # TypeScript for the embedded TouchDesigner runtime
 
-The native builder's SDK 3 gives VS Code, ordinary TypeScript and the native
+The native builder's SDK gives VS Code, ordinary TypeScript and the native
 checker the same environment: ES2022 plus the APIs supplied by the avTools TD
-plugins. Open the [native example directory](../../apps/td-projects/native/README.md)
+plugins. Open the [generated project](../../apps/td-typescript/README.md)
 in VS Code; no editor extension or repository-specific absolute aliases are needed.
 The native compiler does not require a Node installation. Installing additional npm
 packages remains a separate step using your preferred package manager.
@@ -52,7 +52,7 @@ import type { TimeContext } from '@avtools/core-timing';
 import type { P5GPU } from '@avtools/native-webgpu/td-p5';
 ```
 
-SDK 3 resolves `@avtools/core-timing` to ordinary package source for both type and
+SDK resolves `@avtools/core-timing` to ordinary package source for both type and
 value imports. Public host timing types reference that same source, avoiding a
 second nominal class identity. `host.timing` remains available for compatibility;
 new reusable code uses normal imports. See [RELOAD.md](RELOAD.md).

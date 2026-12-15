@@ -29,7 +29,7 @@ files such as a `.toe` are preserved. Filesystem failures can leave a partial
 new template; diagnostics explain the failure. No `.toe` or plugin copy is generated
 by this button: the operator is already in your TD project.
 
-For a ready-to-open example, use [project.toe](../../apps/td-projects/native/project.toe).
+For a first sketch, see [TD TypeScript](../../apps/td-typescript/README.md).
 
 ## Several sketches in one .toe
 
@@ -139,8 +139,8 @@ node packages/native-webgpu/scripts/build-td-plugin.mjs
 node packages/native-webgpu/scripts/build-td-plugin.mjs --chop
 node --test tools/td-native-build/tests/behavior.mjs tools/td-native-build/tests/environment.mjs tools/td-native-build/tests/entry-files.mjs
 node tools/td-native-build/tests/native-hosts.mjs
-node tools/td-native-build/tests/native-runtime.mjs apps/td-projects/native/sketches/background/main.ts top
-node tools/td-native-build/tests/native-runtime.mjs apps/td-projects/native/sketches/channels/main.ts chop "value ticks"
+node tools/td-native-build/tests/native-runtime.mjs tools/td-native-build/template/builtin-examples/TOP/background.ts top
+node tools/td-native-build/tests/native-runtime.mjs tools/td-native-build/template/builtin-examples/CHOP/channels.ts chop "value ticks"
 ```
 
 Set `AVTOOLS_BUILD_BINARY` to test another compiler distribution. Native host tests

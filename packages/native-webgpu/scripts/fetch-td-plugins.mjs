@@ -1,5 +1,5 @@
 // Download the latest released plugin distribution for this platform into
-// apps/td-projects/Plugins (gitignored), so the in-repo example projects work
+// apps/td-typescript/Plugins (gitignored), so the in-repo example projects work
 // without building native code. Also seeds version.json, so a later local
 // `td:pack` continues the distribution number instead of restarting at 1.
 //   node packages/native-webgpu/scripts/fetch-td-plugins.mjs [--platform macos-arm64|windows-x64]
@@ -13,7 +13,7 @@ import {downloadURL, assetName, platform as hostPlatform} from './td-release.mjs
 const root = fileURLToPath(new URL('../', import.meta.url));
 const i = process.argv.indexOf('--platform');
 const platform = i > 0 ? process.argv[i + 1] : hostPlatform;
-const target = resolve(root, '../../apps/td-projects/Plugins');
+const target = resolve(root, '../../apps/td-typescript/Plugins');
 mkdirSync(resolve(root, 'build'), {recursive: true});
 const staging = mkdtempSync(resolve(root, 'build/td-fetch-'));
 try {

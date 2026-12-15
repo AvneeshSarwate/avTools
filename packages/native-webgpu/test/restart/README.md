@@ -19,7 +19,7 @@ compute-pipeline, and error-scope futures are outstanding. A native-only policy
 test covers per-instance freezing, Reset versus Reload, unchanged Reload,
 missing selected sources, and a later build completing behind a queued Reload.
 
-Open [the actual example](../../../../apps/td-projects/native/project.toe), then
+Open the [multi-entry developer fixture](../../native/td/native-build-example/README.md), then
 execute these files through TD's Textport (`exec(open('/absolute/path').read())`):
 
 - `verify_td.py`: creates a temporary TS project through the plugin's template
@@ -33,8 +33,7 @@ execute these files through TD's Textport (`exec(open('/absolute/path').read())`
 
 Helpers create isolated test components or an inactive benchmark DAT; they do not
 save them into the example. Reload the saved `.toe` to discard test helpers.
-The actual `.toe/.tox` beside the integration source and in `apps/td-projects/native`
-have been regenerated; the startup script resolves the current prebuilt markers.
+The fixture startup script resolves the current prebuilt markers.
 
 ## Results, 2026-10-20–21
 

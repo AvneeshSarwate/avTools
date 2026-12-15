@@ -4,7 +4,7 @@
     "strict": true, "noEmit": true, "allowImportingTsExtensions": true,
     "lib": ["ES2022", "DOM"], "types": ["node", "@webgpu/types"],
     "skipLibCheck": true,
-    "paths": { "earcut": ["./node_modules/@types/earcut"] }
+    "paths": { "seedrandom": ["./node_modules/@types/seedrandom"], "earcut": ["./node_modules/@types/earcut"] }
   },
   "include": ["src/**/*.ts"]
 }

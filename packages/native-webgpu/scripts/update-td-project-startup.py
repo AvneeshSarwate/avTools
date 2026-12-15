@@ -81,7 +81,7 @@ def write_text(path: Path, text: str):
     path.write_bytes(data[:HEADER] + len(body).to_bytes(4, 'big') + body)
 
 
-roots = [repo / 'apps', package / 'native/td']
+roots = [package / 'native/td']
 changed = 0
 # 1. Source files.
 for script in sorted(p for root in roots for p in root.rglob('project_start.py') if 'node_modules' not in p.parts):

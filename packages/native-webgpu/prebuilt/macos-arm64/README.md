@@ -32,7 +32,7 @@ you need; no sibling `native-build` directory or command-line executable is need
 
 If you cloned the **repository**, run
 `node packages/native-webgpu/scripts/fetch-td-plugins.mjs` to download the latest
-release into `apps/td-projects/Plugins`, then copy that entire folder beside your
+release into `apps/td-typescript/Plugins`, then copy that entire folder beside your
 saved `.toe`. Use a project-local copy; this folder is replaced by fetches and
 native plugin builds.
 
@@ -173,7 +173,7 @@ Source lives in the avTools repository:
 
 From `packages/native-webgpu`, **`npm run td:build`** and
 **`npm run td:build:chop`** build their operator and then automatically refresh
-`apps/td-projects/Plugins` and the local ZIP. The package contains the latest
+`apps/td-typescript/Plugins` and the local ZIP. The package contains the latest
 built version of each operator; rebuild both after shared runtime/compiler changes.
 The native build prerequisites are documented in `packages/native-webgpu/TOUCHDESIGNER.md`
 and `tools/td-native-build/README.md`.
@@ -189,7 +189,7 @@ set, independently of SDK versions and internal content-hashed bundle names.
 Keep this file when copying Plugins so you can identify a project's installed version.
 Binaries are not committed: publish the ZIP with **`npm run td:release`**, which
 replaces the macOS asset of the rolling `td-plugins` GitHub release. Do not edit
-generated files in `apps/td-projects/Plugins` directly.
+generated files in `apps/td-typescript/Plugins` directly.
 
 To update an existing project, close it in TouchDesigner and replace its entire
 Plugins folder with the new copy. Node and native build tools are only needed by

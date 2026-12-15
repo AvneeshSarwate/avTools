@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { download } from './pinned.mjs';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -27,7 +27,7 @@ function writeIfChanged(path, contents) {
   if (!existsSync(path) || readFileSync(path, 'utf8') !== contents) writeFileSync(path, contents);
 }
 
-export function buildSkia() {
+export function prepareSkia() {
   mkdirSync(output, { recursive: true });
   const stamp = join(skia, '.avtools-revision');
   if (!existsSync(stamp)) {
@@ -36,17 +36,17 @@ export function buildSkia() {
     if (existsSync(skia)) throw new Error('Incomplete Skia checkout at ' + skia);
     rmSync(staging, { recursive: true, force: true });
     mkdirSync(staging, { recursive: true });
-    run('curl', ['--fail', '--location', '--retry', '2', '--output', archive,
-      'https://codeload.github.com/google/skia/tar.gz/' + revision]);
-    const sha = createHash('sha256').update(readFileSync(archive)).digest('hex');
-    if (sha !== archiveSha256) throw new Error('Skia archive checksum mismatch: ' + sha);
+    download('https://codeload.github.com/google/skia/tar.gz/' + revision, archive, archiveSha256);
     run('tar', ['-xzf', archive, '--strip-components=1', '-C', staging]);
     writeFileSync(join(staging, '.avtools-revision'), revision);
     renameSync(staging, skia);
     rmSync(archive);
   }
   if (readFileSync(stamp, 'utf8') !== revision) throw new Error('Unexpected Skia revision in ' + skia);
+}
 
+export function buildSkia() {
+  prepareSkia();
   // Graphite compiles against avTools' generated Dawn headers. Its WebGPU
   // symbols resolve to the same Dawn implementation the embedded JS uses.
   writeIfChanged(join(skia, 'third_party/dawn/BUILD.gn'), `

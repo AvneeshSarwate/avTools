@@ -83,7 +83,7 @@ npm run build
 Native runtime source is in `packages/native-webgpu/native/embedded/WebSocket.mm`
 and `src/td-websocket.ts`; API documentation is in
 [IO.md](../../packages/native-webgpu/IO.md). Standard plugin builds update the local
-`apps/td-projects/Plugins` folder and the release ZIP
+`apps/td-typescript/Plugins` folder and the release ZIP
 ([downloads](../../packages/native-webgpu/prebuilt/README.md)).
 Generated template projects include WebSocket types, README API docs, and generic
 TOP/CHOP examples under `examples/websocket`, plus complete canvas clients under

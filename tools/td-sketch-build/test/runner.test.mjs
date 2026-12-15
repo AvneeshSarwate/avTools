@@ -45,8 +45,8 @@ test('callbacks, unchanged outputs, transitive helpers, and last-good build on e
 
 test('four raw shader generators, plain WGSL, broken shader recovery and deletion',async t=>{
   const p=await fixture(t),shaders=resolve(p.root,'sketches');
-  await copyFile(resolve(repoRoot,'apps/td-projects/starter/sketches/particles/shaders/dot.material.wgsl'),resolve(shaders,'dot.material.wgsl'));
-  await copyFile(resolve(repoRoot,'apps/td-projects/starter/sketches/background/shaders/waves.fragFunc.wgsl'),resolve(shaders,'waves.fragFunc.wgsl'));
+  await copyFile(resolve(repoRoot,'tools/td-native-build/tests/fixtures/shaders/dot.material.wgsl'),resolve(shaders,'dot.material.wgsl'));
+  await copyFile(resolve(repoRoot,'tools/td-native-build/tests/fixtures/shaders/waves.fragFunc.wgsl'),resolve(shaders,'waves.fragFunc.wgsl'));
   await writeFile(resolve(shaders,'basic.strokeMaterial.wgsl'),`struct Uniforms { color: vec4f }; fn vertShader(position: vec2f, uv: vec2f, normal: vec2f, side: f32, arcLength: f32, normalizedArc: f32, miterFactor: f32, uniforms: Uniforms) -> vec2f { return position; } fn fragShader(uv: vec2f, normal: vec2f, side: f32, arcLength: f32, normalizedArc: f32, miterFactor: f32, uniforms: Uniforms) -> vec4f { return uniforms.color; }`);
   await writeFile(resolve(shaders,'step.compute.wgsl'),'@group(0) @binding(0) var<storage, read_write> values: array<f32>; @compute @workgroup_size(1) fn main(@builtin(global_invocation_id) id: vec3u) { values[id.x] = 1.0; }');
   await writeFile(resolve(shaders,'plain.wgsl'),'// embedded source');

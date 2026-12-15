@@ -81,7 +81,6 @@ Do not rely on `finally`, promise continuations, or asynchronous cancellation
 handlers completing on full reload; the isolate lifetime is the hard boundary.
 Application-level task cancellation is still available during normal execution.
 
-Open [the native example](../../apps/td-projects/native/project.toe) for four TOPs
-and four CHOPs sharing a TS project. Each Build page has Automatic Reload; each
-Sketch/Script page has Reload and Reset. See the project's README and the
-[test fixture scripts](test/restart) for control/lifetime tests and measurements.
+In a [generated project](../../apps/td-typescript/README.md), multiple operators
+can select different entries in one folder. Each Build page has Automatic Reload.
+Use Reload and Reset on the Sketch or Script page. See the [test fixture scripts](test/restart).

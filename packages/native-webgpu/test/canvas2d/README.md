@@ -54,7 +54,7 @@ error, or a timeout. Its JSON result covers these checks:
 ## TouchDesigner acceptance
 
 Run the same command with `--plugin` to rebuild the standard signed pair under
-`apps/td-projects/Plugins` after the tests pass. This updates the local ZIP only.
+`apps/td-typescript/Plugins` after the tests pass. This updates the local ZIP only.
 
 Copy the development `Plugins` directory next to the test `.toe`. Create
 `cplusplus_canvas` with plugin path `Plugins/TDTypeScriptTOP.plugin` and wire it

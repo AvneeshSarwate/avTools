@@ -1,12 +1,13 @@
 """Run in TD Textport with runpy.run_path(__file__). Creates an isolated example.
-Build apps/td-projects/channels first. Existing operators are never replaced.
+Build the external channels fixture first. Existing operators are never replaced.
 """
+import os
 from pathlib import Path
 import td
 
-example = Path(__file__).resolve().parent
+example = Path(__file__).resolve().parent.parent
 repo = example.parents[4]
-project_dir = repo / 'apps/td-projects/channels'
+project_dir = Path(os.environ['TD_CHANNELS_FIXTURE']).resolve(strict=True)
 prebuilt = repo / 'packages/native-webgpu/prebuilt/macos-arm64'
 plugin = prebuilt / (prebuilt / 'current-chop.txt').read_text().strip()
 root = td.op('/project1')
@@ -67,7 +68,7 @@ callbacks.text = '''def onPulse(par):
 '''
 callbacks.nodeX = -450; callbacks.nodeY = 300
 readme = component.create(td.textDAT, 'README')
-readme.text = '''TDTypeScriptCHOP: V8 + TimeContext\n\nSelect the parent component to change Value / Target / Duration.\nPulse Trigger to ramp each instance's gain toward Target.\nvalue = current input value * animated gain in the same cook.\nReset restarts scripts and cancels their old tasks.\n\nThe lower chain passes absTime.frame through four CHOPs without buffering.\nThe two animation instances have independent persistent state.\nOpen animation_source to inspect the bundled script, or use the IDE project\nin apps/td-projects/channels. See the adjacent README.md for the host API.\n'''
+readme.text = '''TDTypeScriptCHOP: V8 + TimeContext\n\nSelect the parent component to change Value / Target / Duration.\nPulse Trigger to ramp each instance's gain toward Target.\nvalue = current input value * animated gain in the same cook.\nReset restarts scripts and cancels their old tasks.\n\nThe lower chain passes absTime.frame through four CHOPs without buffering.\nThe two animation instances have independent persistent state.\nOpen animation_source to inspect the bundled script, or edit the external channels project. See the adjacent README.md for the host API.\n'''
 readme.nodeX = -100; readme.nodeY = 300
 component.op('out1').display = True
 component.save(str(example / 'Channels.tox'))

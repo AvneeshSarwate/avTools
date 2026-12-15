@@ -1,5 +1,5 @@
 """Execute from TD Textport. Creates an isolated test component and temporary sources.
-Run after opening apps/td-projects/native/project.toe; writes results beside this script.
+Run after opening the multi-entry native fixture; writes results beside this script.
 """
 from pathlib import Path
 repo=next(p for p in (Path(project.folder),*Path(project.folder).parents) if (p/'tools/td-native-build').is_dir())

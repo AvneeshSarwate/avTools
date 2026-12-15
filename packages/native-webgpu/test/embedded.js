@@ -1,6 +1,7 @@
 Object.assign(globalThis,nativeGPU.globals);
 (async()=>{
-  const gpu=nativeGPU.create(['backend=metal']); const adapter=await gpu.requestAdapter();
+  // Use the platform default so the same probe runs on Metal and D3D12.
+  const gpu=nativeGPU.create([]); const adapter=await gpu.requestAdapter();
   if(!adapter)throw new Error('No hardware adapter'); const device=await adapter.requestDevice();
   device.addEventListener('uncapturederror',e=>{globalThis.failure=e.error.message;});
   const source=device.createBuffer({size:16,usage:GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST});

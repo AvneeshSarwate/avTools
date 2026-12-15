@@ -1,11 +1,12 @@
 """Save current verified fixtures in TD. Only modifies the generated components."""
+import os
 from pathlib import Path
 import td
-example=Path(__file__).resolve().parent
+example=Path(__file__).resolve().parent.parent
 repo=example.parents[4]
 c=td.op('/project1/avtools_channels_example')
 source=c.op('points_source') or c.create(td.textDAT,'points_source')
-source.text=(repo/'apps/td-projects/channels/dist/points.js').read_text()
+source.text=(Path(os.environ['TD_CHANNELS_FIXTURE']).resolve(strict=True)/'dist/points.js').read_text()
 source.nodeX=-450;source.nodeY=-900
 node=c.op('points1') or c.create(td.cplusplusCHOP,'points1')
 node.par.plugin.expr='parent().par.Pluginpath';node.cook(force=True)

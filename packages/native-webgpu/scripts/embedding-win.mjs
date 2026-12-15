@@ -13,7 +13,8 @@ import {execFileSync} from 'node:child_process';
 import {readFileSync,writeFileSync,mkdirSync,existsSync,realpathSync,readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createHash} from 'node:crypto';
+import {prepareLibuv} from './pinned.mjs';
+import {patchEmbedding} from './patch-embedding.mjs';
 
 if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('Windows x64 only; use scripts/embedding.mjs on macOS');
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -38,8 +39,6 @@ const env = {...process.env, DEPOT_TOOLS_WIN_TOOLCHAIN: '0', DEPOT_TOOLS_UPDATE:
   GIT_CONFIG_KEY_1: 'core.longpaths', GIT_CONFIG_VALUE_1: 'true'};
 const run = (cmd, args, cwd = root, input) => execFileSync(cmd, args, {cwd, env, stdio: input === undefined ? 'inherit' : ['pipe', 'inherit', 'inherit'], input});
 const out = (cmd, args, cwd = root) => execFileSync(cmd, args, {cwd, env, encoding: 'utf8'}).trim();
-// Windows' own curl/tar (bsdtar), not Git Bash's GNU tools that may precede them on PATH.
-const systemTool = name => resolve(process.env.SystemRoot ?? 'C:\\Windows', 'System32', name);
 const gnPath = path => '/' + realpathSync(path).replaceAll('\\', '/');  // GN system-absolute path
 // Incremental builds: ninja rebuilds on mtime, so staging writes a file only when its
 // bytes change. Unchanged sources keep their mtime and their objects stay cached.
@@ -84,34 +83,12 @@ if (out('git', ['rev-parse', 'HEAD'], dawn) !== manifest.dawn) throw new Error('
 if (out('git', ['rev-parse', 'HEAD'], resolve(dawn, 'third_party/v8/src')) !== manifest.embedding.v8) throw new Error('Fetch the pinned V8 dependencies first');
 if (out('git', ['rev-parse', 'HEAD'], resolve(dawn, 'build')) !== manifest.embedding.chromiumBuild) throw new Error('Unexpected Chromium build configuration revision');
 
-// 2. Dawn binding patches (same set and order as macOS: dawn.mjs patch, then
-// embedding.mjs). Strip CR: a Windows checkout may store .patch files as CRLF.
-const patchText = name => readFileSync(resolve(root, 'patches', name), 'utf8').replaceAll('\r\n', '\n');
-const applied = name => { try { execFileSync('git', ['apply', '--reverse', '--check', '-'], {cwd: dawn, env, input: patchText(name), stdio: ['pipe', 'pipe', 'pipe']}); return true; } catch { return false; } };
-const chain = [...manifest.patches, '0003-napi-v8-callback-lifetime.patch', '0004-embedded-event-driven-wait.patch', '0005-embedded-timer-deadlines.patch', '0006-embedded-environment-retirement.patch'];
-// Later patches overlap earlier ones; if the last is applied, the chain is complete.
-// On a fresh checkout apply the whole chain in order (as macOS does).
-if (!applied(chain.at(-1))) for (const name of chain) run('git', ['apply', '-'], dawn, patchText(name));
-// Windows-only, after the shared chain: explicit unwrapped state for constructed
-// objects. Pointer compression (required on Windows) exposed napi_v8 reading an
-// unset internal field. Correct on macOS too; not yet applied there.
-const windowsPatches = ['0007-napi-v8-construct-wrap-state.patch'];
-for (const name of windowsPatches) if (!applied(name)) run('git', ['apply', '-'], dawn, patchText(name));
-const finalizationPatch = '0008-napi-v8-post-gc-finalization.patch';
-if (!applied(finalizationPatch)) run('git', ['apply', '-'], dawn, patchText(finalizationPatch));
-
-const interfacePatch = '0009-webgpu-interface-unwrap.patch';
-if (!applied(interfacePatch)) run('git', ['apply', '-'], dawn, patchText(interfacePatch));
-const callbackScopePatch = '0010-napi-callback-exception-scope.patch';
-if (!applied(callbackScopePatch)) run('git', ['apply', '-'], dawn, patchText(callbackScopePatch));
+patchEmbedding();
 
 // 3. libuv: pinned, checksummed, static, static CRT (/MT). C only: no C++ ABI.
 const uvBase = resolve(root, 'build/libuv-win'), uvSource = resolve(uvBase, `libuv-v${manifest.libuv.version}`), uvOut = resolve(uvBase, 'out');
 mkdirSync(uvBase, {recursive: true});
-const uvArchive = resolve(uvBase, 'source.tar.gz');
-if (!existsSync(uvArchive)) run(systemTool('curl.exe'), ['-fL', `https://dist.libuv.org/dist/v${manifest.libuv.version}/libuv-v${manifest.libuv.version}.tar.gz`, '-o', uvArchive]);
-if (createHash('sha256').update(readFileSync(uvArchive)).digest('hex') !== manifest.libuv.sha256) throw new Error('libuv archive checksum mismatch');
-if (!existsSync(uvSource)) run(systemTool('tar.exe'), ['-xzf', uvArchive, '-C', uvBase]);
+prepareLibuv();
 run(cmake, ['-S', uvSource, '-B', uvOut, '-G', 'Visual Studio 18 2026', '-A', 'x64', '-DLIBUV_BUILD_SHARED=OFF', '-DLIBUV_BUILD_TESTS=OFF', '-DLIBUV_BUILD_BENCH=OFF', '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded', '-DCMAKE_POLICY_DEFAULT_CMP0091=NEW']);
 run(cmake, ['--build', uvOut, '--config', 'Release', '--target', 'uv_a', '--', '/m:2']);
 const uvLibrary = resolve(uvOut, 'Release/libuv.lib');
@@ -119,7 +96,7 @@ if (!existsSync(uvLibrary)) throw new Error('libuv static library not found at '
 
 // 4. One Rust staticlib (TypeScript compiler + MIDI + text), static CRT.
 const rustDir = resolve(root, 'native/rust-windows');
-run('cargo', ['build', '--release', '-j', jobs, '--manifest-path', resolve(rustDir, 'Cargo.toml')], rustDir);
+run('cargo', ['build', '--release', '--locked', '-j', jobs, '--manifest-path', resolve(rustDir, 'Cargo.toml')], rustDir);
 const rustLibrary = resolve(rustDir, 'target/release/avtools_windows_native.lib');
 
 // 5. Stage embedded sources (as on macOS) and fill BUILD.gn placeholders.
@@ -128,13 +105,17 @@ syncTree(resolve(root, 'native/embedded'), target, new Set(['BUILD.gn']));  // B
 writeIfChanged(resolve(target, 'Polyfills.h'), 'static const char* kPolyfills = R"AVTOOLS(' + readFileSync(resolve(root, 'native/embedded/polyfills.js'), 'utf8') + ')AVTOOLS";\n');
 for (const name of ['text_addon.cpp', 'text_engine.h']) writeIfChanged(resolve(target, name), readFileSync(resolve(root, 'native', name)));
 const stagedGN = resolve(target, 'BUILD.gn');
+const hasHeaders = existsSync(resolve(tdInstall, 'Samples/CPlusPlus/CPUMemoryTOP/TOP_CPlusPlusBase.h'))
+  && existsSync(resolve(tdInstall, 'Samples/CPlusPlus/CHOP/CHOP_CPlusPlusBase.h'));
+const operators = hasHeaders && process.env.TD_STANDALONE !== '1';
 writeIfChanged(stagedGN, readFileSync(resolve(root, 'native/embedded/BUILD.gn'), 'utf8')
   .replaceAll('@LIBUV_INCLUDE@', gnPath(resolve(uvSource, 'include')))
   .replaceAll('@LIBUV_LIBRARY@', gnPath(uvLibrary))
   .replaceAll('@RUST_WINDOWS_LIBRARY@', gnPath(rustLibrary))
+  .replaceAll('@TD_OPERATORS@', operators ? 'true' : 'false')
   .replaceAll('@TD_SOURCE_DIR@', gnPath(resolve(root, 'native/td')))
-  .replaceAll('@TD_TOP_HEADERS@', gnPath(resolve(tdInstall, 'Samples/CPlusPlus/CPUMemoryTOP')))
-  .replaceAll('@TD_CHOP_HEADERS@', gnPath(resolve(tdInstall, 'Samples/CPlusPlus/CHOP'))));
+  .replaceAll('@TD_TOP_HEADERS@', operators ? gnPath(resolve(tdInstall, 'Samples/CPlusPlus/CPUMemoryTOP')) : '')
+  .replaceAll('@TD_CHOP_HEADERS@', operators ? gnPath(resolve(tdInstall, 'Samples/CPlusPlus/CHOP')) : ''));
 const top = resolve(dawn, 'BUILD.gn'); const gn = readFileSync(top, 'utf8');
 if (!gn.includes('group("avtools_embedding")')) writeFileSync(top, gn + '\n# avTools embedding integration, sources staged from packages/native-webgpu/native/embedded.\ngroup("avtools_embedding") { deps = [ "//avtools/embedded:embedded-probe" ] }\n');
 

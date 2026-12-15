@@ -9,7 +9,7 @@ import {copyExamples} from './td-examples.mjs';
 if(process.platform==='win32'){await import('./package-td-win.mjs');process.exit(0);}
 const root=fileURLToPath(new URL('../',import.meta.url));
 const prebuilt=resolve(root,'prebuilt/macos-arm64');
-const projectPlugins=resolve(root,'../../apps/td-projects/Plugins');
+const projectPlugins=resolve(root,'../../apps/td-typescript/Plugins');
 // Default: the checked-in end-user distribution. --plugins-only is retained as an alias.
 const pluginsOnly=!process.argv.includes('--examples');
 mkdirSync(resolve(root,'build'),{recursive:true});

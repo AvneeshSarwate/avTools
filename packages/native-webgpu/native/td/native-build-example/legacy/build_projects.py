@@ -1,8 +1,9 @@
 """Package a TD-saved fixture using Derivative's serialization tools."""
+import os
 from pathlib import Path
 import tempfile,shutil,subprocess
-example=Path(__file__).resolve().parent
-repo=example.parents[4]
+example=Path(__file__).resolve().parent.parent
+destination=Path(os.environ['TD_NATIVE_FIXTURE']).resolve(strict=True)
 name='native_build_test'
 
 def expand(file):
@@ -42,6 +43,6 @@ with tempfile.TemporaryDirectory(prefix='avtools-native-example-') as temporary:
             if old in text:path.write_text(text.replace(old,name))
     collapse(toe)
     shutil.copy2(toe,example/'NativeBuild.toe')
-    shutil.copy2(toe,repo/'apps/td-projects/native/project.toe')
-    shutil.copy2(tox,repo/'apps/td-projects/native/project.tox')
-    shutil.copy2(example/'project_start.py',repo/'apps/td-projects/native/project_start.py')
+    shutil.copy2(toe,destination/'project.toe')
+    shutil.copy2(tox,destination/'project.tox')
+    shutil.copy2(example/'project_start.py',destination/'project_start.py')

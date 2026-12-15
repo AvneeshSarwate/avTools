@@ -1,4 +1,5 @@
 """Resolve the prebuilt plugins and editable project after moving this example."""
+import os
 import sys as _avtools_sys
 # Plugin lookup is per platform: .plugin bundles on macOS, .dll files on Windows.
 PLATFORM = 'windows-x64' if _avtools_sys.platform == 'win32' else 'macos-arm64'
@@ -14,7 +15,7 @@ def onStart():
     if repository is None:
         raise RuntimeError('Keep this example in avTools, or set the plugin paths to your copied distribution.')
     prebuilt=repository/('packages/native-webgpu/prebuilt/'+PLATFORM)
-    sources=folder if (folder/'tsconfig.json').is_file() else repository/'apps/td-projects/native'
+    sources=folder if (folder/'tsconfig.json').is_file() else Path(os.environ['TD_NATIVE_FIXTURE'])
     component=op('/project1/native_build_test')
     for kind,marker,entry in [('channels','current-chop.txt','channels'),('background','current.txt','background')]:
         for i in range(1,5):

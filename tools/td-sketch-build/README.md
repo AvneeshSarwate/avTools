@@ -5,12 +5,8 @@ Sketch TOP. No browser dev server, livecode server, or native rebuild is needed
 when editing a sketch. The reusable runner imports the existing raw shader generators;
 it does not implement another shader language or renderer.
 
-Future development: the [native TypeScript build-tool plan](../../packages/native-webgpu/plans/native-typescript-build-tool-plan.md)
-describes a single executable using Rolldown/Oxc and tsrs, followed by automatic
-build/watch integration in the C++ TOP/CHOP plugins. It is a proposal; the Node
-runner documented here remains the current workflow.
+This is the legacy Node watcher. For the embedded compiler see [TD TypeScript](../../apps/td-typescript/README.md).
 
-Start with [the two-sketch project](../../apps/td-projects/starter/README.md).
 The build tool's dependencies are pinned in `package-lock.json`; install here with
 `npm ci`. Its CLI accepts a config file from any project directory:
 
@@ -126,7 +122,6 @@ is not implemented yet. Bundles remain readable and unminified.
 
 ```sh
 npm test
-python3 build-example.py
 ```
 
 Tests cover callbacks, unchanged output timestamps, transitive helper changes,
@@ -144,11 +139,12 @@ specific plugin; otherwise `packages/native-webgpu/prebuilt/macos-arm64/current.
 selects the checked-in bundle. The check harness needs Apple Command Line Tools;
 normal build/watch does not compile native code.
 
-`build-example.py` uses installed TouchDesigner `toeexpand`/`toecollapse` utilities
-to regenerate the checked-in starter artifacts from the integration's existing
+The optional scripts in `legacy/` require `TD_STARTER_FIXTURE` set to an external starter project directory.
+`legacy/build-example.py` uses installed TouchDesigner `toeexpand`/`toecollapse` utilities
+to regenerate the external starter artifacts from the integration's existing
 example and starter bootstrap. It does not launch or control the TD editor.
 
-`python3 tools/td-sketch-build/benchmark.py 960 2,4` (from the repository root)
+`python3 tools/td-sketch-build/legacy/benchmark.py 960 2,4` (from the repository root)
 loads the starter bundles into two and four 1080p TOPs inside real TouchEngine.
 It records TD's per-operator `cpuCookTime`, plugin/worker metrics, and completion
 of all output upload fences. Build the starter and native `touchengine-probe`
@@ -171,4 +167,3 @@ CHOP entries use the same typechecking, import checks, atomic publication, last-
 build behavior, and event-driven watcher. `check` selects the CHOP prebuilt via
 `current-chop.txt` (override with `AVTOOLS_TD_CHOP_PLUGIN`) and exercises the configured
 channel layout in the embedded V8 host. Mixed TOP/CHOP projects are supported.
-See [the channels project](../../apps/td-projects/channels/README.md).

@@ -1,13 +1,14 @@
 # Run this file from TouchDesigner's Textport. Only creates its named test component.
+import os
 from pathlib import Path
 import json
 # Set __file__ when executing from Textport; see README.
-repo=Path(__file__).resolve().parents[5]
+repo=Path(__file__).resolve().parents[6]
+projectdir=Path(os.environ['TD_NATIVE_FIXTURE']).resolve(strict=True)
 root=op('/').create(baseCOMP,'native_build_test')
 root.nodeX=600
 root.nodeY=-500
 prebuilt=repo/'packages/native-webgpu/prebuilt/macos-arm64'
-projectdir=repo/'apps/td-projects/native'
 controls=root.create(constantCHOP,'controls')
 controls.par.name0='value'
 controls.par.value0=7

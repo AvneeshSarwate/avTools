@@ -77,7 +77,7 @@ The fixtures open a separate TD instance, so an already open project is untouche
 .\test\run_fixture.ps1 -Toe $env:TEMP\pen\m1.toe -Result m1_result.json
 ```
 
-`make_fixture_toe.ps1` expands `apps/td-projects/starter/project.toe`, replaces its
+`make_fixture_toe.ps1` expands `packages/native-webgpu/native/td/example/Sketch.toe`, replaces its
 `bootstrap` Execute DAT with an `onStart` that runs the fixture script, and collapses it
 again. With `-QuitAfterFrames 0` the script quits TD itself. Fixtures write
 `test/<name>_result.json`; `test/_common.py` holds their shared setup.

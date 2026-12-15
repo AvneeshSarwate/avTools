@@ -70,25 +70,27 @@ if (is_mac) {
     deps = [ ":runtime", "//src/dawn/node/napi_v8:napi_v8", "//third_party/v8/src:v8_libplatform" ]
     libs = _avtools_win_libs
   }
-  template("avtools_operator") {
-    shared_library(target_name) {
-      output_name = target_name
-      # generated/<name>.rc embeds Resources (renderer/chop JS, fonts, DeclaredParameters.py)
-      # as RCDATA; written by scripts/build-td-plugin.mjs before ninja runs.
-      sources = [ "Bridge.cpp", "Bridge.h", "ChopExchange.h", invoker.glue, "generated/${target_name}.rc" ]
-      include_dirs = [ "//", invoker.td_headers ]
-      configs -= [ "//build/config/compiler:no_exceptions" ]
-      configs += [ "//build/config/compiler:exceptions", "//third_party/v8/src:external_config" ]
-      deps = [ ":runtime", "//src/dawn/node/napi_v8:napi_v8", "//third_party/v8/src:v8_libplatform" ]
-      libs = _avtools_win_libs
+  if (@TD_OPERATORS@) {
+    template("avtools_operator") {
+      shared_library(target_name) {
+        output_name = target_name
+        # generated/<name>.rc embeds Resources (renderer/chop JS, fonts, DeclaredParameters.py)
+        # as RCDATA; written by scripts/build-td-plugin.mjs before ninja runs.
+        sources = [ "Bridge.cpp", "Bridge.h", "ChopExchange.h", invoker.glue, "generated/${target_name}.rc" ]
+        include_dirs = [ "//", invoker.td_headers ]
+        configs -= [ "//build/config/compiler:no_exceptions" ]
+        configs += [ "//build/config/compiler:exceptions", "//third_party/v8/src:external_config" ]
+        deps = [ ":runtime", "//src/dawn/node/napi_v8:napi_v8", "//third_party/v8/src:v8_libplatform" ]
+        libs = _avtools_win_libs
+      }
     }
-  }
-  avtools_operator("TDTypeScriptTOP") {
-    glue = "@TD_SOURCE_DIR@/SketchTOP.cpp"
-    td_headers = "@TD_TOP_HEADERS@"
-  }
-  avtools_operator("TDTypeScriptCHOP") {
-    glue = "@TD_SOURCE_DIR@/SketchCHOP.cpp"
-    td_headers = "@TD_CHOP_HEADERS@"
+    avtools_operator("TDTypeScriptTOP") {
+      glue = "@TD_SOURCE_DIR@/SketchTOP.cpp"
+      td_headers = "@TD_TOP_HEADERS@"
+    }
+    avtools_operator("TDTypeScriptCHOP") {
+      glue = "@TD_SOURCE_DIR@/SketchCHOP.cpp"
+      td_headers = "@TD_CHOP_HEADERS@"
+    }
   }
 }

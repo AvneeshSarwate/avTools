@@ -42,7 +42,11 @@
       "0003-napi-v8-callback-lifetime.patch",
       "0004-embedded-event-driven-wait.patch",
       "0005-embedded-timer-deadlines.patch",
-      "0008-napi-v8-post-gc-finalization.patch"
+      "0006-embedded-environment-retirement.patch",
+      "0007-napi-v8-construct-wrap-state.patch",
+      "0008-napi-v8-post-gc-finalization.patch",
+      "0009-webgpu-interface-unwrap.patch",
+      "0010-napi-callback-exception-scope.patch"
     ],
     "allocatorShim": false,
     "partitionAllocAsMalloc": false

@@ -1,7 +1,7 @@
 import {pruneBuilds} from './td-current.mjs';
 // Windows x64 counterpart of package-td.mjs (invoked by it on Windows).
 // End-user layout (one ZIP, one folder to copy beside the .toe):
-//   avtools-td-windows-x64/   (ZIP: prebuilt/avtools-td-plugins-windows-x64.zip; Plugins also refreshed at apps/td-projects/Plugins)
+//   avtools-td-windows-x64/   (ZIP: prebuilt/avtools-td-plugins-windows-x64.zip; Plugins also refreshed at apps/td-typescript/Plugins)
 //     README.md
 //     Plugins/
 //       README.md                  GUI walkthrough (Windows)
@@ -48,9 +48,9 @@ writeFileSync(resolve(plugins, 'THIRD_PARTY_NOTICES.txt'), 'Third-party notices 
 cpSync(resolve(prebuilt, 'README.md'), resolve(plugins, 'README.md'));
 
 // Distribution number: increments only when shipped files change (same scheme as
-// macOS). apps/td-projects/Plugins (gitignored; seeded by `npm run td:fetch`)
+// macOS). apps/td-typescript/Plugins (gitignored; seeded by `npm run td:fetch`)
 // holds the previous version.json.
-const projectPlugins = resolve(root, '../../apps/td-projects/Plugins');
+const projectPlugins = resolve(root, '../../apps/td-typescript/Plugins');
 const version = writeDistributionVersion(plugins, projectPlugins, 'windows-x64');
 writeFileSync(resolve(release, 'README.md'), `# avTools for TouchDesigner (Windows) — distribution ${version.version}\n\nStart with [Plugins/README.md](Plugins/README.md) for the GUI setup walkthrough.\nThen open the example projects in [Examples](Examples/README.md).\n`);
 // Example projects beside Plugins/ (not part of version.json: that identifies the plugins).

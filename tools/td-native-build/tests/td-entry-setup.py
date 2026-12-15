@@ -1,4 +1,4 @@
-"""Run from Textport after opening apps/td-projects/native/project.toe.
+"""Run from Textport after opening the multi-entry native fixture.
 Tests template pulses on fresh operators, repeated creation, different entry files,
 shared helpers, independent build errors and restoration. Only temporary sources
 are edited; saved fixtures are not changed. Leaves an inactive test component.
@@ -83,7 +83,7 @@ def onFrameStart(frame):
      for i in range(1,5):
       node=fixture.op(kind+str(i));node.cook(force=True)
       info=fixture.op('build_'+node.name);info.cook(force=True)
-      checks.append({'name':node.name,'entry':str(Path(node.par.Typescript.eval()).relative_to(repo/'apps/td-projects/native')),'errors':node.errors(),'state':info.text,'value':float(node['value'][0]) if kind=='channels' else None})
+      checks.append({'name':node.name,'entry':str(Path(node.par.Typescript.eval()).relative_to(Path(project.folder))),'errors':node.errors(),'state':info.text,'value':float(node['value'][0]) if kind=='channels' else None})
     assert all(not r['errors'] and 'build_state\\tready' in r['state'] for r in checks),checks
     assert [r['value'] for r in checks[:4]]==[14,114,14,114]
     (repo/'tools/td-native-build/tests/results/entry-setup-td.json').write_text(json.dumps({'passed':True,'records':records,'fixture':checks},indent=2))

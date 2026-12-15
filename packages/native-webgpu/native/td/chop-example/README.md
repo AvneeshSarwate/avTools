@@ -1,8 +1,8 @@
 # Open the CHOP example
 
 Open **[Channels.toe](Channels.toe)** in TouchDesigner on macOS Apple Silicon.
-The plugin and JavaScript are already in the repository; no build or Node process
-is needed. Startup resolves `prebuilt/macos-arm64/current-chop.txt` automatically.
+Use the release ZIP with its adjacent Plugins folder, or run `npm run fetch`
+from `apps/td-typescript` before opening the in-repo project.
 
 Select the parent component to adjust **Value**, **Target**, and **Duration**.
 Pulse **Trigger** to ramp gain toward Target; **Reset** restarts the scripts.
@@ -14,17 +14,13 @@ The Info CHOPs expose timings. `points1` generates 10,000 animated XY samples. I
 [Channels.tox](Channels.tox) is the reusable component. When importing it into
 another project, set its Plugin Path to the bundle named by `current-chop.txt`.
 For a standalone copy, place that entire bundle at `Plugins/TDTypeScriptCHOP.plugin`
-next to the `.toe`. See [CHOP.md](../../../CHOP.md) for the API and parameters, and
-[the TypeScript project](../../../../../apps/td-projects/channels/README.md) for
-IDE editing and automatic reload.
+next to the `.toe`. See [CHOP.md](../../../CHOP.md) for the API and parameters.
 
-## Rebuild and verify
+## Developer checks
 
-Build the channels IDE project first. Run `create_fixture.py` via `runpy.run_path`
-in TD's Textport to create an isolated component; it refuses to replace an existing
-one. Save its `Channels.tox`, then run `python3 build_projects.py` from the shell
-to package the standalone and file-backed `.toe` projects using TD's serialization
-tools. `project_start.py` is embedded in the saved project.
+The optional scripts under `legacy/` require `TD_CHANNELS_FIXTURE` set to
+an external channels project containing compiled `dist/` bundles. The release
+uses the saved Channels.toe directly.
 
 Run `verify.py` in TD for state, lifecycle, pulse, timer, and same-frame checks,
 followed by 1000 measured frames. Run `stress.py` for four-instance XY buffer math

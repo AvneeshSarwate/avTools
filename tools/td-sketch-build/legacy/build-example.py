@@ -1,15 +1,16 @@
 """Rebuild the checked-in starter .toe/.tox using TD's serialization CLI.
 No editor automation. The files use project-relative bundle paths and plugin lookup.
 """
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
-repo = Path(__file__).resolve().parents[2]
-starter = repo / 'apps/td-projects/starter'
+repo = Path(__file__).resolve().parents[3]
+starter = Path(os.environ['TD_STARTER_FIXTURE']).resolve(strict=True)
 example = repo / 'packages/native-webgpu/native/td/example'
-build = Path(__file__).resolve().parent / 'build'
+build = Path(__file__).resolve().parent.parent / 'build'
 build.mkdir(exist_ok=True)
 
 
