@@ -7,12 +7,15 @@ import {resolve,dirname,relative} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../../..');
 const tool=resolve(root,'tools/td-native-build');
-const result=await build({absWorkingDir:tool,entryPoints:[resolve(root,'tools/td-sketch-build/codegen.ts')],bundle:true,write:false,platform:'neutral',mainFields:['module','main'],format:'iife',globalName:'avtoolsGenerators',target:'es2022',nodePaths:[resolve(root,'tools/td-sketch-build/node_modules')]});
+const result=await build({absWorkingDir:tool,entryPoints:[resolve(root,'tools/td-sketch-build/codegen.ts')],bundle:true,write:false,platform:'neutral',mainFields:['module','main'],format:'iife',globalName:'avtoolsGenerators',target:'es2022',nodePaths:[resolve(root,'tools/td-sketch-build/node_modules')],
+ // Codegen sources live under packages/ and would otherwise resolve wgsl_reflect from the
+ // repo root's node_modules (any version); bundle the version pinned by td-sketch-build.
+ alias:{wgsl_reflect:resolve(root,'tools/td-sketch-build/node_modules/wgsl_reflect')}});
 writeChanged(resolve(tool,'assets/generators.js'),result.outputFiles[0].contents);
 const sdk=resolve(tool,'template/sdk');rmSync(sdk,{recursive:true,force:true});mkdirSync(sdk,{recursive:true});
 for(const name of ['creative-algs','power2d','shader-fx','codegen-common','core-timing','drawing-document']) {
  const source=resolve(root,'packages',name),dest=resolve(sdk,'packages',name);
- cpSync(source,dest,{recursive:true,filter:path=>!relative(source,path).split('/').some(p=>['node_modules','dist','build','test','tests','examples','babylon','babylonGL'].includes(p)) && (statSync(path).isDirectory()||/\.(ts|wgsl|json)$/.test(path)||/LICENSE/.test(path))});
+ cpSync(source,dest,{recursive:true,filter:path=>!relative(source,path).split(/[\\/]/).some(p=>['node_modules','dist','build','test','tests','examples','babylon','babylonGL'].includes(p)) && (statSync(path).isDirectory()||/\.(ts|wgsl|json)$/.test(path)||/LICENSE/.test(path))});
 }
 mkdirSync(resolve(sdk,'packages/native-webgpu'),{recursive:true});
 for(const file of ['td-midi.d.ts','td-io.d.ts','td-parameters.d.ts','td-chop.d.ts','td-sketch.d.ts','td-canvas2d.d.ts','td-runtime.d.ts','td-top-runtime.d.ts'])cpSync(resolve(root,'packages/native-webgpu',file),resolve(sdk,'packages/native-webgpu',file));
@@ -45,6 +48,8 @@ writeFileSync(resolve(sdk,'tsconfig.json'),JSON.stringify({compilerOptions:{path
 writeFileSync(resolve(sdk,'wgsl.d.ts'),'declare module "*.wgsl" { const source: string; export default source; }\n');
 writeFileSync(resolve(sdk,'VERSION'),'avtools-sdk-9\n');
 // Embed a deterministic text asset archive; extracted only by explicit init.
-const files={};function walk(dir){for(const name of readdirSync(dir).sort()){if(dir===resolve(tool,'template')&&['dist','generated','.avtools','Backup'].includes(name))continue;const path=resolve(dir,name);if(statSync(path).isDirectory())walk(path);else files[relative(resolve(tool,'template'),path).replaceAll('\\','/')]=readFileSync(path,'utf8');}}
+// Files from the git checkout may be CRLF on Windows (core.autocrlf): store LF as on macOS.
+// npm dependencies are copied byte-for-byte, so keep their endings as published.
+const files={};function walk(dir){for(const name of readdirSync(dir).sort()){if(dir===resolve(tool,'template')&&['dist','generated','.avtools','Backup'].includes(name))continue;const path=resolve(dir,name);if(statSync(path).isDirectory())walk(path);else{const key=relative(resolve(tool,'template'),path).replaceAll('\\','/'),text=readFileSync(path,'utf8');files[key]=key.startsWith('sdk/dependencies/')?text:text.replaceAll('\r\n','\n');}}}
 walk(resolve(tool,'template'));writeChanged(resolve(tool,'assets/template.json'),JSON.stringify(files));
 console.log(`Prepared generator bundle and ${Object.keys(files).length} template assets`);

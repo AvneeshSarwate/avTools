@@ -23,7 +23,7 @@ var avtoolsGenerators = (() => {
     generate: () => generate
   });
 
-  // ../../node_modules/.deno/wgsl_reflect@1.2.3/node_modules/wgsl_reflect/wgsl_reflect.module.js
+  // ../td-sketch-build/node_modules/wgsl_reflect/wgsl_reflect.module.js
   var e = class {
     constructor(e2, t2) {
       this.name = e2, this.attributes = t2, this.size = 0;
