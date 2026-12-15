@@ -33,6 +33,7 @@ AV_API void avLogStats(AVLog*,AVLogSnapshot*);
 AV_API void avLogAttach(AVSketch*,AVLog*);
 
 typedef struct {const char* name; const float* samples; uint32_t count;} AVChannel;
+// A zeroed AVImage reuses the same input slot from the last successful TOP cook.
 typedef struct {const uint8_t* pixels; uint32_t width,height; size_t size;} AVImage;
 typedef struct {
   const char* source;

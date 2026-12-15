@@ -27,7 +27,18 @@ double elapsed(Clock::time_point start){return std::chrono::duration<double,std:
 const std::string& resources(){static const std::string path=avtools::platform::pluginResources(reinterpret_cast<const void*>(&resources)).generic_string();return path;}
 class SketchTOP final:public TOP_CPlusPlusBase {
   struct Channel {std::string name;std::vector<float> samples;};
+  struct Revision {
+    uint32_t id;
+    int64_t cooks;
+    OP_TextureDesc desc;
+    bool matches(const Revision& b)const {
+      return cooks>0 && id==b.id && cooks==b.cooks && desc.width==b.desc.width &&
+        desc.height==b.desc.height && desc.texDim==b.desc.texDim && desc.pixelFormat==b.desc.pixelFormat;
+    }
+  };
   struct Job {
+    std::vector<Revision> inputs;
+    bool supplySource=false;
     AVFrame frame{};Bundle source;std::string baseDirectory,syphonName,eventName,error,parameterValues;
     std::vector<Channel> channels;std::vector<OP_SmartRef<OP_TOPDownloadResult>> downloads;
     std::vector<std::string> events;AVStats stats{};OP_SmartRef<TOP_Buffer> buffer;
@@ -45,16 +56,25 @@ class SketchTOP final:public TOP_CPlusPlusBase {
   double inputDownloadMs=0,workerMs=0,cookMs=0,uploadMs=0,outputFrame=-1,currentFrame=0;
   int64_t workerStartNs=0,workerEndNs=0;
 
+  // Published along with busy=false. The TD thread reads this only after
+  // acquiring the completion lock and finding no job in flight.
+  std::vector<Revision> uploaded;
+  uint32_t uploadedWidth=0,uploadedHeight=0;
+  bool sourceInstalled=false;
   void render(Job& job){
+    const auto width=job.frame.width,height=job.frame.height;
     const auto start=Clock::now();job.startNs=std::chrono::duration_cast<std::chrono::nanoseconds>(start.time_since_epoch()).count();
     try {
-      auto& frame=job.frame;frame.baseDirectory=job.baseDirectory.c_str();frame.source=frame.reset?job.source.text().c_str():nullptr;frame.parametersJSON=job.parameterValues.c_str();frame.syphonName=job.syphonName.c_str();
+      auto& frame=job.frame;frame.baseDirectory=job.baseDirectory.c_str();frame.source=job.supplySource?job.source.text().c_str():nullptr;frame.parametersJSON=job.parameterValues.c_str();frame.syphonName=job.syphonName.c_str();
       std::vector<const char*> pulses;for(auto& name:job.events)pulses.push_back(name.c_str());frame.pulses=pulses.data();frame.pulseCount=uint32_t(pulses.size());
       std::vector<AVChannel> channels;
       for(const auto& channel:job.channels)channels.push_back({channel.name.c_str(),channel.samples.data(),static_cast<uint32_t>(channel.samples.size())});
       frame.channels=channels.data();frame.channelCount=static_cast<uint32_t>(channels.size());
       std::vector<AVImage> images;
-      for(auto& download:job.downloads)images.push_back({static_cast<const uint8_t*>(download->getData()),download->textureDesc.width,download->textureDesc.height,download->size});
+      for(auto& download:job.downloads){
+        if(!download){images.push_back({});continue;}
+        images.push_back({static_cast<const uint8_t*>(download->getData()),download->textureDesc.width,download->textureDesc.height,download->size});
+      }
       job.inputDownloadMs=elapsed(start);frame.images=images.data();frame.imageCount=static_cast<uint32_t>(images.size());
       frame.outputSize=frame.syphonOnly?4:size_t(frame.width)*frame.height*4;
       job.buffer=context->createOutputBuffer(frame.outputSize,TOP_BufferFlags::None,nullptr);
@@ -64,6 +84,11 @@ class SketchTOP final:public TOP_CPlusPlusBase {
       if(job.ready==2){std::memset(job.buffer->data,0,4);frame.width=frame.height=1;}
     }catch(const std::exception& e){job.error=e.what();}
     // Release input textures on their consumer thread, before publishing completion.
+    sourceInstalled=job.ready!=0;
+    if(sourceInstalled){
+      uploaded=std::move(job.inputs);
+      uploadedWidth=width;uploadedHeight=height;
+    }else uploaded.clear();
     job.downloads.clear();job.workerMs=elapsed(start);
     job.endNs=std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count();
   }
@@ -146,7 +171,15 @@ class SketchTOP final:public TOP_CPlusPlusBase {
       job->events=pendingPulses;
       const auto* time=inputs->getTimeInfo();frame.frame=time->frame;frame.rate=time->rate;frame.deltaSeconds=time->deltaMS/1000;frame.absFrame=time->absFrame;
       if(const auto* chop=inputs->getParCHOP("Controls")){frame.sampleRate=chop->sampleRate;frame.startIndex=chop->startIndex;for(int i=0;i<chop->numChannels;i++)job->channels.push_back({chop->getChannelName(i),std::vector<float>(chop->getChannelData(i),chop->getChannelData(i)+chop->numSamples)});}
+      job->supplySource=reset||!sourceInstalled;
+      const bool canReuse=!job->supplySource && frame.width==uploadedWidth && frame.height==uploadedHeight;
       for(int i=0;i<inputs->getNumInputs();i++)if(const auto* top=inputs->getInputTOP(i)){
+        const auto slot=job->inputs.size();
+        job->inputs.push_back({top->opId,top->totalCooks,top->textureDesc});
+        if(canReuse && slot<uploaded.size() && uploaded[slot].matches(job->inputs.back())){
+          job->downloads.emplace_back();
+          continue;
+        }
         OP_TOPInputDownloadOptions options;options.pixelFormat=OP_PixelFormat::RGBA8Fixed;options.verticalFlip=true;
         auto download=top->downloadTexture(options,nullptr);if(!download)throw std::runtime_error("TOP download failed");
         if(download->textureDesc.texDim!=OP_TexDim::e2D)throw std::runtime_error("Only 2D TOP inputs are supported");

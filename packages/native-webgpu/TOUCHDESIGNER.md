@@ -177,7 +177,19 @@ where it safely resolves JS promises. Normal completion wakes immediately; a
 Unresolved promises with no queued work sleep until their deadline or teardown.
 This changes the embedded host only; normal Node bindings retain their event loop.
 
-Wired TOP inputs request TD's RGBA8 download during the cook, then wait for
+The C++ TOP headers shipped with TouchDesigner 2025 expose CPUMem and CUDA.
+There is no Metal or IOSurface output slot in this API. The Windows CUDA path
+would require a separate NVIDIA backend with explicit interop and synchronization.
+The current cross-platform operator uses CPUMem. Syphon is the optional direct
+GPU publication path on macOS.
+
+Each input slot tracks upstream operator ID, total cooks, dimensions and format
+after a successful submission. An unchanged slot reuses its existing Dawn texture.
+A resize, reload, failed frame or missing revision forces a fresh capture. Do
+not destroy or modify the borrowed input texture. Run \`npm run test:td:p5 -- --inputs\`
+to exercise upload, reuse and replacement without TouchDesigner.
+
+Changed TOP inputs request TD's RGBA8 download during the cook, then wait for
 `getData()` on the worker. The worker owns the download references, makes an owned
 V8 snapshot, and uploads into reusable Dawn textures. `frame.top(i)` works with
 `p.image`; retaining it observes that reusable texture's later contents. Inputs

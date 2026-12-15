@@ -5,7 +5,7 @@
 #include <array>
 #include <chrono>
 #include <deque>
-#include <future>
+#include <condition_variable>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -22,7 +22,7 @@ struct ChopRequest {
   std::vector<float> samples;
   std::vector<AVChopChannel> channels;
   std::vector<const char*> namePointers,eventPointers;
-  std::shared_ptr<std::promise<bool>> waiter;
+  bool blocking=false;
   explicit ChopRequest(const AVChopFrame& f):frame(f),submitted(std::chrono::steady_clock::now()),source(f.source?f.source:""),parametersJSON(f.parametersJSON?f.parametersJSON:"{}"),baseDirectory(f.baseDirectory?f.baseDirectory:""){
     size_t total=0;for(uint32_t i=0;i<f.channelCount;i++)total+=f.channels[i].channel.count;
     samples.reserve(total);channelNames.reserve(f.channelCount);channels.reserve(f.channelCount);
@@ -62,6 +62,9 @@ struct ChopExchange {
   std::unique_ptr<ChopPublication> spare=std::make_unique<ChopPublication>(); // worker only
   std::unique_ptr<ChopPublication> retained=std::make_unique<ChopPublication>(); // caller only
   uint64_t submitted=0,accepted=0,completed=0,generation=0,schema=0,sequence=0,coalesced=0,overflows=0;
+  // One caller per operator, so a request ID and a reusable condition suffice.
+  std::condition_variable completion;
+  bool lastSuccess=false;
   bool busy=false;double workerMs=0;
   std::string source,lastError,callerError;
   std::vector<std::string> names;
@@ -83,7 +86,7 @@ struct ChopExchange {
     std::string nextSource=control?r.source:std::string();
     std::vector<std::string> nextNames=schemaChange?r.names:std::vector<std::string>();
     std::lock_guard lock(mutex);
-    if((control||r.waiter)&&controls.size()+(control&&pending?1:0)>=16)throw std::runtime_error("CHOP control queue full (16); retry Reset/Reload");
+    if((control||r.blocking)&&controls.size()+(control&&pending?1:0)>=16)throw std::runtime_error("CHOP control queue full (16); retry Reset/Reload");
     if(events.size()+r.events.size()>256){++overflows;throw std::runtime_error("CHOP pulse queue full (256); request not accepted");}
     if(reload){++generation;if(!nextSource.empty())source.swap(nextSource);}
     if(schemaChange){++schema;names.swap(nextNames);sampleCount=r.frame.outputSamples;}
@@ -97,7 +100,7 @@ struct ChopExchange {
     for(auto& name:r.events)events.push_back({r.id,generation,std::move(name)});
     r.events.clear();
     cached.schema=schema;cached.submitted=submitted;cached.generation=generation;
-    if(control||r.waiter){
+    if(control||r.blocking){
       if(pending){if(control)controls.push_back(std::move(pending));else{retired=std::move(pending);++coalesced;}}
       controls.push_back(std::move(request));
     }else{if(pending)++coalesced;retired=std::move(pending);pending=std::move(request);}
@@ -125,8 +128,13 @@ struct ChopExchange {
     spare->sequence=++sequence;latest.swap(spare);
   }
   void finish(const ChopRequest& r,bool ok,const std::string& error,double duration){
-    {std::lock_guard lock(mutex);completed=r.id;busy=false;workerMs=duration;if(r.generation==generation)lastError=error;}
-    if(r.waiter)r.waiter->set_value(ok);
+    {std::lock_guard lock(mutex);completed=r.id;lastSuccess=ok;busy=false;workerMs=duration;if(r.generation==generation)lastError=error;}
+    if(r.blocking)completion.notify_one();
+  }
+  bool waitFor(uint64_t id){
+    std::unique_lock lock(mutex);
+    completion.wait(lock,[&]{return completed>=id;});
+    return lastSuccess;
   }
   void timerBegin(){std::lock_guard lock(mutex);busy=true;}
   void timerEnd(double duration){std::lock_guard lock(mutex);busy=false;workerMs=duration;}

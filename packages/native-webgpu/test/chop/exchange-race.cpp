@@ -19,8 +19,15 @@ int main(){
   f.source="script";f.names=names;f.outputCount=2;f.outputSamples=10000;f.output=output.data();f.rate=60;
   AVStats stats{};AVChopDiagnostics d{};std::string error;
   for(int i=0;i<20000;i++){
-    f.frame=f.absFrame=i;auto r=std::make_unique<ChopRequest>(f);auto id=exchange.offer(r);
-    if(exchange.collect(output.data(),output.size(),id,false,stats,d,error))for(float v:output)assert(v==output[0]);
+    f.frame=f.absFrame=i;auto r=std::make_unique<ChopRequest>(f);
+    const bool blocking=i%13==0;
+    r->blocking=blocking;
+    auto id=exchange.offer(r);
+    if(blocking){const auto ok=exchange.waitFor(id);assert(ok);}
+    if(exchange.collect(output.data(),output.size(),id,blocking,stats,d,error)){
+      if(blocking)assert(output[0]==float(id));
+      for(float v:output)assert(v==output[0]);
+    }else assert(!blocking);
   }
   done=true;worker.join();assert(exchange.submitted==20000);std::cout<<"PASS 20k concurrent 10k XY exchanges; coherent snapshots and bounded queue\n";
 }

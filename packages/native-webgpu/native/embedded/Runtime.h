@@ -18,7 +18,7 @@ class Runtime {
   Runtime(const Runtime&) = delete;
   Runtime& operator=(const Runtime&) = delete;
   bool evaluate(const std::string& source, int budgetMs = 1000);
-  bool pump(int budgetMs = 1000);
+  bool pump(int budgetMs = 1000, bool* ranCallbacks = nullptr);
   Clock::time_point deadline();
   void sleepUntil(Clock::time_point limit) { wake_->wait(std::min(limit, deadline())); }
   bool poisoned() const { return poisoned_; }

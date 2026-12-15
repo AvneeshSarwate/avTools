@@ -46,7 +46,30 @@ void detachForeground(v8::Isolate* i,const std::shared_ptr<Foreground>& runner){
 }
 Watchdog::Watchdog(v8::Isolate* i):isolate_(i),thread_([this]{loop();}){}
 Watchdog::~Watchdog(){{std::lock_guard lock(mutex_);stopping_=true;}cv_.notify_one();thread_.join();}
-void Watchdog::arm(int ms){{std::lock_guard lock(mutex_);expired_=false;deadline_=Clock::now()+std::chrono::milliseconds(ms);++revision_;}cv_.notify_one();}
-bool Watchdog::disarm(){std::lock_guard lock(mutex_);deadline_=Clock::time_point::max();++revision_;cv_.notify_one();return expired_;}
-void Watchdog::loop(){std::unique_lock lock(mutex_);while(!stopping_){auto revision=revision_;if(!cv_.wait_until(lock,deadline_,[&]{return stopping_||revision_!=revision;})){expired_=true;deadline_=Clock::time_point::max();isolate_->TerminateExecution();}}}
+// Reuse the sleeping deadline across short callbacks. Only wake the timer
+// thread early when the new budget would expire before its scheduled check.
+void Watchdog::arm(int ms){
+  std::lock_guard lock(mutex_);
+  expired_=false;
+  deadline_=Clock::now()+std::chrono::milliseconds(ms);
+  if(deadline_<scheduled_)cv_.notify_one();
+}
+bool Watchdog::disarm(){
+  std::lock_guard lock(mutex_);
+  deadline_=Clock::time_point::max();
+  return expired_;
+}
+void Watchdog::loop(){
+  std::unique_lock lock(mutex_);
+  while(!stopping_){
+    scheduled_=deadline_;
+    if(scheduled_==Clock::time_point::max())cv_.wait(lock);
+    else cv_.wait_until(lock,scheduled_);
+    if(!stopping_&&Clock::now()>=deadline_){
+      expired_=true;
+      deadline_=Clock::time_point::max();
+      isolate_->TerminateExecution();
+    }
+  }
+}
 }

@@ -61,7 +61,7 @@ class Watchdog {
   std::condition_variable cv_;
   Clock::time_point deadline_=Clock::time_point::max();
   bool stopping_=false,expired_=false;
-  uint64_t revision_=0;
+  Clock::time_point scheduled_=Clock::time_point::max();
   std::thread thread_;
 };
 }

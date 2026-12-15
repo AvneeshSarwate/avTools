@@ -301,7 +301,7 @@ Clock::time_point Runtime::deadline(){
   auto due=foreground_->deadline();if(!state_->timers.empty())due=std::min(due,state_->timers.begin()->first.first);return due;
 }
 size_t Runtime::taskCount() const{return state_->tasks.size();}
-bool Runtime::pump(int budgetMs) {
+bool Runtime::pump(int budgetMs,bool* ranCallbacks) {
   owner();if(poisoned_)return false;
   v8::Isolate::Scope scope(isolate_);v8::HandleScope handles(isolate_);auto c=context_.Get(isolate_);v8::Context::Scope current(c);
   // A bounded round services each source; new immediates belong to the next
@@ -365,6 +365,7 @@ bool Runtime::pump(int budgetMs) {
       }
     }
     if(auto task=foreground_->take()){++state_->foregroundCalls;worked=true;v8::TryCatch catcher(isolate_);watchdog_->arm(budgetMs);auto prior=state_->generation();state_->generation(0);task->Run();isolate_->PerformMicrotaskCheckpoint();state_->flushRejections();state_->generation(prior);if(!finish(catcher))return false;}
+    if(worked&&ranCallbacks)*ranCallbacks=true;
     if(!worked||Clock::now()-roundStart>=std::chrono::milliseconds(2))break;
   }
   env_->FinalizeCollectedReferences();
@@ -440,7 +441,9 @@ bool Runtime::setFrame(const AVFrame* top,const AVChopFrame* chop) {
     put(c->Global(),"__avSyphonName",str(isolate_,top->syphonName?top->syphonName:""));
     auto images=v8::Array::New(isolate_,top->imageCount);
     for(uint32_t i=0;i<top->imageCount;i++){
-      const auto& image=top->images[i];auto item=v8::Object::New(isolate_);
+      const auto& image=top->images[i];
+      if(!image.pixels){push(images,i,v8::Null(isolate_));continue;}
+      auto item=v8::Object::New(isolate_);
       put(item,"width",num(image.width));put(item,"height",num(image.height));
       const auto size=size_t(image.width)*image.height*4;
       put(item,"pixels",v8::Uint8Array::New(bytes(image.pixels,size),0,size));push(images,i,item);
@@ -472,6 +475,7 @@ bool Runtime::copyRows(const char* name,void* destination,size_t capacity,size_t
   auto view=result.As<v8::Uint8Array>();
   if(!height || stride<rowBytes || height>capacity/rowBytes || view->ByteLength()<stride*height) {error_="Invalid output buffer dimensions";return false;}
   auto backing=view->Buffer()->GetBackingStore();auto* source=static_cast<const char*>(backing->Data())+view->ByteOffset();
+  if(stride==rowBytes){std::memcpy(destination,source,height*rowBytes);return true;}
   for(size_t row=0;row<height;row++)std::memcpy(static_cast<char*>(destination)+row*rowBytes,source+row*stride,rowBytes);
   return true;
 }

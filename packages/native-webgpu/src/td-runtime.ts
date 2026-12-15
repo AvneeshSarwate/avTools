@@ -71,6 +71,10 @@ g.__avAccept=()=>{
   }
   controlsMeta={sampleRate:f.sampleRate,startIndex:f.startIndex};
   for(let i=0;i<incoming.length;i++){
+    if(incoming[i]===null){
+      if(!images[i])throw Error('TOP input reuse requires a previous upload');
+      continue;
+    }
     const {width:w,height:h,pixels}=incoming[i];
     let image=images[i];
     if(!image||image.texture.width!==w||image.texture.height!==h){

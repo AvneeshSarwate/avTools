@@ -42,12 +42,13 @@ struct AVSketch {
       bool updateMidi=false;{std::lock_guard lock(mutex);updateMidi=midiPending;midiPending=false;}
       if(updateMidi&&runtime&&!poisoned){try{applyMidi();}catch(const std::exception& e){error=e.what();poisoned=true;}}
       if(chop){if(auto request=exchange.take())runChop(std::move(request));}
+      bool ranCallbacks=false;
       if(runtime&&!poisoned){
         const bool timerTurn=chop&&runtime->deadline()<=Clock::now();auto timerStart=Clock::now();if(timerTurn)exchange.timerBegin();
-        if(!runtime->pump(1000)){poisoned=true;error=runtime->error();if(chop)exchange.timerError(error);}
+        if(!runtime->pump(1000,&ranCallbacks)){poisoned=true;error=runtime->error();if(chop)exchange.timerError(error);}
         if(timerTurn)exchange.timerEnd(ms(timerStart));
       }
-      if(chop)publishTimers();
+      if(chop&&(ranCallbacks||updateMidi))publishTimers();
       if(chop&&exchange.hasWork())continue;
       {std::lock_guard lock(mutex);if(stopping&&jobs.empty())break;if(!jobs.empty())continue;}
       wake->wait(runtime&&!poisoned?runtime->deadline():Clock::time_point::max());
@@ -111,8 +112,9 @@ struct AVSketch {
   void prepare(const char* source,const std::string& shape,bool reset){
     if(!attempted&&!source)throw std::runtime_error("First frame needs source");
     if(!attempted||reset||(source&&source!=attemptedSource)||shape!=attemptedShape){
+      const bool preinitialized=!attempted&&runtime&&!poisoned;
       attempted=true;if(source)attemptedSource=source;attemptedShape=shape;
-      try{initialize();if(!runtime->setString("__avSource",attemptedSource))throw std::runtime_error(runtime->error());error.clear();}catch(const std::exception& e){error=e.what();poisoned=true;throw;}
+      try{if(!preinitialized)initialize();if(!runtime->setString("__avSource",attemptedSource))throw std::runtime_error(runtime->error());error.clear();}catch(const std::exception& e){error=e.what();poisoned=true;throw;}
     }else if(poisoned)throw std::runtime_error(error.empty()?"Execution stopped; Reload or Reset to retry":error);
   }
   int cook(const AVFrame& f,AVStats& stats){
@@ -211,8 +213,8 @@ extern "C" int avDispatch(AVSketch* sketch,AVWork work,void* user){
 }
 extern "C" int avCook(AVSketch* sketch,const AVFrame* frame,AVStats* stats,char* error,size_t size){
   try{
-    if(!sketch||!frame||!stats||!frame->output||frame->width<1||frame->height<1||frame->width>4096||frame->height>4096||frame->outputSize<(frame->syphonOnly?4:size_t(frame->width)*frame->height*4)||frame->imageCount>4||frame->pulseCount>256)throw std::runtime_error("Invalid sketch frame");
-    for(uint32_t i=0;i<frame->imageCount;i++){auto& image=frame->images[i];if(!image.pixels||!image.width||!image.height||image.width>8192||image.height>8192||image.size<size_t(image.width)*image.height*4)throw std::runtime_error("Invalid input image");}
+    if(!sketch||!frame||!stats||!frame->output||frame->width<1||frame->height<1||frame->width>4096||frame->height>4096||frame->outputSize<(frame->syphonOnly?4:size_t(frame->width)*frame->height*4)||(frame->imageCount&&!frame->images)||frame->imageCount>4||frame->pulseCount>256)throw std::runtime_error("Invalid sketch frame");
+    for(uint32_t i=0;i<frame->imageCount;i++){auto& image=frame->images[i];if(!image.pixels&&!image.width&&!image.height&&!image.size)continue;if(!image.pixels||!image.width||!image.height||image.width>8192||image.height>8192||image.size<size_t(image.width)*image.height*4)throw std::runtime_error("Invalid input image");}
     int result=0;
     sketch->sync([&]{
       result=sketch->cook(*frame,*stats);
@@ -234,10 +236,9 @@ extern "C" int avChopExecute(AVSketch* sketch,const AVChopFrame* f,uint32_t bloc
     for(uint32_t i=0;i<f->outputCount;i++)if(!f->names[i])throw std::runtime_error("Missing output channel name");
     for(uint32_t i=0;i<f->pulseCount;i++)if(!f->pulses[i])throw std::runtime_error("Missing pulse name");
     const auto start=Clock::now();auto request=std::make_unique<ChopRequest>(*f);
-    std::future<bool> done;
-    if(blocking){request->waiter=std::make_shared<std::promise<bool>>();done=request->waiter->get_future();}
+    request->blocking=blocking!=0;
     const auto id=sketch->exchange.offer(request);const double copyMs=ms(start);sketch->wake->notify();
-    auto waitStart=Clock::now();bool ok=true;if(blocking)ok=done.get();const double waitMs=blocking?ms(waitStart):0;
+    auto waitStart=Clock::now();bool ok=true;if(blocking)ok=sketch->exchange.waitFor(id);const double waitMs=blocking?ms(waitStart):0;
     AVChopDiagnostics d{};std::string message;
     int ready=sketch->exchange.collect(f->output,size_t(f->outputCount)*std::max(1u,f->outputSamples),id,blocking,*stats,d,message);
     d.inputCopyMs=copyMs;d.waitMs=waitMs;

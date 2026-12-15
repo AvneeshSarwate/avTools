@@ -51,6 +51,12 @@ function native(name, body, frames = 3, base = resources) {
   const ms = Number(run(probe, [runtime, base, String(frames), file]));
   return { ms, pixels: readFileSync(file + '.rgba') };
 }
+if (process.argv.includes('--inputs')) {
+  process.env.AV_TEST_INPUT_REUSE = '1';
+  native('inputs', 'function draw(p){p.background(42)}', 2);
+  console.log('TOP image upload, reuse, replacement and removal passed');
+  process.exit(0);
+}
 if (process.argv.includes('--gc')) {
   native('gc',readFileSync('test/td-p5/gc.js','utf8'),120);
   console.log('Dropped layers, canvas contexts, patterns and GPU handles collected');

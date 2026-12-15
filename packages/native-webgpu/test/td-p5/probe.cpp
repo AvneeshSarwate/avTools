@@ -3,6 +3,7 @@
 #include <dlfcn.h>
 #include <fstream>
 #include <iostream>
+#include <cstdlib>
 #include <memory>
 #include <stdexcept>
 #include <vector>
@@ -21,6 +22,22 @@ int main(int argc, char** argv) try {
   if (!sketch) throw std::runtime_error(error);
   const int frames=std::stoi(argv[3]);
   std::vector<uint8_t> output(320*180*4);
+  if (std::getenv("AV_TEST_INPUT_REUSE")) {
+    AVFrame frame{};
+    frame.width=320;frame.height=180;frame.rate=60;
+    frame.output=output.data();frame.outputSize=output.size();
+    frame.source="function draw(p,f){p.image(f.top(0),0,0,320,180)}";
+    std::vector<uint8_t> red(4,0);red[0]=red[3]=255;
+    AVImage image{red.data(),1,1,4};
+    frame.images=&image;frame.imageCount=1;
+    for(int pass=0;pass<3;pass++){
+      AVStats stats{};frame.frame=frame.absFrame=pass+1;
+      if(pass==1){image={};frame.source=nullptr;}
+      if(pass==2){red[0]=0;red[1]=255;image={red.data(),1,1,4};}
+      if(!cook(sketch.get(),&frame,&stats,error,sizeof(error))||output[(90*320+160)*4+(pass==2)]!=255)
+        throw std::runtime_error(std::string("Input reuse failed: ")+error);
+    }
+  }
   for (int i=4;i<argc;++i) {
     std::ifstream input(argv[i]);
     if (!input) throw std::runtime_error(argv[i]);
