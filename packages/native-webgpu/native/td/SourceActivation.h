@@ -9,11 +9,24 @@
 // Identity is shared across selection, pinned reloads and in-flight jobs.
 // Only compiler notifications (or uncached Text DAT reads) compare contents.
 class Bundle {
-  std::shared_ptr<const std::string> data;
+  // TD asks for Info DAT rows during ordinary cooks. Compute the diagnostic
+  // ID once and share it with every copy, including pinned reloads.
+  struct Payload {
+    std::string source, id;
+    explicit Payload(const char* value):source(value){
+      uint64_t hash=14695981039346656037ull;
+      for(unsigned char c:source){hash^=c;hash*=1099511628211ull;}
+      std::ostringstream s;
+      s<<std::hex<<hash;
+      id=s.str();
+    }
+  };
+  std::shared_ptr<const Payload> data;
  public:
   Bundle()=default;
-  Bundle(const char* value){if(value&&*value)data=std::make_shared<const std::string>(value);}
-  const std::string& text()const{static const std::string blank;return data?*data:blank;}
+  Bundle(const char* value){if(value&&*value)data=std::make_shared<const Payload>(value);}
+  const std::string& text()const{static const std::string blank;return data?data->source:blank;}
+  const std::string& fingerprint()const{static const std::string none="none";return data?data->id:none;}
   bool empty()const{return !data;}
   void clear(){data.reset();}
   void update(const char* value){if(text()!=value)*this=Bundle(value);}
@@ -65,7 +78,6 @@ class SourceActivation {
   }
   void accepted(const Choice& choice){active=choice.version;started=true;pinned.reset();if(choice.control&&!requests.empty())requests.pop_front();}
   std::string status()const{return !requests.empty()?"Reload Pending (next accepted submission)":!started?"Waiting for source":!(available==active)?"Pending Reload":"Active (see runtime diagnostics)";}
-  static std::string fingerprint(const Version& v){uint64_t hash=14695981039346656037ull;for(unsigned char c:v.code.text()){hash^=c;hash*=1099511628211ull;}std::ostringstream s;s<<std::hex<<hash;return v.code.empty()?"none":s.str();}
-  std::string identities()const{return "selected="+selected+"; available="+fingerprint(available)+"; active="+active.identity+"@"+fingerprint(active);}
+  std::string identities()const{return "selected="+selected+"; available="+available.code.fingerprint()+"; active="+active.identity+"@"+active.code.fingerprint();}
 
 };
