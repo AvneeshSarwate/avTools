@@ -169,6 +169,12 @@ class Engine {
   private sounding = new Map<Slice, Set<SpreadNote>>();
   /** The last press, for double-tap detection. */
   private lastTap: { at: number; x: number; y: number; slice: Slice | null } | null = null;
+  /**
+   * A press on a loop's dot may be the first half of the double tap that
+   * removes it, so its slice waits out the double-tap time before it starts
+   * (this branch); the second tap cancels it.
+   */
+  private pendingTap: Branch | null = null;
 
   /** Pointers held down: where each is now, and its drop timer. */
   private drags = new Map<number, {
@@ -199,9 +205,25 @@ class Engine {
       this.drags.set(pointerId, { x, y, timer: null, slice: tapped, y0: y, height: size.height, x0: x, width: size.width });
       return;
     }
-    const slice = this.touch(x, y);
+    const onLoopDot = doc.doubleTapLoops && [...this.loops].some((loop) =>
+      Math.hypot((loop.x - x) * size.width, (loop.y - y) * size.height) <= doc.doubleTapRadiusPx);
+    // On a loop's dot the slice is held back until it can't be a double tap's first half.
+    const slice = onLoopDot ? null : this.touch(x, y);
     this.lastTap = { at: performance.now(), x, y, slice };
     const drag = { x, y, timer: null as Branch | null, slice, y0: y, height: size.height, x0: x, width: size.width };
+    if (onLoopDot) {
+      this.pendingTap?.cancel();
+      const pending = rootContext().branch(async (ctx) => {
+        await ctx.waitSec(doc.doubleTapMs / 1000);
+        if (this.pendingTap !== pending) return;
+        this.pendingTap = null;
+        const late = this.touch(x, y);
+        if (this.lastTap && this.lastTap.slice === null && this.lastTap.x === x && this.lastTap.y === y) this.lastTap.slice = late;
+        // Still held: dragging now steers it, as with any press.
+        if (this.drags.get(pointerId) === drag) drag.slice = late;
+      }, "pending tap");
+      this.pendingTap = pending;
+    }
     drag.timer = rootContext().branch(async (ctx) => {
       while (true) {
         const rate = doc.dragRateHz;
@@ -267,6 +289,9 @@ class Engine {
     const near = (a: { x: number; y: number }) => distance(a) <= doc.doubleTapRadiusPx;
     if (!doc.doubleTapLoops || !last || now - last.at > doc.doubleTapMs || !near(last)) return false;
     this.lastTap = null;
+    // A first tap held back on a loop's dot never starts.
+    this.pendingTap?.cancel();
+    this.pendingTap = null;
     // The nearest loop within reach, if any (not the first tap's own slice)
     const hit = [...this.loops].filter((loop) => loop !== last.slice && near(loop)).sort((a, b) => distance(a) - distance(b))[0];
     if (hit) {
@@ -699,6 +724,8 @@ class Engine {
     this.queuedSlots.clear();
     for (const slice of [...this.loops]) this.removeLoop(slice);
     this.lastTap = null;
+    this.pendingTap?.cancel();
+    this.pendingTap = null;
     for (const branch of this.together) branch.cancel();
     this.together.clear();
     this.running.clear();

@@ -57,8 +57,9 @@ if it is playing it keeps repeating, if it is waiting in the queue it loops
 once its turn comes, and if it already played out (a short slice) it starts
 again as a loop. It repeats in its own context, in parallel with everything
 else, and a queue moves on after its first pass. A double tap within the
-radius of a loop's ringed dot removes that loop, and the first tap of that
-double tap is cancelled too. Each pass rereads the melody and tempo. Loops are
+radius of a loop's ringed dot removes that loop and starts nothing: a press on
+a loop's dot holds its slice back for the double-tap time, and starts it only
+if no second tap came (so a single tap there starts late by that much). Each pass rereads the melody and tempo. Loops are
 not saved with the project. Panic and Esc clear them.
 
 A press ends on release anywhere: on the canvas, elsewhere in the window, on a

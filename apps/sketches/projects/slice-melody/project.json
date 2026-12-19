@@ -1,7 +1,7 @@
 {
   "kind": "slice-melody",
   "name": "slice-melody",
-  "savedAt": 1797100118587,
+  "savedAt": 1797696551168,
   "data": {
     "version": 1,
     "bpm": 100,
@@ -161,15 +161,20 @@
       "cents": 8,
       "stereo": 0.35
     },
+    "glide": {
+      "on": true,
+      "ms": 80,
+      "after": 0.2
+    },
     "debug": true,
     "playMode": "queue",
     "doubleTapLoops": true,
     "doubleTapMs": 600,
     "doubleTapRadiusPx": 50,
     "dragSpeedPx": 55,
+    "dragMacroPx": 300,
     "queueGap": "fraction",
     "queueDelaySec": 0.25,
-    "queueFraction": 0.5,
-    "dragMacroPx": 300
+    "queueFraction": 0.5
   }
 }
