@@ -5,7 +5,7 @@
 import Konva from "konva";
 import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, memo } from "react";
 import { onRender } from "../../shared/frameLoop";
-import { ASPECT, DEFAULT_LINE_WIDTH, deletePlan, regionAt, type Region } from "./model";
+import { ASPECT, DEFAULT_LINE_WIDTH, deletePlan, regionAt, regionPitches, type Region } from "./model";
 import { engine } from "./engine";
 import { doc, findRegion, placeAnchor, select, ui } from "./store";
 
@@ -21,6 +21,19 @@ const DELETE = "#ff4f4f";
 /** Two taps on a region this close in time and space turn it off. */
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_PX = 40;
+const HOLD_MS = 400;
+const GESTURE_PX = 8;
+
+interface Gesture {
+  id: string;
+  start: { x: number; y: number };
+  x: number;
+  y: number;
+  vertical: boolean;
+  kind: "pending" | "swipe" | "scrub" | "drag";
+  timer: number;
+}
+
 
 
 /** `rotated`: the grid is shown turned 90° clockwise (presentation on a portrait screen). */
@@ -29,21 +42,18 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
   const host = useRef<HTMLDivElement>(null);
   const sizeRef = useRef({ width, height });
   sizeRef.current = { width, height };
+  const rotation = useRef(rotated);
+  rotation.current = rotated;
   const hover = useRef<{ x: number; y: number } | null>(null);
   const lastTap = useRef<{ id: string; time: number; x: number; y: number } | null>(null);
-  /**
-   * Swipes (present and play): per pointer held down, the regions it has
-   * already toggled. Moving into another region toggles it too, as a tap
-   * would, once per swipe.
-   */
-  const swipes = useRef(new Map<number, Set<string>>());
+  const gestures = useRef(new Map<number, Gesture>());
 
   useEffect(() => {
     const container = host.current!;
     const stage = new Konva.Stage({ container, ...sizeRef.current });
     const layer = new Konva.Layer({ listening: false });
     const shape = new Konva.Shape({
-      sceneFunc: (context) => draw(context._context, sizeRef.current.width, sizeRef.current.height, hover.current),
+      sceneFunc: (context) => draw(context._context, sizeRef.current.width, sizeRef.current.height, hover.current, gestures.current.values(), rotation.current),
     });
     layer.add(shape);
     stage.add(layer);
@@ -59,6 +69,8 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
     return () => {
       off();
       stage.destroy();
+      for (const gesture of gestures.current.values()) clearTimeout(gesture.timer);
+      gestures.current.clear();
     };
   }, []);
 
@@ -78,59 +90,98 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
     if (!region) return;
     const right = event.button === 2;
     if (event.button !== 0 && !right) return;
-    // Present and play: the performance gestures. Tap: ramp in / sweep /
-    // reverse. Right-click or double tap: off. A tap acts at once (no wait to
-    // see if a second follows), so a double tap's first tap has done its
-    // usual thing before the second turns the region off.
-    if (ui.mode !== "edit") {
-      if (right) {
-        engine.release(region.id);
+
+    if (ui.mode === "edit") {
+      if (ui.split && !right) {
+        if (region.id === ui.selectedId) placeAnchor(point.x, point.y);
         return;
       }
-      const tap = { id: region.id, time: event.timeStamp, x: event.clientX, y: event.clientY };
-      const previous = lastTap.current;
-      const double = previous && previous.id === tap.id && tap.time - previous.time < DOUBLE_TAP_MS &&
-        Math.hypot(tap.x - previous.x, tap.y - previous.y) < DOUBLE_TAP_PX;
-      if (double) {
-        lastTap.current = null;
-        engine.release(region.id);
-      } else {
-        lastTap.current = tap;
-        engine.trigger(region.id);
+      if (region.id !== ui.selectedId) {
+        select(region.id);
+        return;
       }
-      swipes.current.set(event.pointerId, new Set([region.id]));
-      host.current!.setPointerCapture(event.pointerId);
+      if (!ui.solo) return;
+    }
+    if (right) {
+      lastTap.current = null;
+      engine.release(region.id);
       return;
     }
-    // Edit mode
-    if (ui.split && !right) {
-      if (region.id === ui.selectedId) placeAnchor(point.x, point.y);
+    if ([...gestures.current.values()].some((gesture) => gesture.id === region.id)) return;
+    const gesture: Gesture = {
+      id: region.id,
+      start: point,
+      x: event.clientX,
+      y: event.clientY,
+      vertical: region.direction === "vertical",
+      kind: "pending",
+      timer: window.setTimeout(() => {
+        gesture.kind = "scrub";
+        lastTap.current = null;
+        engine.scrub(region.id);
+      }, HOLD_MS),
+    };
+    gestures.current.set(event.pointerId, gesture);
+    host.current!.setPointerCapture(event.pointerId);
+  };
+
+
+  const updateGesture = (event: ReactPointerEvent, point: { x: number; y: number }) => {
+    const gesture = gestures.current.get(event.pointerId);
+    if (!gesture || gesture.kind === "swipe") return;
+    if (gesture.kind === "scrub" || gesture.kind === "drag") {
+      gesture.kind = "drag";
+      const region = findRegion(gesture.id);
+      if (!region) return;
+      const line = Math.max(1, (doc.lineWidth ?? DEFAULT_LINE_WIDTH) * height);
+      const tile = tileOf(region, width, height, 0, 0, line);
+      const vertical = region.direction === "vertical";
+      const offset = vertical ? point.y * height - tile.y : point.x * width - tile.x;
+      const span = vertical ? tile.h : tile.w;
+      engine.scrub(gesture.id, (offset + line / 2) / (span + line));
       return;
     }
-    if (region.id !== ui.selectedId) {
-      select(region.id);
-      return;
-    }
-    // Soloing the selected region: clicks play it like play mode does
-    if (ui.solo) {
-      if (right) engine.release(region.id);
-      else engine.trigger(region.id);
+    if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < GESTURE_PX) return;
+    clearTimeout(gesture.timer);
+    gesture.kind = "swipe";
+    lastTap.current = null;
+    const delta = gesture.vertical ? point.y - gesture.start.y : point.x - gesture.start.x;
+    const across = gesture.vertical ? point.x - gesture.start.x : point.y - gesture.start.y;
+    const alongPx = Math.abs(delta) * (gesture.vertical ? height : width);
+    const acrossPx = Math.abs(across) * (gesture.vertical ? width : height);
+    if (alongPx >= acrossPx && delta !== 0) engine.sweep(gesture.id, delta > 0 ? 1 : -1);
+  };
+
+  const clearGesture = (pointerId: number) => {
+    const gesture = gestures.current.get(pointerId);
+    if (gesture) clearTimeout(gesture.timer);
+    gestures.current.delete(pointerId);
+    return gesture;
+  };
+
+  const onPointerUp = (event: ReactPointerEvent) => {
+    const gesture = gestures.current.get(event.pointerId);
+    if (!gesture) return;
+    if (gesture.kind === "pending") updateGesture(event, unit(event));
+    clearGesture(event.pointerId);
+    if (gesture.kind !== "pending") return;
+    const tap = { id: gesture.id, time: event.timeStamp, x: event.clientX, y: event.clientY };
+    const previous = lastTap.current;
+    if (previous && previous.id === tap.id && tap.time - previous.time < DOUBLE_TAP_MS &&
+      Math.hypot(tap.x - previous.x, tap.y - previous.y) < DOUBLE_TAP_PX) {
+      lastTap.current = null;
+      engine.release(tap.id);
+    } else {
+      lastTap.current = tap;
+      engine.trigger(tap.id);
     }
   };
+
 
   const onPointerMove = (event: ReactPointerEvent) => {
     const point = unit(event);
     hover.current = point;
-    const swiped = swipes.current.get(event.pointerId);
-    if (swiped && ui.mode !== "edit") {
-      const entered = regionAt(doc.regions, point.x, point.y);
-      if (entered && !swiped.has(entered.id)) {
-        swiped.add(entered.id);
-        // A swipe isn't half of a double tap.
-        lastTap.current = null;
-        engine.trigger(entered.id);
-      }
-    }
+    updateGesture(event, point);
     // Edit mode: the region under the pointer gets the same hover as the
     // palette and roll (outline here, its palette row, its notes in the roll).
     // Not in play mode, where the grid is the piece; not while placing a split.
@@ -145,8 +196,9 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
       style={{ width, height }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={(event) => void swipes.current.delete(event.pointerId)}
-      onPointerCancel={(event) => void swipes.current.delete(event.pointerId)}
+      onPointerUp={onPointerUp}
+      onPointerCancel={(event) => void clearGesture(event.pointerId)}
+      onLostPointerCapture={(event) => void clearGesture(event.pointerId)}
       onPointerLeave={() => {
         hover.current = null;
         ui.hoverId = null;
@@ -190,15 +242,15 @@ interface Tile {
  * those against the frame (the frame's own outer corners, the canvas edge,
  * stay square). `inset` shrinks it further (outlines).
  */
-function tileOf(region: Region, width: number, height: number, radius: number, inset = 0): Tile {
+function tileOf(region: Region, width: number, height: number, radius: number, inset = 0, line = LINE): Tile {
   const left = region.x < EDGE;
   const top = region.y < EDGE;
   const right = region.x + region.w > 1 - EDGE;
   const bottom = region.y + region.h > 1 - EDGE;
-  const x0 = region.x * width + (left ? LINE : LINE / 2) + inset;
-  const y0 = region.y * height + (top ? LINE : LINE / 2) + inset;
-  const x1 = (region.x + region.w) * width - (right ? LINE : LINE / 2) - inset;
-  const y1 = (region.y + region.h) * height - (bottom ? LINE : LINE / 2) - inset;
+  const x0 = region.x * width + (left ? line : line / 2) + inset;
+  const y0 = region.y * height + (top ? line : line / 2) + inset;
+  const x1 = (region.x + region.w) * width - (right ? line : line / 2) - inset;
+  const y1 = (region.y + region.h) * height - (bottom ? line : line / 2) - inset;
   const w = Math.max(0, x1 - x0);
   const h = Math.max(0, y1 - y0);
   const r = Math.max(0, Math.min(radius - inset, w / 2, h / 2));
@@ -228,7 +280,7 @@ function outlineTile(g: CanvasRenderingContext2D, region: Region, width: number,
   g.restore();
 }
 
-function draw(g: CanvasRenderingContext2D, width: number, height: number, hover: { x: number; y: number } | null) {
+function draw(g: CanvasRenderingContext2D, width: number, height: number, hover: { x: number; y: number } | null, gestures?: Iterable<Gesture>, rotated = false) {
   const px = (r: Region) => ({ x: r.x * width, y: r.y * height, w: r.w * width, h: r.h * height });
   const radius = (doc.cornerRadius ?? 0) * height;
   LINE = Math.max(1, (doc.lineWidth ?? DEFAULT_LINE_WIDTH) * height);
@@ -277,6 +329,28 @@ function draw(g: CanvasRenderingContext2D, width: number, height: number, hover:
         g.globalAlpha = 1;
       }
     }
+  }
+
+
+  for (const gesture of gestures ?? []) {
+    if (gesture.kind !== "drag") continue;
+    const region = findRegion(gesture.id);
+    if (!region) continue;
+    const tile = tileOf(region, width, height, radius);
+    const { a, b } = regionPitches(region);
+    const pitch = (a + (b - a) * engine.display(region.id).mix).toFixed(2);
+    g.save();
+    tilePath(g, tile);
+    g.clip();
+    g.translate(tile.x, rotated ? tile.y + tile.h : tile.y);
+    if (rotated) g.rotate(-Math.PI / 2);
+    g.font = "11px ui-monospace, monospace";
+    g.textBaseline = "top";
+    g.fillStyle = "rgba(0, 0, 0, 0.78)";
+    g.fillRect(4, 4, Math.ceil(g.measureText(pitch).width) + 8, 17);
+    g.fillStyle = "#fff";
+    g.fillText(pitch, 8, 7);
+    g.restore();
   }
 
   const hovered = findRegion(ui.hoverId);

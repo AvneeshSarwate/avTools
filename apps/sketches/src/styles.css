@@ -36,7 +36,7 @@ body { background: var(--c-base); color: var(--c-text); font-size: 12px; }
 .palette__thumb rect.palette__thumb-region { fill: #e8e4da; stroke: none; }
 .palette__row.is-hover .palette__thumb-region { fill: #4fb3ff; }
 .stage { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
-.grid-canvas { cursor: crosshair; touch-action: none; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
+.grid-canvas { cursor: crosshair; touch-action: none; -webkit-tap-highlight-color: transparent; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
 
 .panel-slot { flex: none; overflow-y: auto; background: var(--c-surface-1); border-left: 1px solid var(--c-line); }
 .panel-slot.is-hidden > * { visibility: hidden; }

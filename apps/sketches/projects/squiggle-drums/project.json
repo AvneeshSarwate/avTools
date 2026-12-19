@@ -1,7 +1,7 @@
 {
   "kind": "squiggle-drums",
   "name": "squiggle-drums",
-  "savedAt": 1797699134793,
+  "savedAt": 1797722649105,
   "data": {
     "version": 1,
     "squiggles": [
@@ -843,8 +843,8 @@
       },
       {
         "id": "sq-mxunb7sd-2",
-        "x": 1057.177479492916,
-        "y": 386.7140873673741,
+        "x": 1037,
+        "y": 386.7,
         "shape": "quadrants",
         "mode": "drums",
         "size": 200,

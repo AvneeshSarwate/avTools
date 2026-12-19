@@ -6,13 +6,14 @@ import { onRender } from "../../shared/frameLoop";
 import { beginStroke, commitLine, endStroke, live, moveGuide } from "./flow";
 import { kinksOf, phraseOf, type Kink, type Phrase } from "./kinks";
 import { arcAt, lineEvents } from "./loops";
-import { REGION_COLORS, regionAt, regionLabel, regionVoices, WORLD_H, WORLD_W, type GuideMode, type GuideShape } from "./model";
+import { PT, REGION_COLORS, regionAt, regionLabel, regionVoices, WORLD_H, WORLD_W, type GuideMode, type GuideShape } from "./model";
 import { flashes, instances, now, playLine, playSquiggle, startAudio } from "./player";
 import { doc, history, ui } from "./store";
-import { fineOf, nearestSample, pointAt, StrokeBuilder, type Fine } from "./stroke";
+import { fineOf, nearestSample, pointAt, StrokeBuilder } from "./stroke";
 
 const PAPER = "#ece8df";
 const INK = "#141414";
+const INK_WIDTH = 4;
 const LINE_INK = "#c4421a";
 const SELECT = "#2f6fdb";
 /** World units: how near the pointer must be to ink to grab or play it. */
@@ -276,9 +277,8 @@ function draw(g: CanvasRenderingContext2D, time: number) {
       g.stroke();
       g.setLineDash([]);
     }
-    const fine = fineOf(line.points);
-    if (isSelected) strokePath(g, fine, 12, "rgba(47, 111, 219, 0.35)");
-    strokePath(g, fine, 3.5, LINE_INK);
+    if (isSelected) strokePath(g, line.points, 12, "rgba(47, 111, 219, 0.35)");
+    strokePath(g, line.points, 3.5, LINE_INK);
     for (const trigger of triggers) {
       g.setLineDash([2, 4]);
       g.strokeStyle = "rgba(196, 66, 26, 0.6)";
@@ -303,7 +303,7 @@ function draw(g: CanvasRenderingContext2D, time: number) {
     }
     g.restore();
   }
-  if (live.line) strokePath(g, live.line.fine(), 3.5, LINE_INK);
+  if (live.line) strokePath(g, live.line.points, 3.5, LINE_INK);
 
   // Squiggles
   const showAllKinks = ui.showKinks;
@@ -313,8 +313,8 @@ function draw(g: CanvasRenderingContext2D, time: number) {
     const fine = fineOf(s.points);
     g.save();
     g.translate(s.x + dx, s.y + dy);
-    if (isSelected) strokePath(g, fine, 14, "rgba(47, 111, 219, 0.25)");
-    drawInk(g, fine);
+    if (isSelected) strokePath(g, s.points, 14, "rgba(47, 111, 219, 0.25)");
+    strokePath(g, s.points, lw(INK_WIDTH), INK);
     const { kinks } = kinksOf(fine, doc.kink);
     const detail = (editing && isSelected) || showAllKinks;
     const phrase = detail ? phraseOf(fine, kinks, s.shape, s.size, doc.timing) : null;
@@ -327,7 +327,7 @@ function draw(g: CanvasRenderingContext2D, time: number) {
     const fine = live.stroke.fine();
     g.save();
     g.translate(flow.x, flow.y);
-    drawInk(g, fine);
+    strokePath(g, live.stroke.points, lw(INK_WIDTH), INK);
     const { kinks } = kinksOf(fine, doc.kink);
     const phrase = flow.step === "review" ? phraseOf(fine, kinks, doc.guideShape, doc.guideSize, doc.timing) : null;
     drawKinks(g, kinks, doc.guideShape, doc.guideMode, doc.guideSize, "live", time, true, editing ? phrase : null);
@@ -350,47 +350,17 @@ function draw(g: CanvasRenderingContext2D, time: number) {
   }
 }
 
-function strokePath(g: CanvasRenderingContext2D, fine: Fine, width: number, color: string) {
-  if (fine.n === 0) return;
+function strokePath(g: CanvasRenderingContext2D, points: readonly number[], width: number, color: string) {
+  if (points.length === 0) return;
   g.beginPath();
-  g.moveTo(fine.x[0], fine.y[0]);
-  for (let i = 1; i < fine.n; i++) g.lineTo(fine.x[i], fine.y[i]);
-  if (fine.n === 1) g.lineTo(fine.x[0] + 0.01, fine.y[0]);
+  g.moveTo(points[0], points[1]);
+  for (let i = PT; i < points.length; i += PT) g.lineTo(points[i], points[i + 1]);
+  if (points.length === PT) g.lineTo(points[0] + 0.01, points[1]);
   g.lineCap = "round";
   g.lineJoin = "round";
   g.lineWidth = lw(width);
   g.strokeStyle = color;
   g.stroke();
-}
-
-/** Ink whose width follows pressure: short runs of samples, each at its mean pressure. */
-function drawInk(g: CanvasRenderingContext2D, fine: Fine) {
-  // Thumbnail: one path at the mean width (short runs at a pixel wide bead up at their joins).
-  if (thumb.on && fine.n >= 2) {
-    let p = 0;
-    for (let i = 0; i < fine.n; i++) p += fine.p[i];
-    strokePath(g, fine, lw(1.5 + (5 * p) / fine.n), INK);
-    return;
-  }
-  if (fine.n < 2) {
-    strokePath(g, fine, 4, INK);
-    return;
-  }
-  g.lineCap = "round";
-  g.lineJoin = "round";
-  g.strokeStyle = INK;
-  const RUN = 4;
-  for (let a = 0; a < fine.n - 1; a += RUN) {
-    const b = Math.min(fine.n - 1, a + RUN);
-    let p = 0;
-    for (let i = a; i <= b; i++) p += fine.p[i];
-    p /= b - a + 1;
-    g.beginPath();
-    g.moveTo(fine.x[a], fine.y[a]);
-    for (let i = a + 1; i <= b; i++) g.lineTo(fine.x[i], fine.y[i]);
-    g.lineWidth = lw(1.5 + 5 * p);
-    g.stroke();
-  }
 }
 
 /**

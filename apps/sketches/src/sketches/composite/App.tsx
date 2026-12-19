@@ -32,6 +32,7 @@ export function CompositeApp() {
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(initialIndex);
   const thumbs = useRef<(HTMLCanvasElement | null)[]>([]);
+  const fps = useRef<HTMLSpanElement>(null);
   const viewport = useViewport();
   const fullscreen = useFullscreen();
 
@@ -71,7 +72,17 @@ export function CompositeApp() {
   // copied or scaled down from the big canvases).
   useEffect(() => {
     if (!ready) return;
+    let sampleStart = performance.now();
+    let frames = 0;
     return onRender((time) => {
+      const now = performance.now();
+      frames++;
+      const elapsed = now - sampleStart;
+      if (elapsed >= 1000) {
+        if (fps.current) fps.current.textContent = `${Math.round((frames * 1000) / elapsed)} FPS`;
+        sampleStart = now;
+        frames = 0;
+      }
       const dpr = window.devicePixelRatio || 1;
       const w = Math.round(THUMB_W * dpr);
       const h = Math.round(THUMB_H * dpr);
@@ -103,6 +114,7 @@ export function CompositeApp() {
           <sketch.Present embedded />
         </div>
       ))}
+      <span ref={fps} className="composite__fps">— FPS</span>
       <div className={`composite__overlay${rotated ? " is-rotated" : ""}`} style={rotated ? { width: viewport.h, height: viewport.w } : undefined}>
         <div className="composite__switcher">
           <div className="composite__thumbs">

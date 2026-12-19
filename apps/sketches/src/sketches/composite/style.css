@@ -18,3 +18,16 @@
   color: rgba(255,255,255,0.75); font: 500 12px/1 "Inter", ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.04em; cursor: pointer;
 }
 .composite__link:hover { color: #fff; text-decoration: underline; }
+
+.composite__fps {
+  position: fixed;
+  bottom: 8px;
+  left: 8px;
+  z-index: 10;
+  pointer-events: none;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font: 11px/1.2 ui-monospace, monospace;
+}

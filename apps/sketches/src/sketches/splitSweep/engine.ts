@@ -117,6 +117,7 @@ class Track {
 class RegionVoice {
   readonly level = new Track();
   readonly mix = new Track();
+  sweepDirection: -1 | 1 | null = null;
   /** What clicks aim for: 1 sounding, 0 off (or fading out). */
   levelTarget: 0 | 1 = 0;
   noteId: number | null = null;
@@ -239,37 +240,77 @@ class SweepEngine {
     voice.boost.go(dir, ramp);
   }
 
-  /** Left click: ramp in A (then maybe sweep to B), or sweep / reverse the sweep. */
+
+  private activate(voice: RegionVoice, region: Region, onReady?: () => void) {
+    if (voice.levelTarget === 1) return;
+    if (voice.noteId === null) {
+      voice.mix.set(voice.level.value() <= 0 ? 0 : voice.mix.value());
+      this.noteOn(voice, region);
+    }
+    voice.sweepDirection = null;
+    voice.levelTarget = 1;
+    voice.level.go(1, FADE_SEC, onReady);
+  }
+
+  /** A tap starts the voice, pauses a sweep, or resumes its last direction. */
   trigger(id: string) {
     const region = findRegion(id);
     if (!region) return;
     const voice = this.voice(id);
     if (voice.levelTarget === 0) {
-      if (voice.noteId === null) {
-        // From silence it starts on A; caught mid fade-out it keeps its place.
-        if (voice.level.value() <= 0) voice.mix.set(0);
-        else voice.mix.set(voice.mix.value());
-        this.noteOn(voice, region);
-      }
-      voice.levelTarget = 1;
-      voice.level.go(1, FADE_SEC, () => {
-        if (rootContext().random() < 0.5) this.sweep(id);
+      this.activate(voice, region, () => {
+        if (voice.sweepDirection === null && rootContext().random() < 0.5) this.sweep(id, 1);
       });
       return;
     }
-    if (voice.level.moving) return; // still ramping in
-    this.sweep(id);
+    if (voice.mix.moving) {
+      this.park(voice);
+      return;
+    }
+    if (voice.level.moving && voice.sweepDirection === null) return;
+    const phase = voice.mix.value();
+    this.sweep(id, phase <= 0 ? 1 : phase >= 1 ? -1 : voice.sweepDirection ?? 1);
   }
 
-  private sweep(id: string) {
+  sweep(id: string, dir: -1 | 1) {
     const region = findRegion(id);
-    const voice = this.voices.get(id);
-    if (!region || !voice || voice.levelTarget === 0) return;
-    const mix = voice.mix;
-    const dir = mix.moving ? (mix.dir > 0 ? -1 : 1) : mix.value() >= 0.5 ? -1 : 1;
-    // Louder while it moves; back to normal when it arrives (a reversal keeps it up)
-    mix.go(dir, region.slideSec, () => this.setBoost(voice, -1));
+    if (!region) return;
+    const voice = this.voice(id);
+    this.activate(voice, region);
+    voice.sweepDirection = dir;
+    const phase = voice.mix.value();
+    if ((dir === 1 && phase >= 1) || (dir === -1 && phase <= 0)) {
+      this.park(voice);
+      return;
+    }
+    voice.mix.go(dir, region.slideSec, () => this.setBoost(voice, -1));
     this.setBoost(voice, 1);
+  }
+
+  private park(voice: RegionVoice, phase = voice.mix.value()) {
+    voice.sweepDirection ??= phase >= 1 ? -1 : 1;
+    voice.mix.set(phase);
+    this.setBoost(voice, -1);
+  }
+
+  scrub(id: string, position?: number) {
+    const region = findRegion(id);
+    if (!region) return;
+    const voice = this.voice(id);
+    this.activate(voice, region);
+    if (position === undefined) {
+      this.park(voice);
+      return;
+    }
+    // The playhead and pitch use the eased mix. Invert it to park the phase.
+    let low = 0;
+    let high = 1;
+    for (let i = 0; i < 24; i++) {
+      const mid = (low + high) / 2;
+      if (logisticSigmoid(mid, region.sharpness) < position) low = mid;
+      else high = mid;
+    }
+    this.park(voice, position <= 0 ? 0 : position >= 1 ? 1 : (low + high) / 2);
   }
 
   /**
