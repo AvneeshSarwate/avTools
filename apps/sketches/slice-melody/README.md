@@ -66,6 +66,15 @@ mouse move with no button down (a release outside the window that was
 missed), or when the window loses focus.
 Loops are not saved with the project. Panic and Esc clear them.
 
+**Glide** (properties panel, default off): each slice plays as one held
+note, from its first note's start to its last note's end, whose pitch glides
+to each next note (Six Sines' per-note tuning expression, stepped every 5 ms
+in a branch of the slice's context). **Time** is how long a glide takes
+(default 80 ms, real time); **After start** is how much of it falls after the
+next note's start (default 20%), the rest before it, at the end of the note
+before (never earlier than that note's start). Repeated pitches don't
+retrigger. The note keeps its spread slot and the slice's Macro 2.
+
 **Spread** (properties panel): notes on the same pitch sounding at once fan
 out like a synth's spread. That covers overlapping slice notes (together mode,
 or a note carried across a slice boundary), stacked drones and repeats. Each

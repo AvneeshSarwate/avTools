@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, NumberBox, Toggle } from "./ui/controls/controls";
 import { QUEUE_GAPS, QUEUED_MODES, REFERENCE_BPM, speedOf, type QueueGap, type QueuedMode } from "./model";
-import { doc, setBpm, setPlaybackRate, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, setDoubleTap, setDragMacroPx, setDragSpeedPx, toggleDebug, toggleDoubleTapLoops } from "./store";
+import { doc, setBpm, setPlaybackRate, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, setGlide, setDoubleTap, setDragMacroPx, setDragSpeedPx, toggleDebug, toggleDoubleTapLoops } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -96,6 +96,19 @@ export function QueuedPanel() {
         </Row>
         <Row label="Tap radius" hint="Two presses within this distance are a double tap; also how close a double tap must be to a loop's dot to remove it">
           <NumberBox value={snap.doubleTapRadiusPx} min={1} max={300} step={1} unit=" px" bar width={WIDTH} onChange={(doubleTapRadiusPx) => setDoubleTap({ doubleTapRadiusPx })} />
+        </Row>
+      </section>
+
+      <section className="props__section">
+        <header className="props__header">Glide</header>
+        <Row label="Glide" hint="Each slice plays as one held note that glides to each next note's pitch, instead of separate notes">
+          <Toggle label={snap.glide.on ? "on" : "off"} on={snap.glide.on} onChange={(on) => setGlide({ on }, on ? "on" : "off")} />
+        </Row>
+        <Row label="Time" hint="How long each glide takes (real time, not scaled by the tempo)">
+          <NumberBox value={snap.glide.ms} min={1} max={2000} step={1} unit=" ms" bar width={WIDTH} onChange={(ms) => setGlide({ ms }, "time")} />
+        </Row>
+        <Row label="After start" hint="How much of the glide falls after the next note's start (the rest is before it, at the end of the note before)">
+          <NumberBox value={Math.round(snap.glide.after * 100)} min={0} max={100} step={1} unit=" %" bar width={WIDTH} onChange={(pct) => setGlide({ after: pct / 100 }, "after start")} />
         </Row>
       </section>
 

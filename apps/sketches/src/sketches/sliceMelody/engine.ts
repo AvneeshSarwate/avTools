@@ -36,6 +36,8 @@ import { doc } from "./store";
 
 const NOTE_VELOCITY = 0.8;
 const AUDITION_SEC = 0.22;
+/** Glides update the tuning this often (seconds). */
+const GLIDE_STEP_SEC = 0.005;
 /** A note cut by a slice edge down to less than this is a click, not a note: skipped. */
 const MIN_FRAGMENT_SEC = 0.015;
 /** Macro 4 Level: the per-note volume offset for drones. */
@@ -99,6 +101,8 @@ interface QueuedVoice {
 
 interface SpreadNote {
   identity: { noteId: number; port: number; channel: number; key: number };
+  /** The spread slot's detune (semitones), the note's tuning before any glide. */
+  tuning: number;
   release(): void;
 }
 
@@ -418,8 +422,10 @@ class Engine {
 
     type Event = { beat: number; order: number; run: () => void };
     const events: Event[] = [];
-    for (const note of sliceNotes(notes, loop, start, width)) {
-      if (note.duration * startSecPerBeat < MIN_FRAGMENT_SEC) continue;
+    const playable = sliceNotes(notes, loop, start, width).filter((note) => note.duration * startSecPerBeat >= MIN_FRAGMENT_SEC);
+    const glide = doc.glide;
+    if (glide.on && playable.length) this.glideEvents(ctx, slice, playable, startSecPerBeat, glide, sounding, events);
+    else for (const note of playable) {
       let voice: SpreadNote | null = null;
       // At the same beat: offs first (freeing spread slots), then ons, then the mark.
       events.push({ beat: note.offset, order: 1, run: () => {
@@ -459,6 +465,72 @@ class Engine {
     slice.ctx = undefined;
     // A loop keeps its set for the next cycle; anything else is done with it.
     if (!slice.loop) this.sounding.delete(slice);
+  }
+
+  /**
+   * Glide: the slice as one note, from its first note's start to its last
+   * note's end, its tuning expression gliding to each next pitch. A glide
+   * takes glide.ms (real time), `after` of it after the next note's start and
+   * the rest before (never earlier than the start of the note before). Glides
+   * step every GLIDE_STEP_SEC in their own branch of the slice's context; a
+   * new glide takes over from wherever the last one had got to.
+   */
+  private glideEvents(
+    ctx: TimeContext,
+    slice: Slice,
+    notes: { pitch: number; offset: number; duration: number }[],
+    secPerBeat: number,
+    glide: { ms: number; after: number },
+    sounding: Set<SpreadNote>,
+    events: { beat: number; order: number; run: () => void }[],
+  ) {
+    const key = notes[0].pitch;
+    let voice: SpreadNote | null = null;
+    /** Semitones from the voice's key, now (without the spread detune). */
+    let bend = 0;
+    let generation = 0;
+    const send = (semitones: number) => {
+      if (!voice) return;
+      bend = semitones;
+      this.synth?.send([{ type: SixSinesEventType.noteExpression, ...voice.identity, expressionId: ClapNoteExpression.tuning, value: voice.tuning + semitones }]);
+    };
+    events.push({ beat: notes[0].offset, order: 1, run: () => {
+      voice = this.spreadOn(this.synth, this.mainSlots, key, (identity) =>
+        slice.macro2 > 0 ? [{ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_2_LEVEL, value: slice.macro2 }] : []);
+      sounding.add(voice);
+      bend = 0;
+    } });
+    const totalSec = Math.max(0.001, glide.ms / 1000);
+    const afterSec = totalSec * Math.min(1, Math.max(0, glide.after));
+    for (let i = 1; i < notes.length; i++) {
+      const target = notes[i].pitch - key;
+      if (notes[i].pitch === notes[i - 1].pitch) continue;
+      const beforeBeats = (totalSec - afterSec) / secPerBeat;
+      const startBeat = Math.max(notes[i - 1].offset, notes[i].offset - beforeBeats);
+      // Clamped start: the glide is shorter by what was cut off before.
+      const duration = (notes[i].offset - startBeat) * secPerBeat + afterSec;
+      events.push({ beat: startBeat, order: 1, run: () => {
+        const mine = ++generation;
+        const from = bend;
+        ctx.branch(async (g) => {
+          const frames = asBrowser(g);
+          const t0 = frames.time;
+          while (mine === generation) {
+            const f = duration > 0 ? Math.min(1, (frames.time - t0) / duration) : 1;
+            send(from + (target - from) * f);
+            if (f >= 1) break;
+            await frames.waitSec(GLIDE_STEP_SEC);
+          }
+        }, "glide");
+      } });
+    }
+    const end = Math.max(...notes.map((n) => n.offset + n.duration));
+    events.push({ beat: end, order: 0, run: () => {
+      generation++;
+      if (!voice) return;
+      voice.release();
+      sounding.delete(voice);
+    } });
   }
 
   // --- queued touches ----------------------------------------------------------
@@ -573,6 +645,7 @@ class Engine {
     let released = false;
     return {
       identity,
+      tuning,
       release: () => {
         if (released) return;
         released = true;

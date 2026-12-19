@@ -66,6 +66,8 @@ export interface SketchDoc {
    * way to the side per step), sharp to the right, flat to the left.
    */
   spread: SpreadSettings;
+  /** Glide: each slice plays as one held note that glides from pitch to pitch. */
+  glide: GlideSettings;
   /** Debug view: the playing slice's edges and a playhead on the canvas. */
   debug: boolean;
   /**
@@ -95,6 +97,20 @@ export interface SpreadSettings {
 }
 
 export const DEFAULT_SPREAD: SpreadSettings = { cents: 8, stereo: 0.35 };
+
+/**
+ * Glide (legato): a slice is one note, held from its first note's start to its
+ * last note's end, its pitch gliding to each next note. A glide lasts `ms`;
+ * `after` of it (0..1) falls after the next note's start, the rest before it
+ * (at the end of the note before).
+ */
+export interface GlideSettings {
+  on: boolean;
+  ms: number;
+  after: number;
+}
+
+export const DEFAULT_GLIDE: GlideSettings = { on: false, ms: 80, after: 0.2 };
 
 /** A spread slot's tuning (semitones) and CLAP pan (0 left .. 0.5 centre .. 1 right). */
 export function spreadOffsets(slot: number, spread: SpreadSettings): { tuning: number; pan: number } {
@@ -185,6 +201,7 @@ export function defaultDoc(): SketchDoc {
     queued: { ...DEFAULT_QUEUED },
     dragRateHz: DEFAULT_DRAG_RATE_HZ,
     spread: { ...DEFAULT_SPREAD },
+    glide: { ...DEFAULT_GLIDE },
     debug: true,
     playMode: "queue",
     doubleTapLoops: true,
