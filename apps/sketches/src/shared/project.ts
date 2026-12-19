@@ -40,19 +40,9 @@ interface ProjectFile<T> {
   data: T;
 }
 
-export const projectStore = proxy<ProjectState>({
-  backend: "unknown",
-  name: "default",
-  available: [],
-  status: "idle",
-  error: null,
-  lastSavedAt: null,
-});
-
 const AUTOSAVE_DELAY_MS = 1000;
 const NAME = /^[a-zA-Z0-9_-]+$/;
 
-const patch = (next: Partial<ProjectState>) => Object.assign(projectStore, next);
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function projectNameFromUrl(fallback: string): string {
@@ -67,22 +57,37 @@ export function switchProject(name: string): void {
   window.location.href = url.toString();
 }
 
-export async function listProjects(): Promise<string[]> {
-  if (projectStore.backend === "manual") return [];
-  try {
-    const response = await fetch("/api/projects");
-    // A static host answers with its 404 page or an index.html fallback.
-    if (!response.ok || !response.headers.get("content-type")?.includes("json")) throw new Error("no project server");
-    const body = (await response.json()) as { projects?: string[] };
-    patch({ available: body.projects ?? [], backend: "disk" });
-  } catch {
-    // Once the server has answered, a later failure is a hiccup, not a static host.
-    if (projectStore.backend === "unknown") patch({ available: [], backend: "manual" });
-  }
-  return projectStore.available as string[];
-}
-
+/**
+ * One sketch's project: its own state (name, backend, save status), so several
+ * sketches can run on one page (the composite) without saving into each
+ * other's files.
+ */
 export function createProject<T>(binding: ProjectBinding<T>) {
+  const projectStore = proxy<ProjectState>({
+    backend: "unknown",
+    name: "default",
+    available: [],
+    status: "idle",
+    error: null,
+    lastSavedAt: null,
+  });
+  const patch = (next: Partial<ProjectState>) => Object.assign(projectStore, next);
+
+  async function listProjects(): Promise<string[]> {
+    if (projectStore.backend === "manual") return [];
+    try {
+      const response = await fetch("/api/projects");
+      // A static host answers with its 404 page or an index.html fallback.
+      if (!response.ok || !response.headers.get("content-type")?.includes("json")) throw new Error("no project server");
+      const body = (await response.json()) as { projects?: string[] };
+      patch({ available: body.projects ?? [], backend: "disk" });
+    } catch {
+      // Once the server has answered, a later failure is a hiccup, not a static host.
+      if (projectStore.backend === "unknown") patch({ available: [], backend: "manual" });
+    }
+    return projectStore.available as string[];
+  }
+
   let applying = false;
   let saveTimer: number | undefined;
   let savePending = false;
@@ -213,5 +218,5 @@ export function createProject<T>(binding: ProjectBinding<T>) {
     });
   }
 
-  return { start, changed, saveNow, saveToFile, loadFromFile };
+  return { state: projectStore, listProjects, start, changed, saveNow, saveToFile, loadFromFile };
 }

@@ -1,0 +1,49 @@
+// split-sweep's presentation: the canvas alone, as large as the window
+// allows, played by clicking. Always landscape: on a portrait window (a phone
+// held upright) the whole view is turned 90° to fill the screen sideways,
+// since a page cannot lock the orientation (iOS never, Android only in
+// fullscreen). Its own page and the composite both render this.
+import { useSnapshot } from "valtio";
+import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
+import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
+import { Grid } from "./Grid";
+import { ASPECT } from "./model";
+import { doc, loadDoc, ui } from "./store";
+
+export function Presentation({ embedded = false }: PresentProps) {
+  const lineWidth = useSnapshot(doc).lineWidth;
+  const viewport = useViewport();
+  const fullscreen = useFullscreen();
+  const rotated = viewport.h > viewport.w;
+  // The landscape box the view lays out in (the window, sideways when rotated)
+  const boxW = rotated ? viewport.h : viewport.w;
+  const boxH = rotated ? viewport.w : viewport.h;
+  const width = Math.max(200, Math.floor(Math.min(boxW, boxH * ASPECT)));
+  return (
+    <div className={`present${rotated ? " is-rotated" : ""}`} style={rotated ? { width: boxW, height: boxH } : undefined}>
+      <div className="present__canvas">
+        <Grid width={width} rotated={rotated} />
+        {/* Inside the frame's corner, so the black text is always on a tile */}
+        {embedded ? null : (
+          <div className="present__controls" style={{ top: lineWidth * (width / ASPECT) + 8, right: lineWidth * (width / ASPECT) + 12 }}>
+            {canFullscreen ? (
+              <button className="present__button" onClick={() => void toggleFullscreen()}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
+            ) : null}
+            <button className="present__button" onClick={() => (ui.mode = "edit")}>edit</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export const splitSweepSketch: EmbeddableSketch = {
+  slug: "split-sweep",
+  title: "split · sweep",
+  rotates: true,
+  async load() {
+    ui.mode = "present";
+    await loadDoc();
+  },
+  Present: Presentation,
+};

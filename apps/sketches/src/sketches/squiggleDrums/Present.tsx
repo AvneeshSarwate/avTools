@@ -1,0 +1,98 @@
+// squiggle-drums' presentation: the canvas alone with text buttons in its
+// corners (the add-stroke flow and the tools on the left). Its own page and
+// the composite both render this.
+import { useSnapshot } from "valtio";
+import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
+import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
+import { addStroke, cancel, done, donePlacing, redo, setTool } from "./flow";
+import { ASPECT } from "./model";
+import { stopAll } from "./player";
+import { Scene } from "./Scene";
+import { deleteSelected, loadDoc, ui, type Tool } from "./store";
+import "./style.css";
+
+export const TOOLS: { id: Tool; label: string; hint: string }[] = [
+  { id: "select", label: "select", hint: "drag squiggles and play lines" },
+  { id: "draw", label: "draw", hint: "draw play lines: pass near a squiggle's centre to play it, loop the line for a rest" },
+  { id: "play", label: "play", hint: "tap a play line to loop it, tap again to stop it; tap a squiggle to hear it once" },
+];
+
+/** The flow's buttons for its current step, or null when idle. Shared by both views. */
+export function flowButtons(step: string): { label: string; action: () => void }[] | null {
+  switch (step) {
+    case "placing":
+      return [{ label: "done placing", action: donePlacing }, { label: "cancel", action: cancel }];
+    case "drawing":
+      return [{ label: "cancel", action: cancel }];
+    case "review":
+      return [{ label: "redo", action: redo }, { label: "done", action: done }, { label: "cancel", action: cancel }];
+    default:
+      return null;
+  }
+}
+
+export const FLOW_HINT: Record<string, string> = {
+  placing: "drag the guide into place",
+  drawing: "draw one stroke over the guide",
+  review: "redo, or done to keep it",
+};
+
+/**
+ * The default view: the canvas alone, as large as the window allows, with
+ * text buttons in its corners. Always landscape: a portrait window turns the
+ * whole view 90°.
+ */
+export function Presentation({ embedded = false }: PresentProps) {
+  const state = useSnapshot(ui);
+  const viewport = useViewport();
+  const fullscreen = useFullscreen();
+  const rotated = viewport.h > viewport.w;
+  const boxW = rotated ? viewport.h : viewport.w;
+  const boxH = rotated ? viewport.w : viewport.h;
+  const width = Math.max(200, Math.floor(Math.min(boxW, boxH * ASPECT)));
+  const flow = flowButtons(state.flow.step);
+  return (
+    <div className={`present${rotated ? " is-rotated" : ""}`} style={rotated ? { width: boxW, height: boxH } : undefined}>
+      <div className="present__canvas">
+        <Scene width={width} rotated={rotated} />
+        <div className="present__controls" style={{ top: 10, left: 12 }}>
+          {flow ? (
+            <>
+              {flow.map((b) => <button key={b.label} className="present__button is-strong" onClick={b.action}>{b.label}</button>)}
+              <span className="present__hint">{FLOW_HINT[state.flow.step]}</span>
+            </>
+          ) : (
+            <>
+              <button className="present__button is-strong" onClick={addStroke}>add stroke</button>
+              <span className="present__sep" />
+              {TOOLS.map((t) => (
+                <button key={t.id} className={`present__button${state.tool === t.id ? " is-active" : ""}`} onClick={() => setTool(t.id)}>{t.label}</button>
+              ))}
+              <button className="present__button" onClick={stopAll}>stop</button>
+              {state.selected ? <button className="present__button" onClick={deleteSelected}>delete {state.selected.kind === "line" ? "line" : "squiggle"}</button> : null}
+            </>
+          )}
+        </div>
+        {embedded ? null : (
+          <div className="present__controls" style={{ top: 10, right: 12 }}>
+            {canFullscreen ? (
+              <button className="present__button" onClick={() => void toggleFullscreen()}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
+            ) : null}
+            <button className="present__button" onClick={() => (ui.view = "edit")}>edit</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export const squiggleDrumsSketch: EmbeddableSketch = {
+  slug: "squiggle-drums",
+  title: "squiggle · drums",
+  rotates: true,
+  async load() {
+    ui.view = "present";
+    await loadDoc();
+  },
+  Present: Presentation,
+};

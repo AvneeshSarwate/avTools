@@ -7,79 +7,9 @@ import { MAX_SLICE_BEATS, MIN_SLICE_BEATS } from "./model";
 import { QueuedPanel } from "./QueuedPanel";
 import { MelodyRoll } from "./MelodyRoll";
 import { SliceCanvas } from "./SliceCanvas";
+import { Presentation, useBoxSize } from "./Present";
 import { SynthDock } from "./SynthDock";
 import { cycleQueuedMode, doc, history, toggleDebug, loadDoc, project, rememberDevView, resetMelody, ui } from "./store";
-
-// --- fullscreen (as split-sweep) ---------------------------------------------------
-type WebkitDocument = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> };
-type WebkitElement = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
-
-const webkitDocument = document as WebkitDocument;
-const canFullscreen = !!(document.fullscreenEnabled || webkitDocument.webkitFullscreenEnabled);
-const fullscreenElement = () => document.fullscreenElement ?? webkitDocument.webkitFullscreenElement ?? null;
-
-async function toggleFullscreen() {
-  try {
-    if (fullscreenElement()) {
-      await (document.exitFullscreen?.() ?? webkitDocument.webkitExitFullscreen?.());
-      return;
-    }
-    const root = document.documentElement as WebkitElement;
-    await (root.requestFullscreen?.() ?? root.webkitRequestFullscreen?.());
-  } catch {
-    // Fullscreen refused: the window view still works
-  }
-}
-
-function useFullscreen() {
-  const [on, setOn] = useState(() => !!fullscreenElement());
-  useEffect(() => {
-    const update = () => setOn(!!fullscreenElement());
-    document.addEventListener("fullscreenchange", update);
-    document.addEventListener("webkitfullscreenchange", update);
-    return () => {
-      document.removeEventListener("fullscreenchange", update);
-      document.removeEventListener("webkitfullscreenchange", update);
-    };
-  }, []);
-  return on;
-}
-
-/** Size of an element's content box, followed. */
-function useBoxSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      setSize({ width: Math.floor(width), height: Math.floor(height) });
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, size] as const;
-}
-
-/** The default view: the canvas alone, filling the window, played by touch. */
-function Presentation() {
-  const [ref, size] = useBoxSize<HTMLDivElement>();
-  const fullscreen = useFullscreen();
-  const mode = useSnapshot(doc).queued.mode;
-  return (
-    <div className="present" ref={ref}>
-      {size.width > 0 ? <SliceCanvas width={size.width} height={size.height} /> : null}
-      <div className="present__controls">
-        <button className="present__button" onClick={cycleQueuedMode} title="What touches waiting in the queue sound (Q)">queued: {mode}</button>
-        {canFullscreen ? (
-          <button className="present__button" onClick={() => void toggleFullscreen()}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
-        ) : null}
-        <button className="present__button" onClick={() => (ui.mode = "edit")}>edit</button>
-      </div>
-    </div>
-  );
-}
 
 function HistoryStatus() {
   const state = useSnapshot(ui);

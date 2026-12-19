@@ -8,6 +8,7 @@ import { RegionPanel } from "./RegionPanel";
 import { Grid } from "./Grid";
 import { ASPECT } from "./model";
 import { SynthDock } from "./SynthDock";
+import { Presentation } from "./Present";
 import { applySplit, cancelSplit, deleteRegion, doc, history, rememberDevView, loadDoc, PANEL_MAX, PANEL_MIN, project, TOP_MIN, ui, view } from "./store";
 
 /** Track a pointer drag on window until release. */
@@ -36,88 +37,6 @@ function HistoryStatus() {
       <span className="dim">{state.lastAction}</span>
       <ProjectControls project={project} />
     </>
-  );
-}
-
-// --- fullscreen -------------------------------------------------------------------
-// Fullscreen from a tap (browsers allow it only from a gesture), then a
-// landscape lock where the browser allows one (Android, in fullscreen only);
-// with the screen itself landscape, the presentation no longer turns. iPhone
-// Safari has no page fullscreen: the button is hidden there, and the turned
-// view (or Add to Home Screen) stands in.
-type WebkitDocument = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> };
-type WebkitElement = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
-type LockableOrientation = ScreenOrientation & { lock?: (orientation: string) => Promise<void> };
-
-const webkitDocument = document as WebkitDocument;
-const canFullscreen = !!(document.fullscreenEnabled || webkitDocument.webkitFullscreenEnabled);
-const fullscreenElement = () => document.fullscreenElement ?? webkitDocument.webkitFullscreenElement ?? null;
-
-async function toggleFullscreen() {
-  try {
-    if (fullscreenElement()) {
-      await (document.exitFullscreen?.() ?? webkitDocument.webkitExitFullscreen?.());
-      return;
-    }
-    const root = document.documentElement as WebkitElement;
-    await (root.requestFullscreen?.() ?? root.webkitRequestFullscreen?.());
-    await (screen.orientation as LockableOrientation | undefined)?.lock?.("landscape");
-  } catch {
-    // No lock here (iPad, desktop) or fullscreen refused: the view still turns itself
-  }
-}
-
-function useFullscreen() {
-  const [on, setOn] = useState(() => !!fullscreenElement());
-  useEffect(() => {
-    const update = () => setOn(!!fullscreenElement());
-    document.addEventListener("fullscreenchange", update);
-    document.addEventListener("webkitfullscreenchange", update);
-    return () => {
-      document.removeEventListener("fullscreenchange", update);
-      document.removeEventListener("webkitfullscreenchange", update);
-    };
-  }, []);
-  return on;
-}
-
-/**
- * The default view: the canvas alone, as large as the window allows, played
- * by clicking. Always landscape: on a portrait window (a phone held upright)
- * the whole view is turned 90° to fill the screen sideways, since a page
- * cannot lock the orientation (iOS never, Android only in fullscreen).
- */
-function Presentation() {
-  const lineWidth = useSnapshot(doc).lineWidth;
-  const [viewport, setViewport] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  useEffect(() => {
-    const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener("resize", onResize);
-    window.addEventListener("orientationchange", onResize);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("orientationchange", onResize);
-    };
-  }, []);
-  const fullscreen = useFullscreen();
-  const rotated = viewport.h > viewport.w;
-  // The landscape box the view lays out in (the window, sideways when rotated)
-  const boxW = rotated ? viewport.h : viewport.w;
-  const boxH = rotated ? viewport.w : viewport.h;
-  const width = Math.max(200, Math.floor(Math.min(boxW, boxH * ASPECT)));
-  return (
-    <div className={`present${rotated ? " is-rotated" : ""}`} style={rotated ? { width: boxW, height: boxH } : undefined}>
-      <div className="present__canvas">
-        <Grid width={width} rotated={rotated} />
-        {/* Inside the frame's corner, so the black text is always on a tile */}
-        <div className="present__controls" style={{ top: lineWidth * (width / ASPECT) + 8, right: lineWidth * (width / ASPECT) + 12 }}>
-          {canFullscreen ? (
-            <button className="present__button" onClick={() => void toggleFullscreen()}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
-          ) : null}
-          <button className="present__button" onClick={() => (ui.mode = "edit")}>edit</button>
-        </div>
-      </div>
-    </div>
   );
 }
 

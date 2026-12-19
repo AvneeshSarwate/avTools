@@ -14,6 +14,11 @@ export interface SketchEntry {
 
 export const SKETCHES: SketchEntry[] = [
   {
+    slug: "composite",
+    title: "composite",
+    description: "split · sweep, squiggle · drums and slice · melody on one page: every one keeps running, one is shown, and live thumbnails in the top-right corner switch between them (or 1 / 2 / 3).",
+  },
+  {
     slug: "slice-melody",
     title: "slice · melody",
     description: "Touches slice a two-octave C major line and play the slices in a queue or together, on Six Sines; waiting touches drone or repeat, double taps leave loops.",

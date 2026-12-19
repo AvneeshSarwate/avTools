@@ -268,3 +268,30 @@ per distinct voice, made on first use; the LXR and Plaits runtimes are served
 under `<base>lxr/` and `<base>plaits/` (`server/instrumentRuntime.ts`).
 Playback (`player.ts`) is core-timing branches of the root context; drawing is
 Canvas 2D from the shared frame loop.
+
+## composite
+
+split · sweep, squiggle · drums and slice · melody on one page. Every one is
+mounted and keeps running (animating and sounding); one is shown at a time and
+the others are hidden (CSS visibility, so they keep their size and go on
+drawing). The top-right corner has a live thumbnail per sketch, copied each
+frame from that sketch's own canvas, to switch between them (or 1 / 2 / 3), a
+fullscreen button, and **edit**, which opens the shown sketch's editor in a new
+tab. `?show=<slug>` picks the sketch shown (the URL follows the switcher).
+Each sketch loads and autosaves its own default project, as on its own page.
+
+How it stays in step with the sketches: each one's presentation lives in its
+own module, `src/sketches/<sketch>/Present.tsx`, which exports an
+`EmbeddableSketch` (`src/shared/embed.ts`: slug, title, whether it turns itself
+on a portrait window, `load()` and the `Present` component). The sketch's own
+page renders that same component, so whatever changes in a sketch's
+presentation shows up in the composite with nothing to update. `embedded`
+hides the sketch's own fullscreen and edit buttons and keeps its top-right
+corner clear. To add a sketch: give it a `Present.tsx` like these and add its
+`EmbeddableSketch` to `SKETCHES` in `src/sketches/composite/App.tsx`.
+
+For several sketches to share a page, each project (`createProject` in
+`src/shared/project.ts`) keeps its own state (name, backend, save status), so
+one can't save into another's file; and slice-melody's presentation classes are
+its own (`slice-present`). Shared fullscreen and window-size helpers are in
+`src/shared/fullscreen.ts`.

@@ -1,0 +1,97 @@
+// slice-melody's presentation: the canvas alone, filling the window, played
+// by touch. Its own page and the composite both render this. (The sketch keeps
+// its own copies of shared code, so this fullscreen helper is its own too.)
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useSnapshot } from "valtio";
+import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
+import { engine } from "./engine";
+import { SliceCanvas } from "./SliceCanvas";
+import { cycleQueuedMode, doc, loadDoc, ui } from "./store";
+import "./present.css";
+
+// --- fullscreen (as split-sweep) ---------------------------------------------------
+type WebkitDocument = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> };
+type WebkitElement = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+
+const webkitDocument = document as WebkitDocument;
+const canFullscreen = !!(document.fullscreenEnabled || webkitDocument.webkitFullscreenEnabled);
+const fullscreenElement = () => document.fullscreenElement ?? webkitDocument.webkitFullscreenElement ?? null;
+
+async function toggleFullscreen() {
+  try {
+    if (fullscreenElement()) {
+      await (document.exitFullscreen?.() ?? webkitDocument.webkitExitFullscreen?.());
+      return;
+    }
+    const root = document.documentElement as WebkitElement;
+    await (root.requestFullscreen?.() ?? root.webkitRequestFullscreen?.());
+  } catch {
+    // Fullscreen refused: the window view still works
+  }
+}
+
+function useFullscreen() {
+  const [on, setOn] = useState(() => !!fullscreenElement());
+  useEffect(() => {
+    const update = () => setOn(!!fullscreenElement());
+    document.addEventListener("fullscreenchange", update);
+    document.addEventListener("webkitfullscreenchange", update);
+    return () => {
+      document.removeEventListener("fullscreenchange", update);
+      document.removeEventListener("webkitfullscreenchange", update);
+    };
+  }, []);
+  return on;
+}
+
+/** Size of an element's content box, followed. */
+export function useBoxSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setSize({ width: Math.floor(width), height: Math.floor(height) });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, size] as const;
+}
+
+/** The default view: the canvas alone, filling the window, played by touch. */
+export function Presentation({ embedded = false }: PresentProps) {
+  const [ref, size] = useBoxSize<HTMLDivElement>();
+  const fullscreen = useFullscreen();
+  const mode = useSnapshot(doc).queued.mode;
+  return (
+    <div className={`slice-present${embedded ? " is-embedded" : ""}`} ref={ref}>
+      {size.width > 0 ? <SliceCanvas width={size.width} height={size.height} /> : null}
+      <div className="slice-present__controls">
+        <button className="slice-present__button" onClick={cycleQueuedMode} title="What touches waiting in the queue sound (Q)">queued: {mode}</button>
+        {embedded ? null : (
+          <>
+            {canFullscreen ? (
+              <button className="slice-present__button" onClick={() => void toggleFullscreen()}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
+            ) : null}
+            <button className="slice-present__button" onClick={() => (ui.mode = "edit")}>edit</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export const sliceMelodySketch: EmbeddableSketch = {
+  slug: "slice-melody",
+  title: "slice · melody",
+  rotates: false,
+  async load() {
+    ui.mode = "present";
+    engine.warm();
+    await loadDoc();
+  },
+  Present: Presentation,
+};

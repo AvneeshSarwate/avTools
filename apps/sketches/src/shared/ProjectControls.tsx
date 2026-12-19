@@ -4,12 +4,12 @@
 import { useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { Button, Chooser, Lamp, TextField } from "./controls/controls";
-import { listProjects, projectStore, switchProject } from "./project";
+import { switchProject, type ProjectState } from "./project";
 
 export function ProjectControls({ project }: {
-  project: { saveNow(): Promise<void>; saveToFile(): void; loadFromFile(file: File): Promise<void> };
+  project: { state: ProjectState; listProjects(): Promise<string[]>; saveNow(): Promise<void>; saveToFile(): void; loadFromFile(file: File): Promise<void> };
 }) {
-  const state = useSnapshot(projectStore);
+  const state = useSnapshot(project.state);
   const [newName, setNewName] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const manual = state.backend === "manual";
@@ -25,7 +25,7 @@ export function ProjectControls({ project }: {
     <div className="project-controls">
       {manual ? null : (
         <>
-          <Chooser value={state.name} options={options} onOpen={() => void listProjects()} onChange={switchProject}
+          <Chooser value={state.name} options={options} onOpen={() => void project.listProjects()} onChange={switchProject}
             title="project (projects/<name>/project.json)" width={130} />
           <TextField value={newName} onChange={setNewName} onCommit={() => switchProject(newName)}
             placeholder="new project…" title="type a name and press Enter to create or open it" width={100} />

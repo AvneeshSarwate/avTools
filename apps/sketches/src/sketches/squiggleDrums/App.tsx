@@ -7,34 +7,9 @@ import { ASPECT } from "./model";
 import { Panel } from "./Panel";
 import { setLabLoop, startAudio, stopAll } from "./player";
 import { Scene } from "./Scene";
+import { FLOW_HINT, flowButtons, Presentation, TOOLS } from "./Present";
 import { VoicesDock } from "./VoicesDock";
 import { deleteSelected, DOCK_MIN, history, loadDoc, PANEL_MAX, PANEL_MIN, project, rememberDevView, ui, view, type Tool } from "./store";
-
-const TOOLS: { id: Tool; label: string; hint: string }[] = [
-  { id: "select", label: "select", hint: "drag squiggles and play lines" },
-  { id: "draw", label: "draw", hint: "draw play lines: pass near a squiggle's centre to play it, loop the line for a rest" },
-  { id: "play", label: "play", hint: "tap a play line to loop it, tap again to stop it; tap a squiggle to hear it once" },
-];
-
-/** The flow's buttons for its current step, or null when idle. Shared by both views. */
-function flowButtons(step: string): { label: string; action: () => void }[] | null {
-  switch (step) {
-    case "placing":
-      return [{ label: "done placing", action: donePlacing }, { label: "cancel", action: cancel }];
-    case "drawing":
-      return [{ label: "cancel", action: cancel }];
-    case "review":
-      return [{ label: "redo", action: redo }, { label: "done", action: done }, { label: "cancel", action: cancel }];
-    default:
-      return null;
-  }
-}
-
-const FLOW_HINT: Record<string, string> = {
-  placing: "drag the guide into place",
-  drawing: "draw one stroke over the guide",
-  review: "redo, or done to keep it",
-};
 
 function dragWith(event: React.PointerEvent, move: (dx: number, dy: number) => void) {
   event.preventDefault();
@@ -49,98 +24,6 @@ function dragWith(event: React.PointerEvent, move: (dx: number, dy: number) => v
   document.body.classList.add("is-resizing");
   window.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
-}
-
-// --- fullscreen (as split-sweep) ---------------------------------------------------
-type WebkitDocument = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> };
-type WebkitElement = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
-type LockableOrientation = ScreenOrientation & { lock?: (orientation: string) => Promise<void> };
-const webkitDocument = document as WebkitDocument;
-const canFullscreen = !!(document.fullscreenEnabled || webkitDocument.webkitFullscreenEnabled);
-const fullscreenElement = () => document.fullscreenElement ?? webkitDocument.webkitFullscreenElement ?? null;
-
-async function toggleFullscreen() {
-  try {
-    if (fullscreenElement()) {
-      await (document.exitFullscreen?.() ?? webkitDocument.webkitExitFullscreen?.());
-      return;
-    }
-    const root = document.documentElement as WebkitElement;
-    await (root.requestFullscreen?.() ?? root.webkitRequestFullscreen?.());
-    await (screen.orientation as LockableOrientation | undefined)?.lock?.("landscape");
-  } catch {
-    // No lock or no fullscreen here: the view still turns itself
-  }
-}
-
-function useFullscreen() {
-  const [on, setOn] = useState(() => !!fullscreenElement());
-  useEffect(() => {
-    const update = () => setOn(!!fullscreenElement());
-    document.addEventListener("fullscreenchange", update);
-    document.addEventListener("webkitfullscreenchange", update);
-    return () => {
-      document.removeEventListener("fullscreenchange", update);
-      document.removeEventListener("webkitfullscreenchange", update);
-    };
-  }, []);
-  return on;
-}
-
-/**
- * The default view: the canvas alone, as large as the window allows, with
- * text buttons in its corners. Always landscape: a portrait window turns the
- * whole view 90°.
- */
-function Presentation() {
-  const state = useSnapshot(ui);
-  const [viewport, setViewport] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  useEffect(() => {
-    const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener("resize", onResize);
-    window.addEventListener("orientationchange", onResize);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("orientationchange", onResize);
-    };
-  }, []);
-  const fullscreen = useFullscreen();
-  const rotated = viewport.h > viewport.w;
-  const boxW = rotated ? viewport.h : viewport.w;
-  const boxH = rotated ? viewport.w : viewport.h;
-  const width = Math.max(200, Math.floor(Math.min(boxW, boxH * ASPECT)));
-  const flow = flowButtons(state.flow.step);
-  return (
-    <div className={`present${rotated ? " is-rotated" : ""}`} style={rotated ? { width: boxW, height: boxH } : undefined}>
-      <div className="present__canvas">
-        <Scene width={width} rotated={rotated} />
-        <div className="present__controls" style={{ top: 10, left: 12 }}>
-          {flow ? (
-            <>
-              {flow.map((b) => <button key={b.label} className="present__button is-strong" onClick={b.action}>{b.label}</button>)}
-              <span className="present__hint">{FLOW_HINT[state.flow.step]}</span>
-            </>
-          ) : (
-            <>
-              <button className="present__button is-strong" onClick={addStroke}>add stroke</button>
-              <span className="present__sep" />
-              {TOOLS.map((t) => (
-                <button key={t.id} className={`present__button${state.tool === t.id ? " is-active" : ""}`} onClick={() => setTool(t.id)}>{t.label}</button>
-              ))}
-              <button className="present__button" onClick={stopAll}>stop</button>
-              {state.selected ? <button className="present__button" onClick={deleteSelected}>delete {state.selected.kind === "line" ? "line" : "squiggle"}</button> : null}
-            </>
-          )}
-        </div>
-        <div className="present__controls" style={{ top: 10, right: 12 }}>
-          {canFullscreen ? (
-            <button className="present__button" onClick={() => void toggleFullscreen()}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
-          ) : null}
-          <button className="present__button" onClick={() => (ui.view = "edit")}>edit</button>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function HistoryStatus() {
