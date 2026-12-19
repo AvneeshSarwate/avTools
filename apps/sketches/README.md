@@ -184,8 +184,8 @@ refits the open tail, and `capsuleBuffer.ts` uploads just that range
 
 Draw a squiggle over a split-regions guide: each tight kink in the line is a
 hit on the drum of the region it lies in, and the arc length between kinks is
-the time between hits. Play lines sequence squiggles: a loop drawn around
-squiggles plays them together, an empty loop is a rest.
+the time between hits. Play lines sequence squiggles: a line passing near a
+squiggle's centre plays it, and a loop drawn in the line is a rest.
 
 Everything lives in a fixed 1600 × 900 world (`model.ts`) that the canvas
 scales to fit, so arc length (and so timing) is the same on any screen.
