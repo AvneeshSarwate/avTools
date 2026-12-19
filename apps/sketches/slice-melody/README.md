@@ -95,11 +95,11 @@ it wraps past the loop end), and a playhead at its progress.
 it pressed sets that press's slice's speed, live. Only the upward distance
 counts: below the press point is ×1. It doubles every **Per 2×** pixels
 (default 120). Move back down to slow it again; release locks it in. It works
-for one-shot slices (queued or together; a queued one keeps the speed for when
-it plays) and for the loop a double tap leaves (drag from the second tap). A
-loop keeps its speed across cycles.
+on loops only: drag from the second tap of the double tap that makes one. A
+one-shot slice plays at ×1 however the press moves. A loop keeps its speed
+across cycles.
 
-**Drag right: Macro 2**: in the same gesture, how far right of the press the
+**Drag right: Macro 2** (loops only, like speed): in the same gesture, how far right of the press the
 pointer is sets the slice's Macro 2 (Level, id 40250) as a per-note offset,
 0..1, reaching 1 at **Right: 0→1** pixels (default 300; left counts as 0).
 Notes already sounding get the change at once; notes still to start get it

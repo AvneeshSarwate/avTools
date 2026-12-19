@@ -240,7 +240,8 @@ class Engine {
     if (!drag) return;
     drag.x = Math.min(1, Math.max(0, x));
     drag.y = Math.min(1, Math.max(0, y));
-    if (!drag.slice) return;
+    // Speed and Macro 2 steer loops only (the double tap's press); a one-shot slice plays as touched.
+    if (!drag.slice?.loop) return;
     this.setSpeed(drag.slice, dragSpeed((drag.y0 - y) * drag.height, doc.dragSpeedPx));
     // Right of the press (left counts as 0): Macro 2, 0..1 over dragMacroPx.
     this.setMacro2(drag.slice, Math.min(1, Math.max(0, (x - drag.x0) * drag.width) / Math.max(1, doc.dragMacroPx)));
