@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import typegpu from "unplugin-typegpu/vite";
 import { defineConfig, searchForWorkspaceRoot } from "vite";
+import { instrumentRuntime } from "./server/instrumentRuntime";
 import { projectFilesPlugin } from "./server/projectFiles";
 
 import { sixSinesUiAssets } from "../livecode-tldraw/sixSinesUiAssets";
@@ -23,7 +24,11 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
 export default defineConfig({
   build: { rollupOptions: { input: pages } },
   // typegpu: compiles 'use gpu' functions to WGSL (pointer-pressure); it skips files that don't import typegpu.
-  plugins: [react(), typegpu(), projectFilesPlugin(), sixSinesUiAssets({ engine: true })],
+  plugins: [react(), typegpu(), projectFilesPlugin(), sixSinesUiAssets({ engine: true }),
+    // LXR and Plaits drum engines (squiggle-drums), served under <base>lxr/ and <base>plaits/
+    instrumentRuntime("lxr", ["lxr-worklet.js", "lxr.js", "lxr.wasm"]),
+    instrumentRuntime("plaits", ["plaits-worklet.js", "plaits.js", "plaits.wasm"]),
+  ],
   server: {
     host: "0.0.0.0",
     port: 5192,

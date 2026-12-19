@@ -1,0 +1,452 @@
+// The canvas: drawn immediate-mode every frame from the page's frame loop
+// (src/shared/frameLoop.ts) in world units (model.ts), and the pointer input
+// for every flow step and tool.
+import { memo, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { onRender } from "../../shared/frameLoop";
+import { beginStroke, commitLine, endStroke, live, moveGuide } from "./flow";
+import { kinksOf, phraseOf, type Kink, type Phrase } from "./kinks";
+import { arcAt, loopsOf } from "./loops";
+import { REGION_COLORS, regionAt, voiceShort, WORLD_H, WORLD_W, type GuideShape } from "./model";
+import { flashes, instances, now, playLine, playSquiggle, startAudio } from "./player";
+import { doc, history, ui } from "./store";
+import { fineOf, nearestSample, pointAt, StrokeBuilder, type Fine } from "./stroke";
+
+const PAPER = "#ece8df";
+const INK = "#141414";
+const LINE_INK = "#c4421a";
+const SELECT = "#2f6fdb";
+/** World units: how near the pointer must be to ink to grab or play it. */
+const HIT_TOL = 22;
+const FLASH_SEC = 0.35;
+
+type Drag =
+  | { kind: "guide"; dx: number; dy: number }
+  | { kind: "stroke" }
+  | { kind: "line" }
+  | { kind: "move"; target: "squiggle" | "line"; id: string; x0: number; y0: number; dx: number; dy: number };
+
+/** The drag in progress (shared with the renderer, which shows moves before they commit). */
+let drag: Drag | null = null;
+
+export const Scene = memo(function Scene({ width, rotated = false }: { width: number; rotated?: boolean }) {
+  const height = Math.round(width / (WORLD_W / WORLD_H));
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sizeRef = useRef({ width, height });
+  sizeRef.current = { width, height };
+
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const g = canvas.getContext("2d")!;
+    return onRender((time) => {
+      const { width: w, height: h } = sizeRef.current;
+      const dpr = window.devicePixelRatio || 1;
+      const pw = Math.round(w * dpr);
+      const ph = Math.round(h * dpr);
+      if (canvas.width !== pw || canvas.height !== ph) {
+        canvas.width = pw;
+        canvas.height = ph;
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = PAPER;
+      g.fillRect(0, 0, pw, ph);
+      const scale = (w / WORLD_W) * dpr;
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+      draw(g, time);
+    });
+  }, []);
+
+  /** Pointer position in world units (turned 90° clockwise when rotated). */
+  const toWorld = (event: { clientX: number; clientY: number }) => {
+    const rect = canvasRef.current!.getBoundingClientRect();
+    const across = (event.clientX - rect.left) / rect.width;
+    const down = (event.clientY - rect.top) / rect.height;
+    const u = rotated ? down : across;
+    const v = rotated ? 1 - across : down;
+    return { x: u * WORLD_W, y: v * WORLD_H };
+  };
+
+  const feed = (builder: StrokeBuilder, event: ReactPointerEvent, origin: { x: number; y: number }) => {
+    const native = event.nativeEvent;
+    const samples = native.getCoalescedEvents?.() ?? [];
+    for (const sample of samples.length ? samples : [native]) {
+      const w = toWorld(sample);
+      // Mouse reports 0.5 while a button is down; a pen reports its pressure.
+      builder.add(w.x - origin.x, w.y - origin.y, sample.pressure || 0.5, sample.timeStamp / 1000);
+    }
+  };
+
+  const onPointerDown = (event: ReactPointerEvent) => {
+    if (event.button !== 0) return;
+    startAudio();
+    canvasRef.current!.setPointerCapture(event.pointerId);
+    const w = toWorld(event);
+    const flow = ui.flow;
+    if (flow.step === "placing") {
+      drag = { kind: "guide", dx: flow.x - w.x, dy: flow.y - w.y };
+      return;
+    }
+    if (flow.step === "drawing") {
+      const builder = beginStroke();
+      if (builder) {
+        drag = { kind: "stroke" };
+        feed(builder, event, flow);
+      }
+      return;
+    }
+    if (flow.step === "review") return;
+    if (ui.tool === "draw") {
+      live.line = new StrokeBuilder();
+      drag = { kind: "line" };
+      feed(live.line, event, { x: 0, y: 0 });
+      return;
+    }
+    const hit = hitTest(w.x, w.y);
+    if (ui.tool === "play") {
+      // Lines take precedence: they are what play mode is for.
+      const line = hitTest(w.x, w.y, "line");
+      if (line) playLine(line.id);
+      else if (hit?.kind === "squiggle") playSquiggle(hit.id);
+      return;
+    }
+    // Select
+    ui.selected = hit;
+    if (hit) drag = { kind: "move", target: hit.kind, id: hit.id, x0: w.x, y0: w.y, dx: 0, dy: 0 };
+  };
+
+  const onPointerMove = (event: ReactPointerEvent) => {
+    if (!drag) return;
+    const w = toWorld(event);
+    if (drag.kind === "guide") moveGuide(w.x + drag.dx, w.y + drag.dy);
+    else if (drag.kind === "stroke" && live.stroke && ui.flow.step === "drawing") feed(live.stroke, event, ui.flow);
+    else if (drag.kind === "line" && live.line) feed(live.line, event, { x: 0, y: 0 });
+    else if (drag.kind === "move") {
+      drag.dx = w.x - drag.x0;
+      drag.dy = w.y - drag.y0;
+    }
+  };
+
+  const onPointerUp = () => {
+    const ended = drag;
+    drag = null;
+    if (!ended) return;
+    if (ended.kind === "stroke") endStroke();
+    else if (ended.kind === "line") commitLine();
+    else if (ended.kind === "move" && (ended.dx !== 0 || ended.dy !== 0)) commitMove(ended);
+  };
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="squiggle-canvas"
+      style={{ width, height }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onContextMenu={(event) => event.preventDefault()}
+    />
+  );
+});
+
+function commitMove(move: Extract<Drag, { kind: "move" }>) {
+  const { dx, dy, id } = move;
+  if (move.target === "squiggle") {
+    history.commit("move squiggle", (d) => {
+      const s = d.squiggles.find((q) => q.id === id);
+      if (s) {
+        s.x = Math.round((s.x + dx) * 10) / 10;
+        s.y = Math.round((s.y + dy) * 10) / 10;
+      }
+    });
+  } else {
+    history.commit("move play line", (d) => {
+      const line = d.lines.find((l) => l.id === id);
+      if (line) line.points = line.points.map((v, i) => (i % 4 === 0 ? Math.round((v + dx) * 10) / 10 : i % 4 === 1 ? Math.round((v + dy) * 10) / 10 : v));
+    });
+  }
+}
+
+/** The topmost squiggle or play line within HIT_TOL of a world point. */
+function hitTest(x: number, y: number, only?: "squiggle" | "line"): { kind: "squiggle" | "line"; id: string } | null {
+  let best: { kind: "squiggle" | "line"; id: string; d: number } | null = null;
+  if (only !== "squiggle") {
+    for (const line of doc.lines) {
+      const { distance } = nearestSample(fineOf(line.points), x, y);
+      if (distance < HIT_TOL && (!best || distance <= best.d)) best = { kind: "line", id: line.id, d: distance };
+    }
+  }
+  if (only !== "line") {
+    for (const s of doc.squiggles) {
+      const { distance } = nearestSample(fineOf(s.points), x - s.x, y - s.y);
+      if (distance < HIT_TOL && (!best || distance <= best.d)) best = { kind: "squiggle", id: s.id, d: distance };
+    }
+  }
+  return best ? { kind: best.kind, id: best.id } : null;
+}
+
+// ------------------------------------------------------------ drawing
+
+function offsetOf(kind: "squiggle" | "line", id: string) {
+  return drag?.kind === "move" && drag.target === kind && drag.id === id ? { dx: drag.dx, dy: drag.dy } : { dx: 0, dy: 0 };
+}
+
+function draw(g: CanvasRenderingContext2D, time: number) {
+  const editing = ui.view === "edit";
+  const selected = ui.selected;
+  const flow = ui.flow;
+
+  // Guides under everything
+  for (const s of doc.squiggles) {
+    const isSelected = selected?.kind === "squiggle" && selected.id === s.id;
+    if (!ui.showGuides && !isSelected) continue;
+    const { dx, dy } = offsetOf("squiggle", s.id);
+    drawGuide(g, s.shape, s.x + dx, s.y + dy, s.size, isSelected ? 0.6 : 0.3, editing && isSelected);
+  }
+  if (flow.step !== "idle") drawGuide(g, doc.guideShape, flow.x, flow.y, doc.guideSize, flow.step === "placing" ? 1 : 0.8, true);
+
+  // Play lines with their loops
+  for (const line of doc.lines) {
+    const { dx, dy } = offsetOf("line", line.id);
+    const isSelected = selected?.kind === "line" && selected.id === line.id;
+    g.save();
+    g.translate(dx, dy);
+    for (const loop of loopsOf(line.points, doc)) {
+      g.beginPath();
+      for (let i = 0; i < loop.polygon.length; i += 2) g.lineTo(loop.polygon[i], loop.polygon[i + 1]);
+      g.closePath();
+      if (loop.squiggles.length) {
+        g.fillStyle = "rgba(196, 66, 26, 0.08)";
+        g.fill();
+      } else {
+        g.setLineDash([6, 6]);
+        g.strokeStyle = "rgba(196, 66, 26, 0.5)";
+        g.lineWidth = 1.5;
+        g.stroke();
+        g.setLineDash([]);
+      }
+    }
+    const fine = fineOf(line.points);
+    if (isSelected) strokePath(g, fine, 12, "rgba(47, 111, 219, 0.35)");
+    strokePath(g, fine, 3.5, LINE_INK);
+    g.restore();
+  }
+  if (live.line) strokePath(g, live.line.fine(), 3.5, LINE_INK);
+
+  // Squiggles
+  const showAllKinks = ui.showKinks;
+  for (const s of doc.squiggles) {
+    const { dx, dy } = offsetOf("squiggle", s.id);
+    const isSelected = selected?.kind === "squiggle" && selected.id === s.id;
+    const fine = fineOf(s.points);
+    g.save();
+    g.translate(s.x + dx, s.y + dy);
+    if (isSelected) strokePath(g, fine, 14, "rgba(47, 111, 219, 0.25)");
+    drawInk(g, fine);
+    const { kinks } = kinksOf(fine, doc.kink);
+    const detail = (editing && isSelected) || showAllKinks;
+    const phrase = detail ? phraseOf(fine, kinks, s.shape, s.size, doc.timing) : null;
+    drawKinks(g, kinks, s.shape, s.size, s.id, time, detail, editing && isSelected ? phrase : null);
+    g.restore();
+  }
+
+  // The stroke in the add-stroke flow
+  if (live.stroke && flow.step !== "idle") {
+    const fine = live.stroke.fine();
+    g.save();
+    g.translate(flow.x, flow.y);
+    drawInk(g, fine);
+    const { kinks } = kinksOf(fine, doc.kink);
+    const phrase = flow.step === "review" ? phraseOf(fine, kinks, doc.guideShape, doc.guideSize, doc.timing) : null;
+    drawKinks(g, kinks, doc.guideShape, doc.guideSize, "live", time, true, editing ? phrase : null);
+    g.restore();
+  }
+
+  // Playing dots
+  for (const instance of instances) {
+    const elapsed = time - instance.start;
+    if (elapsed < 0) continue;
+    const fine = fineOf(instance.points);
+    const p = pointAt(fine, arcAt(instance.spans, elapsed));
+    g.beginPath();
+    g.arc(p.x, p.y, 9, 0, Math.PI * 2);
+    g.fillStyle = LINE_INK;
+    g.fill();
+    g.lineWidth = 2.5;
+    g.strokeStyle = PAPER;
+    g.stroke();
+  }
+}
+
+function strokePath(g: CanvasRenderingContext2D, fine: Fine, width: number, color: string) {
+  if (fine.n === 0) return;
+  g.beginPath();
+  g.moveTo(fine.x[0], fine.y[0]);
+  for (let i = 1; i < fine.n; i++) g.lineTo(fine.x[i], fine.y[i]);
+  if (fine.n === 1) g.lineTo(fine.x[0] + 0.01, fine.y[0]);
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.lineWidth = width;
+  g.strokeStyle = color;
+  g.stroke();
+}
+
+/** Ink whose width follows pressure: short runs of samples, each at its mean pressure. */
+function drawInk(g: CanvasRenderingContext2D, fine: Fine) {
+  if (fine.n < 2) {
+    strokePath(g, fine, 4, INK);
+    return;
+  }
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.strokeStyle = INK;
+  const RUN = 4;
+  for (let a = 0; a < fine.n - 1; a += RUN) {
+    const b = Math.min(fine.n - 1, a + RUN);
+    let p = 0;
+    for (let i = a; i <= b; i++) p += fine.p[i];
+    p /= b - a + 1;
+    g.beginPath();
+    g.moveTo(fine.x[a], fine.y[a]);
+    for (let i = a + 1; i <= b; i++) g.lineTo(fine.x[i], fine.y[i]);
+    g.lineWidth = 1.5 + 5 * p;
+    g.stroke();
+  }
+}
+
+/**
+ * Kinks in guide-local coordinates. Always: a ring that flashes when a kink
+ * sounds. `detail`: a dot per kink in its region's colour. `phrase` (edit
+ * view, the selection or the stroke under review): labels with the voice and
+ * the gap to the next hit in beats.
+ */
+function drawKinks(g: CanvasRenderingContext2D, kinks: Kink[], shape: GuideShape, size: number, key: string, time: number, detail: boolean, phrase: Phrase | null) {
+  const maps = doc.mappings[shape];
+  kinks.forEach((kink, i) => {
+    const region = regionAt(shape, kink.x / size, kink.y / size);
+    const color = REGION_COLORS[region % REGION_COLORS.length];
+    const lit = flashes.get(`${key}:${i}`);
+    const age = lit === undefined ? Infinity : time - lit;
+    if (age >= 0 && age < FLASH_SEC) {
+      const f = 1 - age / FLASH_SEC;
+      g.beginPath();
+      g.arc(kink.x, kink.y, 10 + 22 * (1 - f), 0, Math.PI * 2);
+      g.strokeStyle = color;
+      g.globalAlpha = f;
+      g.lineWidth = 4;
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+    if (!detail) return;
+    g.beginPath();
+    g.arc(kink.x, kink.y, 6.5, 0, Math.PI * 2);
+    g.fillStyle = color;
+    g.fill();
+    g.lineWidth = 1.5;
+    g.strokeStyle = "#fff";
+    g.stroke();
+    if (!phrase) return;
+    const hit = phrase.hits[i];
+    const next = phrase.hits[i + 1];
+    const gap = next ? next.beat - hit.beat : phrase.length - hit.beat;
+    const label = `${maps?.[region] ? voiceShort(maps[region]) : "?"} ${next ? "→" : "⇥"}${formatBeats(gap)}`;
+    g.font = "600 13px Inter, ui-sans-serif, system-ui, sans-serif";
+    g.textBaseline = "bottom";
+    g.lineWidth = 3.5;
+    g.strokeStyle = PAPER;
+    g.strokeText(label, kink.x + 9, kink.y - 6);
+    g.fillStyle = INK;
+    g.fillText(label, kink.x + 9, kink.y - 6);
+  });
+}
+
+function formatBeats(beats: number) {
+  return Math.abs(beats - Math.round(beats)) < 1e-6 ? String(Math.round(beats)) : beats.toFixed(2).replace(/0+$/, "");
+}
+
+/**
+ * A split-regions guide centred on (x, y): solid black lines over
+ * translucent region fills. `strength` 0..1 scales both; `labels` writes
+ * each region's voice in it.
+ */
+function drawGuide(g: CanvasRenderingContext2D, shape: GuideShape, x: number, y: number, size: number, strength: number, labels: boolean) {
+  g.save();
+  g.translate(x, y);
+  const fill = (region: number, path: () => void) => {
+    g.beginPath();
+    path();
+    g.fillStyle = REGION_COLORS[region % REGION_COLORS.length];
+    g.globalAlpha = 0.16 * strength;
+    g.fill();
+    g.globalAlpha = 1;
+  };
+  g.strokeStyle = `rgba(0,0,0,${0.85 * strength})`;
+  g.lineWidth = 2.5;
+  const maps = doc.mappings[shape] ?? [];
+  const label = (region: number, lx: number, ly: number) => {
+    if (!labels || !maps[region]) return;
+    g.font = "600 14px Inter, ui-sans-serif, system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = `rgba(0,0,0,${0.7 * strength})`;
+    g.fillText(voiceShort(maps[region]), lx, ly);
+  };
+  if (shape === "quadrants") {
+    const s = size;
+    fill(0, () => g.rect(0, -s, s, s));
+    fill(1, () => g.rect(-s, -s, s, s));
+    fill(2, () => g.rect(-s, 0, s, s));
+    fill(3, () => g.rect(0, 0, s, s));
+    g.beginPath();
+    g.rect(-s, -s, 2 * s, 2 * s);
+    g.moveTo(-s, 0);
+    g.lineTo(s, 0);
+    g.moveTo(0, -s);
+    g.lineTo(0, s);
+    g.stroke();
+    const o = s * 0.82;
+    label(0, o, -o);
+    label(1, -o, -o);
+    label(2, -o, o);
+    label(3, o, o);
+  } else if (shape === "sectors") {
+    const n = 6;
+    const step = (Math.PI * 2) / n;
+    for (let i = 0; i < n; i++) {
+      // Region i spans angles i·step..(i+1)·step counter-clockwise from +x (screen y down: negate).
+      fill(i, () => {
+        g.moveTo(0, 0);
+        g.arc(0, 0, size, -(i + 1) * step, -i * step);
+        g.closePath();
+      });
+    }
+    g.beginPath();
+    g.arc(0, 0, size, 0, Math.PI * 2);
+    for (let i = 0; i < n; i++) {
+      g.moveTo(0, 0);
+      g.lineTo(Math.cos(i * step) * size, -Math.sin(i * step) * size);
+    }
+    g.stroke();
+    for (let i = 0; i < n; i++) {
+      const a = (i + 0.5) * step;
+      label(i, Math.cos(a) * size * 0.8, -Math.sin(a) * size * 0.8);
+    }
+  } else {
+    const n = 4;
+    const band = (2 * size) / n;
+    for (let i = 0; i < n; i++) fill(i, () => g.rect(-size, -size + i * band, 2 * size, band));
+    g.beginPath();
+    g.rect(-size, -size, 2 * size, 2 * size);
+    for (let i = 1; i < n; i++) {
+      g.moveTo(-size, -size + i * band);
+      g.lineTo(size, -size + i * band);
+    }
+    g.stroke();
+    for (let i = 0; i < n; i++) label(i, size * 0.85, -size + (i + 0.5) * band);
+  }
+  // The origin
+  g.beginPath();
+  g.arc(0, 0, 3.5, 0, Math.PI * 2);
+  g.fillStyle = `rgba(0,0,0,${strength})`;
+  g.fill();
+  g.restore();
+}

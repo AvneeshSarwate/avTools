@@ -1,0 +1,18 @@
+/* squiggle-drums: the editor reuses split-sweep's layout classes (styles.css). */
+.squiggle-drums { display: flex; flex-direction: column; height: 100vh; }
+.squiggle-drums .workspace { flex: 1; min-height: 0; }
+.squiggle-canvas { display: block; cursor: crosshair; touch-action: none; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
+.present .squiggle-canvas { box-shadow: none; }
+
+.present__button.is-strong { font-weight: 700; }
+.present__button.is-active { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.present__hint { align-self: center; color: rgba(0,0,0,0.55); font: 400 13px/1 "Inter", ui-sans-serif, system-ui, sans-serif; margin-left: 6px; }
+.present__sep { width: 10px; }
+
+.params .ui-field__label { display: inline-block; width: 120px; }
+.turn-plot { display: block; width: 100%; height: 110px; border: 1px solid var(--c-line); }
+
+.mapping { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.mapping__row { display: flex; align-items: center; gap: 6px; }
+.mapping__swatch { width: 12px; height: 12px; flex: none; border: 1px solid rgba(255,255,255,0.3); }
+.mapping__name { width: 92px; flex: none; color: var(--c-text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

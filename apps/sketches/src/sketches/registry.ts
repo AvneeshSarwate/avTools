@@ -25,6 +25,11 @@ export const SKETCHES: SketchEntry[] = [
     description: "A 16:9 canvas cut into regions; each drones a Six Sines voice and sweeps between two colours and two notes.",
   },
   {
+    slug: "squiggle-drums",
+    title: "squiggle · drums",
+    description: "Draw a squiggle over a split-regions guide: each tight kink is a hit on its region's drum (LXR or Plaits), the line between kinks is the time between hits. Play lines that loop around squiggles sequence them.",
+  },
+  {
     slug: "pointer-pressure",
     title: "pointer · pressure",
     description: "Shows the pressure, tilt, twist and contact size a pen, finger or mouse reports, and inks smooth pressure-width spline strokes (three.js ink, p5.js readout).",

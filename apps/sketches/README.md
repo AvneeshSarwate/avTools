@@ -179,3 +179,61 @@ the newest segment is provisional. Each frame re-samples from the first
 non-final segment, keeps every capsule whose fit only saw unchanged samples,
 refits the open tail, and `capsuleBuffer.ts` uploads just that range
 (one `buffer.write` of that byte range; buffers double when full).
+
+## squiggle-drums
+
+Draw a squiggle over a split-regions guide: each tight kink in the line is a
+hit on the drum of the region it lies in, and the arc length between kinks is
+the time between hits. Play lines sequence squiggles: a loop drawn around
+squiggles plays them together, an empty loop is a rest.
+
+Everything lives in a fixed 1600 × 900 world (`model.ts`) that the canvas
+scales to fit, so arc length (and so timing) is the same on any screen.
+
+**Add stroke** (A) runs a small state machine (`flow.ts`): *placing* (drag the
+guide; **done placing**, Enter) → *drawing* (one stroke) → *review* (**redo**,
+R: drop the stroke and keep the guide where it is; **done**, Enter: commit it as
+a squiggle; **cancel**, Esc, from any step). The guide is stored with the
+squiggle and moves with it; the next add-stroke starts where the last guide
+was placed. Outside the flow there are three tools (1 / 2 / 3): **select**
+drags squiggles and play lines, **draw** draws play lines, **play** sends a dot
+along a tapped line (each tap is another instance, so lines overlay) or plays
+a tapped squiggle once. **stop** (Esc) stops everything.
+
+**Present** is the canvas alone with corner text buttons and split-sweep's
+fullscreen / portrait rotation. **Edit** adds the properties panel:
+
+- **Selection**: hits and length of the selected squiggle or the stroke under
+  review, **Loop** (Space; the kink lab: plays that phrase over and over,
+  re-reading it each pass, so parameter changes are heard on the next pass),
+  its guide shape and size (try a drawn squiggle against another shape).
+- **Turning**: the detector's windowed turn along the stroke, the threshold
+  dashed, the detected kinks as dots. The canvas labels the selection's kinks
+  with their voice and the gap to the next hit in beats.
+- **Kink detection** (`kinks.ts`): heading over the fine samples as a central
+  difference across **Smoothing**; turn per step; turn summed over **Window**
+  of arc length (**Signed**: left and right cancel, so hairpins and pigtails
+  count and fast wiggles don't; off: every bend adds); peaks at or above
+  **Threshold** are kinks, strongest first, **Min spacing** apart, ignoring
+  **End trim** at each end.
+- **Timing**: tempo, **Length / beat** (arc length per beat), quantize,
+  **From first kink** (drop the silent lead-in), pressure → velocity.
+- **Guide**: the shape new strokes use (quadrants, 6 sectors, 4 bands) and,
+  per region of that shape, its voice (LXR Kick / Tom / Snare / Cymbal / HiHat,
+  or Plaits bass drum / snare / hi-hat at OUT 808 or AUX 909), note and
+  velocity, with an audition button.
+- **Play lines** (`loops.ts`): a line coming back within **Close within** of
+  an earlier point (at least **Min loop** of arc length back) closes a loop;
+  loops are found in order and never nest. A squiggle is in a loop when
+  **Enclosed at** of its samples are inside. A loop lasts as long as its
+  longest phrase; an empty loop rests for its arc length / **Rest length / beat**
+  (quantized); between loops the dot travels silently at **Travel speed**.
+
+Strokes go through pointer-pressure's CPU pipeline (`stroke.ts`: coalesced
+samples, its One Euro filters, control points ≥ 2 units apart with time and
+pressure, centripetal Catmull-Rom, then fine samples every 2 units of arc
+length); squiggles store the control points. Drums (`drums.ts`) are one node
+per distinct voice, made on first use; the LXR and Plaits runtimes are served
+under `<base>lxr/` and `<base>plaits/` (`server/instrumentRuntime.ts`).
+Playback (`player.ts`) is core-timing branches of the root context; drawing is
+Canvas 2D from the shared frame loop.

@@ -1,0 +1,181 @@
+// Playback, all on core-timing (src/shared/clock.ts): every play is a branch
+// of the root context and waits in logical time, so parallel phrases started
+// together stay together.
+//
+//   playSquiggle   a squiggle's phrase once (play tool: tap a squiggle)
+//   playLine       one instance of a play line: a dot travels the line; each
+//                  loop plays the squiggles it encloses together (or rests)
+//   lab loop       (edit) the selected squiggle's phrase, or the stroke under
+//                  review, over and over; each pass re-reads the phrase, so
+//                  parameter changes are heard on the next pass
+//
+// Runtime state for the canvas (plain objects, read every frame): the dots
+// of the playing line instances and the time each kink last sounded.
+import { subscribe } from "valtio";
+import { asBrowser, rootContext } from "../../shared/clock";
+import type { TimeContext } from "@avtools/core-timing";
+import { drums } from "./drums";
+import { live } from "./flow";
+import { kinksOf, phraseOf, type Phrase } from "./kinks";
+import { scheduleOf, squigglePhrase, type Span } from "./loops";
+import type { GuideShape } from "./model";
+import { doc, findLine, findSquiggle, ui } from "./store";
+
+export const now = () => rootContext().scheduler.now();
+
+/** When each kink last sounded: key `${squiggleId}:${kinkIndex}` (`live:` for the stroke under review). */
+export const flashes = new Map<string, number>();
+
+export interface LineInstance {
+  id: number;
+  lineId: string;
+  /** The line's points as they were when the play started. */
+  points: readonly number[];
+  spans: Span[];
+  start: number;
+  duration: number;
+}
+export const instances: LineInstance[] = [];
+let instanceIds = 1;
+const running = new Set<{ cancel(): void }>();
+
+let started = false;
+/** From a gesture: resume audio and load every voice the mappings use. */
+export function startAudio() {
+  drums.start();
+  if (started) return;
+  started = true;
+  const prepareAll = () => {
+    for (const maps of Object.values(doc.mappings)) for (const map of maps) drums.prepare(map);
+  };
+  prepareAll();
+  subscribe(doc.mappings, prepareAll);
+}
+
+async function playPhrase(ctx: TimeContext, phrase: Phrase, shape: GuideShape, flashKey: string) {
+  const browser = asBrowser(ctx);
+  const secPerBeat = 60 / doc.timing.bpm;
+  let at = 0;
+  for (const hit of phrase.hits) {
+    const wait = (hit.beat - at) * secPerBeat;
+    if (wait > 0) await browser.waitSec(wait);
+    at = Math.max(at, hit.beat);
+    const map = doc.mappings[shape]?.[hit.region];
+    if (map) drums.hit(map, hit.velocity);
+    flashes.set(`${flashKey}:${hit.kink}`, now());
+  }
+  const rest = (phrase.length - at) * secPerBeat;
+  if (rest > 0) await browser.waitSec(rest);
+}
+
+function track(handle: { cancel(): void }) {
+  running.add(handle);
+  return handle;
+}
+
+export function playSquiggle(id: string) {
+  startAudio();
+  const squiggle = findSquiggle(id);
+  if (!squiggle) return;
+  const phrase = squigglePhrase(squiggle, doc);
+  if (!phrase.hits.length) return;
+  const shape = squiggle.shape;
+  const handle = track(rootContext().branch(async (ctx) => {
+    try {
+      await playPhrase(ctx, phrase, shape, id);
+    } catch {
+      // cancelled
+    } finally {
+      running.delete(handle);
+    }
+  }, "squiggle"));
+}
+
+export function playLine(lineId: string) {
+  startAudio();
+  const line = findLine(lineId);
+  if (!line) return;
+  const points = line.points;
+  const { spans, duration } = scheduleOf(points, doc);
+  const instance: LineInstance = { id: instanceIds++, lineId, points, spans, start: now(), duration };
+  instances.push(instance);
+  const handle = track(rootContext().branch(async (ctx) => {
+    const browser = asBrowser(ctx);
+    instance.start = browser.time;
+    try {
+      let at = 0;
+      for (const span of spans) {
+        if (span.t0 > at) await browser.waitSec(span.t0 - at);
+        at = span.t0;
+        if (span.loop) {
+          for (const id of span.loop.squiggles) {
+            const squiggle = findSquiggle(id);
+            if (!squiggle) continue;
+            const phrase = squigglePhrase(squiggle, doc);
+            const shape = squiggle.shape;
+            ctx.branch(async (child) => {
+              try {
+                await playPhrase(child, phrase, shape, id);
+              } catch {
+                // cancelled with the instance
+              }
+            }, "loop phrase");
+          }
+        }
+      }
+      if (duration > at) await browser.waitSec(duration - at);
+    } catch {
+      // cancelled
+    } finally {
+      running.delete(handle);
+      const index = instances.indexOf(instance);
+      if (index >= 0) instances.splice(index, 1);
+    }
+  }, "play line"));
+}
+
+// ------------------------------------------------------------ lab loop
+
+let lab: { cancel(): void } | null = null;
+
+/** The phrase the lab loop plays now: the stroke under review, else the selected squiggle. */
+function labPhrase(): { phrase: Phrase; shape: GuideShape; key: string } | null {
+  if (live.stroke && (ui.flow.step === "review" || ui.flow.step === "drawing")) {
+    const fine = live.stroke.fine();
+    const { kinks } = kinksOf(fine, doc.kink);
+    return { phrase: phraseOf(fine, kinks, doc.guideShape, doc.guideSize, doc.timing), shape: doc.guideShape, key: "live" };
+  }
+  const selected = ui.selected;
+  const squiggle = selected?.kind === "squiggle" ? findSquiggle(selected.id) : undefined;
+  if (!squiggle) return null;
+  return { phrase: squigglePhrase(squiggle, doc), shape: squiggle.shape, key: squiggle.id };
+}
+
+export function setLabLoop(on: boolean) {
+  lab?.cancel();
+  lab = null;
+  if (!on) return;
+  startAudio();
+  lab = rootContext().branch(async (ctx) => {
+    const browser = asBrowser(ctx);
+    try {
+      while (true) {
+        const current = labPhrase();
+        if (!current || !current.phrase.hits.length) {
+          await browser.waitSec(0.25);
+          continue;
+        }
+        await playPhrase(ctx, current.phrase, current.shape, current.key);
+      }
+    } catch {
+      // stopped
+    }
+  }, "lab loop");
+}
+
+export function stopAll() {
+  for (const handle of [...running]) handle.cancel();
+  running.clear();
+  instances.length = 0;
+  drums.panic();
+}
