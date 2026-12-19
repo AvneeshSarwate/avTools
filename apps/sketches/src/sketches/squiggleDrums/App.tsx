@@ -12,7 +12,7 @@ import { deleteSelected, DOCK_MIN, history, loadDoc, PANEL_MAX, PANEL_MIN, proje
 
 const TOOLS: { id: Tool; label: string; hint: string }[] = [
   { id: "select", label: "select", hint: "drag squiggles and play lines" },
-  { id: "draw", label: "draw", hint: "draw play lines; loop one around squiggles to play them, an empty loop is a rest" },
+  { id: "draw", label: "draw", hint: "draw play lines: pass near a squiggle's centre to play it, loop the line for a rest" },
   { id: "play", label: "play", hint: "tap a play line to loop it, tap again to stop it; tap a squiggle to hear it once" },
 ];
 

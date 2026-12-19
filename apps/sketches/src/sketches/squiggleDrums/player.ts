@@ -4,7 +4,8 @@
 //
 //   playSquiggle   a squiggle's phrase once (play tool: tap a squiggle)
 //   playLine       one instance of a play line: a dot travels the line; each
-//                  loop plays the squiggles it encloses together (or rests)
+//                  trigger plays the squiggles it passes near together, each
+//                  loop rests
 //   lab loop       (edit) the selected squiggle's phrase, or the stroke under
 //                  review, over and over; each pass re-reads the phrase, so
 //                  parameter changes are heard on the next pass
@@ -126,8 +127,8 @@ export function playLine(lineId: string) {
         for (const span of spans) {
           if (span.t0 > at) await browser.waitSec(span.t0 - at);
           at = span.t0;
-          if (span.loop) {
-            for (const id of span.loop.squiggles) {
+          if (span.squiggles) {
+            for (const id of span.squiggles) {
               const squiggle = findSquiggle(id);
               if (!squiggle) continue;
               const phrase = squigglePhrase(squiggle, doc);

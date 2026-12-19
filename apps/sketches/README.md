@@ -243,12 +243,17 @@ The panel:
   **End trim** at each end.
 - **Timing**: tempo, **Length / beat** (arc length per beat), quantize,
   **From first kink** (drop the silent lead-in), pressure → velocity.
-- **Play lines** (`loops.ts`): a line coming back within **Close within** of
-  an earlier point (at least **Min loop** of arc length back) closes a loop;
-  loops are found in order and never nest. A squiggle is in a loop when
-  **Enclosed at** of its samples are inside. A loop lasts as long as its
-  longest phrase; an empty loop rests for its arc length / **Rest length / beat**
-  (quantized); between loops the dot travels silently at **Travel speed**.
+- **Play lines** (`loops.ts`): a line passing within **Trigger radius** of a
+  squiggle's centre (its guide origin; shown dashed while drawing lines)
+  triggers it at the closest approach, once per pass; triggers within **Group
+  within** of each other along the line play together. With **Hold at hits**
+  the dot waits there for the longest phrase; without, the phrases start and
+  the dot carries on. A loop in the line is a silent rest of its arc length /
+  **Rest length / beat** beats (quantized): a line coming back within **Close
+  within** of an earlier point (at least **Min loop** back) closes one; loops
+  are found in order and never nest, and triggers inside a loop are ignored.
+  Between events the dot travels silently at **Travel speed**. The canvas draws
+  each trigger as a ring on the line joined to its squiggles, and rests dashed.
 
 Strokes go through pointer-pressure's CPU pipeline (`stroke.ts`: coalesced
 samples, its One Euro filters, control points ≥ 2 units apart with time and

@@ -7,7 +7,7 @@ import { Button, Chooser, Field, NumberBox, Toggle } from "../../shared/controls
 import { onRender } from "../../shared/frameLoop";
 import { live } from "./flow";
 import { kinksOf, phraseOf } from "./kinks";
-import { loopsOf, squigglePhrase } from "./loops";
+import { lineEvents, squigglePhrase } from "./loops";
 import {
   defaultKinkParams, defaultLineParams, defaultTimingParams, GUIDE_MODES, GUIDE_SHAPES,
   type GuideMode, type GuideShape, type KinkParams, type LineParams, type SketchDoc, type TimingParams,
@@ -112,10 +112,9 @@ function SelectionSection() {
     );
   }
   if (line) {
-    const loops = loopsOf(line.points as number[], doc);
-    const rests = loops.filter((l) => !l.squiggles.length).length;
+    const { loops, triggers } = lineEvents(line.points as number[], doc);
     return (
-      <Section id="selection" head={<>Play line <span className="dim">{loops.length} loops · {rests} rests</span></>}>
+      <Section id="selection" head={<>Play line <span className="dim">{triggers.length} triggers · {loops.length} rests</span></>}>
         <div className="row">
           <Button label="Play / stop" tone="play" onClick={() => playLine(line.id)} title="Loop this line, or stop it" />
           <Button label="Delete" tone="rec" onClick={deleteSelected} title="Delete (⌫)" />
@@ -292,13 +291,18 @@ function LineSection() {
         <Field label="Min loop" title="Loops with less arc length than this are ignored">
           <NumberBox value={l.minLoopPx} min={20} max={1000} step={5} unit="u" bar horizontal width={W} onChange={set("minLoopPx")} />
         </Field>
-        <Field label="Enclosed at" title="A squiggle is in a loop when this fraction of it is inside">
-          <NumberBox value={l.enclose} min={0.05} max={1} step={0.05} bar horizontal width={W} onChange={set("enclose")} />
+        <Field label="Trigger radius" title="A line passing this near a squiggle's centre plays it (shown dashed while drawing lines)">
+          <NumberBox value={l.triggerRadiusPx} min={5} max={300} step={1} unit="u" bar horizontal width={W} onChange={set("triggerRadiusPx")} />
         </Field>
-        <Field label="Rest length / beat" title="An empty loop rests for its arc length divided by this">
+        <Field label="Group within" title="Triggers this close along the line play together">
+          <NumberBox value={l.groupPx} min={0} max={300} step={1} unit="u" bar horizontal width={W} onChange={set("groupPx")} />
+        </Field>
+        <Toggle label="Hold at hits" on={l.holdAtHits} onChange={set("holdAtHits")}
+          title="On: the dot waits at a trigger until its phrases finish. Off: they start and the dot carries on." />
+        <Field label="Rest length / beat" title="A loop in the line rests for its arc length divided by this">
           <NumberBox value={l.restPxPerBeat} min={50} max={2000} step={10} unit="u" bar horizontal width={W} onChange={set("restPxPerBeat")} />
         </Field>
-        <Field label="Travel speed" title="How fast the dot moves between loops (silent)">
+        <Field label="Travel speed" title="How fast the dot moves between triggers and rests (silent)">
           <NumberBox value={l.travelPxPerSec} min={50} max={5000} step={10} unit="u/s" bar horizontal width={W} onChange={set("travelPxPerSec")} />
         </Field>
       </div>

@@ -5,7 +5,7 @@ import { memo, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 
 import { onRender } from "../../shared/frameLoop";
 import { beginStroke, commitLine, endStroke, live, moveGuide } from "./flow";
 import { kinksOf, phraseOf, type Kink, type Phrase } from "./kinks";
-import { arcAt, loopsOf } from "./loops";
+import { arcAt, lineEvents } from "./loops";
 import { REGION_COLORS, regionAt, regionLabel, regionVoices, WORLD_H, WORLD_W, type GuideMode, type GuideShape } from "./model";
 import { flashes, instances, now, playLine, playSquiggle, startAudio } from "./player";
 import { doc, history, ui } from "./store";
@@ -204,30 +204,65 @@ function draw(g: CanvasRenderingContext2D, time: number) {
   }
   if (flow.step !== "idle") drawGuide(g, doc.guideShape, doc.guideMode, flow.x, flow.y, doc.guideSize, flow.step === "placing" ? 1 : 0.8, true);
 
-  // Play lines with their loops
+  // Trigger zones: while drawing play lines, or with a line selected in the edit view
+  if (ui.tool === "draw" || (editing && selected?.kind === "line")) {
+    g.save();
+    g.setLineDash([4, 6]);
+    g.strokeStyle = "rgba(196, 66, 26, 0.35)";
+    g.lineWidth = 1.5;
+    for (const s of doc.squiggles) {
+      const { dx, dy } = offsetOf("squiggle", s.id);
+      g.beginPath();
+      g.arc(s.x + dx, s.y + dy, doc.line.triggerRadiusPx, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  // Play lines: loops (rests) dashed, triggers joined to the squiggles they play
   for (const line of doc.lines) {
     const { dx, dy } = offsetOf("line", line.id);
     const isSelected = selected?.kind === "line" && selected.id === line.id;
+    const { loops, triggers } = lineEvents(line.points, doc);
     g.save();
     g.translate(dx, dy);
-    for (const loop of loopsOf(line.points, doc)) {
+    g.lineWidth = 1.5;
+    for (const loop of loops) {
       g.beginPath();
       for (let i = 0; i < loop.polygon.length; i += 2) g.lineTo(loop.polygon[i], loop.polygon[i + 1]);
       g.closePath();
-      if (loop.squiggles.length) {
-        g.fillStyle = "rgba(196, 66, 26, 0.08)";
-        g.fill();
-      } else {
-        g.setLineDash([6, 6]);
-        g.strokeStyle = "rgba(196, 66, 26, 0.5)";
-        g.lineWidth = 1.5;
-        g.stroke();
-        g.setLineDash([]);
-      }
+      g.fillStyle = "rgba(0, 0, 0, 0.04)";
+      g.fill();
+      g.setLineDash([6, 6]);
+      g.strokeStyle = "rgba(196, 66, 26, 0.5)";
+      g.stroke();
+      g.setLineDash([]);
     }
     const fine = fineOf(line.points);
     if (isSelected) strokePath(g, fine, 12, "rgba(47, 111, 219, 0.35)");
     strokePath(g, fine, 3.5, LINE_INK);
+    for (const trigger of triggers) {
+      g.setLineDash([2, 4]);
+      g.strokeStyle = "rgba(196, 66, 26, 0.6)";
+      for (const id of trigger.squiggles) {
+        const q = doc.squiggles.find((sq) => sq.id === id);
+        if (!q) continue;
+        const o = offsetOf("squiggle", id);
+        g.beginPath();
+        g.moveTo(trigger.x, trigger.y);
+        g.lineTo(q.x + o.dx - dx, q.y + o.dy - dy);
+        g.stroke();
+      }
+      g.setLineDash([]);
+      g.beginPath();
+      g.arc(trigger.x, trigger.y, 6, 0, Math.PI * 2);
+      g.fillStyle = PAPER;
+      g.fill();
+      g.strokeStyle = LINE_INK;
+      g.lineWidth = 2.5;
+      g.stroke();
+      g.lineWidth = 1.5;
+    }
     g.restore();
   }
   if (live.line) strokePath(g, live.line.fine(), 3.5, LINE_INK);

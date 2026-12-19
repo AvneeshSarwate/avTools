@@ -190,8 +190,12 @@ export interface LineParams {
   closeTolPx: number;
   /** A loop needs at least this much arc length (smaller ones are ignored as jitter). */
   minLoopPx: number;
-  /** A squiggle is inside a loop when at least this fraction of its points are. */
-  enclose: number;
+  /** A line passing within this distance of a squiggle's centre triggers it. */
+  triggerRadiusPx: number;
+  /** Triggers within this much arc length of each other play together. */
+  groupPx: number;
+  /** The dot waits at a trigger for its phrases to finish (off: they start and the dot carries on). */
+  holdAtHits: boolean;
   /** An empty loop is a rest: its arc length per beat. */
   restPxPerBeat: number;
   /** The dot's speed along the line between loops (world units per second). */
@@ -205,7 +209,7 @@ export function defaultTimingParams(): TimingParams {
   return { bpm: 110, pxPerBeat: 160, quantize: 4, fromFirstKink: true, pressureVelocity: false };
 }
 export function defaultLineParams(): LineParams {
-  return { closeTolPx: 16, minLoopPx: 120, enclose: 0.5, restPxPerBeat: 380, travelPxPerSec: 700 };
+  return { closeTolPx: 16, minLoopPx: 120, triggerRadiusPx: 60, groupPx: 30, holdAtHits: true, restPxPerBeat: 380, travelPxPerSec: 700 };
 }
 
 // ------------------------------------------------------------ document
@@ -284,7 +288,8 @@ export function normalizeDoc(data: Partial<SketchDoc> | null): SketchDoc {
     pitched,
     kink: { ...base.kink, ...data.kink },
     timing: { ...base.timing, ...data.timing },
-    line: { ...base.line, ...data.line },
+    // Only known keys (older files had `enclose`)
+    line: Object.fromEntries(Object.entries(base.line).map(([k, v]) => [k, (data.line as Record<string, unknown> | undefined)?.[k] ?? v])) as unknown as LineParams,
   };
 }
 
