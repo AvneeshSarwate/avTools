@@ -1,7 +1,7 @@
 // One Six Sines engine (AudioWorklet) kept in step with a patch: a preset
 // (native .sxsnp XML, or undefined for the init patch) plus parameter values
 // set on top of it. Adapted from apps/music-runners/src/store/sixSines.ts.
-import { SixSinesNode, type SixSinesEvent } from "../../../../../../packages/six-sines/six-sines-node.js";
+import { SixSinesNode, type SixSinesEvent } from "../../../../../../../packages/six-sines/six-sines-node.js";
 
 export interface SynthPatch {
   preset?: string;

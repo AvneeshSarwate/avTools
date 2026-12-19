@@ -43,8 +43,9 @@ snapshot undo history, and `logisticSigmoid` (from browser-projections).
 A sketch can also be its own Vite project, with its own `package.json` and
 dev server, in `<slug>/` here: list it in `OWN_PROJECTS` in `vite.config.ts`
 (the sketches build then skips it), give its registry entry a `devHref`, and add
-`sketches/<slug>` to `APPS` in `tools/deploy-pages.sh` after `sketches`.
-`slice-melody/` is one (see its README).
+`sketches/<slug>` to `APPS` in `tools/deploy-pages.sh` after `sketches`. None
+is at the moment: every sketch, slice-melody included, runs on the one dev
+server above.
 
 ## split-sweep
 

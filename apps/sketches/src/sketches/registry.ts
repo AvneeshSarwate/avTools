@@ -16,8 +16,7 @@ export const SKETCHES: SketchEntry[] = [
   {
     slug: "slice-melody",
     title: "slice · melody",
-    description: "Touches slice a two-octave C major line and play the slices in a queue or together, on Six Sines; waiting touches drone or repeat, double taps leave loops. Its own Vite project (npm run dev in slice-melody/, port 5193).",
-    devHref: "http://localhost:5193/",
+    description: "Touches slice a two-octave C major line and play the slices in a queue or together, on Six Sines; waiting touches drone or repeat, double taps leave loops.",
   },
   {
     slug: "split-sweep",

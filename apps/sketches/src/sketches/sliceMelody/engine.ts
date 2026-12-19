@@ -26,7 +26,7 @@
 // Six Sines ignores the CLAP volume expression). If the patch loses that route, drones still sound but
 // stop pulsing.
 import { snapshot, subscribe } from "valtio";
-import { ClapNoteExpression, SixSinesEventType, type SixSinesEvent } from "../../../../packages/six-sines/six-sines-node.js";
+import { ClapNoteExpression, SixSinesEventType, type SixSinesEvent } from "../../../../../packages/six-sines/six-sines-node.js";
 import type { TimeContext } from "@avtools/core-timing";
 import { audioContext } from "./shared/audio";
 import { asBrowser, rootContext } from "./shared/clock";

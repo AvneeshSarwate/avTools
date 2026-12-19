@@ -31,7 +31,7 @@ export const ui = proxy<{
 
 // The repo's project files, built in: a static host opens these (?project=, default slice-melody).
 const bundled = Object.fromEntries(
-  Object.entries(import.meta.glob("../projects/*/project.json", { eager: true, import: "default" }))
+  Object.entries(import.meta.glob("../../../projects/*/project.json", { eager: true, import: "default" }))
     .map(([path, data]) => [path.split("/").at(-2)!, data]),
 );
 
