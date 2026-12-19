@@ -126,6 +126,7 @@ function Presentation() {
                 <button key={t.id} className={`present__button${state.tool === t.id ? " is-active" : ""}`} onClick={() => (ui.tool = t.id)}>{t.label}</button>
               ))}
               <button className="present__button" onClick={stopAll}>stop</button>
+              {state.selected ? <button className="present__button" onClick={deleteSelected}>delete {state.selected.kind === "line" ? "line" : "squiggle"}</button> : null}
             </>
           )}
         </div>
@@ -173,6 +174,7 @@ function Toolbar() {
         ))}
       </div>
       <Button label="Stop" onClick={stopAll} title="Stop every play (Esc)" />
+      <Button label="Delete" tone="rec" disabled={!state.selected} onClick={deleteSelected} title="Delete the selected line or squiggle (⌫)" />
     </>
   );
 }
@@ -236,7 +238,7 @@ export function SquiggleDrumsApp() {
         addStroke();
       } else if (event.key === "1" || event.key === "2" || event.key === "3") {
         ui.tool = TOOLS[Number(event.key) - 1].id;
-      } else if ((event.key === "Backspace" || event.key === "Delete") && ui.view === "edit") {
+      } else if ((event.key === "Backspace" || event.key === "Delete")) {
         event.preventDefault();
         deleteSelected();
       } else if (event.key === " " && ui.view === "edit") {
