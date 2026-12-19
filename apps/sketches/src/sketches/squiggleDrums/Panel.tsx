@@ -95,7 +95,7 @@ function SelectionSection() {
       <section className="panel__section">
         <header>Play line <span className="dim">{loops.length} loops · {rests} rests</span></header>
         <div className="row">
-          <Button label="Play" tone="play" onClick={() => playLine(line.id)} />
+          <Button label="Play / stop" tone="play" onClick={() => playLine(line.id)} title="Loop this line, or stop it" />
           <Button label="Delete" tone="rec" onClick={deleteSelected} title="Delete (⌫)" />
         </div>
       </section>

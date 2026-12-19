@@ -12,7 +12,7 @@ import { deleteSelected, history, loadDoc, PANEL_MAX, PANEL_MIN, project, rememb
 const TOOLS: { id: Tool; label: string; hint: string }[] = [
   { id: "select", label: "select", hint: "drag squiggles and play lines" },
   { id: "draw", label: "draw", hint: "draw play lines; loop one around squiggles to play them, an empty loop is a rest" },
-  { id: "play", label: "play", hint: "tap a play line to send a dot along it (each tap another), or a squiggle to hear it" },
+  { id: "play", label: "play", hint: "tap a play line to loop it, tap again to stop it; tap a squiggle to hear it once" },
 ];
 
 /** The flow's buttons for its current step, or null when idle. Shared by both views. */

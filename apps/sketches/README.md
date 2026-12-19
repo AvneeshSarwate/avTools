@@ -196,9 +196,10 @@ R: drop the stroke and keep the guide where it is; **done**, Enter: commit it as
 a squiggle; **cancel**, Esc, from any step). The guide is stored with the
 squiggle and moves with it; the next add-stroke starts where the last guide
 was placed. Outside the flow there are three tools (1 / 2 / 3): **select**
-drags squiggles and play lines, **draw** draws play lines, **play** sends a dot
-along a tapped line (each tap is another instance, so lines overlay) or plays
-a tapped squiggle once. **stop** (Esc) stops everything.
+drags squiggles and play lines, **draw** draws play lines, **play** loops a tapped
+line (a dot goes round it again and again, re-reading the line and parameters
+each pass; tap it again to stop it; several lines loop at once) or plays a
+tapped squiggle once. **stop** (Esc) stops everything.
 
 **Present** is the canvas alone with corner text buttons and split-sweep's
 fullscreen / portrait rotation. **Edit** adds the properties panel:

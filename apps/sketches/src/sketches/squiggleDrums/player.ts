@@ -91,47 +91,73 @@ export function playSquiggle(id: string) {
   }, "squiggle"));
 }
 
+/** Lines looping now, by line id. */
+const looping = new Map<string, { cancel(): void }>();
+
+export const isLooping = (lineId: string) => looping.has(lineId);
+
+/**
+ * Toggle a line: start it looping (a dot goes round it again and again), or
+ * stop it if it already is. Each pass re-reads the line and the parameters,
+ * so edits are heard on the next pass; a deleted line stops.
+ */
 export function playLine(lineId: string) {
+  const current = looping.get(lineId);
+  if (current) {
+    current.cancel();
+    return;
+  }
   startAudio();
-  const line = findLine(lineId);
-  if (!line) return;
-  const points = line.points;
-  const { spans, duration } = scheduleOf(points, doc);
-  const instance: LineInstance = { id: instanceIds++, lineId, points, spans, start: now(), duration };
-  instances.push(instance);
+  if (!findLine(lineId)) return;
   const handle = track(rootContext().branch(async (ctx) => {
     const browser = asBrowser(ctx);
-    instance.start = browser.time;
+    let instance: LineInstance | null = null;
     try {
-      let at = 0;
-      for (const span of spans) {
-        if (span.t0 > at) await browser.waitSec(span.t0 - at);
-        at = span.t0;
-        if (span.loop) {
-          for (const id of span.loop.squiggles) {
-            const squiggle = findSquiggle(id);
-            if (!squiggle) continue;
-            const phrase = squigglePhrase(squiggle, doc);
-            const shape = squiggle.shape;
-            ctx.branch(async (child) => {
-              try {
-                await playPhrase(child, phrase, shape, id);
-              } catch {
-                // cancelled with the instance
-              }
-            }, "loop phrase");
+      while (true) {
+        const line = findLine(lineId);
+        if (!line) return;
+        const points = line.points;
+        const { spans, duration } = scheduleOf(points, doc);
+        instance = { id: instanceIds++, lineId, points, spans, start: browser.time, duration };
+        instances.push(instance);
+        let at = 0;
+        for (const span of spans) {
+          if (span.t0 > at) await browser.waitSec(span.t0 - at);
+          at = span.t0;
+          if (span.loop) {
+            for (const id of span.loop.squiggles) {
+              const squiggle = findSquiggle(id);
+              if (!squiggle) continue;
+              const phrase = squigglePhrase(squiggle, doc);
+              const shape = squiggle.shape;
+              ctx.branch(async (child) => {
+                try {
+                  await playPhrase(child, phrase, shape, id);
+                } catch {
+                  // cancelled with the line
+                }
+              }, "loop phrase");
+            }
           }
         }
+        // At least a moment per pass, so a degenerate line can't spin.
+        await browser.waitSec(Math.max(0.05, duration - at));
+        const index = instances.indexOf(instance);
+        if (index >= 0) instances.splice(index, 1);
+        instance = null;
       }
-      if (duration > at) await browser.waitSec(duration - at);
     } catch {
-      // cancelled
+      // stopped
     } finally {
       running.delete(handle);
-      const index = instances.indexOf(instance);
-      if (index >= 0) instances.splice(index, 1);
+      if (looping.get(lineId) === handle) looping.delete(lineId);
+      if (instance) {
+        const index = instances.indexOf(instance);
+        if (index >= 0) instances.splice(index, 1);
+      }
     }
   }, "play line"));
+  looping.set(lineId, handle);
 }
 
 // ------------------------------------------------------------ lab loop
@@ -176,6 +202,7 @@ export function setLabLoop(on: boolean) {
 export function stopAll() {
   for (const handle of [...running]) handle.cancel();
   running.clear();
+  looping.clear();
   instances.length = 0;
   drums.panic();
 }
