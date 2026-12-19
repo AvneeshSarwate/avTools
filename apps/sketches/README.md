@@ -195,7 +195,9 @@ guide; **done placing**, Enter) → *drawing* (one stroke) → *review* (**redo*
 R: drop the stroke and keep the guide where it is; **done**, Enter: commit it as
 a squiggle; **cancel**, Esc, from any step). The guide is stored with the
 squiggle and moves with it; the next add-stroke starts where the last guide
-was placed. Outside the flow there are three tools (1 / 2 / 3): **select**
+was placed. While the stroke is drawn, each kink plays its drum as soon as
+it has settled (once the stroke is half a window plus half the smoothing past
+it, a frame or two after the turn). Outside the flow there are three tools (1 / 2 / 3): **select**
 drags squiggles and play lines, **draw** draws play lines, **play** loops a tapped
 line (a dot goes round it again and again, re-reading the line and parameters
 each pass; tap it again to stop it; several lines loop at once) or plays a
@@ -241,7 +243,9 @@ The panel:
   count and fast wiggles don't; off: every bend adds); peaks at or above
   **Threshold** are kinks, strongest first, **Min spacing** apart, ignoring
   **End trim** at each end.
-- **Timing**: tempo, **Length / beat** (arc length per beat), quantize,
+- **Timing**: tempo, **Hit timing** (**Curve length**: the arc length between
+  kinks, at **Length / beat**; **Drawn timing**: when each kink was drawn, in
+  real seconds, so the phrase plays back at the speed it was drawn), quantize,
   **From first kink** (drop the silent lead-in), pressure → velocity.
 - **Play lines** (`loops.ts`): a line passing within **Trigger radius** of a
   squiggle's centre (its guide origin; shown dashed while drawing lines)

@@ -259,7 +259,13 @@ function TimingSection() {
         <Field label="Tempo">
           <NumberBox value={t.bpm} min={40} max={240} step={1} unit="bpm" bar horizontal width={W} onChange={set("bpm")} />
         </Field>
-        <Field label="Length / beat" title="Arc length between kinks that makes one beat">
+        <Field label="Hit timing" title="Curve length: time between hits is the arc length between kinks. Drawn timing: hits play when they were drawn (real seconds; quantize still applies).">
+          <div className="mode-switch">
+            <Button label="Curve length" active={t.source === "length"} tone="select" onClick={() => set("source")("length")} />
+            <Button label="Drawn timing" active={t.source === "recorded"} tone="select" onClick={() => set("source")("recorded")} />
+          </div>
+        </Field>
+        <Field label="Length / beat" title="Arc length between kinks that makes one beat (curve length timing)">
           <NumberBox value={t.pxPerBeat} min={20} max={800} step={1} unit="u" bar horizontal width={W} onChange={set("pxPerBeat")} />
         </Field>
         <Field label="Quantize" title="Round hit times to this grid">

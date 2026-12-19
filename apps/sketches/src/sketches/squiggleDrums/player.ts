@@ -19,7 +19,9 @@ import { drums } from "./drums";
 import { live } from "./flow";
 import { kinksOf, phraseOf, type Phrase } from "./kinks";
 import { scheduleOf, squigglePhrase, type Span } from "./loops";
-import { regionVoices, type GuideMode, type GuideShape } from "./model";
+import { regionAt, regionVoices, type GuideMode, type GuideShape } from "./model";
+import { FINE_STEP } from "./stroke";
+import { onUpdate } from "../../shared/frameLoop";
 import { doc, findLine, findSquiggle, ui } from "./store";
 
 export const now = () => rootContext().scheduler.now();
@@ -209,3 +211,34 @@ export function stopAll() {
   instances.length = 0;
   drums.panic();
 }
+
+// ------------------------------------------------------------ live hits
+
+/**
+ * While a stroke is being drawn, each kink plays its drum once it is settled:
+ * when the stroke has gone far enough past it (half the window plus half the
+ * smoothing) that more drawing can no longer change its turning, so a frame
+ * or two after the turn is drawn. A kink is played once; one that later
+ * drifts by less than the minimum spacing counts as already played.
+ */
+const played = new WeakMap<object, number[]>();
+
+onUpdate((time) => {
+  const stroke = live.stroke;
+  if (!stroke || ui.flow.step !== "drawing") return;
+  const fine = stroke.fine();
+  if (fine.n < 3) return;
+  let done = played.get(stroke);
+  if (!done) played.set(stroke, (done = []));
+  const settle = doc.kink.windowPx / 2 + doc.kink.smoothPx / 2 + FINE_STEP;
+  const { kinks } = kinksOf(fine, doc.kink);
+  const voices = regionVoices(doc, doc.guideShape, doc.guideMode);
+  kinks.forEach((kink, i) => {
+    if (fine.length - kink.s < settle) return;
+    if (done.some((s) => Math.abs(s - kink.s) < Math.max(1, doc.kink.minSpacingPx))) return;
+    done.push(kink.s);
+    const map = voices[regionAt(doc.guideShape, kink.x / doc.guideSize, kink.y / doc.guideSize)];
+    if (map) drums.hit(map, doc.timing.pressureVelocity ? 0.35 + 0.65 * kink.pressure : 1);
+    flashes.set(`live:${i}`, time);
+  });
+});

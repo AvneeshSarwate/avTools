@@ -174,6 +174,12 @@ export interface KinkParams {
 /** How arc length becomes time. */
 export interface TimingParams {
   bpm: number;
+  /**
+   * Where hit times come from. length: the arc length between kinks
+   * (pxPerBeat). recorded: when each kink was drawn (real seconds, so the
+   * phrase plays back at the speed it was drawn; quantize still applies).
+   */
+  source: "length" | "recorded";
   /** Arc length per beat between kinks. */
   pxPerBeat: number;
   /** Grid steps per beat to round hit times to (0: off). */
@@ -206,7 +212,7 @@ export function defaultKinkParams(): KinkParams {
   return { smoothPx: 8, windowPx: 36, thresholdDeg: 90, minSpacingPx: 28, endTrimPx: 8, signed: true };
 }
 export function defaultTimingParams(): TimingParams {
-  return { bpm: 110, pxPerBeat: 160, quantize: 4, fromFirstKink: true, pressureVelocity: false };
+  return { bpm: 110, source: "length", pxPerBeat: 160, quantize: 4, fromFirstKink: true, pressureVelocity: false };
 }
 export function defaultLineParams(): LineParams {
   return { closeTolPx: 16, minLoopPx: 120, triggerRadiusPx: 60, groupPx: 30, holdAtHits: true, restPxPerBeat: 380, travelPxPerSec: 700 };

@@ -28,6 +28,8 @@ export interface Kink {
   /** Windowed turn at the peak, degrees. */
   turnDeg: number;
   pressure: number;
+  /** When it was drawn: seconds from the stroke's start. */
+  t: number;
 }
 
 export interface KinkResult {
@@ -87,7 +89,7 @@ export function detectKinks(fine: Fine, params: KinkParams): KinkResult {
   taken.sort((a, b) => a - b);
   return {
     profile,
-    kinks: taken.map((i) => ({ index: i, s: fine.s[i], x: fine.x[i], y: fine.y[i], turnDeg: profile[i], pressure: fine.p[i] })),
+    kinks: taken.map((i) => ({ index: i, s: fine.s[i], x: fine.x[i], y: fine.y[i], turnDeg: profile[i], pressure: fine.p[i], t: fine.t[i] })),
   };
 }
 
@@ -126,16 +128,21 @@ export interface Phrase {
  */
 export function phraseOf(fine: Fine, kinks: Kink[], shape: GuideShape, size: number, timing: TimingParams): Phrase {
   if (kinks.length === 0) return { hits: [], length: 0 };
-  const origin = timing.fromFirstKink ? kinks[0].s : 0;
+  // A kink's position on the time axis (arc length, or seconds drawn) and how many make a beat.
+  const recorded = timing.source === "recorded";
+  const at = (kink: Kink) => (recorded ? kink.t : kink.s);
+  const perBeat = recorded ? 60 / timing.bpm : timing.pxPerBeat;
+  const end = recorded ? (fine.n ? fine.t[fine.n - 1] : 0) : fine.length;
+  const origin = timing.fromFirstKink ? at(kinks[0]) : 0;
   const grid = timing.quantize > 0 ? 1 / timing.quantize : 0;
   const snap = (beat: number) => (grid ? Math.round(beat / grid) * grid : beat);
   const hits = kinks.map((kink, i) => ({
-    beat: snap((kink.s - origin) / timing.pxPerBeat),
+    beat: snap(Math.max(0, at(kink) - origin) / perBeat),
     region: regionAt(shape, kink.x / size, kink.y / size),
     kink: i,
     velocity: timing.pressureVelocity ? 0.35 + 0.65 * kink.pressure : 1,
   }));
-  let length = (fine.length - origin) / timing.pxPerBeat;
+  let length = (end - origin) / perBeat;
   if (grid) length = Math.max(grid, Math.ceil(length / grid - 1e-6) * grid);
   // The end can't come before the last hit (quantizing can push a hit past it).
   length = Math.max(length, hits[hits.length - 1].beat + (grid || 0.25));
