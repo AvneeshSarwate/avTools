@@ -71,7 +71,8 @@ project but are not part of undo.
 **Play mode**: everything starts off. Click an off region: it fades in on A (0.2 s, `FADE_SEC` in engine.ts),
 then with 50% probability sweeps on to B. Click a sounding region: it sweeps
 to the other side; clicking mid-sweep reverses it. Right-click: fade out and
-release. The sweep line moves right-to-left for A to B (A left of the line, B
+release. A swipe toggles every region it crosses, each once, as a tap would
+(the pressed one included); several fingers swipe independently. The sweep line moves right-to-left for A to B (A left of the line, B
 right of it), and pitch and colour follow the same curve.
 
 **Sound**: per voice, the tuning note expression glides between the notes;

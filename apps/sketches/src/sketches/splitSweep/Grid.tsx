@@ -31,6 +31,12 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
   sizeRef.current = { width, height };
   const hover = useRef<{ x: number; y: number } | null>(null);
   const lastTap = useRef<{ id: string; time: number; x: number; y: number } | null>(null);
+  /**
+   * Swipes (present and play): per pointer held down, the regions it has
+   * already toggled. Moving into another region toggles it too, as a tap
+   * would, once per swipe.
+   */
+  const swipes = useRef(new Map<number, Set<string>>());
 
   useEffect(() => {
     const container = host.current!;
@@ -90,6 +96,8 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
         lastTap.current = tap;
         engine.trigger(region.id);
       }
+      swipes.current.set(event.pointerId, new Set([region.id]));
+      host.current!.setPointerCapture(event.pointerId);
       return;
     }
     // Edit mode
@@ -111,6 +119,16 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
   const onPointerMove = (event: ReactPointerEvent) => {
     const point = unit(event);
     hover.current = point;
+    const swiped = swipes.current.get(event.pointerId);
+    if (swiped && ui.mode !== "edit") {
+      const entered = regionAt(doc.regions, point.x, point.y);
+      if (entered && !swiped.has(entered.id)) {
+        swiped.add(entered.id);
+        // A swipe isn't half of a double tap.
+        lastTap.current = null;
+        engine.trigger(entered.id);
+      }
+    }
     // Edit mode: the region under the pointer gets the same hover as the
     // palette and roll (outline here, its palette row, its notes in the roll).
     // Not in play mode, where the grid is the piece; not while placing a split.
@@ -125,6 +143,8 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
       style={{ width, height }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
+      onPointerUp={(event) => void swipes.current.delete(event.pointerId)}
+      onPointerCancel={(event) => void swipes.current.delete(event.pointerId)}
       onPointerLeave={() => {
         hover.current = null;
         ui.hoverId = null;
