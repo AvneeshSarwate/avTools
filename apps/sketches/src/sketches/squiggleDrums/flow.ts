@@ -81,7 +81,7 @@ export function done() {
   const id = newId("sq");
   const points = roundPoints(live.stroke.points);
   history.commit("add squiggle", (d) => {
-    d.squiggles.push({ id, x: flow.x, y: flow.y, shape: doc.guideShape, size: doc.guideSize, points });
+    d.squiggles.push({ id, x: flow.x, y: flow.y, shape: doc.guideShape, mode: doc.guideMode, size: doc.guideSize, points });
   });
   live.stroke = null;
   ui.flow = { step: "idle" };

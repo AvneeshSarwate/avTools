@@ -207,8 +207,13 @@ and a properties panel on the right whose sections collapse (click a
 header; open/closed saves with the project's layout, as do the dock's height
 and the panel's width).
 
-The **voices dock**: the shape new strokes use (quadrants, 6 sectors, 4
-bands) and its size, and per region of that shape its drum (LXR Kick / Tom /
+The **voices dock**: the guide new strokes use, its shape (quadrants, 6
+sectors, 4 bands), mode and size. Mode **Drum per region** gives each region of
+the shape its own drum; **One drum, pitch per region** plays the whole squiggle
+on one drum (a drum selector with its velocity and parameters, per shape) and
+gives each region a note on it. A squiggle keeps the shape and mode it was drawn
+with (the panel can change both later); the canvas labels regions and kinks with
+the drum or the note name. In drum-per-region mode each region row has its drum (LXR Kick / Tom /
 Snare / Cymbal / HiHat, or Plaits bass drum / snare / hi-hat at OUT 808 or AUX
 909), note, velocity and an audition button. The arrow at the left of a row
 opens that drum's per-hit parameters in the pane to the right: every LXR

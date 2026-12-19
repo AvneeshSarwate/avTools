@@ -42,8 +42,8 @@ export const ui = proxy<{
   loopSelected: boolean;
   /** Draw detected kinks on every squiggle (edit view always shows them on the selection). */
   showKinks: boolean;
-  /** Voices dock: the region whose drum parameters are open (of the current guide shape), or null. */
-  expandedRegion: number | null;
+  /** Voices dock: whose drum parameters are open: `region:<i>` (drums mode) or `pitched`, or null. */
+  expanded: string | null;
   /** Draw every squiggle's guide (the selected one and the one being placed always show). */
   showGuides: boolean;
   canUndo: boolean;
@@ -56,7 +56,7 @@ export const ui = proxy<{
   selected: null,
   loopSelected: false,
   showKinks: false,
-  expandedRegion: null,
+  expanded: null,
   showGuides: false,
   canUndo: false,
   canRedo: false,

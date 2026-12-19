@@ -9,8 +9,8 @@ import { live } from "./flow";
 import { kinksOf, phraseOf } from "./kinks";
 import { loopsOf, squigglePhrase } from "./loops";
 import {
-  defaultKinkParams, defaultLineParams, defaultTimingParams, GUIDE_SHAPES,
-  type GuideShape, type KinkParams, type LineParams, type SketchDoc, type TimingParams,
+  defaultKinkParams, defaultLineParams, defaultTimingParams, GUIDE_MODES, GUIDE_SHAPES,
+  type GuideMode, type GuideShape, type KinkParams, type LineParams, type SketchDoc, type TimingParams,
 } from "./model";
 import { playLine, playSquiggle, setLabLoop } from "./player";
 import { deleteSelected, doc, findSquiggle, history, setParam, ui, view } from "./store";
@@ -94,6 +94,12 @@ function SelectionSection() {
                 if (s) s.shape = shape as GuideShape;
               })} />
           </Field>
+          <Chooser value={squiggle.mode ?? "drums"} width={190} options={GUIDE_MODES.map((m) => ({ value: m.id, label: m.label }))}
+            title="This squiggle: each region its own drum, or one drum with each region a pitch (the voices dock sets both, per shape)"
+            onChange={(mode) => history.commit("squiggle guide mode", (d) => {
+              const s = d.squiggles.find((q) => q.id === squiggle.id);
+              if (s) s.mode = mode as GuideMode;
+            })} />
           <Field label="Size">
             <NumberBox value={squiggle.size} min={40} max={450} step={1} unit="u" bar horizontal width={110}
               onChange={(size) => history.commit("squiggle guide size", (d) => {

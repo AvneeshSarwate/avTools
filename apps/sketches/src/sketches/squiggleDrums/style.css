@@ -32,6 +32,8 @@
 
 .mapping__row { display: flex; align-items: center; gap: 6px; padding-left: 0; }
 .mapping__row.is-open .mapping__name { color: var(--c-text); }
+.mapping__row.is-pitch { padding-left: 24px; }
+.mapping__note { width: 34px; color: var(--c-text-dim); font-variant-numeric: tabular-nums; }
 .disclosure-button { flex: none; width: 18px; padding: 0; border: none; background: none; color: var(--c-text-dim); cursor: pointer; font-size: 12px; }
 .disclosure-button:hover { color: var(--c-text); }
 

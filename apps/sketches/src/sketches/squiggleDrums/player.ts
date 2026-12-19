@@ -18,7 +18,7 @@ import { drums } from "./drums";
 import { live } from "./flow";
 import { kinksOf, phraseOf, type Phrase } from "./kinks";
 import { scheduleOf, squigglePhrase, type Span } from "./loops";
-import type { GuideShape } from "./model";
+import { regionVoices, type GuideMode, type GuideShape } from "./model";
 import { doc, findLine, findSquiggle, ui } from "./store";
 
 export const now = () => rootContext().scheduler.now();
@@ -47,12 +47,13 @@ export function startAudio() {
   started = true;
   const prepareAll = () => {
     for (const maps of Object.values(doc.mappings)) for (const map of maps) drums.prepare(map);
+    for (const pitched of Object.values(doc.pitched)) drums.prepare(pitched.voice);
   };
   prepareAll();
-  subscribe(doc.mappings, prepareAll);
+  subscribe(doc, prepareAll);
 }
 
-async function playPhrase(ctx: TimeContext, phrase: Phrase, shape: GuideShape, flashKey: string) {
+async function playPhrase(ctx: TimeContext, phrase: Phrase, shape: GuideShape, mode: GuideMode | undefined, flashKey: string) {
   const browser = asBrowser(ctx);
   const secPerBeat = 60 / doc.timing.bpm;
   let at = 0;
@@ -60,7 +61,8 @@ async function playPhrase(ctx: TimeContext, phrase: Phrase, shape: GuideShape, f
     const wait = (hit.beat - at) * secPerBeat;
     if (wait > 0) await browser.waitSec(wait);
     at = Math.max(at, hit.beat);
-    const map = doc.mappings[shape]?.[hit.region];
+    // Read at the hit, so voice and pitch edits are heard at once.
+    const map = regionVoices(doc, shape, mode)[hit.region];
     if (map) drums.hit(map, hit.velocity);
     flashes.set(`${flashKey}:${hit.kink}`, now());
   }
@@ -79,10 +81,10 @@ export function playSquiggle(id: string) {
   if (!squiggle) return;
   const phrase = squigglePhrase(squiggle, doc);
   if (!phrase.hits.length) return;
-  const shape = squiggle.shape;
+  const { shape, mode } = squiggle;
   const handle = track(rootContext().branch(async (ctx) => {
     try {
-      await playPhrase(ctx, phrase, shape, id);
+      await playPhrase(ctx, phrase, shape, mode, id);
     } catch {
       // cancelled
     } finally {
@@ -129,10 +131,10 @@ export function playLine(lineId: string) {
               const squiggle = findSquiggle(id);
               if (!squiggle) continue;
               const phrase = squigglePhrase(squiggle, doc);
-              const shape = squiggle.shape;
+              const { shape, mode } = squiggle;
               ctx.branch(async (child) => {
                 try {
-                  await playPhrase(child, phrase, shape, id);
+                  await playPhrase(child, phrase, shape, mode, id);
                 } catch {
                   // cancelled with the line
                 }
@@ -165,16 +167,16 @@ export function playLine(lineId: string) {
 let lab: { cancel(): void } | null = null;
 
 /** The phrase the lab loop plays now: the stroke under review, else the selected squiggle. */
-function labPhrase(): { phrase: Phrase; shape: GuideShape; key: string } | null {
+function labPhrase(): { phrase: Phrase; shape: GuideShape; mode: GuideMode | undefined; key: string } | null {
   if (live.stroke && (ui.flow.step === "review" || ui.flow.step === "drawing")) {
     const fine = live.stroke.fine();
     const { kinks } = kinksOf(fine, doc.kink);
-    return { phrase: phraseOf(fine, kinks, doc.guideShape, doc.guideSize, doc.timing), shape: doc.guideShape, key: "live" };
+    return { phrase: phraseOf(fine, kinks, doc.guideShape, doc.guideSize, doc.timing), shape: doc.guideShape, mode: doc.guideMode, key: "live" };
   }
   const selected = ui.selected;
   const squiggle = selected?.kind === "squiggle" ? findSquiggle(selected.id) : undefined;
   if (!squiggle) return null;
-  return { phrase: squigglePhrase(squiggle, doc), shape: squiggle.shape, key: squiggle.id };
+  return { phrase: squigglePhrase(squiggle, doc), shape: squiggle.shape, mode: squiggle.mode, key: squiggle.id };
 }
 
 export function setLabLoop(on: boolean) {
@@ -191,7 +193,7 @@ export function setLabLoop(on: boolean) {
           await browser.waitSec(0.25);
           continue;
         }
-        await playPhrase(ctx, current.phrase, current.shape, current.key);
+        await playPhrase(ctx, current.phrase, current.shape, current.mode, current.key);
       }
     } catch {
       // stopped

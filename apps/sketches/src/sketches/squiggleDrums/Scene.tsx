@@ -6,7 +6,7 @@ import { onRender } from "../../shared/frameLoop";
 import { beginStroke, commitLine, endStroke, live, moveGuide } from "./flow";
 import { kinksOf, phraseOf, type Kink, type Phrase } from "./kinks";
 import { arcAt, loopsOf } from "./loops";
-import { REGION_COLORS, regionAt, voiceShort, WORLD_H, WORLD_W, type GuideShape } from "./model";
+import { REGION_COLORS, regionAt, regionLabel, regionVoices, WORLD_H, WORLD_W, type GuideMode, type GuideShape } from "./model";
 import { flashes, instances, now, playLine, playSquiggle, startAudio } from "./player";
 import { doc, history, ui } from "./store";
 import { fineOf, nearestSample, pointAt, StrokeBuilder, type Fine } from "./stroke";
@@ -200,9 +200,9 @@ function draw(g: CanvasRenderingContext2D, time: number) {
     const isSelected = selected?.kind === "squiggle" && selected.id === s.id;
     if (!ui.showGuides && !isSelected) continue;
     const { dx, dy } = offsetOf("squiggle", s.id);
-    drawGuide(g, s.shape, s.x + dx, s.y + dy, s.size, isSelected ? 0.6 : 0.3, editing && isSelected);
+    drawGuide(g, s.shape, s.mode, s.x + dx, s.y + dy, s.size, isSelected ? 0.6 : 0.3, editing && isSelected);
   }
-  if (flow.step !== "idle") drawGuide(g, doc.guideShape, flow.x, flow.y, doc.guideSize, flow.step === "placing" ? 1 : 0.8, true);
+  if (flow.step !== "idle") drawGuide(g, doc.guideShape, doc.guideMode, flow.x, flow.y, doc.guideSize, flow.step === "placing" ? 1 : 0.8, true);
 
   // Play lines with their loops
   for (const line of doc.lines) {
@@ -245,7 +245,7 @@ function draw(g: CanvasRenderingContext2D, time: number) {
     const { kinks } = kinksOf(fine, doc.kink);
     const detail = (editing && isSelected) || showAllKinks;
     const phrase = detail ? phraseOf(fine, kinks, s.shape, s.size, doc.timing) : null;
-    drawKinks(g, kinks, s.shape, s.size, s.id, time, detail, editing && isSelected ? phrase : null);
+    drawKinks(g, kinks, s.shape, s.mode, s.size, s.id, time, detail, editing && isSelected ? phrase : null);
     g.restore();
   }
 
@@ -257,7 +257,7 @@ function draw(g: CanvasRenderingContext2D, time: number) {
     drawInk(g, fine);
     const { kinks } = kinksOf(fine, doc.kink);
     const phrase = flow.step === "review" ? phraseOf(fine, kinks, doc.guideShape, doc.guideSize, doc.timing) : null;
-    drawKinks(g, kinks, doc.guideShape, doc.guideSize, "live", time, true, editing ? phrase : null);
+    drawKinks(g, kinks, doc.guideShape, doc.guideMode, doc.guideSize, "live", time, true, editing ? phrase : null);
     g.restore();
   }
 
@@ -319,8 +319,8 @@ function drawInk(g: CanvasRenderingContext2D, fine: Fine) {
  * view, the selection or the stroke under review): labels with the voice and
  * the gap to the next hit in beats.
  */
-function drawKinks(g: CanvasRenderingContext2D, kinks: Kink[], shape: GuideShape, size: number, key: string, time: number, detail: boolean, phrase: Phrase | null) {
-  const maps = doc.mappings[shape];
+function drawKinks(g: CanvasRenderingContext2D, kinks: Kink[], shape: GuideShape, mode: GuideMode | undefined, size: number, key: string, time: number, detail: boolean, phrase: Phrase | null) {
+  const maps = regionVoices(doc, shape, mode);
   kinks.forEach((kink, i) => {
     const region = regionAt(shape, kink.x / size, kink.y / size);
     const color = REGION_COLORS[region % REGION_COLORS.length];
@@ -348,7 +348,7 @@ function drawKinks(g: CanvasRenderingContext2D, kinks: Kink[], shape: GuideShape
     const hit = phrase.hits[i];
     const next = phrase.hits[i + 1];
     const gap = next ? next.beat - hit.beat : phrase.length - hit.beat;
-    const label = `${maps?.[region] ? voiceShort(maps[region]) : "?"} ${next ? "→" : "⇥"}${formatBeats(gap)}`;
+    const label = `${maps[region] ? regionLabel(maps[region], mode) : "?"} ${next ? "→" : "⇥"}${formatBeats(gap)}`;
     g.font = "600 13px Inter, ui-sans-serif, system-ui, sans-serif";
     g.textBaseline = "bottom";
     g.lineWidth = 3.5;
@@ -368,7 +368,7 @@ function formatBeats(beats: number) {
  * translucent region fills. `strength` 0..1 scales both; `labels` writes
  * each region's voice in it.
  */
-function drawGuide(g: CanvasRenderingContext2D, shape: GuideShape, x: number, y: number, size: number, strength: number, labels: boolean) {
+function drawGuide(g: CanvasRenderingContext2D, shape: GuideShape, mode: GuideMode | undefined, x: number, y: number, size: number, strength: number, labels: boolean) {
   g.save();
   g.translate(x, y);
   const fill = (region: number, path: () => void) => {
@@ -381,14 +381,14 @@ function drawGuide(g: CanvasRenderingContext2D, shape: GuideShape, x: number, y:
   };
   g.strokeStyle = `rgba(0,0,0,${0.85 * strength})`;
   g.lineWidth = 2.5;
-  const maps = doc.mappings[shape] ?? [];
+  const maps = regionVoices(doc, shape, mode);
   const label = (region: number, lx: number, ly: number) => {
     if (!labels || !maps[region]) return;
     g.font = "600 14px Inter, ui-sans-serif, system-ui, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillStyle = `rgba(0,0,0,${0.7 * strength})`;
-    g.fillText(voiceShort(maps[region]), lx, ly);
+    g.fillText(regionLabel(maps[region], mode), lx, ly);
   };
   if (shape === "quadrants") {
     const s = size;

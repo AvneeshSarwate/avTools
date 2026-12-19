@@ -98,6 +98,48 @@ export function voiceShort(map: VoiceMap): string {
 
 const lxr = (voice: number, key = 60, velocity = 0.9): VoiceMap => ({ engine: "lxr", voice, key, aux: false, velocity });
 
+/**
+ * How a guide's regions sound. drums: each region its own drum (mappings).
+ * pitched: one drum for the whole squiggle, each region a note on it (pitched).
+ */
+export type GuideMode = "drums" | "pitched";
+export const GUIDE_MODES: { id: GuideMode; label: string }[] = [
+  { id: "drums", label: "Drum per region" },
+  { id: "pitched", label: "One drum, pitch per region" },
+];
+
+/** Pitched mode, per guide shape: the drum (its key unused) and each region's note. */
+export interface PitchedVoice {
+  voice: VoiceMap;
+  keys: number[];
+}
+
+export function defaultPitched(): Record<GuideShape, PitchedVoice> {
+  return {
+    // upper right, upper left, lower left, lower right: higher at the top
+    quadrants: { voice: lxr(1), keys: [67, 64, 57, 60] },
+    sectors: { voice: lxr(1), keys: [60, 62, 64, 67, 69, 72] },
+    // top to bottom
+    bands: { voice: lxr(1), keys: [72, 67, 64, 60] },
+  };
+}
+
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+/** MIDI note name, C4 = 60. */
+export const noteName = (key: number) => `${NOTE_NAMES[((key % 12) + 12) % 12]}${Math.floor(key / 12) - 1}`;
+
+/** What each region of a guide plays. */
+export function regionVoices(doc: Pick<SketchDoc, "mappings" | "pitched">, shape: GuideShape, mode: GuideMode = "drums"): VoiceMap[] {
+  if (mode === "pitched") {
+    const pitched = doc.pitched[shape];
+    return pitched.keys.map((key) => ({ ...pitched.voice, key }));
+  }
+  return doc.mappings[shape] ?? [];
+}
+
+/** A region's label on the canvas: the drum (drums mode) or the note (pitched). */
+export const regionLabel = (map: VoiceMap, mode: GuideMode = "drums") => (mode === "pitched" ? noteName(map.key) : voiceShort(map));
+
 export function defaultMappings(): Record<GuideShape, VoiceMap[]> {
   return {
     // upper right, upper left, lower left, lower right
@@ -174,6 +216,8 @@ export interface Squiggle {
   x: number;
   y: number;
   shape: GuideShape;
+  /** How its regions sound (absent in older files: drums). */
+  mode?: GuideMode;
   /** Guide half-size, world units. */
   size: number;
   /** Stroke points relative to the guide origin (flat, PT per point). */
@@ -192,8 +236,10 @@ export interface SketchDoc {
   lines: PlayLine[];
   /** The guide new strokes are drawn over. */
   guideShape: GuideShape;
+  guideMode: GuideMode;
   guideSize: number;
   mappings: Record<GuideShape, VoiceMap[]>;
+  pitched: Record<GuideShape, PitchedVoice>;
   kink: KinkParams;
   timing: TimingParams;
   line: LineParams;
@@ -205,8 +251,10 @@ export function defaultDoc(): SketchDoc {
     squiggles: [],
     lines: [],
     guideShape: "quadrants",
+    guideMode: "drums",
     guideSize: 200,
     mappings: defaultMappings(),
+    pitched: defaultPitched(),
     kink: defaultKinkParams(),
     timing: defaultTimingParams(),
     line: defaultLineParams(),
@@ -222,11 +270,18 @@ export function normalizeDoc(data: Partial<SketchDoc> | null): SketchDoc {
     const saved = data.mappings?.[shape.id];
     if (saved) mappings[shape.id] = shape.regions.map((_, i) => saved[i] ?? base.mappings[shape.id][i]);
   }
+  const pitched = { ...base.pitched };
+  for (const shape of GUIDE_SHAPES) {
+    const saved = data.pitched?.[shape.id];
+    const fallback = base.pitched[shape.id];
+    if (saved) pitched[shape.id] = { voice: saved.voice ?? fallback.voice, keys: shape.regions.map((_, i) => saved.keys?.[i] ?? fallback.keys[i]) };
+  }
   return {
     ...base,
     ...data,
     version: 1,
     mappings,
+    pitched,
     kink: { ...base.kink, ...data.kink },
     timing: { ...base.timing, ...data.timing },
     line: { ...base.line, ...data.line },
