@@ -17,8 +17,44 @@ import { squiggleDrumsSketch } from "../squiggleDrums/Present";
 
 const SKETCHES: EmbeddableSketch[] = [splitSweepSketch, squiggleDrumsSketch, sliceMelodySketch];
 
-const THUMB_W = 128;
-const THUMB_H = 72;
+const THUMB_W = 192;
+const THUMB_H = 108;
+
+/** Scratch canvases for stepwise downscaling, reused every frame. */
+const scratch = [document.createElement("canvas"), document.createElement("canvas")];
+
+/**
+ * Draw `source` into (dx, dy, dw, dh) of `g`, shrinking it by halves first:
+ * one big drawImage step skips most source pixels (thin lines break up or
+ * vanish), while halving steps each average every pixel, like a mipmap.
+ */
+function drawDownscaled(g: CanvasRenderingContext2D, source: HTMLCanvasElement, dx: number, dy: number, dw: number, dh: number) {
+  let from: CanvasImageSource = source;
+  let w = source.width;
+  let h = source.height;
+  let k = 0;
+  while (w / 2 >= dw && h / 2 >= dh) {
+    const next = scratch[k % 2];
+    const nw = Math.ceil(w / 2);
+    const nh = Math.ceil(h / 2);
+    if (next.width < nw || next.height < nh) {
+      next.width = Math.max(next.width, nw);
+      next.height = Math.max(next.height, nh);
+    }
+    const ng = next.getContext("2d")!;
+    ng.imageSmoothingEnabled = true;
+    ng.imageSmoothingQuality = "high";
+    ng.clearRect(0, 0, nw, nh);
+    ng.drawImage(from, 0, 0, w, h, 0, 0, nw, nh);
+    from = next;
+    w = nw;
+    h = nh;
+    k++;
+  }
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(from, 0, 0, w, h, dx, dy, dw, dh);
+}
 
 /** The sketch to show first: ?show=<slug>, else the first. */
 function initialIndex() {
@@ -92,7 +128,7 @@ export function CompositeApp() {
         const scale = Math.min(w / source.width, h / source.height);
         const dw = source.width * scale;
         const dh = source.height * scale;
-        g.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        drawDownscaled(g, source, (w - dw) / 2, (h - dh) / 2, dw, dh);
       });
     });
   }, [ready]);
