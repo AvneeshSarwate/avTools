@@ -104,6 +104,7 @@
 .ui-number.is-dragging { color: var(--c-select); }
 .ui-number.is-disabled { opacity: 0.38; cursor: default; }
 .ui-number.is-mixed .ui-number__value { color: var(--c-text-faint); }
+.ui-number.is-horizontal { cursor: ew-resize; }
 .ui-number.is-bar { justify-content: center; }
 .ui-number.is-bar::before {
   content: "";

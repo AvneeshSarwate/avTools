@@ -115,6 +115,11 @@ export interface NumberBoxProps {
   min?: number;
   max?: number;
   step?: number;
+  /**
+   * Drag left/right (and Left/Right arrows) instead of up/down; the bar's width
+   * then spans min..max. Defaults to on for a `bar` (it reads as a horizontal slider).
+   */
+  horizontal?: boolean;
   /** Preserve typed fractions while keeping the drag and arrow-key grid. */
   exactEntry?: boolean;
   /** Display text for the value; default trims to the step's decimals. */
@@ -163,7 +168,9 @@ export function NumberBox({
   perPixel,
   width,
   className,
+  horizontal: horizontalProp,
 }: NumberBoxProps) {
+  const horizontal = horizontalProp ?? !!bar;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -179,20 +186,20 @@ export function NumberBox({
   const shown = value === null ? placeholder : (format ? format(value) : exactEntry ? String(value) : value.toFixed(decimals)) + (unit ?? "");
 
   const finite = Number.isFinite(min) && Number.isFinite(max) && max > min;
-  const perPx = perPixel ?? (finite && (max - min) / step > DRAG_RANGE_PX / DRAG_PX_PER_STEP ? (max - min) / DRAG_RANGE_PX : step / DRAG_PX_PER_STEP);
+  const perPx = perPixel ?? (horizontal && bar && finite ? (max - min) / (width ?? 120) : finite && (max - min) / step > DRAG_RANGE_PX / DRAG_PX_PER_STEP ? (max - min) / DRAG_RANGE_PX : step / DRAG_PX_PER_STEP);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.stopPropagation();
     if (disabled || editing || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const start = value ?? (finite ? min : 0);
-    drag.current = { y: event.clientY, start, moved: false, last: start };
+    drag.current = { y: horizontal ? -event.clientX : event.clientY, start, moved: false, last: start };
   };
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const state = drag.current;
     if (!state) return;
     event.stopPropagation();
-    const dy = state.y - event.clientY;
+    const dy = state.y - (horizontal ? -event.clientX : event.clientY);
     if (!state.moved && Math.abs(dy) < 2) return;
     if (!state.moved) {
       state.moved = true;
@@ -227,7 +234,7 @@ export function NumberBox({
   };
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
-    const delta = event.key === "ArrowUp" ? 1 : event.key === "ArrowDown" ? -1 : 0;
+    const delta = event.key === (horizontal ? "ArrowRight" : "ArrowUp") ? 1 : event.key === (horizontal ? "ArrowLeft" : "ArrowDown") ? -1 : 0;
     if (delta) {
       event.preventDefault();
       event.stopPropagation();
@@ -260,7 +267,7 @@ export function NumberBox({
       aria-valuemax={Number.isFinite(max) ? max : undefined}
       aria-disabled={disabled || undefined}
       title={title ? `${title} · drag or double-click to type` : "drag or double-click to type"}
-      className={["ui-number", bar ? "is-bar" : "", dragging ? "is-dragging" : "", disabled ? "is-disabled" : "", value === null ? "is-mixed" : "", className ?? ""]
+      className={["ui-number", bar ? "is-bar" : "", horizontal ? "is-horizontal" : "", dragging ? "is-dragging" : "", disabled ? "is-disabled" : "", value === null ? "is-mixed" : "", className ?? ""]
         .filter(Boolean)
         .join(" ")}
       style={style}

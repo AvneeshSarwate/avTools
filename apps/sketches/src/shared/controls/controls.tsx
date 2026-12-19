@@ -128,7 +128,10 @@ export interface NumberBoxProps {
   perPixel?: number;
   width?: number;
   className?: string;
-  /** Drag left/right (and Left/Right arrows) instead of up/down; with `bar`, the bar's width spans min..max. */
+  /**
+   * Drag left/right (and Left/Right arrows) instead of up/down; the bar's width
+   * then spans min..max. Defaults to on for a `bar` (it reads as a horizontal slider).
+   */
   horizontal?: boolean;
 }
 
@@ -162,8 +165,9 @@ export function NumberBox({
   perPixel,
   width,
   className,
-  horizontal,
+  horizontal: horizontalProp,
 }: NumberBoxProps) {
+  const horizontal = horizontalProp ?? !!bar;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [dragging, setDragging] = useState(false);

@@ -1,7 +1,7 @@
 {
   "kind": "slice-melody",
   "name": "slice-melody",
-  "savedAt": 1797696551168,
+  "savedAt": 1797697445022,
   "data": {
     "version": 1,
     "bpm": 100,
@@ -9,105 +9,105 @@
     "notes": [
       {
         "id": "m0",
-        "pitch": 48,
+        "pitch": 36,
         "position": 0,
         "duration": 0.5,
         "velocity": 100
       },
       {
         "id": "m1",
-        "pitch": 50,
+        "pitch": 38,
         "position": 0.5,
         "duration": 0.5,
         "velocity": 100
       },
       {
         "id": "m2",
-        "pitch": 52,
+        "pitch": 40,
         "position": 1,
         "duration": 0.25,
         "velocity": 100
       },
       {
         "id": "m3",
-        "pitch": 53,
+        "pitch": 41,
         "position": 1.25,
         "duration": 0.5,
         "velocity": 100
       },
       {
         "id": "m4",
-        "pitch": 55,
+        "pitch": 43,
         "position": 1.75,
         "duration": 0.5,
         "velocity": 100
       },
       {
         "id": "m5",
-        "pitch": 57,
+        "pitch": 45,
         "position": 2.25,
         "duration": 0.5,
         "velocity": 100
       },
       {
         "id": "m6",
-        "pitch": 59,
+        "pitch": 47,
         "position": 2.75,
         "duration": 0.25,
         "velocity": 100
       },
       {
         "id": "m7",
-        "pitch": 60,
+        "pitch": 48,
         "position": 3,
         "duration": 0.5,
         "velocity": 100
       },
       {
         "id": "m8",
-        "pitch": 62,
+        "pitch": 50,
         "position": 3.5,
         "duration": 0.5,
         "velocity": 100
       },
       {
         "id": "m9",
-        "pitch": 64,
+        "pitch": 52,
         "position": 4,
         "duration": 0.25,
         "velocity": 100
       },
       {
         "id": "m10",
-        "pitch": 65,
+        "pitch": 53,
         "position": 4.25,
         "duration": 0.5,
         "velocity": 100
       },
       {
         "id": "m11",
-        "pitch": 67,
+        "pitch": 55,
         "position": 4.75,
         "duration": 0.5,
         "velocity": 100
       },
       {
         "id": "m12",
-        "pitch": 69,
+        "pitch": 57,
         "position": 5.25,
         "duration": 0.5,
         "velocity": 100
       },
       {
         "id": "m13",
-        "pitch": 71,
+        "pitch": 59,
         "position": 5.75,
         "duration": 0.25,
         "velocity": 100
       },
       {
         "id": "m14",
-        "pitch": 72,
+        "pitch": 60,
         "position": 6,
         "duration": 0.5,
         "velocity": 100
@@ -163,8 +163,8 @@
     },
     "glide": {
       "on": true,
-      "ms": 80,
-      "after": 0.2
+      "ms": 27,
+      "after": 0.12
     },
     "debug": true,
     "playMode": "queue",
