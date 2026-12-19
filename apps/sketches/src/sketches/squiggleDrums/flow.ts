@@ -19,7 +19,7 @@
 // add-stroke starts the guide where the last one was placed.
 import { newId, roundPoints, WORLD_H, WORLD_W } from "./model";
 import { StrokeBuilder } from "./stroke";
-import { doc, history, ui } from "./store";
+import { doc, history, ui, type Tool } from "./store";
 
 /** Strokes in progress: plain objects, read by the canvas every frame. */
 export const live: {
@@ -30,6 +30,24 @@ export const live: {
 } = { stroke: null, line: null };
 
 let lastPlaced = { x: WORLD_W / 2, y: WORLD_H / 2 };
+
+/**
+ * Selection: what the select tool clicked (or, in the select tool, the
+ * squiggle just added). It is
+ * cleared whenever the tool changes and when add-stroke starts, so a
+ * selection never outlives the tool it was made in, and a play line half
+ * drawn is dropped with its tool.
+ */
+export function setTool(tool: Tool) {
+  if (ui.tool === tool) return;
+  ui.tool = tool;
+  ui.selected = null;
+  live.line = null;
+}
+
+export function clearSelection() {
+  ui.selected = null;
+}
 
 export function addStroke() {
   ui.selected = null;
@@ -85,7 +103,8 @@ export function done() {
   });
   live.stroke = null;
   ui.flow = { step: "idle" };
-  ui.selected = { kind: "squiggle", id };
+  // Selection belongs to the select tool: the new squiggle is selected only there.
+  ui.selected = ui.tool === "select" ? { kind: "squiggle", id } : null;
 }
 
 export function cancel() {

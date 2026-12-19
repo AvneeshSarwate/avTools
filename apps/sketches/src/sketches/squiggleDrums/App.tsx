@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { Button } from "../../shared/controls/controls";
 import { ProjectControls } from "../../shared/ProjectControls";
-import { addStroke, cancel, done, donePlacing, redo } from "./flow";
+import { addStroke, cancel, clearSelection, done, donePlacing, redo, setTool } from "./flow";
 import { ASPECT } from "./model";
 import { Panel } from "./Panel";
 import { setLabLoop, startAudio, stopAll } from "./player";
@@ -125,7 +125,7 @@ function Presentation() {
               <button className="present__button is-strong" onClick={addStroke}>add stroke</button>
               <span className="present__sep" />
               {TOOLS.map((t) => (
-                <button key={t.id} className={`present__button${state.tool === t.id ? " is-active" : ""}`} onClick={() => (ui.tool = t.id)}>{t.label}</button>
+                <button key={t.id} className={`present__button${state.tool === t.id ? " is-active" : ""}`} onClick={() => setTool(t.id)}>{t.label}</button>
               ))}
               <button className="present__button" onClick={stopAll}>stop</button>
               {state.selected ? <button className="present__button" onClick={deleteSelected}>delete {state.selected.kind === "line" ? "line" : "squiggle"}</button> : null}
@@ -172,7 +172,7 @@ function Toolbar() {
       <div className="mode-switch">
         {TOOLS.map((t, i) => (
           <Button key={t.id} label={t.label} active={state.tool === t.id} tone={t.id === "play" ? "play" : "select"}
-            onClick={() => (ui.tool = t.id)} title={`${t.hint} (${i + 1})`} />
+            onClick={() => setTool(t.id)} title={`${t.hint} (${i + 1})`} />
         ))}
       </div>
       <Button label="Stop" onClick={stopAll} title="Stop every play (Esc)" />
@@ -228,7 +228,10 @@ export function SquiggleDrumsApp() {
       const step = ui.flow.step;
       if (event.key === "Escape") {
         if (step !== "idle") cancel();
-        else stopAll();
+        else {
+          stopAll();
+          clearSelection();
+        }
       } else if (event.key === "Enter") {
         if (step === "placing") donePlacing();
         else if (step === "review") done();
@@ -239,7 +242,7 @@ export function SquiggleDrumsApp() {
       } else if (event.key === "a") {
         addStroke();
       } else if (event.key === "1" || event.key === "2" || event.key === "3") {
-        ui.tool = TOOLS[Number(event.key) - 1].id;
+        setTool(TOOLS[Number(event.key) - 1].id);
       } else if ((event.key === "Backspace" || event.key === "Delete")) {
         event.preventDefault();
         deleteSelected();
