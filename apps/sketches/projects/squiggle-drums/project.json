@@ -1,7 +1,7 @@
 {
   "kind": "squiggle-drums",
   "name": "squiggle-drums",
-  "savedAt": 1797658304457,
+  "savedAt": 1797658581124,
   "data": {
     "version": 1,
     "squiggles": [
@@ -8388,7 +8388,8 @@
         ]
       }
     ],
-    "guideShape": "sectors",
+    "guideShape": "bands",
+    "guideMode": "pitched",
     "guideSize": 200,
     "mappings": {
       "quadrants": [
@@ -8495,6 +8496,55 @@
           "velocity": 0.9
         }
       ]
+    },
+    "pitched": {
+      "quadrants": {
+        "voice": {
+          "engine": "lxr",
+          "voice": 1,
+          "key": 60,
+          "aux": false,
+          "velocity": 0.9
+        },
+        "keys": [
+          67,
+          64,
+          57,
+          60
+        ]
+      },
+      "sectors": {
+        "voice": {
+          "engine": "lxr",
+          "voice": 1,
+          "key": 60,
+          "aux": false,
+          "velocity": 0.9
+        },
+        "keys": [
+          60,
+          62,
+          64,
+          67,
+          69,
+          72
+        ]
+      },
+      "bands": {
+        "voice": {
+          "engine": "lxr",
+          "voice": 1,
+          "key": 60,
+          "aux": false,
+          "velocity": 0.9
+        },
+        "keys": [
+          72,
+          67,
+          64,
+          60
+        ]
+      }
     },
     "kink": {
       "smoothPx": 8,
