@@ -273,10 +273,13 @@ Canvas 2D from the shared frame loop.
 ## composite
 
 split · sweep, squiggle · drums and slice · melody on one page. Every one is
-mounted and keeps running (animating and sounding); one is shown at a time and
-the others are hidden (CSS visibility, so they keep their size and go on
-drawing). The top-right corner has a live thumbnail per sketch, copied each
-frame from that sketch's own canvas, to switch between them (or 1 / 2 / 3), a
+mounted and keeps running (sounding, timing, state); one is shown at a time.
+The others are hidden (CSS visibility, so they keep their size) and told so
+(`setShown`), and skip redrawing their own canvases. The top-right corner has a
+live thumbnail per sketch to switch between them (or 1 / 2 / 3): every frame
+each sketch redraws itself into its thumbnail at the thumbnail's own
+resolution (`drawThumbnail`: vectors at that size, lines at least a pixel, no
+text), so nothing is copied or scaled down from the big canvases. It also has a
 fullscreen button, and **edit**, which opens the shown sketch's editor in a new
 tab. `?show=<slug>` picks the sketch shown (the URL follows the switcher).
 Each sketch loads and autosaves its own default project, as on its own page.
@@ -284,7 +287,11 @@ Each sketch loads and autosaves its own default project, as on its own page.
 How it stays in step with the sketches: each one's presentation lives in its
 own module, `src/sketches/<sketch>/Present.tsx`, which exports an
 `EmbeddableSketch` (`src/shared/embed.ts`: slug, title, whether it turns itself
-on a portrait window, `load()` and the `Present` component). The sketch's own
+on a portrait window, `load()`, the `Present` component, `drawThumbnail` and
+`setShown`). The thumbnails use the sketches' own drawing code: split-sweep's
+grid `draw` at the thumbnail size, squiggle-drums' scene `draw` scaled from its
+world units, slice-melody's p5 drawing functions on an offscreen p5 buffer of
+the thumbnail's size. The sketch's own
 page renders that same component, so whatever changes in a sketch's
 presentation shows up in the composite with nothing to update. `embedded`
 hides the sketch's own fullscreen and edit buttons and keeps its top-right

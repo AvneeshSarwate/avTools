@@ -1,8 +1,9 @@
 // The composite: several sketches' presentations on one page. Every one is
 // mounted and keeps running (animating and sounding); one is shown at a time,
-// the others hidden (visibility, so they keep their size and draw on). The
-// top-right corner has a live thumbnail per sketch to switch between them,
-// drawn each frame from the sketch's own canvas.
+// the others hidden (visibility, so they keep their size) and told so, so they
+// skip redrawing their canvases. The top-right corner has a live thumbnail per
+// sketch to switch between them, which each sketch redraws itself at the
+// thumbnail's size every frame (EmbeddableSketch.drawThumbnail).
 //
 // It imports each sketch's present module (its EmbeddableSketch), the same
 // component the sketch's own page renders, so changes to a sketch show up
@@ -20,62 +21,16 @@ const SKETCHES: EmbeddableSketch[] = [splitSweepSketch, squiggleDrumsSketch, sli
 const THUMB_W = 192;
 const THUMB_H = 108;
 
-/** Scratch canvases for stepwise downscaling, reused every frame. */
-const scratch = [document.createElement("canvas"), document.createElement("canvas")];
-
-/**
- * Draw `source` into (dx, dy, dw, dh) of `g`, shrinking it by halves first:
- * one big drawImage step skips most source pixels (thin lines break up or
- * vanish), while halving steps each average every pixel, like a mipmap.
- */
-function drawDownscaled(g: CanvasRenderingContext2D, source: HTMLCanvasElement, dx: number, dy: number, dw: number, dh: number) {
-  let from: CanvasImageSource = source;
-  let w = source.width;
-  let h = source.height;
-  let k = 0;
-  while (w / 2 >= dw && h / 2 >= dh) {
-    const next = scratch[k % 2];
-    const nw = Math.ceil(w / 2);
-    const nh = Math.ceil(h / 2);
-    if (next.width < nw || next.height < nh) {
-      next.width = Math.max(next.width, nw);
-      next.height = Math.max(next.height, nh);
-    }
-    const ng = next.getContext("2d")!;
-    ng.imageSmoothingEnabled = true;
-    ng.imageSmoothingQuality = "high";
-    ng.clearRect(0, 0, nw, nh);
-    ng.drawImage(from, 0, 0, w, h, 0, 0, nw, nh);
-    from = next;
-    w = nw;
-    h = nh;
-    k++;
-  }
-  g.imageSmoothingEnabled = true;
-  g.imageSmoothingQuality = "high";
-  g.drawImage(from, 0, 0, w, h, dx, dy, dw, dh);
-}
-
 /** The sketch to show first: ?show=<slug>, else the first. */
 function initialIndex() {
   const slug = new URLSearchParams(location.search).get("show");
   return Math.max(0, SKETCHES.findIndex((s) => s.slug === slug));
 }
 
-/** The largest canvas in an element: the sketch's picture (some draw on more than one). */
-function mainCanvas(element: HTMLElement | null): HTMLCanvasElement | null {
-  let best: HTMLCanvasElement | null = null;
-  for (const canvas of element?.querySelectorAll("canvas") ?? []) {
-    if (!best || canvas.width * canvas.height > best.width * best.height) best = canvas;
-  }
-  return best;
-}
-
 export function CompositeApp() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(initialIndex);
-  const layers = useRef<(HTMLDivElement | null)[]>([]);
   const thumbs = useRef<(HTMLCanvasElement | null)[]>([]);
   const viewport = useViewport();
   const fullscreen = useFullscreen();
@@ -106,29 +61,31 @@ export function CompositeApp() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Thumbnails: each frame, after the sketches have drawn, copy each one's canvas in (fitted, centred).
+  // Only the sketch shown redraws its own canvas; the others keep sounding.
+  useEffect(() => {
+    SKETCHES.forEach((sketch, i) => sketch.setShown(i === active));
+  }, [active]);
+
+  // Thumbnails: each frame, after the sketches' updates, every sketch redraws
+  // itself into its thumbnail at the thumbnail's own resolution (nothing is
+  // copied or scaled down from the big canvases).
   useEffect(() => {
     if (!ready) return;
-    return onRender(() => {
+    return onRender((time) => {
       const dpr = window.devicePixelRatio || 1;
-      SKETCHES.forEach((_, i) => {
+      const w = Math.round(THUMB_W * dpr);
+      const h = Math.round(THUMB_H * dpr);
+      SKETCHES.forEach((sketch, i) => {
         const thumb = thumbs.current[i];
         const g = thumb?.getContext("2d");
         if (!thumb || !g) return;
-        const w = Math.round(THUMB_W * dpr);
-        const h = Math.round(THUMB_H * dpr);
         if (thumb.width !== w || thumb.height !== h) {
           thumb.width = w;
           thumb.height = h;
         }
-        g.fillStyle = "#000";
-        g.fillRect(0, 0, w, h);
-        const source = mainCanvas(layers.current[i]);
-        if (!source || !source.width || !source.height) return;
-        const scale = Math.min(w / source.width, h / source.height);
-        const dw = source.width * scale;
-        const dh = source.height * scale;
-        drawDownscaled(g, source, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = 1;
+        sketch.drawThumbnail(g, w, h, time);
       });
     });
   }, [ready]);
@@ -142,7 +99,7 @@ export function CompositeApp() {
   return (
     <>
       {SKETCHES.map((sketch, i) => (
-        <div key={sketch.slug} ref={(el) => void (layers.current[i] = el)} className={`composite__layer${i === active ? "" : " is-hidden"}`}>
+        <div key={sketch.slug} className={`composite__layer${i === active ? "" : " is-hidden"}`}>
           <sketch.Present embedded />
         </div>
       ))}

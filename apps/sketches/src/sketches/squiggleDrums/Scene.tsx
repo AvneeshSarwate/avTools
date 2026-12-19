@@ -38,6 +38,8 @@ export const Scene = memo(function Scene({ width, rotated = false }: { width: nu
     const canvas = canvasRef.current!;
     const g = canvas.getContext("2d")!;
     return onRender((time) => {
+      // Hidden (the composite showing another sketch): playback runs on, the picture waits.
+      if (!sceneRender.shown) return;
       const { width: w, height: h } = sizeRef.current;
       const dpr = window.devicePixelRatio || 1;
       const pw = Math.round(w * dpr);
@@ -184,6 +186,42 @@ function hitTest(x: number, y: number, only?: "squiggle" | "line"): { kind: "squ
   return best ? { kind: best.kind, id: best.id } : null;
 }
 
+// ------------------------------------------------------------ thumbnails
+
+/** Whether the scene's canvas is on screen; false skips its redraw (playback goes on). */
+export const sceneRender = { shown: true };
+
+/**
+ * Thumbnail drawing: line widths never go under `floor` (world units: one
+ * device pixel at the thumbnail's scale), and no text (too small to read).
+ */
+const thumb = { on: false, floor: 0 };
+const lw = (width: number) => Math.max(width, thumb.floor);
+
+/**
+ * The scene drawn straight into a small canvas (the composite's thumbnail):
+ * the same picture redrawn as vectors at the target size, not scaled down
+ * from the big one, so it stays sharp and costs one small redraw. `width`
+ * and `height` are device pixels.
+ */
+export function drawSceneThumbnail(g: CanvasRenderingContext2D, width: number, height: number, time: number) {
+  g.save();
+  g.fillStyle = PAPER;
+  g.fillRect(0, 0, width, height);
+  const scale = Math.min(width / WORLD_W, height / WORLD_H);
+  g.translate((width - WORLD_W * scale) / 2, (height - WORLD_H * scale) / 2);
+  g.scale(scale, scale);
+  thumb.on = true;
+  thumb.floor = 1 / scale;
+  try {
+    draw(g, time);
+  } finally {
+    thumb.on = false;
+    thumb.floor = 0;
+    g.restore();
+  }
+}
+
 // ------------------------------------------------------------ drawing
 
 function offsetOf(kind: "squiggle" | "line", id: string) {
@@ -209,7 +247,7 @@ function draw(g: CanvasRenderingContext2D, time: number) {
     g.save();
     g.setLineDash([4, 6]);
     g.strokeStyle = "rgba(196, 66, 26, 0.35)";
-    g.lineWidth = 1.5;
+    g.lineWidth = lw(1.5);
     for (const s of doc.squiggles) {
       const { dx, dy } = offsetOf("squiggle", s.id);
       g.beginPath();
@@ -226,7 +264,7 @@ function draw(g: CanvasRenderingContext2D, time: number) {
     const { loops, triggers } = lineEvents(line.points, doc);
     g.save();
     g.translate(dx, dy);
-    g.lineWidth = 1.5;
+    g.lineWidth = lw(1.5);
     for (const loop of loops) {
       g.beginPath();
       for (let i = 0; i < loop.polygon.length; i += 2) g.lineTo(loop.polygon[i], loop.polygon[i + 1]);
@@ -259,9 +297,9 @@ function draw(g: CanvasRenderingContext2D, time: number) {
       g.fillStyle = PAPER;
       g.fill();
       g.strokeStyle = LINE_INK;
-      g.lineWidth = 2.5;
+      g.lineWidth = lw(2.5);
       g.stroke();
-      g.lineWidth = 1.5;
+      g.lineWidth = lw(1.5);
     }
     g.restore();
   }
@@ -306,7 +344,7 @@ function draw(g: CanvasRenderingContext2D, time: number) {
     g.arc(p.x, p.y, 9, 0, Math.PI * 2);
     g.fillStyle = LINE_INK;
     g.fill();
-    g.lineWidth = 2.5;
+    g.lineWidth = lw(2.5);
     g.strokeStyle = PAPER;
     g.stroke();
   }
@@ -320,13 +358,20 @@ function strokePath(g: CanvasRenderingContext2D, fine: Fine, width: number, colo
   if (fine.n === 1) g.lineTo(fine.x[0] + 0.01, fine.y[0]);
   g.lineCap = "round";
   g.lineJoin = "round";
-  g.lineWidth = width;
+  g.lineWidth = lw(width);
   g.strokeStyle = color;
   g.stroke();
 }
 
 /** Ink whose width follows pressure: short runs of samples, each at its mean pressure. */
 function drawInk(g: CanvasRenderingContext2D, fine: Fine) {
+  // Thumbnail: one path at the mean width (short runs at a pixel wide bead up at their joins).
+  if (thumb.on && fine.n >= 2) {
+    let p = 0;
+    for (let i = 0; i < fine.n; i++) p += fine.p[i];
+    strokePath(g, fine, lw(1.5 + (5 * p) / fine.n), INK);
+    return;
+  }
   if (fine.n < 2) {
     strokePath(g, fine, 4, INK);
     return;
@@ -343,7 +388,7 @@ function drawInk(g: CanvasRenderingContext2D, fine: Fine) {
     g.beginPath();
     g.moveTo(fine.x[a], fine.y[a]);
     for (let i = a + 1; i <= b; i++) g.lineTo(fine.x[i], fine.y[i]);
-    g.lineWidth = 1.5 + 5 * p;
+    g.lineWidth = lw(1.5 + 5 * p);
     g.stroke();
   }
 }
@@ -367,7 +412,7 @@ function drawKinks(g: CanvasRenderingContext2D, kinks: Kink[], shape: GuideShape
       g.arc(kink.x, kink.y, 10 + 22 * (1 - f), 0, Math.PI * 2);
       g.strokeStyle = color;
       g.globalAlpha = f;
-      g.lineWidth = 4;
+      g.lineWidth = lw(4);
       g.stroke();
       g.globalAlpha = 1;
     }
@@ -376,17 +421,17 @@ function drawKinks(g: CanvasRenderingContext2D, kinks: Kink[], shape: GuideShape
     g.arc(kink.x, kink.y, 6.5, 0, Math.PI * 2);
     g.fillStyle = color;
     g.fill();
-    g.lineWidth = 1.5;
+    g.lineWidth = lw(1.5);
     g.strokeStyle = "#fff";
     g.stroke();
-    if (!phrase) return;
+    if (!phrase || thumb.on) return;
     const hit = phrase.hits[i];
     const next = phrase.hits[i + 1];
     const gap = next ? next.beat - hit.beat : phrase.length - hit.beat;
     const label = `${maps[region] ? regionLabel(maps[region], mode) : "?"} ${next ? "→" : "⇥"}${formatBeats(gap)}`;
     g.font = "600 13px Inter, ui-sans-serif, system-ui, sans-serif";
     g.textBaseline = "bottom";
-    g.lineWidth = 3.5;
+    g.lineWidth = lw(3.5);
     g.strokeStyle = PAPER;
     g.strokeText(label, kink.x + 9, kink.y - 6);
     g.fillStyle = INK;
@@ -415,10 +460,10 @@ function drawGuide(g: CanvasRenderingContext2D, shape: GuideShape, mode: GuideMo
     g.globalAlpha = 1;
   };
   g.strokeStyle = `rgba(0,0,0,${0.85 * strength})`;
-  g.lineWidth = 2.5;
+  g.lineWidth = lw(2.5);
   const maps = regionVoices(doc, shape, mode);
   const label = (region: number, lx: number, ly: number) => {
-    if (!labels || !maps[region]) return;
+    if (!labels || !maps[region] || thumb.on) return;
     g.font = "600 14px Inter, ui-sans-serif, system-ui, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";

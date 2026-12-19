@@ -50,6 +50,8 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
     // Drawn in the page's frame loop, after the engine's update, synchronously
     // (layer.draw, not batchDraw, which would defer to Konva's own RAF).
     const off = onRender(() => {
+      // Hidden (the composite showing another sketch): the sound runs on, the picture waits.
+      if (!gridRender.shown) return;
       const size = sizeRef.current;
       if (stage.width() !== size.width || stage.height() !== size.height) stage.size(size);
       layer.draw();
@@ -153,6 +155,21 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
     />
   );
 });
+
+/** Whether the grid's canvas is on screen; false skips its redraw (audio and timing go on). */
+export const gridRender = { shown: true };
+
+/**
+ * The grid drawn straight into a small canvas (the composite's thumbnail):
+ * the same picture, redrawn as vectors at the target size rather than scaled
+ * down from the big one, so it stays sharp and costs one small redraw.
+ * `width` and `height` are device pixels; lines keep at least one pixel.
+ */
+export function drawGridThumbnail(g: CanvasRenderingContext2D, width: number, height: number) {
+  g.save();
+  draw(g, width, height, null);
+  g.restore();
+}
 
 /** Unit-square edges within this of the border count as on it. */
 const EDGE = 1e-6;

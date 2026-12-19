@@ -7,7 +7,7 @@ import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../
 import { addStroke, cancel, done, donePlacing, redo, setTool } from "./flow";
 import { ASPECT } from "./model";
 import { stopAll } from "./player";
-import { Scene } from "./Scene";
+import { drawSceneThumbnail, Scene, sceneRender } from "./Scene";
 import { deleteSelected, loadDoc, ui, type Tool } from "./store";
 import "./style.css";
 
@@ -95,4 +95,6 @@ export const squiggleDrumsSketch: EmbeddableSketch = {
     await loadDoc();
   },
   Present: Presentation,
+  drawThumbnail: drawSceneThumbnail,
+  setShown: (shown) => void (sceneRender.shown = shown),
 };

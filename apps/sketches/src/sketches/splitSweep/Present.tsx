@@ -6,7 +6,7 @@
 import { useSnapshot } from "valtio";
 import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
 import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
-import { Grid } from "./Grid";
+import { drawGridThumbnail, Grid, gridRender } from "./Grid";
 import { ASPECT } from "./model";
 import { doc, loadDoc, ui } from "./store";
 
@@ -46,4 +46,6 @@ export const splitSweepSketch: EmbeddableSketch = {
     await loadDoc();
   },
   Present: Presentation,
+  drawThumbnail: (g, width, height) => drawGridThumbnail(g, width, height),
+  setShown: (shown) => void (gridRender.shown = shown),
 };

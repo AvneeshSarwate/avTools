@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
 import { engine } from "./engine";
-import { SliceCanvas } from "./SliceCanvas";
+import { drawSliceThumbnail, SliceCanvas, sliceRender } from "./SliceCanvas";
 import { cycleQueuedMode, doc, loadDoc, ui } from "./store";
 import "./present.css";
 
@@ -94,4 +94,6 @@ export const sliceMelodySketch: EmbeddableSketch = {
     await loadDoc();
   },
   Present: Presentation,
+  drawThumbnail: (g, width, height) => drawSliceThumbnail(g, width, height),
+  setShown: (shown) => void (sliceRender.shown = shown),
 };

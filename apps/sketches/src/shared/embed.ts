@@ -20,4 +20,16 @@ export interface EmbeddableSketch {
   /** Load the project and put the sketch in its presentation state. Call once. */
   load(): Promise<void>;
   Present: ComponentType<PresentProps>;
+  /**
+   * Draw the sketch as it is now into `g` (width × height device pixels, the
+   * whole area), at that size: redrawn as vectors, not scaled down from its
+   * canvas, so a thumbnail is sharp and costs one small redraw. Lines keep at
+   * least a pixel; text that would be too small is left out.
+   */
+  drawThumbnail(g: CanvasRenderingContext2D, width: number, height: number, time: number): void;
+  /**
+   * Whether its presentation is on screen. While hidden it skips redrawing its
+   * own canvas; sound, timing and state go on as usual. Shown by default.
+   */
+  setShown(shown: boolean): void;
 }

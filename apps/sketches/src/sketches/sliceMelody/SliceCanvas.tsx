@@ -92,8 +92,9 @@ function drawSliceDebug(p: p5, slice: Slice) {
   p.line(head, 0, head, p.height);
 }
 
-function drawDots(p: p5) {
-  const radius = Math.max(10, Math.min(p.width, p.height) * 0.025);
+/** `scale`: drawn this much smaller than the canvas it stands for (a thumbnail): dots and rings shrink with it. */
+function drawDots(p: p5, scale = 1) {
+  const radius = Math.max(10, (Math.min(p.width, p.height) / scale) * 0.025) * scale;
   p.noStroke();
   // Back to front: the next slice to play is drawn last, on top.
   for (let i = engine.slices.length - 1; i >= 0; i--) {
@@ -105,7 +106,7 @@ function drawDots(p: p5) {
       // A loop: a steady ring, the dot inside fading over each cycle.
       p.noFill();
       p.stroke(DOT[0], DOT[1], DOT[2]);
-      p.strokeWeight(2);
+      p.strokeWeight(Math.max(1, 2 * scale));
       p.circle(x, y, radius * 3.2);
       p.noStroke();
     }
@@ -114,6 +115,37 @@ function drawDots(p: p5) {
     p.fill(DOT[0], DOT[1], DOT[2], alpha);
     p.circle(x, y, radius * 2);
   }
+}
+
+/** Whether the canvas is on screen; false skips its redraw (playback goes on). */
+export const sliceRender = { shown: true };
+
+/** The running p5 sketch (set once its setup has run), and the buffer thumbnails draw into. */
+let live: p5 | null = null;
+let thumbBuffer: p5.Graphics | null = null;
+
+/**
+ * The canvas drawn straight into a small one (the composite's thumbnail): the
+ * same drawing code on an offscreen p5 buffer of exactly the target size
+ * (device pixels, density 1), laid out for that size rather than scaled down
+ * from the big canvas, then copied in 1:1.
+ */
+export function drawSliceThumbnail(g: CanvasRenderingContext2D, width: number, height: number) {
+  if (!live) {
+    g.fillStyle = BACKGROUND;
+    g.fillRect(0, 0, width, height);
+    return;
+  }
+  if (!thumbBuffer || thumbBuffer.width !== width || thumbBuffer.height !== height) {
+    thumbBuffer?.remove();
+    thumbBuffer = live.createGraphics(width, height);
+    thumbBuffer.pixelDensity(1);
+  }
+  const buffer = thumbBuffer as unknown as p5;
+  drawRoll(buffer);
+  if (doc.debug) drawDebug(buffer);
+  drawDots(buffer, width / Math.max(1, live.width));
+  g.drawImage(thumbBuffer.elt, 0, 0);
 }
 
 export function SliceCanvas({ width, height }: { width: number; height: number }) {
@@ -165,6 +197,7 @@ export function SliceCanvas({ width, height }: { width: number; height: number }
         canvas.addEventListener("contextmenu", (event) => event.preventDefault());
         p.noLoop();
         ready.current = true;
+        live = p;
       };
       p.draw = () => {
         drawRoll(p);
@@ -173,7 +206,7 @@ export function SliceCanvas({ width, height }: { width: number; height: number }
       };
     }, element);
     const stop = onRender(() => {
-      if (!ready.current) return;
+      if (!ready.current || !sliceRender.shown) return;
       const { width: w, height: h } = size.current;
       if (instance.width !== w || instance.height !== h) instance.resizeCanvas(w, h, true);
       instance.redraw();
@@ -181,6 +214,10 @@ export function SliceCanvas({ width, height }: { width: number; height: number }
     return () => {
       stop();
       removeWindowListeners();
+      if (live === instance) {
+        live = null;
+        thumbBuffer = null;
+      }
       instance.remove();
       ready.current = false;
     };
