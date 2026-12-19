@@ -7,11 +7,19 @@
 import { LxrNode } from "../../../../../packages/lxr/lxr-node.js";
 import { PlaitsNode } from "../../../../../packages/plaits/plaits-node.js";
 import { audioContext } from "../../shared/audio";
+import { paramsFor, paramValue } from "./drumParams";
 import type { VoiceMap } from "./model";
+
+/** Event types (the same numbering in both engines). */
+const NOTE_ON = 1;
+const PARAM_VALUE = 4;
 
 const runtimeBase = (name: string) => new URL(`${import.meta.env.BASE_URL}${name}/`, location.origin);
 
+type DrumEvent = { type: number; noteId?: number; key?: number; paramId?: number; value?: number };
+
 interface DrumNode {
+  send(events: DrumEvent[]): Promise<unknown>;
   noteOn(event: { key: number; velocity?: number; noteId?: number }): Promise<unknown>;
   noteOff(event: { key: number; noteId?: number }): Promise<unknown>;
   allNotesOff(): Promise<unknown>;
@@ -77,7 +85,13 @@ class Drums {
     if (!node) return; // still loading
     const noteId = this.noteId++;
     const v = Math.max(0.01, Math.min(1, map.velocity * velocity));
-    void node.noteOn({ noteId, key: map.key, velocity: v }).catch(report);
+    // The region's parameters, then its note, in one batch: they land in the
+    // same render quantum, in order, so the hit sounds with this region's
+    // settings even when another region shares the node. (A hit still
+    // ringing when the next one retunes the node follows the new values.)
+    const events: DrumEvent[] = paramsFor(map).map((param) => ({ type: PARAM_VALUE, paramId: param.id, value: paramValue(map, param) }));
+    events.push({ type: NOTE_ON, noteId, key: map.key, value: v });
+    void node.send(events).catch(report);
     if (map.engine === "plaits") {
       window.setTimeout(() => void node.noteOff({ noteId, key: map.key }).catch(report), PLAITS_GATE_MS);
     }

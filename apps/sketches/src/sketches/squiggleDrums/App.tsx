@@ -7,7 +7,8 @@ import { ASPECT } from "./model";
 import { Panel } from "./Panel";
 import { setLabLoop, startAudio, stopAll } from "./player";
 import { Scene } from "./Scene";
-import { deleteSelected, history, loadDoc, PANEL_MAX, PANEL_MIN, project, rememberDevView, ui, view, type Tool } from "./store";
+import { VoicesDock } from "./VoicesDock";
+import { deleteSelected, DOCK_MIN, history, loadDoc, PANEL_MAX, PANEL_MIN, project, rememberDevView, ui, view, type Tool } from "./store";
 
 const TOOLS: { id: Tool; label: string; hint: string }[] = [
   { id: "select", label: "select", hint: "drag squiggles and play lines" },
@@ -35,10 +36,11 @@ const FLOW_HINT: Record<string, string> = {
   review: "redo, or done to keep it",
 };
 
-function dragWith(event: React.PointerEvent, move: (dx: number) => void) {
+function dragWith(event: React.PointerEvent, move: (dx: number, dy: number) => void) {
   event.preventDefault();
   const x0 = event.clientX;
-  const onMove = (e: PointerEvent) => move(e.clientX - x0);
+  const y0 = event.clientY;
+  const onMove = (e: PointerEvent) => move(e.clientX - x0, e.clientY - y0);
   const onUp = () => {
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
@@ -264,8 +266,21 @@ export function SquiggleDrumsApp() {
         <HistoryStatus />
       </header>
       <main className="workspace">
-        <div className="stage" ref={stageRef}>
-          <Scene width={sceneWidth} />
+        <div className="workspace__main">
+          <div className="stage" ref={stageRef}>
+            <Scene width={sceneWidth} />
+          </div>
+          <div
+            className="resizer resizer--row"
+            title="Drag to resize the voices dock"
+            onPointerDown={(event) => {
+              const start = view.dockHeight;
+              dragWith(event, (_, dy) => (view.dockHeight = Math.max(DOCK_MIN, Math.round(start - dy))));
+            }}
+          />
+          <div className="dock-slot" style={{ height: layout.dockHeight }}>
+            <VoicesDock />
+          </div>
         </div>
         <div
           className="resizer resizer--col"

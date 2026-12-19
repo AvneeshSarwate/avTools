@@ -1,7 +1,7 @@
 {
   "kind": "squiggle-drums",
   "name": "squiggle-drums",
-  "savedAt": 1797655545509,
+  "savedAt": 1797655732018,
   "data": {
     "version": 1,
     "squiggles": [
@@ -3462,7 +3462,7 @@
     },
     "timing": {
       "bpm": 110,
-      "pxPerBeat": 160,
+      "pxPerBeat": 194,
       "quantize": 4,
       "fromFirstKink": true,
       "pressureVelocity": false

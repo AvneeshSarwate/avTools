@@ -42,6 +42,8 @@ export const ui = proxy<{
   loopSelected: boolean;
   /** Draw detected kinks on every squiggle (edit view always shows them on the selection). */
   showKinks: boolean;
+  /** Voices dock: the region whose drum parameters are open (of the current guide shape), or null. */
+  expandedRegion: number | null;
   /** Draw every squiggle's guide (the selected one and the one being placed always show). */
   showGuides: boolean;
   canUndo: boolean;
@@ -54,6 +56,7 @@ export const ui = proxy<{
   selected: null,
   loopSelected: false,
   showKinks: false,
+  expandedRegion: null,
   showGuides: false,
   canUndo: false,
   canRedo: false,
@@ -63,10 +66,15 @@ export const ui = proxy<{
 /** Page layout: saved with the project, outside undo. */
 export interface ViewLayout {
   panelWidth: number;
+  /** Height of the voices dock under the canvas. */
+  dockHeight: number;
+  /** Panel sections closed, by id. */
+  collapsed: Record<string, boolean>;
 }
 export const PANEL_MIN = 300;
 export const PANEL_MAX = 900;
-const DEFAULT_VIEW: ViewLayout = { panelWidth: 400 };
+export const DOCK_MIN = 90;
+const DEFAULT_VIEW: ViewLayout = { panelWidth: 400, dockHeight: 230, collapsed: {} };
 export const view = proxy<ViewLayout>({ ...DEFAULT_VIEW });
 
 type SavedData = SketchDoc & { view?: Partial<ViewLayout> };

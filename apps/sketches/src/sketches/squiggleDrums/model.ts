@@ -73,6 +73,8 @@ export interface VoiceMap {
   aux: boolean;
   /** 0..1 */
   velocity: number;
+  /** Engine parameters this region sets on each hit (by parameter id; drumParams.ts). Missing: the default. */
+  params?: Record<string, number>;
 }
 
 export const LXR_VOICES = ["Kick", "Tom", "Snare", "Cymbal", "HiHat"];

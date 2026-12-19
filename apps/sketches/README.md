@@ -202,7 +202,26 @@ each pass; tap it again to stop it; several lines loop at once) or plays a
 tapped squiggle once. **stop** (Esc) stops everything.
 
 **Present** is the canvas alone with corner text buttons and split-sweep's
-fullscreen / portrait rotation. **Edit** adds the properties panel:
+fullscreen / portrait rotation. **Edit** adds a voices dock under the canvas
+and a properties panel on the right whose sections collapse (click a
+header; open/closed saves with the project's layout, as do the dock's height
+and the panel's width).
+
+The **voices dock**: the shape new strokes use (quadrants, 6 sectors, 4
+bands) and its size, and per region of that shape its drum (LXR Kick / Tom /
+Snare / Cymbal / HiHat, or Plaits bass drum / snare / hi-hat at OUT 808 or AUX
+909), note, velocity and an audition button. The arrow at the left of a row
+opens that drum's per-hit parameters in the pane to the right: every LXR
+parameter of the voice, grouped by section, or Plaits' Harmonics / Timbre /
+Morph (named for the drum engine), Accent, Coarse, Fine and Level. A region
+stores only what it changes (`VoiceMap.params`; changed names are
+highlighted, double-click a name to reset it, **Reset** resets the drum). Each
+hit sends the voice's full parameter set and then its note in one batch
+(`drums.ts`), so regions sharing an engine node keep their own sound; a hit
+still ringing when another region's hit retunes the node follows the new
+values.
+
+The panel:
 
 - **Selection**: hits and length of the selected squiggle or the stroke under
   review, **Loop** (Space; the kink lab: plays that phrase over and over,
@@ -219,10 +238,6 @@ fullscreen / portrait rotation. **Edit** adds the properties panel:
   **End trim** at each end.
 - **Timing**: tempo, **Length / beat** (arc length per beat), quantize,
   **From first kink** (drop the silent lead-in), pressure → velocity.
-- **Guide**: the shape new strokes use (quadrants, 6 sectors, 4 bands) and,
-  per region of that shape, its voice (LXR Kick / Tom / Snare / Cymbal / HiHat,
-  or Plaits bass drum / snare / hi-hat at OUT 808 or AUX 909), note and
-  velocity, with an audition button.
 - **Play lines** (`loops.ts`): a line coming back within **Close within** of
   an earlier point (at least **Min loop** of arc length back) closes a loop;
   loops are found in order and never nest. A squiggle is in a loop when

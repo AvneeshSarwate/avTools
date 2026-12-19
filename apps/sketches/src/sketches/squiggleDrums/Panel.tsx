@@ -1,24 +1,44 @@
 // The edit view's properties panel: the selection (and the kink lab's loop),
 // a plot of the turning the detector sees, every tunable parameter, and the
 // guide shape with its region → drum voice mapping.
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, type ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, Chooser, Field, NumberBox, Toggle } from "../../shared/controls/controls";
 import { onRender } from "../../shared/frameLoop";
-import { drums } from "./drums";
 import { live } from "./flow";
 import { kinksOf, phraseOf } from "./kinks";
 import { loopsOf, squigglePhrase } from "./loops";
 import {
-  defaultKinkParams, defaultLineParams, defaultTimingParams, GUIDE_SHAPES, LXR_VOICES, PLAITS_VOICES, REGION_COLORS, shapeInfo,
-  type GuideShape, type KinkParams, type LineParams, type SketchDoc, type TimingParams, type VoiceMap,
+  defaultKinkParams, defaultLineParams, defaultTimingParams, GUIDE_SHAPES,
+  type GuideShape, type KinkParams, type LineParams, type SketchDoc, type TimingParams,
 } from "./model";
-import { playLine, playSquiggle, setLabLoop, startAudio } from "./player";
-import { deleteSelected, doc, findSquiggle, history, setParam, ui } from "./store";
+import { playLine, playSquiggle, setLabLoop } from "./player";
+import { deleteSelected, doc, findSquiggle, history, setParam, ui, view } from "./store";
 import type { Fine } from "./stroke";
 import { fineOf } from "./stroke";
 
 const W = 150;
+
+/**
+ * A panel section whose header toggles it open and closed (the arrow on the
+ * left). Open/closed is saved with the project's layout (outside undo).
+ */
+function Section({ id, head, children }: { id: string; head: ReactNode; children: ReactNode }) {
+  const closed = useSnapshot(view).collapsed[id] ?? false;
+  return (
+    <section className={`panel__section collapsible${closed ? " is-closed" : ""}`}>
+      <header onClick={(event) => {
+        // Buttons in the header (Reset) act without toggling.
+        if ((event.target as HTMLElement).closest("[data-control]")) return;
+        view.collapsed = { ...view.collapsed, [id]: !closed };
+      }}>
+        <span className="disclosure">{closed ? "▸" : "▾"}</span>
+        {head}
+      </header>
+      {closed ? null : children}
+    </section>
+  );
+}
 
 export const Panel = memo(function Panel() {
   return (
@@ -27,7 +47,6 @@ export const Panel = memo(function Panel() {
       <TurnPlot />
       <KinkSection />
       <TimingSection />
-      <GuideSection />
       <LineSection />
       <DisplaySection />
     </div>
@@ -53,17 +72,15 @@ function SelectionSection() {
 
   if (reviewing) {
     return (
-      <section className="panel__section">
-        <header>New stroke <span className="dim">{state.flow.step === "review" ? "review: Redo or Done" : "draw one stroke"}</span></header>
+      <Section id="selection" head={<>New stroke <span className="dim">{state.flow.step === "review" ? "review: Redo or Done" : "draw one stroke"}</span></>}>
         <div className="row">{loopToggle}<LivePhraseInfo /></div>
-      </section>
+      </Section>
     );
   }
   if (squiggle) {
     const phrase = squigglePhrase(squiggle as SketchDoc["squiggles"][number], doc);
     return (
-      <section className="panel__section">
-        <header>Squiggle <span className="dim">{phrase.hits.length} hits · {phrase.length.toFixed(2)} beats</span></header>
+      <Section id="selection" head={<>Squiggle <span className="dim">{phrase.hits.length} hits · {phrase.length.toFixed(2)} beats</span></>}>
         <div className="row">
           {loopToggle}
           <Button label="Play once" tone="play" onClick={() => playSquiggle(squiggle.id)} />
@@ -85,30 +102,28 @@ function SelectionSection() {
               }, { coalesce: `size:${squiggle.id}` })} />
           </Field>
         </div>
-      </section>
+      </Section>
     );
   }
   if (line) {
     const loops = loopsOf(line.points as number[], doc);
     const rests = loops.filter((l) => !l.squiggles.length).length;
     return (
-      <section className="panel__section">
-        <header>Play line <span className="dim">{loops.length} loops · {rests} rests</span></header>
+      <Section id="selection" head={<>Play line <span className="dim">{loops.length} loops · {rests} rests</span></>}>
         <div className="row">
           <Button label="Play / stop" tone="play" onClick={() => playLine(line.id)} title="Loop this line, or stop it" />
           <Button label="Delete" tone="rec" onClick={deleteSelected} title="Delete (⌫)" />
         </div>
-      </section>
+      </Section>
     );
   }
   return (
-    <section className="panel__section">
-      <header>Selection</header>
+    <Section id="selection" head={<>Selection</>}>
       <div className="row">
         <span className="hint">Select a squiggle (select tool) to see its kinks and loop it, or add a stroke.</span>
         {loopToggle}
       </div>
-    </section>
+    </Section>
   );
 }
 
@@ -140,9 +155,11 @@ function plotted(): Fine | null {
 function TurnPlot() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const canvas = ref.current!;
-    const g = canvas.getContext("2d")!;
     return onRender(() => {
+      // The canvas comes and goes with the section's collapse.
+      const canvas = ref.current;
+      const g = canvas?.getContext("2d");
+      if (!canvas || !g) return;
       const dpr = window.devicePixelRatio || 1;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
@@ -188,10 +205,9 @@ function TurnPlot() {
     });
   }, []);
   return (
-    <section className="panel__section">
-      <header>Turning <span className="dim">windowed turn along the stroke; dashed: threshold</span></header>
+    <Section id="turning" head={<>Turning <span className="dim">windowed turn along the stroke; dashed: threshold</span></>}>
       <canvas ref={ref} className="turn-plot" />
-    </section>
+    </Section>
   );
 }
 
@@ -205,8 +221,7 @@ function KinkSection() {
   const k = useSnapshot(doc).kink;
   const set = <K extends keyof KinkParams>(key: K) => (value: KinkParams[K]) => setParam("kink", key, value);
   return (
-    <section className="panel__section">
-      <header>Kink detection<span className="spacer" /><ResetButton onClick={() => history.commit("reset kink params", (d) => (d.kink = defaultKinkParams()))} /></header>
+    <Section id="kink" head={<>Kink detection<span className="spacer" /><ResetButton onClick={() => history.commit("reset kink params", (d) => (d.kink = defaultKinkParams()))} /></>}>
       <div className="stack params">
         <Field label="Smoothing" title="Heading is measured across this much arc length: more ignores jitter, less catches small tight turns">
           <NumberBox value={k.smoothPx} min={2} max={60} step={1} unit="u" bar horizontal width={W} onChange={set("smoothPx")} />
@@ -226,7 +241,7 @@ function KinkSection() {
         <Toggle label="Signed turn" on={k.signed} onChange={set("signed")}
           title="On: left and right bends cancel in the window (a hairpin or loop counts, a fast wiggle doesn't). Off: every bend adds up." />
       </div>
-    </section>
+    </Section>
   );
 }
 
@@ -234,8 +249,7 @@ function TimingSection() {
   const t = useSnapshot(doc).timing;
   const set = <K extends keyof TimingParams>(key: K) => (value: TimingParams[K]) => setParam("timing", key, value);
   return (
-    <section className="panel__section">
-      <header>Timing<span className="spacer" /><ResetButton onClick={() => history.commit("reset timing", (d) => (d.timing = defaultTimingParams()))} /></header>
+    <Section id="timing" head={<>Timing<span className="spacer" /><ResetButton onClick={() => history.commit("reset timing", (d) => (d.timing = defaultTimingParams()))} /></>}>
       <div className="stack params">
         <Field label="Tempo">
           <NumberBox value={t.bpm} min={40} max={240} step={1} unit="bpm" bar horizontal width={W} onChange={set("bpm")} />
@@ -256,7 +270,7 @@ function TimingSection() {
             title="Hit velocity follows pen pressure at the kink (a mouse is always 0.5)" />
         </div>
       </div>
-    </section>
+    </Section>
   );
 }
 
@@ -264,8 +278,7 @@ function LineSection() {
   const l = useSnapshot(doc).line;
   const set = <K extends keyof LineParams>(key: K) => (value: LineParams[K]) => setParam("line", key, value);
   return (
-    <section className="panel__section">
-      <header>Play lines<span className="spacer" /><ResetButton onClick={() => history.commit("reset line params", (d) => (d.line = defaultLineParams()))} /></header>
+    <Section id="line" head={<>Play lines<span className="spacer" /><ResetButton onClick={() => history.commit("reset line params", (d) => (d.line = defaultLineParams()))} /></>}>
       <div className="stack params">
         <Field label="Close within" title="A line coming back this near an earlier point closes a loop">
           <NumberBox value={l.closeTolPx} min={2} max={80} step={1} unit="u" bar horizontal width={W} onChange={set("closeTolPx")} />
@@ -283,82 +296,19 @@ function LineSection() {
           <NumberBox value={l.travelPxPerSec} min={50} max={5000} step={10} unit="u/s" bar horizontal width={W} onChange={set("travelPxPerSec")} />
         </Field>
       </div>
-    </section>
+    </Section>
   );
 }
 
 function DisplaySection() {
   const state = useSnapshot(ui);
   return (
-    <section className="panel__section">
-      <header>Display</header>
+    <Section id="display" head={<>Display</>}>
       <div className="row">
         <Toggle label="All kinks" on={state.showKinks} onChange={(on) => (ui.showKinks = on)} title="Kink dots on every squiggle (also in the presentation)" />
         <Toggle label="All guides" on={state.showGuides} onChange={(on) => (ui.showGuides = on)} title="Every squiggle's guide (also in the presentation)" />
       </div>
-    </section>
+    </Section>
   );
 }
 
-// ------------------------------------------------------------ guide and voices
-
-const VOICE_OPTIONS = [
-  ...LXR_VOICES.map((name, voice) => ({ value: `lxr:${voice}:0`, label: `LXR ${name}` })),
-  ...PLAITS_VOICES.flatMap((v, i) => [
-    { value: `plaits:${v.engine}:0`, label: `Plaits ${v.label} 808`, divider: i === 0 },
-    { value: `plaits:${v.engine}:1`, label: `Plaits ${v.label} 909` },
-  ]),
-];
-const voiceValue = (map: VoiceMap) => `${map.engine}:${map.voice}:${map.engine === "plaits" && map.aux ? 1 : 0}`;
-
-function setMapping(shape: GuideShape, region: number, patch: Partial<VoiceMap>, label: string, coalesce?: string) {
-  history.commit(label, (d) => {
-    const map = d.mappings[shape][region];
-    if (map) d.mappings[shape][region] = { ...map, ...patch };
-  }, { coalesce });
-}
-
-function GuideSection() {
-  const snap = useSnapshot(doc);
-  const shape = snap.guideShape;
-  const info = shapeInfo(shape);
-  const maps = snap.mappings[shape];
-  return (
-    <section className="panel__section">
-      <header>Guide <span className="dim">for new strokes, and its voices</span></header>
-      <div className="row">
-        <Field label="Shape">
-          <Chooser value={shape} width={140} options={GUIDE_SHAPES.map((s) => ({ value: s.id, label: s.label }))}
-            onChange={(value) => history.commit("guide shape", (d) => (d.guideShape = value as GuideShape))} />
-        </Field>
-        <Field label="Size" title="Half-size of the guide new strokes are drawn over">
-          <NumberBox value={snap.guideSize} min={40} max={450} step={1} unit="u" bar horizontal width={110}
-            onChange={(size) => history.commit("guide size", (d) => (d.guideSize = size), { coalesce: "guide-size" })} />
-        </Field>
-      </div>
-      <div className="mapping">
-        {info.regions.map((name, region) => {
-          const map = maps[region] as VoiceMap;
-          return (
-            <div className="mapping__row" key={region}>
-              <span className="mapping__swatch" style={{ background: REGION_COLORS[region % REGION_COLORS.length] }} />
-              <span className="mapping__name">{name}</span>
-              <Chooser value={voiceValue(map)} width={170} options={VOICE_OPTIONS} onChange={(value) => {
-                const [engine, voice, aux] = value.split(":");
-                setMapping(shape, region, { engine: engine as VoiceMap["engine"], voice: Number(voice), aux: aux === "1" }, "region voice");
-              }} />
-              <NumberBox value={map.key} min={24} max={96} step={1} width={44} title="Note (LXR: 60 is the voice's own pitch)"
-                onChange={(key) => setMapping(shape, region, { key }, "region note", `key:${shape}:${region}`)} />
-              <NumberBox value={map.velocity} min={0.05} max={1} step={0.05} width={44} title="Velocity"
-                onChange={(velocity) => setMapping(shape, region, { velocity }, "region velocity", `vel:${shape}:${region}`)} />
-              <Button icon="play" quiet title="Audition" onClick={() => {
-                startAudio();
-                drums.hit(map);
-              }} />
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
