@@ -12,7 +12,7 @@ import type { Plugin } from "vite";
 const MIME: Record<string, string> = { ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
 
 export function instrumentRuntime(name: string, files: string[]): Plugin {
-  const dir = fileURLToPath(new URL(`../../../packages/${name}/`, import.meta.url));
+  const dir = resolve(fileURLToPath(new URL(`../../../packages/${name}/`, import.meta.url)));
   const prefix = `/${name}/`;
   const nodeModule = `/packages/${name}/${name}-node.js`;
   let outDir = "";
@@ -29,7 +29,7 @@ export function instrumentRuntime(name: string, files: string[]): Plugin {
         const file = url.pathname.startsWith(prefix) ? decodeURIComponent(url.pathname.slice(prefix.length)) : "";
         if (!files.includes(file)) return next();
         const path = resolve(dir, file);
-        if (!path.startsWith(dir.replace(/\/$/, "") + sep) || !existsSync(path) || !statSync(path).isFile()) return next();
+        if (!path.startsWith(dir + sep) || !existsSync(path) || !statSync(path).isFile()) return next();
         response.setHeader("Content-Type", MIME[extname(path)] ?? "application/octet-stream");
         createReadStream(path).pipe(response);
       });

@@ -8,7 +8,7 @@
 // It imports each sketch's present module (its EmbeddableSketch), the same
 // component the sketch's own page renders, so changes to a sketch show up
 // here with nothing to update. To add one, add its EmbeddableSketch to SKETCHES.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { EmbeddableSketch } from "../../shared/embed";
 import { onRender } from "../../shared/frameLoop";
 import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
@@ -31,6 +31,10 @@ export function CompositeApp() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(initialIndex);
+  const [corner, setCorner] = useState({ left: false, bottom: false });
+  const switcherPress = useRef<{ id: number; x: number; y: number } | null>(null);
+  const swipedSwitcher = useRef(false);
+  const holdThumbsUntil = useRef(0);
   const thumbs = useRef<(HTMLCanvasElement | null)[]>([]);
   const fps = useRef<HTMLSpanElement>(null);
   const viewport = useViewport();
@@ -83,6 +87,7 @@ export function CompositeApp() {
         sampleStart = now;
         frames = 0;
       }
+      if (now < holdThumbsUntil.current) return;
       const dpr = window.devicePixelRatio || 1;
       const w = Math.round(THUMB_W * dpr);
       const h = Math.round(THUMB_H * dpr);
@@ -107,6 +112,38 @@ export function CompositeApp() {
   const shown = SKETCHES[active];
   // The switcher turns with the shown sketch when it turns itself (portrait window).
   const rotated = shown.rotates && viewport.h > viewport.w;
+  const onSwitcherDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    swipedSwitcher.current = false;
+    switcherPress.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    // Capture on the original target so an ordinary tap still clicks its button.
+    (event.target as Element).setPointerCapture(event.pointerId);
+  };
+
+  const onSwitcherUp = (event: PointerEvent<HTMLDivElement>) => {
+    const press = switcherPress.current;
+    if (!press || press.id !== event.pointerId) return;
+    switcherPress.current = null;
+    const screenX = event.clientX - press.x;
+    const screenY = event.clientY - press.y;
+    if (Math.hypot(screenX, screenY) < 32) return;
+    swipedSwitcher.current = true;
+    const x = rotated ? screenY : screenX;
+    const y = rotated ? -screenX : screenY;
+    const horizontal = Math.abs(x);
+    const vertical = Math.abs(y);
+    const next = {
+      left: horizontal >= vertical / 2 ? x < 0 : corner.left,
+      bottom: vertical >= horizontal / 2 ? y > 0 : corner.bottom,
+    };
+    if (next.left === corner.left && next.bottom === corner.bottom) return;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      holdThumbsUntil.current = performance.now() + 100;
+    }
+    setCorner(next);
+  };
+
+
   return (
     <>
       {SKETCHES.map((sketch, i) => (
@@ -114,9 +151,25 @@ export function CompositeApp() {
           <sketch.Present embedded />
         </div>
       ))}
-      <span ref={fps} className="composite__fps">— FPS</span>
+      <span ref={fps} className="composite__fps" data-right={corner.bottom && (rotated ? !corner.left : corner.left)}>— FPS</span>
       <div className={`composite__overlay${rotated ? " is-rotated" : ""}`} style={rotated ? { width: viewport.h, height: viewport.w } : undefined}>
-        <div className="composite__switcher">
+        <div
+          className="composite__switcher"
+          data-side={corner.left ? "left" : "right"}
+          data-edge={corner.bottom ? "bottom" : "top"}
+          onPointerDown={onSwitcherDown}
+          onPointerUp={onSwitcherUp}
+          onLostPointerCapture={(event) => {
+            if (switcherPress.current?.id === event.pointerId) switcherPress.current = null;
+          }}
+          onDragStart={(event) => event.preventDefault()}
+          onClickCapture={(event) => {
+            if (!swipedSwitcher.current || event.detail === 0) return;
+            swipedSwitcher.current = false;
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+        >
           <div className="composite__thumbs">
             {SKETCHES.map((sketch, i) => (
               <button key={sketch.slug} className={`composite__thumb${i === active ? " is-active" : ""}`} title={`${sketch.title} (${i + 1})`}

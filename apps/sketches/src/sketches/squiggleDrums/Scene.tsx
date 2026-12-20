@@ -2,6 +2,7 @@
 // (src/shared/frameLoop.ts) in world units (model.ts), and the pointer input
 // for every flow step and tool.
 import { memo, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { getVersion } from "valtio";
 import { onRender } from "../../shared/frameLoop";
 import { beginStroke, commitLine, endStroke, live, moveGuide } from "./flow";
 import { kinksOf, phraseOf, type Kink, type Phrase } from "./kinks";
@@ -31,6 +32,7 @@ let drag: Drag | null = null;
 
 export const Scene = memo(function Scene({ width, rotated = false }: { width: number; rotated?: boolean }) {
   const height = Math.round(width / (WORLD_W / WORLD_H));
+  const settledRef = useRef<HTMLCanvasElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sizeRef = useRef({ width, height });
   sizeRef.current = { width, height };
@@ -38,6 +40,13 @@ export const Scene = memo(function Scene({ width, rotated = false }: { width: nu
   useEffect(() => {
     const canvas = canvasRef.current!;
     const g = canvas.getContext("2d")!;
+    const settled = settledRef.current!;
+    const base = settled.getContext("2d")!;
+    let cachedDoc: number | undefined;
+    let cachedUi: number | undefined;
+    let wasMoving = true;
+    let hadMotion = false;
+    let previousScale = 0;
     return onRender((time) => {
       // Hidden (the composite showing another sketch): playback runs on, the picture waits.
       if (!sceneRender.shown) return;
@@ -45,16 +54,34 @@ export const Scene = memo(function Scene({ width, rotated = false }: { width: nu
       const dpr = window.devicePixelRatio || 1;
       const pw = Math.round(w * dpr);
       const ph = Math.round(h * dpr);
-      if (canvas.width !== pw || canvas.height !== ph) {
-        canvas.width = pw;
-        canvas.height = ph;
+      const resized = canvas.width !== pw || canvas.height !== ph;
+      if (resized) {
+        canvas.width = settled.width = pw;
+        canvas.height = settled.height = ph;
       }
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.fillStyle = PAPER;
-      g.fillRect(0, 0, pw, ph);
       const scale = (w / WORLD_W) * dpr;
+      const docVersion = getVersion(doc);
+      const uiVersion = getVersion(ui);
+      const moving = drag?.kind === "move";
+      if (resized || scale !== previousScale || moving || wasMoving || docVersion !== cachedDoc || uiVersion !== cachedUi) {
+        base.setTransform(1, 0, 0, 1, 0, 0);
+        base.fillStyle = PAPER;
+        base.fillRect(0, 0, pw, ph);
+        base.setTransform(scale, 0, 0, scale, 0, 0);
+        drawSettled(base);
+        cachedDoc = docVersion;
+        cachedUi = uiVersion;
+        previousScale = scale;
+      }
+      wasMoving = moving;
+      const activeFlashes = hasActiveFlashes(time);
+      const hasMotion = activeFlashes || instances.length > 0 || live.stroke !== null || live.line !== null;
+      if (!hasMotion && !hadMotion) return;
+      hadMotion = hasMotion;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, pw, ph);
       g.setTransform(scale, 0, 0, scale, 0, 0);
-      draw(g, time);
+      if (hasMotion) drawMotion(g, time, activeFlashes);
     });
   }, []);
 
@@ -138,16 +165,19 @@ export const Scene = memo(function Scene({ width, rotated = false }: { width: nu
   };
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="squiggle-canvas"
-      style={{ width, height }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      onContextMenu={(event) => event.preventDefault()}
-    />
+    <div style={{ position: "relative", width, height }}>
+      <canvas ref={settledRef} aria-hidden="true" style={{ display: "block", width, height }} />
+      <canvas
+        ref={canvasRef}
+        className="squiggle-canvas"
+        style={{ position: "absolute", inset: 0, width, height }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onContextMenu={(event) => event.preventDefault()}
+      />
+    </div>
   );
 });
 
@@ -215,7 +245,8 @@ export function drawSceneThumbnail(g: CanvasRenderingContext2D, width: number, h
   thumb.on = true;
   thumb.floor = 1 / scale;
   try {
-    draw(g, time);
+    drawSettled(g);
+    drawMotion(g, time);
   } finally {
     thumb.on = false;
     thumb.floor = 0;
@@ -229,7 +260,7 @@ function offsetOf(kind: "squiggle" | "line", id: string) {
   return drag?.kind === "move" && drag.target === kind && drag.id === id ? { dx: drag.dx, dy: drag.dy } : { dx: 0, dy: 0 };
 }
 
-function draw(g: CanvasRenderingContext2D, time: number) {
+function drawSettled(g: CanvasRenderingContext2D) {
   const editing = ui.view === "edit";
   const selected = ui.selected;
   const flow = ui.flow;
@@ -292,35 +323,71 @@ function draw(g: CanvasRenderingContext2D, time: number) {
         g.stroke();
       }
       g.setLineDash([]);
-      g.beginPath();
-      g.arc(trigger.x, trigger.y, 6, 0, Math.PI * 2);
-      g.fillStyle = PAPER;
-      g.fill();
-      g.strokeStyle = LINE_INK;
-      g.lineWidth = lw(2.5);
-      g.stroke();
+      drawTriggerDot(g, trigger.x, trigger.y);
       g.lineWidth = lw(1.5);
     }
     g.restore();
   }
-  if (live.line) strokePath(g, live.line.points, 3.5, LINE_INK);
 
   // Squiggles
   const showAllKinks = ui.showKinks;
   for (const s of doc.squiggles) {
     const { dx, dy } = offsetOf("squiggle", s.id);
     const isSelected = selected?.kind === "squiggle" && selected.id === s.id;
-    const fine = fineOf(s.points);
     g.save();
     g.translate(s.x + dx, s.y + dy);
     if (isSelected) strokePath(g, s.points, 14, "rgba(47, 111, 219, 0.25)");
     strokePath(g, s.points, lw(INK_WIDTH), INK);
-    const { kinks } = kinksOf(fine, doc.kink);
     const detail = (editing && isSelected) || showAllKinks;
-    const phrase = detail ? phraseOf(fine, kinks, s.shape, s.size, doc.timing) : null;
-    drawKinks(g, kinks, s.shape, s.mode, s.size, s.id, time, detail, editing && isSelected ? phrase : null);
+    if (detail) {
+      const fine = fineOf(s.points);
+      const { kinks } = kinksOf(fine, doc.kink);
+      const phrase = editing && isSelected ? phraseOf(fine, kinks, s.shape, s.size, doc.timing) : null;
+      drawKinks(g, kinks, s.shape, s.mode, s.size, s.id, undefined, true, phrase);
+    }
     g.restore();
   }
+}
+
+function hasActiveFlashes(time: number) {
+  for (const lit of flashes.values()) {
+    if (time >= lit && time - lit < FLASH_SEC) return true;
+  }
+  return false;
+}
+
+function drawTriggerDot(g: CanvasRenderingContext2D, x: number, y: number) {
+  g.beginPath();
+  g.arc(x, y, 6, 0, Math.PI * 2);
+  g.fillStyle = PAPER;
+  g.fill();
+  g.strokeStyle = LINE_INK;
+  g.lineWidth = lw(2.5);
+  g.stroke();
+}
+
+function drawMotion(g: CanvasRenderingContext2D, time: number, hasFlashes = hasActiveFlashes(time)) {
+  if (live.line) {
+    const { points } = live.line;
+    strokePath(g, points, 3.5, LINE_INK);
+    const { triggers } = lineEvents(points, doc, live.line.fine());
+    for (const trigger of triggers) drawTriggerDot(g, trigger.x, trigger.y);
+  }
+
+
+  if (hasFlashes) {
+    for (const s of doc.squiggles) {
+      const { dx, dy } = offsetOf("squiggle", s.id);
+      const { kinks } = kinksOf(fineOf(s.points), doc.kink);
+      g.save();
+      g.translate(s.x + dx, s.y + dy);
+      drawKinks(g, kinks, s.shape, s.mode, s.size, s.id, time, false, null);
+      g.restore();
+    }
+  }
+
+  const editing = ui.view === "edit";
+  const flow = ui.flow;
 
   // The stroke in the add-stroke flow
   if (live.stroke && flow.step !== "idle") {
@@ -369,13 +436,13 @@ function strokePath(g: CanvasRenderingContext2D, points: readonly number[], widt
  * view, the selection or the stroke under review): labels with the voice and
  * the gap to the next hit in beats.
  */
-function drawKinks(g: CanvasRenderingContext2D, kinks: Kink[], shape: GuideShape, mode: GuideMode | undefined, size: number, key: string, time: number, detail: boolean, phrase: Phrase | null) {
-  const maps = regionVoices(doc, shape, mode);
+function drawKinks(g: CanvasRenderingContext2D, kinks: Kink[], shape: GuideShape, mode: GuideMode | undefined, size: number, key: string, time: number | undefined, detail: boolean, phrase: Phrase | null) {
+  const maps = phrase ? regionVoices(doc, shape, mode) : [];
   kinks.forEach((kink, i) => {
     const region = regionAt(shape, kink.x / size, kink.y / size);
     const color = REGION_COLORS[region % REGION_COLORS.length];
-    const lit = flashes.get(`${key}:${i}`);
-    const age = lit === undefined ? Infinity : time - lit;
+    const lit = time === undefined ? undefined : flashes.get(`${key}:${i}`);
+    const age = time === undefined || lit === undefined ? Infinity : time - lit;
     if (age >= 0 && age < FLASH_SEC) {
       const f = 1 - age / FLASH_SEC;
       g.beginPath();

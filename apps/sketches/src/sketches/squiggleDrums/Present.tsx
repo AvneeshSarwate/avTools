@@ -1,6 +1,7 @@
 // squiggle-drums' presentation: the canvas alone with text buttons in its
 // corners (the add-stroke flow and the tools on the left). Its own page and
 // the composite both render this.
+import { useEffect } from "react";
 import { useSnapshot } from "valtio";
 import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
 import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
@@ -50,6 +51,21 @@ export function Presentation({ embedded = false }: PresentProps) {
   const boxW = rotated ? viewport.h : viewport.w;
   const boxH = rotated ? viewport.w : viewport.h;
   const width = Math.max(200, Math.floor(Math.min(boxW, boxH * ASPECT)));
+  useEffect(() => {
+    if (!embedded) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!sceneRender.shown || ui.flow.step !== "idle" || !ui.selected || event.defaultPrevented) return;
+      if (event.key !== "Delete" && event.key !== "Backspace") return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
+      event.preventDefault();
+      deleteSelected();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [embedded]);
+
+
   const flow = flowButtons(state.flow.step);
   return (
     <div className={`present${rotated ? " is-rotated" : ""}`} style={rotated ? { width: boxW, height: boxH } : undefined}>

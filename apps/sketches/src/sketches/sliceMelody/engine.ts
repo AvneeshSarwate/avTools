@@ -95,6 +95,10 @@ export interface Slice {
   range?: { start: number; width: number; loop: number };
 }
 
+export const sliceDotRadius = (width: number, height: number) => Math.max(10, Math.min(width, height) * 0.025);
+
+type Tap = { at: number; x: number; y: number; slice: Slice | null };
+
 interface QueuedVoice {
   stop(): void;
 }
@@ -168,7 +172,7 @@ class Engine {
   /** Notes sounding per slice, so a removed loop can release them. */
   private sounding = new Map<Slice, Set<SpreadNote>>();
   /** The last press, for double-tap detection. */
-  private lastTap: { at: number; x: number; y: number; slice: Slice | null } | null = null;
+  private lastTap: Tap | null = null;
   /**
    * A press on a loop's dot may be the first half of the double tap that
    * removes it, so its slice waits out the double-tap time before it starts
@@ -189,6 +193,7 @@ class Engine {
     height: number;
     x0: number;
     width: number;
+    edit?: { speed: number; macro2: number; tap: Tap | null };
   }>();
 
   /**
@@ -203,6 +208,20 @@ class Engine {
     if (tapped !== false) {
       // A double tap: no drag drops, but dragging up still sets the new loop's speed.
       this.drags.set(pointerId, { x, y, timer: null, slice: tapped, y0: y, height: size.height, x0: x, width: size.width });
+      return;
+    }
+    const innerRadius = sliceDotRadius(size.width, size.height);
+    const existing = this.slices.find((slice) => slice.loop &&
+      Math.hypot((slice.x - x) * size.width, (slice.y - y) * size.height) <= innerRadius);
+    if (existing) {
+      this.pendingTap?.cancel();
+      this.pendingTap = null;
+      const tap = { at: performance.now(), x, y, slice: null };
+      this.lastTap = tap;
+      this.drags.set(pointerId, {
+        x, y, timer: null, slice: existing, y0: y, height: size.height, x0: x, width: size.width,
+        edit: { speed: existing.speed, macro2: existing.macro2, tap },
+      });
       return;
     }
     const onLoopDot = doc.doubleTapLoops && [...this.loops].some((loop) =>
@@ -240,17 +259,38 @@ class Engine {
     if (!drag) return;
     drag.x = Math.min(1, Math.max(0, x));
     drag.y = Math.min(1, Math.max(0, y));
-    // Speed and Macro 2 steer loops only (the double tap's press); a one-shot slice plays as touched.
     if (!drag.slice?.loop) return;
-    this.setSpeed(drag.slice, dragSpeed((drag.y0 - y) * drag.height, doc.dragSpeedPx));
-    // Right of the press (left counts as 0): Macro 2, 0..1 over dragMacroPx.
-    this.setMacro2(drag.slice, Math.min(1, Math.max(0, (x - drag.x0) * drag.width) / Math.max(1, doc.dragMacroPx)));
+    const up = (drag.y0 - y) * drag.height;
+    const right = (x - drag.x0) * drag.width;
+    if (drag.edit?.tap) {
+      if (Math.hypot(up, right) < 4) return;
+      if (this.lastTap === drag.edit.tap) this.lastTap = null;
+      drag.edit.tap = null;
+    }
+    const speed = drag.edit
+      ? Math.max(1, drag.edit.speed * 2 ** (up / Math.max(1, doc.dragSpeedPx)))
+      : dragSpeed(up, doc.dragSpeedPx);
+    this.setSpeed(drag.slice, speed);
+    this.setMacro2(drag.slice, Math.min(1, Math.max(0, (drag.edit?.macro2 ?? 0) + right / Math.max(1, doc.dragMacroPx))));
   }
 
   /** Release locks the slice's speed in: it just stops following the pointer. */
   releasePointer(pointerId: number) {
-    this.drags.get(pointerId)?.timer?.cancel();
+    const drag = this.drags.get(pointerId);
+    if (!drag) return;
+    drag.timer?.cancel();
     this.drags.delete(pointerId);
+    const tap = drag.edit?.tap;
+    if (!tap || tap !== this.lastTap) return;
+    this.pendingTap?.cancel();
+    const pending = rootContext().branch(async (ctx) => {
+      const remaining = doc.doubleTapLoops ? doc.doubleTapMs - (performance.now() - tap.at) : 0;
+      await ctx.waitSec(Math.max(0, remaining) / 1000);
+      if (this.pendingTap !== pending) return;
+      this.pendingTap = null;
+      tap.slice = this.touch(tap.x, tap.y);
+    }, "pending loop tap");
+    this.pendingTap = pending;
   }
 
   /** Every press ends (the window lost focus, so a release may never come). */

@@ -291,9 +291,6 @@ function LineSection() {
   return (
     <Section id="line" head={<>Play lines<span className="spacer" /><ResetButton onClick={() => history.commit("reset line params", (d) => (d.line = defaultLineParams()))} /></>}>
       <div className="stack params">
-        <Field label="Close within" title="A line coming back this near an earlier point closes a loop">
-          <NumberBox value={l.closeTolPx} min={2} max={80} step={1} unit="u" bar horizontal width={W} onChange={set("closeTolPx")} />
-        </Field>
         <Field label="Min loop" title="Loops with less arc length than this are ignored">
           <NumberBox value={l.minLoopPx} min={20} max={1000} step={5} unit="u" bar horizontal width={W} onChange={set("minLoopPx")} />
         </Field>

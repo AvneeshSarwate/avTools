@@ -192,8 +192,6 @@ export interface TimingParams {
 
 /** Play lines: loop detection and playback. */
 export interface LineParams {
-  /** A line coming back within this distance of an earlier point closes a loop. */
-  closeTolPx: number;
   /** A loop needs at least this much arc length (smaller ones are ignored as jitter). */
   minLoopPx: number;
   /** A line passing within this distance of a squiggle's centre triggers it. */
@@ -215,7 +213,7 @@ export function defaultTimingParams(): TimingParams {
   return { bpm: 110, source: "length", pxPerBeat: 160, quantize: 4, fromFirstKink: true, pressureVelocity: false };
 }
 export function defaultLineParams(): LineParams {
-  return { closeTolPx: 16, minLoopPx: 120, triggerRadiusPx: 60, groupPx: 30, holdAtHits: true, restPxPerBeat: 380, travelPxPerSec: 700 };
+  return { minLoopPx: 120, triggerRadiusPx: 60, groupPx: 30, holdAtHits: true, restPxPerBeat: 380, travelPxPerSec: 700 };
 }
 
 // ------------------------------------------------------------ document

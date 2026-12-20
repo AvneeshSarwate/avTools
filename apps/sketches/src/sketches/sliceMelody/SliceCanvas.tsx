@@ -8,7 +8,7 @@ import p5 from "p5";
 import { useEffect, useRef } from "react";
 import { snapshot } from "valtio";
 import { onRender } from "./shared/frameLoop";
-import { engine, type Slice } from "./engine";
+import { sliceDotRadius, engine, type Slice } from "./engine";
 import { loopLength } from "./model";
 import { doc } from "./store";
 
@@ -94,7 +94,7 @@ function drawSliceDebug(p: p5, slice: Slice) {
 
 /** `scale`: drawn this much smaller than the canvas it stands for (a thumbnail): dots and rings shrink with it. */
 function drawDots(p: p5, scale = 1) {
-  const radius = Math.max(10, (Math.min(p.width, p.height) / scale) * 0.025) * scale;
+  const radius = sliceDotRadius(p.width / scale, p.height / scale) * scale;
   p.noStroke();
   // Back to front: the next slice to play is drawn last, on top.
   for (let i = engine.slices.length - 1; i >= 0; i--) {
