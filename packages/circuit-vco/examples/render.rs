@@ -1,6 +1,6 @@
 //! Renders demonstration WAV files: `cargo run --release --example render -- <directory>`.
 
-use circuit_vco::minimoog::{Oscillator, Settings, Unit};
+use circuit_vco::minimoog::{Board, Oscillator, Settings, Supply, Unit};
 use circuit_vco::noise::Rng;
 use std::io::Write;
 
@@ -68,18 +68,19 @@ fn main() {
     // 2. Three different units on the same note, sawtooth: their small
     //    disagreements and slow wander give the beating.
     let mut rng = Rng::new(42);
-    let mut oscs: Vec<Oscillator> =
+    let oscs: Vec<Oscillator> =
         (0..3).map(|i| Oscillator::new(FS, Unit::drawn(&mut rng, 1.0), Settings::default(), 10 + i)).collect();
+    let mut board = Board::new(FS, oscs, Supply::default());
     let detune = [0.0, 0.004, -0.003]; // a few cents on the panel, as a player sets it
     let mut out = Vec::new();
     let mut dc = DcBlock { x: 0.0, y: 0.0 };
+    let mut y = [[0.0; 3]; 3];
     for (n, hz) in [55.0, 82.41, 110.0, 164.81].iter().enumerate() {
         let len = (FS * 3.0) as usize;
         for i in 0..len {
-            let mut sum = 0.0;
-            for (o, osc) in oscs.iter_mut().enumerate() {
-                sum += osc.tick(note(*hz) + detune[o])[0];
-            }
+            let cv = [note(*hz) + detune[0], note(*hz) + detune[1], note(*hz) + detune[2]];
+            board.tick(&cv, &mut y);
+            let sum = y[0][0] + y[1][0] + y[2][0];
             let fade = if n == 3 { ((len - i) as f64 / 4000.0).min(1.0) } else { 1.0 };
             out.push((dc.run(sum) * fade * 0.11) as f32);
         }

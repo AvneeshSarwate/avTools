@@ -179,6 +179,14 @@ pub struct Oscillator {
     current: f64,
     current_override: Option<f64>,
     fire_jitter: f64,
+    /// Shift of the firing threshold from the supply rail, volts (set by `Board`).
+    threshold_offset: f64,
+    /// Scale on the charging current from the reference line (set by `Board`).
+    current_scale: f64,
+    /// When another oscillator on the board last reset, and how strongly its
+    /// supply glitch holds this one off (1 = as measured).
+    kick_time: f64,
+    kick_scale: f64,
     /// Reset bookkeeping.
     saw_pre: f64,
     saw_end: f64,
@@ -228,6 +236,31 @@ fn lag(table: &[f64], slope: f64) -> f64 {
     (y0 + (y1 - y0) * (slope.ln() - x0) / (x1 - x0)).exp()
 }
 
+/// How much later (seconds) the trigger fires when another oscillator on
+/// the board reset `lead` seconds before it would have, for a ramp slope in
+/// V/s. Measured in ngspice at two slopes; in between, interpolated on the
+/// slope's logarithm, and held beyond them.
+fn hold_off(lead: f64, slope: f64) -> f64 {
+    use super::coupling_calib as c;
+    if lead <= 0.0 || lead >= c::DELAY_LEAD[c::DELAY_LEAD.len() - 1] {
+        return 0.0;
+    }
+    let slow = lookup_from_zero(&c::DELAY_LEAD, &c::DELAY_SLOW, lead);
+    let fast = lookup_from_zero(&c::DELAY_LEAD, &c::DELAY_FAST, lead);
+    let u = ((slope / c::DELAY_SLOPE[0]).ln() / (c::DELAY_SLOPE[1] / c::DELAY_SLOPE[0]).ln()).clamp(0.0, 1.0);
+    // The table's last entry is the settled shift of the rail, which the
+    // board applies itself once the hold-off window has passed.
+    slow + (fast - slow) * u
+}
+
+/// Like `lookup`, but running linearly up from zero before the first entry.
+fn lookup_from_zero(xs: &[f64], ys: &[f64], x: f64) -> f64 {
+    if x < xs[0] {
+        return ys[0] * x / xs[0];
+    }
+    lookup(xs, ys, x)
+}
+
 impl Oscillator {
     pub fn new(sample_rate: f64, unit: Unit, settings: Settings, seed: u64) -> Self {
         let mut rng = Rng::new(seed);
@@ -272,6 +305,10 @@ impl Oscillator {
             current: 1e-6,
             current_override: None,
             fire_jitter: 0.0,
+            threshold_offset: 0.0,
+            current_scale: 1.0,
+            kick_time: f64::NEG_INFINITY,
+            kick_scale: 0.0,
             saw_pre: 0.0,
             saw_end: 0.0,
             tri_pre: 0.0,
@@ -554,22 +591,50 @@ impl Oscillator {
         self.fire_jitter = if s.threshold_noise > 0.0 { s.threshold_noise * self.rng.normal() } else { 0.0 };
     }
 
+    /// Ramp slope in volts per second, downward.
+    fn ramp_slope(&self) -> f64 {
+        (self.current - calib::I_LEAK) / self.d.capacitance
+    }
+
+    /// When the Schmitt trigger will next fire if nothing changes, and the
+    /// ramp voltage it fires at. `None` during a reset or without current.
+    fn next_fire(&self) -> Option<(f64, f64)> {
+        if self.phase != Phase::Ramp {
+            return None;
+        }
+        let per_second = self.ramp_slope();
+        if per_second <= 0.0 {
+            return None;
+        }
+        let slope = per_second / self.sample_rate;
+        let v_fire = self.d.fire - lag(&calib::LAG_VOLTS, per_second) + self.fire_jitter + self.threshold_offset;
+        let mut t_fire = self.t + ((self.v - v_fire) / slope).max(0.0);
+        // Another oscillator's reset shortly before holds this one off.
+        if self.kick_scale > 0.0 && t_fire > self.kick_time {
+            let lead = (t_fire - self.kick_time) / self.sample_rate;
+            t_fire += self.kick_scale * hold_off(lead, per_second) * self.sample_rate;
+        }
+        Some((t_fire, v_fire))
+    }
+
+    /// Time of the next firing, or infinity.
+    pub(super) fn next_fire_time(&self) -> f64 {
+        self.next_fire().map_or(f64::INFINITY, |f| f.0)
+    }
+
     /// Advances the circuit to time `t_end` (in samples).
-    fn advance(&mut self, t_end: f64) {
+    pub(super) fn advance(&mut self, t_end: f64) {
         loop {
             match self.phase {
                 Phase::Ramp => {
-                    let per_second = (self.current - calib::I_LEAK) / self.d.capacitance;
-                    if per_second <= 0.0 {
+                    let Some((t_fire, v_fire)) = self.next_fire() else {
                         // No charging current: the ramp holds.
                         let v = self.v;
                         self.draw_ramp(t_end, v);
                         self.t = t_end;
                         return;
-                    }
-                    let slope = per_second / self.sample_rate; // volts per sample, downward
-                    let v_fire = self.d.fire - lag(&calib::LAG_VOLTS, per_second) + self.fire_jitter;
-                    let t_fire = self.t + ((self.v - v_fire) / slope).max(0.0);
+                    };
+                    let slope = self.ramp_slope() / self.sample_rate; // volts per sample, downward
                     if t_fire > t_end {
                         let v1 = self.v - slope * (t_end - self.t);
                         self.draw_ramp(t_end, v1);
@@ -577,7 +642,9 @@ impl Oscillator {
                         self.v = v1;
                         return;
                     }
-                    let v1 = self.v.min(v_fire);
+                    // A held-off trigger lets the ramp run past its usual level.
+                    let _ = v_fire;
+                    let v1 = self.v - slope * (t_fire - self.t);
                     if t_fire > self.t {
                         self.draw_ramp(t_fire, v1);
                     }
@@ -602,25 +669,83 @@ impl Oscillator {
         }
     }
 
-    /// Advances one sample with control voltage `cv` and returns the
-    /// sawtooth, triangle and rectangle outputs in volts, as they appear at
-    /// the board's outputs unloaded. They come `latency()` samples late.
-    pub fn tick(&mut self, cv: f64) -> [f64; 3] {
+    /// First half of a sample: slow updates and the charging current.
+    pub(super) fn begin_sample(&mut self, cv: f64) {
         if self.control_countdown == 0 {
             self.control_countdown = CONTROL_INTERVAL;
             self.control_tick();
         }
         self.control_countdown -= 1;
         self.current = match self.current_override {
+            // A forced current stands for an ideal source: the supply does not reach it.
             Some(i) => i,
-            None => self.converter(cv + self.wander_cv, self.current),
+            None => self.converter(cv + self.wander_cv, self.current / self.current_scale) * self.current_scale,
         };
         self.n += 1;
-        self.advance(self.n as f64);
+    }
+
+    /// Second half: the outputs, once the circuit has been advanced to the
+    /// end of the sample.
+    pub(super) fn end_sample(&mut self) -> [f64; 3] {
         if self.n as usize > LATENCY {
             [self.saw.pop(), self.tri.pop(), self.rect.pop()]
         } else {
             [self.saw.value_at_start(), self.tri.value_at_start(), self.rect.value_at_start()]
         }
+    }
+
+    pub(super) fn sample_end_time(&self) -> f64 {
+        self.n as f64
+    }
+
+    /// Advances one sample with control voltage `cv` and returns the
+    /// sawtooth, triangle and rectangle outputs in volts, as they appear at
+    /// the board's outputs unloaded. They come `latency()` samples late.
+    pub fn tick(&mut self, cv: f64) -> [f64; 3] {
+        self.begin_sample(cv);
+        self.advance(self.n as f64);
+        self.end_sample()
+    }
+
+    // What the board needs to know to couple oscillators through the supply.
+
+    /// Current returned to the -10 V rail at time `t` (now or shortly
+    /// ahead), amperes. For a short while after a reset the pre-reset value
+    /// is reported: the fast part of that change is what `hold_off` accounts
+    /// for.
+    pub(super) fn rail_current(&self, t: f64) -> f64 {
+        use super::coupling_calib as c;
+        let window = c::DELAY_LEAD[c::DELAY_LEAD.len() - 1] * self.sample_rate;
+        let just_reset = self.cycles > 0 && t - self.last_fire < window;
+        let saw = if just_reset {
+            self.saw_pre
+        } else if self.phase == Phase::Ramp {
+            self.saw_of(self.v - self.ramp_slope().max(0.0) / self.sample_rate * (t - self.t))
+        } else {
+            self.saw_end
+        };
+        let rect_low = if just_reset { true } else { !self.rect_high };
+        c::RAIL_I0 + c::RAIL_PER_VOLT * saw + if rect_low { c::RAIL_RECT_LOW } else { 0.0 }
+    }
+
+    /// Volts of firing threshold per volt on the -10 V rail: the sawtooth
+    /// amplifier's offset network against the Schmitt trigger's output level.
+    pub(super) fn rail_sensitivity(&self) -> f64 {
+        let u = &self.unit;
+        (u.r24 / u.r25 - (u.r30 / u.r17) * (56.0 / 1056.0)) / self.d.gain
+    }
+
+    pub(super) fn set_supply(&mut self, threshold_offset: f64, current_scale: f64, kick_scale: f64) {
+        self.threshold_offset = threshold_offset;
+        self.current_scale = current_scale;
+        self.kick_scale = kick_scale;
+    }
+
+    pub(super) fn kick(&mut self, t: f64) {
+        self.kick_time = t;
+    }
+
+    pub(super) fn fired_at(&self, t: f64) -> bool {
+        self.cycles > 0 && self.last_fire == t
     }
 }
