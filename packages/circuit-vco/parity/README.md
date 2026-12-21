@@ -1,10 +1,23 @@
-# Parity check: `filter::OtaCascade` against the KR-106's Juno filter
+# Parity checks against the KR-106's Juno filter
+
+Two checks, both against the Ultramaster KR-106's `KR106VCF.h` built from
+source:
+
+- `kr106_port_check.py`: `filter::JunoVcf`, the Rust port of that file,
+  gives the same output as the original, sample for sample. Last run: no
+  difference at all in 24 cases (sawtooth, noise, a loud sawtooth and
+  silence, at six settings including swept cutoffs and self-oscillation).
+- `kr106_parity.py`: how `filter::OtaCascade`, which follows no one
+  instrument, differs from it. The rest of this page.
+
+## `filter::OtaCascade` against the KR-106's Juno filter
 
 `OtaCascade` was written from the circuit's equations, without following
 any instrument's measurements. The Ultramaster KR-106 (GPL-3.0) has a Juno
 filter fitted to a Juno-6 and Juno-106. This folder sets the two side by
-side. The KR-106's code is not here and none of it is in this package:
-`kr106_harness.cpp` is ours and only calls it. Fetch the header yourself.
+side. The KR-106's C++ is not in this folder: `kr106_harness.cpp` is ours
+and only calls it. Fetch the header yourself. (Its Rust port is in the
+package, as `src/filter/juno.rs`, under the GPL.)
 
 ```bash
 curl -LO https://raw.githubusercontent.com/kayrockscreenprinting/ultramaster_kr106/main/Source/DSP/KR106VCF.h
@@ -20,6 +33,10 @@ cargo build --release --example filter_probe
 
 ```bash
 python3 kr106_parity.py ./kr106_harness ../target/release/examples/filter_probe
+```
+
+```bash
+python3 kr106_port_check.py ./kr106_harness ../target/release/examples/filter_probe
 ```
 
 `KR106VCF.h` is the KR-106's readable reference filter; the plugin itself

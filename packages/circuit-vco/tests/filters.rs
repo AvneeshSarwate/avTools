@@ -74,6 +74,11 @@ fn resonance_is_in_tune() {
     // Just short of oscillating and barely excited, so the filter is in
     // its linear range: where it rings against where it was asked to.
     for (name, mut f) in filter::all(FS) {
+        if name == "juno" {
+            // Its resonance follows the Juno's slider: at 0.99 it is
+            // already oscillating. Its tuning shows in `self_oscillation`.
+            continue;
+        }
         let mut line = format!("{name:14}");
         let mut worst: f64 = 0.0;
         for hz in [110.0, 440.0, 1760.0, 7040.0] {
@@ -106,8 +111,10 @@ fn self_oscillation() {
             f.set(hz, 1.05, 1.0);
             match ring_hz(f.as_mut(), 0.5, 1.0, 1.5) {
                 Some((rate, peak)) if peak > 1e-3 => {
-                    line += &format!("  {hz:5.0} Hz: {:+6.1} cents, peak {peak:.2}", common::cents(rate / hz));
+                    let cents = common::cents(rate / hz);
+                    line += &format!("  {hz:5.0} Hz: {cents:+6.1} cents, peak {peak:.2}");
                     assert!(peak < 4.0, "{name} at {hz} Hz: peak {peak}");
+                    assert!(cents.abs() < 40.0, "{name} at {hz} Hz: {cents} cents");
                 }
                 _ => line += &format!("  {hz:5.0} Hz: does not oscillate"),
             }

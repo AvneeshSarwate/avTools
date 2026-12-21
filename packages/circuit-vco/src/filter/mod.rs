@@ -7,6 +7,8 @@
 //! * `OtaCascade`: four OTA stages as in the Juno, with the Xpander's pole
 //!   mixing for band-pass, high-pass and notch.
 //! * `StateVariable`: a two-integrator loop as in the Oberheim SEM.
+//! * `JunoVcf`: the Juno's filter as the KR-106 models it, fitted to the
+//!   hardware. A port of GPL-3 code, behind the `gpl` feature.
 //!
 //! Unlike the oscillators in this crate, these are established algorithms
 //! ported or written from published descriptions, not circuits solved and
@@ -21,6 +23,8 @@
 //! times the sample rate.
 
 pub mod diode;
+#[cfg(feature = "gpl")]
+pub mod juno;
 pub mod korg35;
 pub mod ladder;
 pub mod ota;
@@ -28,6 +32,8 @@ pub mod oversample;
 pub mod svf;
 
 pub use diode::DiodeLadder;
+#[cfg(feature = "gpl")]
+pub use juno::JunoVcf;
 pub use korg35::Korg35;
 pub use ladder::Ladder;
 pub use ota::OtaCascade;
@@ -69,11 +75,15 @@ pub(crate) fn tanh_ratio(x: f64) -> f64 {
 
 /// Every filter, oversampled, with its name.
 pub fn all(sample_rate: f64) -> Vec<(&'static str, Box<dyn Filter>)> {
-    vec![
+    #[allow(unused_mut)]
+    let mut filters: Vec<(&'static str, Box<dyn Filter>)> = vec![
         ("ladder", Box::new(Oversampled::<Ladder>::new(sample_rate))),
         ("diode ladder", Box::new(Oversampled::<DiodeLadder>::new(sample_rate))),
         ("korg 35", Box::new(Oversampled::<Korg35>::new(sample_rate))),
         ("ota cascade", Box::new(Oversampled::<OtaCascade>::new(sample_rate))),
         ("state variable", Box::new(Oversampled::<StateVariable>::new(sample_rate))),
-    ]
+    ];
+    #[cfg(feature = "gpl")]
+    filters.push(("juno", Box::new(JunoVcf::new(sample_rate, 4))));
+    filters
 }

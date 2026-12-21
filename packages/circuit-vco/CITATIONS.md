@@ -95,12 +95,15 @@ Ours: the ladder's tuning, the Korg 35's saturation, both nonlinearities of
 the state-variable filter, all of `OtaCascade` (including how hard its
 stages are driven and its bass make-up, which follow no one instrument),
 the half-band filters in `filter::oversample`, and every level scaling.
-The Ultramaster KR-106's Juno filter (GPL-3) was considered and not used.
-When `OtaCascade` was written, only a header comment in it describing the
-hardware's resonance amplifier had been read. Afterwards the whole file was
-read and built, unmodified and outside this package, to compare the two
-(`parity/`); nothing was taken from it and `OtaCascade` was not changed in
-the light of it.
+`OtaCascade` owes nothing to the Ultramaster KR-106: when it was written,
+only a header comment in the KR-106's filter describing the hardware's
+resonance amplifier had been read. The KR-106's filter was read in full
+afterwards, first to compare the two (`parity/`) and then to port it as
+`JunoVcf`, below.
+
+| Source | What was taken | How it was read |
+|---|---|---|
+| Ultramaster KR-106, `Source/DSP/KR106VCF.h`, GNU GPL version 3. https://github.com/kayrockscreenprinting/ultramaster_kr106 | `filter::JunoVcf`: the whole model, ported line for line, with its authors' fits to a Juno-6 and Juno-106 and its half-band resamplers (after Laurent de Soras's HIIR). That file is under the GPL. | Code read directly; checked bit for bit against the original built from source |
 
 ## Sync
 

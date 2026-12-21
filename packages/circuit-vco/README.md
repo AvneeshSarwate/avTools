@@ -14,9 +14,12 @@ them. Rust, no dependencies, native only for now.
   North Coast Synthesis MSK 013; it can feed the wavefolder in place of the
   ideal sine.
 
-- `filter`: five filters (transistor ladder, TB-303 diode ladder, Korg 35,
-  OTA cascade, state-variable). These are ported or written from published
-  algorithms, not circuits checked against ngspice; see "Filters" below.
+- `filter`: six filters (transistor ladder, TB-303 diode ladder, Korg 35,
+  OTA cascade, state-variable, and the Juno's). These are ported or written
+  from published algorithms, not circuits checked against ngspice; see
+  "Filters" below.
+
+Most of this is MIT; two parts are GPL-3. See "Licence" at the end.
 
 Every model implements `source::Source` (pitch in octaves from middle C in,
 named outputs in volts out), so any of them can sit in the same voice. The
@@ -371,6 +374,7 @@ let y = f.tick(saw_volts / 4.0);
 | `Korg35` | 12 dB low-pass, 6 dB high-pass | Clipping inside the loop: resonance screams, then distorts | Pirkle's model after Eric Tarr's Faust version (MIT-style); saturation ours |
 | `OtaCascade` | 24, 18, 12 dB low-pass; 12, 24 dB band-pass and high-pass; notch | Clean until pushed; oscillates in tune | Written here from the circuit's equations |
 | `StateVariable` | 12 and 24 dB low-pass, band-pass, high-pass, notch | Gentle; colours mostly around its resonance | Cytomic's trapezoidal SVF; nonlinearities ours |
+| `JunoVcf` | 24 dB low-pass | The Juno-6's filter, fitted to the hardware: exponential resonance slider, bass that drops with resonance, a loud self-oscillation with a little third harmonic | Port of the Ultramaster KR-106's filter (**GPL-3**), behind the `gpl` feature |
 
 They are nonlinear, so `Oversampled` runs them at twice the sample rate
 (four times for the two ladders) between half-band filters. That costs 23
@@ -410,12 +414,19 @@ Things to know:
   feedback.
 - In the state-variable low-pass, `drive` does little below the cutoff:
   the saturating input is small there, as in the circuit it is drawn from.
-- `OtaCascade` follows no one instrument. How it compares with a filter
-  fitted to a real Juno (the KR-106's) is in [parity/README.md](parity/README.md).
+- `OtaCascade` follows no one instrument; `JunoVcf` is the one fitted to
+  a real Juno. How the two compare is in [parity/README.md](parity/README.md).
+- `JunoVcf` gives the same output as the KR-106's C++ to the last bit in
+  24 test cases (`parity/kr106_port_check.py`). It oversamples by itself
+  (four times, with short recursive half-band filters, so it adds almost
+  no delay), its `resonance` is the Juno's slider (oscillating from about
+  0.9), and it adds a little noise when quiet so that it can start to
+  oscillate, about 70 dB below nominal level (`thermal_noise` turns it
+  off).
 - A formant response is two or three `StateVariable` band-passes in
   parallel; it is left to whatever uses these.
 
-Cost at 48 kHz, oversampling included: 0.8 to 1.6 % of one core each, 3.4 %
+Cost at 48 kHz, oversampling included: 0.8 to 2.2 % of one core each, 3.4 %
 for the ladder (`cargo run --release --example bench`). Licence notices for the three ports are in
 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
@@ -442,6 +453,19 @@ cd spice/buchla259 && python3 reference.py
 ```bash
 cd spice/msk013 && python3 calibrate.py && python3 sync.py
 ```
+
+## Licence
+
+MIT, except two parts that derive from GPL-3 work. Before releasing this,
+either the whole package goes under GPL-3 or these come out.
+
+| Part | Why | Taking it out |
+|---|---|---|
+| `src/filter/juno.rs` | A port of the KR-106's filter, GPL-3 | Build with `--no-default-features` (it is behind the `gpl` feature), or delete the file and its lines in `src/filter/mod.rs` |
+| `spice/msk013/` netlists, and arguably `src/msk013/` | Transcriptions of the MSK 013's GPL-3 design files; the Rust model was written from the circuit and calibrated by simulating those netlists (see the MSK 013 section) | Delete both folders, the `msk013` line in `src/lib.rs`, and the tests and example sections that use them; nothing else depends on them |
+
+Notices for the permissively licensed ports are in
+[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
 ## Sources
 

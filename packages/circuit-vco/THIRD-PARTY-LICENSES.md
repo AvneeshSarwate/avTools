@@ -88,3 +88,12 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## `src/filter/juno.rs` (GPL-3)
+
+Ported from `Source/DSP/KR106VCF.h` in the Ultramaster KR-106
+(https://github.com/kayrockscreenprinting/ultramaster_kr106), which is
+licensed under the GNU General Public License, version 3. This file is a
+derived work and is under that licence, unlike the rest of the filters. The
+licence's text is in `spice/msk013/COPYING`. The file is compiled only with
+the crate's `gpl` feature.

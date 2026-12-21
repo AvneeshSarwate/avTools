@@ -2,9 +2,16 @@
 name = "circuit_vco"
 version = "0.1.0"
 edition = "2021"
-license = "MIT"
+# MIT, except the parts listed under "Licence" in the README, which are
+# GPL-3.0: among them src/filter/juno.rs, built only with the `gpl` feature.
+license = "MIT AND GPL-3.0-only"
 description = "Circuit-level saw-core VCO model with event-driven simulation and band-limited rendering"
 publish = false
+
+[features]
+default = ["gpl"]
+# Includes the code ported from GPL-3.0 sources (the Juno filter).
+gpl = []
 
 [lib]
 crate-type = ["cdylib", "rlib"]
