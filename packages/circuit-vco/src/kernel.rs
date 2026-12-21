@@ -126,6 +126,12 @@ impl Kernel {
     }
 }
 
+/// The one set of tables every channel shares, built on first use.
+pub fn shared() -> &'static Kernel {
+    static KERNEL: std::sync::OnceLock<Kernel> = std::sync::OnceLock::new();
+    KERNEL.get_or_init(Kernel::new)
+}
+
 impl Default for Kernel {
     fn default() -> Self {
         Self::new()

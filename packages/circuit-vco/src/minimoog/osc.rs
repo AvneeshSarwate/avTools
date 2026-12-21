@@ -1,0 +1,626 @@
+//! The oscillator: exponential converter, sawtooth core and waveshapers,
+//! simulated as events in continuous time and rendered band-limited.
+//!
+//! Between resets the timing capacitor's voltage is a straight line, so the
+//! core is advanced exactly from event to event: a triangle breakpoint, the
+//! rectangle comparator's threshold, the Schmitt trigger firing. A reset
+//! replays what the transistor-level circuit does over the next 1.3 us
+//! (calibrated from ngspice), then the ramp runs free again. Nothing here is
+//! tied to the sample grid; the three outputs are drawn as straight segments
+//! at their true times and `render::Channel` turns them into samples.
+
+use super::calib;
+use super::triangle::{Curve, Shaper};
+use super::unit::Unit;
+use crate::expo::{pair_current, thermal_voltage};
+use crate::kernel::{self, Kernel};
+use crate::noise::{Flicker, Rng};
+use crate::render::{Channel, LATENCY};
+
+/// Samples between updates of temperature, drift and derived constants.
+const CONTROL_INTERVAL: u32 = 64;
+
+/// Settings that are not part of the circuit itself.
+#[derive(Clone, Debug)]
+pub struct Settings {
+    /// Rectangle width bias in volts: 0 is the panel's square (48.6 % high),
+    /// -1.5 the wide rectangle, -2.5 the narrow one.
+    pub width_bias: f64,
+    /// Temperature of the room, Celsius.
+    pub ambient: f64,
+    /// How far above the room the board settles once warm, kelvin.
+    pub warm_rise: f64,
+    /// Time constant of the warm-up, seconds.
+    pub warm_time: f64,
+    /// Seconds since power-on at the start. Large means already warm.
+    pub powered_for: f64,
+    /// Slow random wander of the board temperature, kelvin RMS per decade
+    /// of rate. 0 turns it off.
+    pub temperature_wander: f64,
+    /// Slow noise at the control-voltage summer, in cents RMS per decade of
+    /// rate (0.001 to 100 Hz). 0 turns it off.
+    pub pitch_wander_cents: f64,
+    /// Noise on the Schmitt trigger's threshold, volts RMS, drawn afresh
+    /// every cycle. 0 turns it off.
+    pub threshold_noise: f64,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            width_bias: 0.0,
+            ambient: 22.0,
+            warm_rise: 12.0,
+            warm_time: 600.0,
+            powered_for: 1e9,
+            temperature_wander: 0.05,
+            pitch_wander_cents: 0.25,
+            threshold_noise: 20e-6,
+        }
+    }
+}
+
+impl Settings {
+    /// No drift, no noise, board held at 25 C: for measurements.
+    pub fn ideal() -> Self {
+        Settings {
+            width_bias: 0.0,
+            ambient: 25.0,
+            warm_rise: 0.0,
+            warm_time: 600.0,
+            powered_for: 1e9,
+            temperature_wander: 0.0,
+            pitch_wander_cents: 0.0,
+            threshold_noise: 0.0,
+        }
+    }
+}
+
+/// Replays a calibrated transient on one channel.
+#[derive(Default)]
+struct Player {
+    active: bool,
+    t0: f64,
+    next: usize,
+}
+
+impl Player {
+    fn start(&mut self, t0: f64) {
+        self.active = true;
+        self.t0 = t0;
+        self.next = 0;
+    }
+
+    /// Draws the transient up to time `t`. `time(i)` is knot `i`'s time in
+    /// microseconds from the start, `scale` is samples per microsecond,
+    /// `value(i)` the level at knot `i`, `count` the number of knots.
+    fn play_to(
+        &mut self,
+        ch: &mut Channel,
+        kernel: &Kernel,
+        t: f64,
+        scale: f64,
+        count: usize,
+        time: impl Fn(usize) -> f64,
+        value: impl Fn(usize) -> f64,
+    ) {
+        while self.next < count {
+            let tk = self.t0 + time(self.next) * scale;
+            if tk > t {
+                break;
+            }
+            ch.line_to(kernel, tk.max(ch.time()), value(self.next));
+            self.next += 1;
+        }
+        if self.next == count {
+            self.active = false;
+        } else if t > ch.time() {
+            // Part of the way to the next knot.
+            let tk = self.t0 + time(self.next) * scale;
+            let (ta, ya) = (ch.time(), ch.value());
+            let y = ya + (value(self.next) - ya) * (t - ta) / (tk - ta);
+            ch.line_to(kernel, t, y);
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Phase {
+    Ramp,
+    /// Resetting since `t0`.
+    Reset { t0: f64 },
+}
+
+/// Values the circuit settles to at the present temperature.
+struct Derived {
+    gain: f64,
+    offset: f64,
+    capacitance: f64,
+    fire: f64,
+    rect_fall: f64,
+    saw_ratio: f64,
+    /// Control voltage to base voltage, volts per volt.
+    summer_gain: f64,
+    vt: f64,
+}
+
+pub struct Oscillator {
+    pub unit: Unit,
+    pub settings: Settings,
+    sample_rate: f64,
+    /// Samples per microsecond.
+    us: f64,
+    rng: Rng,
+
+    // Tuning trims, set by `tune`.
+    /// Added to the control voltage (the RANGE trimmer and octave switch).
+    pub cv_offset: f64,
+    /// SCALE trimmer: fraction of the summer's output that reaches the pair.
+    pub scale_trim: f64,
+
+    // Thermal and noise state.
+    board_temp: f64,
+    r20_temp: f64,
+    seconds: f64,
+    temp_wander: Flicker,
+    pitch_wander: Flicker,
+    wander_cv: f64,
+    control_countdown: u32,
+    curve_temp: f64,
+    d: Derived,
+    shaper: Shaper,
+    curve: Curve,
+
+    // Core state. Time is in samples since the start.
+    n: u64,
+    t: f64,
+    v: f64,
+    phase: Phase,
+    current: f64,
+    current_override: Option<f64>,
+    fire_jitter: f64,
+    /// Reset bookkeeping.
+    saw_pre: f64,
+    saw_end: f64,
+    tri_pre: f64,
+    tri_end: f64,
+    v_end: f64,
+    cycles: u64,
+    last_fire: f64,
+    first_fire: f64,
+
+    saw: Channel,
+    tri: Channel,
+    rect: Channel,
+    saw_player: Player,
+    tri_player: Player,
+    tri_index: usize,
+    rect_player: Player,
+    rect_rising: bool,
+    rect_high: bool,
+    rect_from: f64,
+    rect_fall_pre: f64,
+    rect_fall_post: f64,
+}
+
+fn lookup(xs: &[f64], ys: &[f64], x: f64) -> f64 {
+    if x <= xs[0] {
+        return ys[0];
+    }
+    let n = xs.len();
+    if x >= xs[n - 1] {
+        return ys[n - 1];
+    }
+    let i = xs.partition_point(|&v| v <= x);
+    ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1])
+}
+
+/// Power-law interpolation of a lag table against the ramp's slope.
+fn lag(table: &[f64], slope: f64) -> f64 {
+    let xs = &calib::LAG_SLOPE;
+    let n = xs.len();
+    if slope <= 0.0 {
+        return 0.0;
+    }
+    let i = xs.partition_point(|&v| v <= slope).clamp(1, n - 1);
+    let (x0, x1) = (xs[i - 1].ln(), xs[i].ln());
+    let (y0, y1) = (table[i - 1].ln(), table[i].ln());
+    (y0 + (y1 - y0) * (slope.ln() - x0) / (x1 - x0)).exp()
+}
+
+impl Oscillator {
+    pub fn new(sample_rate: f64, unit: Unit, settings: Settings, seed: u64) -> Self {
+        let mut rng = Rng::new(seed);
+        let control_rate = sample_rate / CONTROL_INTERVAL as f64;
+        let mut temp_wander = Flicker::new(control_rate);
+        let mut pitch_wander = Flicker::new(control_rate);
+        temp_wander.randomize(&mut rng);
+        pitch_wander.randomize(&mut rng);
+        let shaper = Shaper::new(&unit);
+        let mut osc = Oscillator {
+            unit,
+            settings,
+            sample_rate,
+            us: sample_rate * 1e-6,
+            rng,
+            cv_offset: 0.0,
+            scale_trim: 0.93,
+            board_temp: 25.0,
+            r20_temp: 25.0,
+            seconds: 0.0,
+            temp_wander,
+            pitch_wander,
+            wander_cv: 0.0,
+            control_countdown: 0,
+            curve_temp: f64::NAN,
+            d: Derived {
+                gain: 2.0,
+                offset: 0.0,
+                capacitance: 1e-8,
+                fire: -4.0,
+                rect_fall: 0.0,
+                saw_ratio: 0.5,
+                summer_gain: 0.018,
+                vt: 0.0257,
+            },
+            shaper,
+            curve: Curve::default(),
+            n: 0,
+            t: 0.0,
+            v: 0.0,
+            phase: Phase::Ramp,
+            current: 1e-6,
+            current_override: None,
+            fire_jitter: 0.0,
+            saw_pre: 0.0,
+            saw_end: 0.0,
+            tri_pre: 0.0,
+            tri_end: 0.0,
+            v_end: 0.0,
+            cycles: 0,
+            last_fire: 0.0,
+            first_fire: 0.0,
+            saw: Channel::new(0.0),
+            tri: Channel::new(0.0),
+            rect: Channel::new(calib::RECT_HI),
+            saw_player: Player::default(),
+            tri_player: Player::default(),
+            tri_index: 0,
+            rect_player: Player::default(),
+            rect_rising: false,
+            rect_high: true,
+            rect_from: calib::RECT_HI,
+            rect_fall_pre: 1.0,
+            rect_fall_post: 1.0,
+        };
+        osc.seconds = osc.settings.powered_for;
+        osc.board_temp = osc.target_temperature();
+        osc.r20_temp = osc.board_temp;
+        osc.update_derived();
+        osc.v = calib::END_VOLTS[0];
+        let saw0 = osc.d.gain * osc.v + osc.d.offset;
+        osc.saw = Channel::new(osc.d.saw_ratio * saw0);
+        osc.tri = Channel::new(osc.curve.eval(saw0));
+        osc.tri_index = osc.curve.below(saw0);
+        osc.tune(261.6256);
+        osc
+    }
+
+    fn target_temperature(&self) -> f64 {
+        let s = &self.settings;
+        s.ambient + s.warm_rise * (1.0 - (-self.seconds / s.warm_time).exp())
+    }
+
+    fn update_derived(&mut self) {
+        let u = &self.unit;
+        let (gain, offset) = u.amp();
+        let r20 = u.r20 * (1.0 + u.r20_tempco * (self.r20_temp - 25.0));
+        self.d = Derived {
+            gain,
+            offset,
+            capacitance: u.capacitance(self.board_temp),
+            fire: u.fire_voltage(self.board_temp),
+            rect_fall: u.rect_fall_level(self.board_temp, self.settings.width_bias),
+            saw_ratio: u.saw_out_ratio(),
+            summer_gain: r20 / u.r27 * self.scale_trim,
+            vt: thermal_voltage(self.board_temp + 273.15),
+        };
+        if !(self.board_temp - self.curve_temp).abs().lt(&0.1) {
+            self.curve = self.shaper.curve(self.board_temp, 1.5e-3);
+            self.curve_temp = self.board_temp;
+            let saw = self.d.gain * self.v + self.d.offset;
+            self.tri_index = self.curve.below(saw);
+        }
+    }
+
+    fn control_tick(&mut self) {
+        let dt = CONTROL_INTERVAL as f64 / self.sample_rate;
+        self.seconds += dt;
+        let s = &self.settings;
+        let wander = if s.temperature_wander > 0.0 { s.temperature_wander * self.temp_wander.step(&mut self.rng) } else { 0.0 };
+        self.board_temp = self.target_temperature() + wander;
+        // The tempco resistor follows the board with a lag of its own.
+        self.r20_temp += (self.board_temp - self.r20_temp) * (1.0 - (-dt / 45.0).exp());
+        self.wander_cv = if s.pitch_wander_cents > 0.0 {
+            s.pitch_wander_cents / 1200.0 * self.pitch_wander.step(&mut self.rng)
+        } else {
+            0.0
+        };
+        self.update_derived();
+    }
+
+    /// Charging current for a control voltage (1 V per octave; 0 V is the
+    /// tuned reference pitch), solving the high-frequency compensation loop
+    /// from the starting guess `i`.
+    fn converter(&self, cv: f64, mut i: f64) -> f64 {
+        let u = &self.unit;
+        // R42 feeds the tail current (reference plus output) back as control
+        // voltage: R79 * R27 / R42 volts per ampere.
+        let hf = u.r79 * u.r27 / u.r42;
+        for _ in 0..3 {
+            let cv_eff = cv + self.cv_offset + hf * (u.i_ref + i);
+            i = pair_current(self.d.summer_gain * cv_eff, u.i_ref, self.d.vt, u.r_e);
+        }
+        i
+    }
+
+    /// Frequency the core settles to for a constant charging current.
+    pub fn frequency_for_current(&self, i: f64) -> f64 {
+        let slope = (i - calib::I_LEAK) / self.d.capacitance;
+        let v_lo = self.d.fire - lag(&calib::LAG_VOLTS, slope);
+        let v_end = lookup(&calib::END_CURRENT, &calib::END_VOLTS, i);
+        1.0 / ((v_end - v_lo) / slope + calib::RESET_END_US * 1e-6)
+    }
+
+    /// Frequency the oscillator settles to for a constant control voltage.
+    pub fn frequency_for_cv(&self, cv: f64) -> f64 {
+        let mut i = self.unit.i_ref * 0.1;
+        for _ in 0..20 {
+            i = self.converter(cv, i);
+        }
+        self.frequency_for_current(i)
+    }
+
+    /// Sets the trimmers the way a technician does: RANGE so that 0 V gives
+    /// `reference_hz`, SCALE so that the octaves either side of it are two
+    /// octaves apart.
+    pub fn tune(&mut self, reference_hz: f64) {
+        for _ in 0..6 {
+            let octaves = (self.frequency_for_cv(1.0) / self.frequency_for_cv(-1.0)).log2();
+            self.scale_trim *= 2.0 / octaves;
+            self.update_derived();
+            self.cv_offset -= (self.frequency_for_cv(0.0) / reference_hz).log2();
+        }
+    }
+
+    /// Drives the core with a fixed charging current instead of the
+    /// converter (for measurements against the circuit simulation).
+    pub fn set_current(&mut self, amperes: Option<f64>) {
+        self.current_override = amperes;
+    }
+
+    pub fn board_temperature(&self) -> f64 {
+        self.board_temp
+    }
+
+    /// Completed cycles, and the time in samples of the first and the latest
+    /// firing of the Schmitt trigger.
+    pub fn cycle_times(&self) -> (u64, f64, f64) {
+        (self.cycles, self.first_fire, self.last_fire)
+    }
+
+    pub fn latency(&self) -> usize {
+        LATENCY
+    }
+
+    fn saw_of(&self, v: f64) -> f64 {
+        self.d.gain * v + self.d.offset
+    }
+
+    /// Draws the three outputs along a free-running piece of the ramp, from
+    /// the present state to voltage `v1` at time `t1`.
+    fn draw_ramp(&mut self, t1: f64, v1: f64) {
+        let k = kernel::shared();
+        let (t0, s0) = (self.t, self.saw_of(self.v));
+        let s1 = self.saw_of(v1);
+        self.saw.line_to(k, t1, self.d.saw_ratio * s1);
+
+        // Triangle: a knot at every breakpoint of its transfer curve.
+        if s1 < s0 {
+            while self.tri_index < self.curve.saw.len() && self.curve.saw[self.tri_index] >= s1 {
+                let sb = self.curve.saw[self.tri_index];
+                let tb = t0 + (s0 - sb) / (s0 - s1) * (t1 - t0);
+                self.tri.line_to(k, tb.max(self.tri.time()), self.curve.tri[self.tri_index]);
+                self.tri_index += 1;
+            }
+        } else if s1 > s0 {
+            self.tri_index = self.curve.below(s1);
+        }
+        let tri1 = self.curve.eval_at(s1, self.tri_index);
+        self.tri.line_to(k, t1, tri1);
+
+        self.draw_rect(t0, s0, t1, s1);
+    }
+
+    /// Rectangle: its comparator switches on the sawtooth, and each edge is
+    /// a short transient of its own.
+    fn draw_rect(&mut self, t0: f64, s0: f64, t1: f64, s1: f64) {
+        if self.rect_high && !(self.rect_player.active && !self.rect_rising) && t1 > t0 {
+            // The falling edge is replayed from a little before its midpoint,
+            // so it is started that much earlier on the sawtooth.
+            let slope = (s0 - s1) / (t1 - t0); // volts per sample, falling
+            let ramp_slope = slope * self.sample_rate / self.d.gain;
+            // How long the edge takes depends on how steep the sawtooth is.
+            let steepness = (ramp_slope / calib::RECT_FALL_REF_SLOPE).max(1e-6);
+            let pre = steepness.powf(calib::RECT_FALL_PRE_EXP);
+            let post = steepness.powf(calib::RECT_FALL_POST_EXP);
+            let level = self.d.rect_fall - lag(&calib::RECT_LAG_VOLTS, ramp_slope)
+                + slope * calib::RECT_FALL_LEAD_US * pre * self.us;
+            if s1 <= level && slope > 0.0 {
+                let tx = if s0 > level { t0 + (s0 - level) / slope } else { t0 };
+                self.advance_rect(tx);
+                self.rect_from = self.rect.value();
+                self.rect_player.start(tx);
+                self.rect_fall_pre = pre;
+                self.rect_fall_post = post;
+                self.rect_rising = false;
+                self.rect_high = false;
+            }
+        }
+        self.advance_rect(t1);
+    }
+
+    fn advance_rect(&mut self, t: f64) {
+        let k = kernel::shared();
+        if t <= self.rect.time() {
+            return;
+        }
+        if self.rect_player.active {
+            let from = self.rect_from;
+            if self.rect_rising {
+                // The first knot is the reset itself; the rest come later
+                // for a narrower rectangle.
+                let shift = -calib::RECT_RISE_SHIFT_US * self.settings.width_bias;
+                self.rect_player.play_to(
+                    &mut self.rect,
+                    k,
+                    t,
+                    self.us,
+                    calib::RECT_RISE_T.len(),
+                    |i| if i == 0 { 0.0 } else { calib::RECT_RISE_T[i] + shift },
+                    |i| from + (calib::RECT_HI - from) * calib::RECT_RISE_V[i],
+                );
+            } else {
+                let (pre, post) = (self.rect_fall_pre, self.rect_fall_post);
+                let lead = calib::RECT_FALL_LEAD_US;
+                self.rect_player.play_to(
+                    &mut self.rect,
+                    k,
+                    t,
+                    self.us,
+                    calib::RECT_FALL_T.len(),
+                    |i| {
+                        let d = calib::RECT_FALL_T[i] - lead;
+                        lead * pre + d * if d < 0.0 { pre } else { post }
+                    },
+                    |i| calib::RECT_LO + (from - calib::RECT_LO) * calib::RECT_FALL_V[i],
+                );
+            }
+        }
+        if t > self.rect.time() {
+            let level = self.rect.value();
+            self.rect.line_to(k, t, level);
+        }
+    }
+
+    /// Draws the reset transients up to time `t`.
+    fn draw_reset(&mut self, t: f64) {
+        let k = kernel::shared();
+        let (pre, end, ratio) = (self.saw_pre, self.saw_end, self.d.saw_ratio);
+        self.saw_player.play_to(&mut self.saw, k, t, self.us, calib::SAW_T.len(), |i| calib::SAW_T[i], |i| {
+            ratio * (pre + calib::SAW_A[i] * (end - pre))
+        });
+        let (pre, end) = (self.tri_pre, self.tri_end);
+        self.tri_player.play_to(&mut self.tri, k, t, self.us, calib::TRI_T.len(), |i| calib::TRI_T[i], |i| {
+            pre + calib::TRI_A[i] * (end - pre) + calib::TRI_G[i]
+        });
+        self.advance_rect(t);
+    }
+
+    fn begin_reset(&mut self) {
+        let t = self.t;
+        self.cycles += 1;
+        if self.cycles == 1 {
+            self.first_fire = t;
+        }
+        self.last_fire = t;
+        self.v_end = lookup(&calib::END_CURRENT, &calib::END_VOLTS, self.current);
+        self.saw_pre = self.saw_of(self.v);
+        self.saw_end = self.saw_of(self.v_end);
+        self.tri_pre = self.tri.value();
+        self.tri_end = self.curve.eval(self.saw_end);
+        self.saw_player.start(t);
+        self.tri_player.start(t);
+        // The rectangle goes back high once the sawtooth is back up.
+        if !self.rect_high || self.rect_player.active {
+            self.advance_rect(t);
+            self.rect_from = self.rect.value();
+            self.rect_player.start(t);
+            self.rect_rising = true;
+            self.rect_high = true;
+        }
+        self.phase = Phase::Reset { t0: t };
+        let s = &self.settings;
+        self.fire_jitter = if s.threshold_noise > 0.0 { s.threshold_noise * self.rng.normal() } else { 0.0 };
+    }
+
+    /// Advances the circuit to time `t_end` (in samples).
+    fn advance(&mut self, t_end: f64) {
+        loop {
+            match self.phase {
+                Phase::Ramp => {
+                    let per_second = (self.current - calib::I_LEAK) / self.d.capacitance;
+                    if per_second <= 0.0 {
+                        // No charging current: the ramp holds.
+                        let v = self.v;
+                        self.draw_ramp(t_end, v);
+                        self.t = t_end;
+                        return;
+                    }
+                    let slope = per_second / self.sample_rate; // volts per sample, downward
+                    let v_fire = self.d.fire - lag(&calib::LAG_VOLTS, per_second) + self.fire_jitter;
+                    let t_fire = self.t + ((self.v - v_fire) / slope).max(0.0);
+                    if t_fire > t_end {
+                        let v1 = self.v - slope * (t_end - self.t);
+                        self.draw_ramp(t_end, v1);
+                        self.t = t_end;
+                        self.v = v1;
+                        return;
+                    }
+                    let v1 = self.v.min(v_fire);
+                    if t_fire > self.t {
+                        self.draw_ramp(t_fire, v1);
+                    }
+                    self.t = t_fire;
+                    self.v = v1;
+                    self.begin_reset();
+                }
+                Phase::Reset { t0 } => {
+                    let t_done = t0 + calib::RESET_END_US * self.us;
+                    if t_done > t_end {
+                        self.draw_reset(t_end);
+                        self.t = t_end;
+                        return;
+                    }
+                    self.draw_reset(t_done);
+                    self.t = t_done;
+                    self.v = self.v_end;
+                    self.phase = Phase::Ramp;
+                    self.tri_index = self.curve.below(self.saw_of(self.v));
+                }
+            }
+        }
+    }
+
+    /// Advances one sample with control voltage `cv` and returns the
+    /// sawtooth, triangle and rectangle outputs in volts, as they appear at
+    /// the board's outputs unloaded. They come `latency()` samples late.
+    pub fn tick(&mut self, cv: f64) -> [f64; 3] {
+        if self.control_countdown == 0 {
+            self.control_countdown = CONTROL_INTERVAL;
+            self.control_tick();
+        }
+        self.control_countdown -= 1;
+        self.current = match self.current_override {
+            Some(i) => i,
+            None => self.converter(cv + self.wander_cv, self.current),
+        };
+        self.n += 1;
+        self.advance(self.n as f64);
+        if self.n as usize > LATENCY {
+            [self.saw.pop(), self.tri.pop(), self.rect.pop()]
+        } else {
+            [self.saw.value_at_start(), self.tri.value_at_start(), self.rect.value_at_start()]
+        }
+    }
+}

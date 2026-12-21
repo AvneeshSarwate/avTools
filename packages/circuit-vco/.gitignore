@@ -1,1 +1,3 @@
 target/
+spice/*.txt
+spice/__pycache__/

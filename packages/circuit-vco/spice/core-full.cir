@@ -1,0 +1,29 @@
+minimoog old-board oscillator core with the x2 amplifier as drawn
+.include models.lib
+.include core-full.lib
+.options temp=25 tnom=25 reltol=1e-5 abstol=1e-13 vntol=1e-7
+.param iexpo=8.8u
+vp vp 0 10
+vn vn 0 -10
+vm4 m4 0 -3.86
+iexp ramp 0 {iexpo}
+x1 ramp saw out vp vn m4 corefull
+.ic v(ramp)=-1
+.control
+tran 2n 7.94m 7.93m
+meas tran rhi max v(ramp)
+meas tran rlo min v(ramp)
+meas tran shi max v(saw)
+meas tran slo min v(saw)
+meas tran t1 when v(out)=-3 fall=1
+meas tran t2 when v(out)=-3 rise=1
+let reset = t2 - t1
+echo "ramp $&rhi to $&rlo V; sawtooth $&shi to $&slo V; reset $&reset s"
+let t0 = t1 - 0.5u
+let t3 = t1 + 6u
+set wr_singlescale
+set wr_vecnames
+wrdata reset.txt v(ramp) v(saw) v(x1.x) v(out) v(x1.c5) v(x1.c6) v(x1.b10) v(x1.em) v(x1.c8) v(x1.fb)
+echo "T1 $&t1"
+.endc
+.end

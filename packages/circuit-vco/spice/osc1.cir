@@ -1,0 +1,15 @@
+minimoog old-board oscillator 1: core, x2 amplifier and waveshapers
+.include models.lib
+.include core-full.lib
+.include shapers.lib
+.options temp=25 tnom=25 reltol=1e-5 abstol=1e-13 vntol=1e-7
+.param iexpo=8.8u width=0
+vp vp 0 10
+vn vn 0 -10
+vm4 m4 0 -3.86
+vw width 0 {width}
+iexp ramp 0 {iexpo}
+x1 ramp saw out vp vn m4 corefull
+x2 saw width sawo tri rect vp vn shapers
+.ic v(ramp)=-1
+.end

@@ -15,6 +15,7 @@ pub const LATENCY: usize = HALF_WIDTH;
 /// collects one finished sample per unit of time with [`Channel::pop`].
 pub struct Channel {
     ring: [f64; RING],
+    initial: f64,
     /// End of the last segment.
     t: f64,
     v: f64,
@@ -32,6 +33,7 @@ impl Channel {
     pub fn new(initial: f64) -> Self {
         Channel {
             ring: [0.0; RING],
+            initial,
             t: 0.0,
             v: initial,
             slope: 0.0,
@@ -39,6 +41,11 @@ impl Channel {
             read: 0,
             slope_epsilon: 1e-9,
         }
+    }
+
+    /// Level to output before the first finished sample is available.
+    pub fn value_at_start(&self) -> f64 {
+        self.initial
     }
 
     pub fn time(&self) -> f64 {

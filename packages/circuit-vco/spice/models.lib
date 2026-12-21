@@ -1,0 +1,21 @@
+* Device cards for the Minimoog oscillator board (serial numbers below 10175).
+*
+* The bipolar cards are taken from mini-moop (https://github.com/tfraudet/mini-moop,
+* MIT, copyright 2026 Thierry Fraudet; see mini-moop-LICENSE). That project notes
+* that only the type and gain bin come from data sheets; the rest is a generic
+* small-signal planar part of the period.
+.model Q2N3392 NPN (IS=1e-14 BF=210 VAF=100 IKF=80m BR=4 RB=100 RE=0.5 RC=1
++ CJE=4.5p CJC=3.5p TF=0.35n TR=50n EG=1.11 XTI=3 XTB=1.5)
+.model Q2N4058 PNP (IS=1e-14 BF=200 VAF=60 IKF=60m BR=4 RB=100 RE=0.5 RC=1
++ CJE=5p CJC=4p TF=0.5n TR=60n EG=1.11 XTI=3 XTB=1.5)
+.model Q2N4402 PNP (IS=1e-14 BF=100 VAF=60 IKF=150m BR=4 RB=50 RE=0.3 RC=0.5
++ CJE=20p CJC=15p TF=0.6n TR=100n EG=1.11 XTI=3 XTB=1.5)
+* CA3046 array transistor: Intersil application note MM9701.
+.model CA3046 NPN (IS=10.0E-15 XTI=3 EG=1.11 VAF=100 VAR=100 BF=145.7 ISE=114.286E-15
++ NE=1.48 IKF=46.7E-3 XTB=0 BR=0.1 ISC=10.005E-15 NC=2 IKR=10E-3 RC=10 CJC=991.71E-15
++ MJC=0.333 VJC=0.75 FC=0.5 CJE=1.02E-12 MJE=0.336 VJE=0.75 TR=10E-9 TF=277.01E-12
++ ITF=1.75 XTF=309.38 VTF=16.37 PTF=0 RE=0 RB=0)
+* E402 dual JFET (Siliconix). No published card was found; this one is ours, set
+* from typical data-sheet figures: pinch-off -1.5 V, IDSS 2.7 mA, about 1 mS at
+* 200 uA, 8 pF input and 3 pF reverse-transfer capacitance.
+.model JE402 NJF (VTO=-1.5 BETA=1.2m LAMBDA=5m RD=20 RS=20 CGS=5p CGD=3p IS=5e-14)

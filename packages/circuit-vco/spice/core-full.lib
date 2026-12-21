@@ -1,0 +1,51 @@
+* Minimoog oscillator board, oscillator 1 core, as drawn on Fig. 9-3 of the
+* service manual (serial numbers below 10175).
+*
+* The Schmitt trigger, reset transistor and timing capacitor follow mini-moop's
+* board1-core.lib (MIT, see mini-moop-LICENSE). The x2 amplifier, which that
+* file reduces to an ideal gain, is transcribed here from the figure, because
+* its speed sets how long the reset lasts.
+*
+* ramp: C1's lower plate (0 V falling to -4 V); the expo converter sinks its
+*       current from this node.
+* saw:  Q3's collector (+4 V falling to -4 V).
+* out:  Schmitt trigger output.
+* m4:   the board's "-4 V" line (R166 6.2K / R174 3.9K from -10 V: -3.86 V).
+.subckt corefull ramp saw out vp vn m4
+* timing capacitor (upper plate on ground) and reset transistor across it
+c1 0 ramp 0.01u
+q10 ramp b10 0 Q2N4402
+r41 b10 c6 910
+* x2 amplifier: JFET pair Q7 with current source Q4, PNP pair Q9 / Q8, output Q3
+j7a d1 ramp s JE402
+j7b d2 fb s JE402
+r46 vp d1 5.6k
+r5 vp d2 5.6k
+r47 s c4 100
+q4 c4 b4 e4 Q2N3392
+r49 m4 b4 1k
+r48 e4 vn 12k
+q9 vn d1 em Q2N4058
+q8 c8 d2 em Q2N4058
+r45 vp em 1.2k
+r36 c8 vn 2.7k
+q3 saw c8 vn Q2N3392
+r15 vp saw 2.2k
+c3 em saw 100p
+cx fb saw 10p
+r24 saw fb 10.7k
+r4 vp fb 33.2k
+r25 fb vn 15k
+* output loads on Q3's collector: sawtooth divider, triangle and rectangle inputs
+r34 saw sawo 4.3k
+r33 sawo 0 4.7k
+* Schmitt trigger Q5 / Q6
+r30 saw x 10.7k
+r16 vp x 33.2k
+r17 x out 10k
+q5 c5 x 0 Q2N4402
+r31 c5 vn 10k
+q6 c6 c5 0 Q2N4402
+r6 c6 out 56
+r26 out vn 1k
+.ends
