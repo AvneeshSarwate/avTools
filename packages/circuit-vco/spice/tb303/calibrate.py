@@ -58,7 +58,7 @@ def main():
     a_ramp[0] = 0.0; a_saw[0] = 0.0
     a_sq = (sq - sq[-1]) / (sq[0] - sq[-1])              # 1 falling to 0
     a_sq = np.clip(a_sq, 0.0, 1.0); a_sq[0] = 1.0; a_sq[-1] = 0.0
-    knots = np.unique(np.concatenate([simplify(g, a_ramp, 1e-2)[0], simplify(g, a_saw, 1e-2)[0], simplify(g, a_sq, 1e-2)[0]]))
+    knots = np.unique(np.concatenate([simplify(g, a_saw, 1.5e-2)[0], simplify(g, a_sq, 2e-2)[0]]))
     print(len(knots), "reset knots")
 
     dT = temps[1]["temp"] - temps[0]["temp"]

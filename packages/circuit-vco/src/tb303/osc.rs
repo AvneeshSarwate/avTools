@@ -13,7 +13,7 @@ pub const C33: f64 = 0.01e-6;
 /// Follower load R105.
 const R105: f64 = 10e3;
 /// Longest step of the square shaper's circuit solve, in samples.
-const SHAPER_STEP: f64 = 0.25;
+const SHAPER_STEP: f64 = 0.5;
 /// A span is split when the square departs from a straight line by more
 /// than this, volts.
 const SHAPER_BEND: f64 = 1e-3;
@@ -292,7 +292,9 @@ impl Oscillator {
         let loaded = |shaper: &Shaper, t: f64| saw_at(t) + r_out * shaper.load_current();
         let s_end = loaded(&before, tb);
         let y1 = self.shaper.step(h / self.sample_rate, s_end, theta);
-        if depth < 7 {
+        // Worth checking for a bend only where the square is moving, and not
+        // inside a reset, whose knots are already close together.
+        if depth < 7 && theta < 1.0 && (y1 - y0).abs() > 2e-4 {
             // Compare with the half-way point: how far the square departs
             // from a straight line over this span.
             let mut half = before.clone();
