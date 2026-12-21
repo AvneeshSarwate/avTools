@@ -19,7 +19,7 @@ import { tileOf } from "./Grid";
 /** Two taps on a region this close in time and space turn it off. */
 const DOUBLE_TAP_SEC = 0.3;
 const DOUBLE_TAP_PX = 40;
-const HOLD_SEC = 0.4;
+const HOLD_SEC = 0.2;
 const GESTURE_PX = 8;
 
 export interface Gesture {

@@ -1,5 +1,5 @@
-// The screen: a simplified piano roll of the melody, drawn with p5, and the
-// dots of queued and playing slices. A press anywhere queues a slice (engine).
+// The screen: the melody as a stepped black line on paper, drawn with p5, and
+// the dots of queued and playing slices. A press anywhere queues a slice (engine).
 //
 // Drawing is a naive redraw of whatever the state is at draw time. p5's own
 // loop is off: the page's single frame loop (shared/frameLoop.ts) calls
@@ -18,15 +18,17 @@ import { doc } from "./store";
 // translations on import; the 404 for them in the console is harmless.)
 (p5 as unknown as { disableFriendlyErrors: boolean }).disableFriendlyErrors = true;
 
-const BACKGROUND = "#0e0e12";
-const ROW_BLACK = "#0a0a0d";
-const ROW_WHITE = "#15151b";
-const BEAT_LINE = "#2a2a33";
-const NOTE = "#f2a65a";
-const NOTE_EDGE = "#ffd6a8";
+/** The paper the other sketches are drawn on (split-sweep's tiles, squiggle-drums' page). */
+const BACKGROUND = "#ece8df";
+const INK = "#141414";
 const DOT: [number, number, number] = [120, 210, 255];
-const BLACK_KEYS = new Set([1, 3, 6, 8, 10]);
 
+/**
+ * The melody as one stepped black line across the loop: each note a level at
+ * its pitch from its start to the next note's start, joined by risers; rests
+ * hold the last pitch, and the start of the loop carries on from its last
+ * note (the melody loops).
+ */
 function drawRoll(p: p5) {
   const { notes } = snapshot(doc);
   const w = p.width;
@@ -43,32 +45,33 @@ function drawRoll(p: p5) {
   }
   low -= 1;
   high += 1;
-  const rows = high - low + 1;
-  const rowH = h / rows;
+  const rowH = h / (high - low + 1);
   const beatW = w / loop;
+  const y = (pitch: number) => (high - pitch + 0.5) * rowH;
+  const sorted = [...notes].sort((a, b) => a.position - b.position);
 
-  p.noStroke();
-  for (let pitch = low; pitch <= high; pitch++) {
-    p.fill(BLACK_KEYS.has(((pitch % 12) + 12) % 12) ? ROW_BLACK : ROW_WHITE);
-    p.rect(0, (high - pitch) * rowH, w, rowH);
+  p.noFill();
+  p.stroke(INK);
+  p.strokeWeight(Math.max(1, Math.min(w, h) * 0.006));
+  p.strokeJoin(p.MITER);
+  p.strokeCap(p.SQUARE);
+  p.beginShape();
+  let level = y(sorted[sorted.length - 1].pitch);
+  p.vertex(0, level);
+  for (const note of sorted) {
+    const x = note.position * beatW;
+    p.vertex(x, level);
+    level = y(note.pitch);
+    p.vertex(x, level);
   }
-  p.stroke(BEAT_LINE);
-  p.strokeWeight(1);
-  for (let beat = 1; beat < loop; beat++) p.line(beat * beatW, 0, beat * beatW, h);
-
-  p.fill(NOTE);
-  p.stroke(NOTE_EDGE);
-  p.strokeWeight(1);
-  const inset = Math.min(2, rowH * 0.1);
-  for (const note of notes) {
-    p.rect(note.position * beatW + 1, (high - note.pitch) * rowH + inset, Math.max(2, note.duration * beatW - 2), rowH - 2 * inset, Math.min(4, rowH * 0.25));
-  }
+  p.vertex(w, level);
+  p.endShape();
 }
 
 const DEBUG_EDGE: [number, number, number] = [120, 210, 255];
-const PLAYHEAD = "#ffffff";
+const PLAYHEAD = INK;
 
-/** Debug view: each playing slice's left and right edges, the span between (in two parts when it wraps), and its playhead. */
+/** Debug view: each playing slice's span (in two parts when it wraps) and its playhead. */
 function drawDebug(p: p5) {
   for (const slice of engine.slices) if (slice.playing) drawSliceDebug(p, slice);
 }
@@ -84,10 +87,6 @@ function drawSliceDebug(p: p5, slice: Slice) {
   p.noStroke();
   p.fill(DEBUG_EDGE[0], DEBUG_EDGE[1], DEBUG_EDGE[2], 28);
   for (const [a, b] of spans) p.rect(a, 0, b - a, p.height);
-  p.stroke(DEBUG_EDGE[0], DEBUG_EDGE[1], DEBUG_EDGE[2]);
-  p.strokeWeight(2);
-  p.line(left, 0, left, p.height);
-  p.line(right, 0, right, p.height);
   const head = toX(start + slice.progress * width);
   p.stroke(PLAYHEAD);
   p.strokeWeight(1.5);
@@ -104,16 +103,6 @@ function drawDots(p: p5, scale = 1) {
     const alpha = 255 * (1 - slice.progress);
     const x = slice.x * p.width;
     const y = slice.y * p.height;
-    if (slice.loop) {
-      // A loop: a steady ring, the dot inside fading over each cycle.
-      p.noFill();
-      p.stroke(DOT[0], DOT[1], DOT[2]);
-      p.strokeWeight(Math.max(1, 2 * scale));
-      p.circle(x, y, radius * 3.2);
-      p.noStroke();
-    }
-    p.fill(DOT[0], DOT[1], DOT[2], alpha * 0.25);
-    p.circle(x, y, radius * 3.2);
     p.fill(DOT[0], DOT[1], DOT[2], alpha);
     p.circle(x, y, radius * 2);
   }

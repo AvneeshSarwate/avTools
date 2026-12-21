@@ -97,7 +97,7 @@ export interface Slice {
   range?: { start: number; width: number; loop: number };
 }
 
-export const sliceDotRadius = (width: number, height: number) => Math.max(10, Math.min(width, height) * 0.025);
+export const sliceDotRadius = (width: number, height: number) => Math.max(8, Math.min(width, height) * 0.018);
 
 type Tap = { at: number; x: number; y: number; slice: Slice | null };
 
@@ -227,7 +227,7 @@ class Engine {
       return;
     }
     const onLoopDot = doc.doubleTapLoops && [...this.loops].some((loop) =>
-      Math.hypot((loop.x - x) * size.width, (loop.y - y) * size.height) <= doc.doubleTapRadiusPx);
+      Math.hypot((loop.x - x) * size.width, (loop.y - y) * size.height) <= innerRadius);
     // On a loop's dot the slice is held back until it can't be a double tap's first half.
     const slice = onLoopDot ? null : this.touch(x, y);
     this.lastTap = { at: clockMs(), x, y, slice };
@@ -332,8 +332,8 @@ class Engine {
 
   /**
    * A press that completes a double tap (doc.doubleTapLoops; within
-   * doc.doubleTapMs and doc.doubleTapRadiusPx of the last press): removes the loop under
-   * it (and cancels the first tap's slice), or turns the first tap's slice into
+   * doc.doubleTapMs and doc.doubleTapRadiusPx of the last press): removes the loop whose
+   * dot it lands on (and cancels the first tap's slice), or turns the first tap's slice into
    * a loop: playing, it keeps repeating; waiting, it loops once it starts; already
    * over (a short slice), it starts again as a loop. No second slice is made. Returns false if it was not one,
    * else the new loop (null when it removed one).
@@ -348,8 +348,9 @@ class Engine {
     // A first tap held back on a loop's dot never starts.
     this.pendingTap?.cancel();
     this.pendingTap = null;
-    // The nearest loop within reach, if any (not the first tap's own slice)
-    const hit = [...this.loops].filter((loop) => loop !== last.slice && near(loop)).sort((a, b) => distance(a) - distance(b))[0];
+    // The loop whose dot it lands on, if any (not the first tap's own slice): only the dot itself deletes.
+    const dot = sliceDotRadius(size.width, size.height);
+    const hit = [...this.loops].filter((loop) => loop !== last.slice && distance(loop) <= dot).sort((a, b) => distance(a) - distance(b))[0];
     if (hit) {
       // Removing a loop: the first tap was only half of this, so its slice goes too.
       this.removeLoop(hit);

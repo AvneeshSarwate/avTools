@@ -23,7 +23,9 @@ a 16th; the top C is an 8th. That is 6.5 beats, which is the loop: slices wrap
 around its end (the loop is always the end of the last note, so it follows
 edits).
 
-The screen is a simplified piano roll of the melody, drawn with p5. A touch
+The screen is the melody as a stepped black line on paper (the other
+sketches' background), drawn with p5: a level at each note's pitch from its
+start to the next note's, held through rests. A touch
 (any pointer) defines a slice:
 
 - **centre**: the touch's x, as a position across the loop;
@@ -58,9 +60,9 @@ each other) turns the first tap's slice into a loop. No second slice is made:
 if it is playing it keeps repeating, if it is waiting in the queue it loops
 once its turn comes, and if it already played out (a short slice) it starts
 again as a loop. It repeats in its own context, in parallel with everything
-else, and a queue moves on after its first pass. A double tap within the
-radius of a loop's ringed dot removes that loop and starts nothing: a press on
-a loop's dot holds its slice back for the double-tap time, and starts it only
+else, and a queue moves on after its first pass. A double tap on a loop's
+dot (the dot itself, not the tap radius around it) removes that loop and
+starts nothing: a press on a loop's dot holds its slice back for the double-tap time, and starts it only
 if no second tap came (so a single tap there starts late by that much). Each pass rereads the melody and tempo. Loops are
 not saved with the project. Panic and Esc clear them.
 
@@ -90,8 +92,8 @@ Detune and pan are per-note CLAP expressions (tuning and pan; Six Sines honours
 both). They are read when a note starts.
 
 **Debug view** (properties panel or D, default on) draws the playing slice
-on the canvas: its left and right edges, the span between (in two parts when
-it wraps past the loop end), and a playhead at its progress.
+on the canvas: its span, shaded (in two parts when it wraps past the loop
+end), and a playhead at its progress.
 
 **Drag up: speed**: while a press is held, how far the pointer is above where
 it pressed sets that press's slice's speed, live. Only the upward distance
