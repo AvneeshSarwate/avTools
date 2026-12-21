@@ -1,0 +1,47 @@
+* North Coast Synthesis MSK 013 "Middle Path VCO", triangle core of
+* oscillator B (the "slave"). Matthew Skala, GPL v3.
+* Values and connections: complexvco.kicad_sch ("TRIANGLE CORE B"), checked
+* net by net against complexvco.kicad_pcb. Reference designators are the
+* design's. Oscillator A is the same circuit with the same values: U8 for
+* U9, U11 for U12, U2A for U3A, C5 for C19, R14..R18 for R52..R56, R19/C10
+* for R57/C24, R21/R22/C11 for R59/R60/C25, R13 for R49.
+* Left out: the sync parts (S1, C15, R50, C16, R51, D3) on node schm, which
+* S1's centre position disconnects, and what net TRIB feeds besides its jack
+* (R62 24k to the sawtooth shaper, R73 100k to the pulse comparator).
+*
+* cc:   LM13700 U12 pin 16, the amplifier-bias input of the current-steering
+*       half. The exponential converter's transistor (Q1C through R49, see
+*       expo.lib) pushes its collector current INTO this pin, which sits two
+*       diode drops above the -12 V rail.
+* sum:  integrator summing node, U9 pin 2.
+* integ: integrator output, U9 pin 1 (the unbuffered triangle).
+* schm: Schmitt trigger output, net SYNC: about +1.5 V while the triangle
+*       rises, -1.5 V while it falls.
+* tri:  net TRIB, the buffered triangle (jack J10 through R58 1k).
+* sqr:  net SQRB, the square (jack J11 through R61 1k).
+.subckt core013 cc integ schm tri sqr vp vn
+* integrator: half of LF353 U9 with the timing capacitor C19
+xu9a 0 sum vp vn integ OPAJFET
+c19 integ sum 1200p
+* Schmitt trigger: LM13700 half U12A (pins 1..5), output tied to its own
+* +input and loaded by R55; -input sees the triangle through R52/R53
+r52 integ thr 8.2k
+r53 thr 0 2.7k
+r54 vp ba 39k
+xu12a schm thr ba schm vp vn OTA13700
+r55 schm 0 2.7k
+* current switch: LM13700 half U12B (pins 12..16). Its bias current is the
+* converter's current; the Schmitt output on its -input decides whether it
+* sinks (triangle rises) or sources (triangle falls) that current at sum.
+r56 inp_b 0 2.7k
+xu12b inp_b schm cc sum vp vn OTA13700
+* triangle buffer: TL074 U3A, with R57/C24 in its feedback path
+xu3a integ fb_t vp vn tri OPAJFET
+r57 tri fb_t 10k
+c24 tri fb_t 100p
+* square amplifier: the other half of LF353 U9, gain 1 + R60/R59 = 3.52
+xu9b schm fb_s vp vn sqr OPAJFET
+r60 sqr fb_s 6.8k
+r59 fb_s 0 2.7k
+c25 sqr fb_s 100p
+.ends

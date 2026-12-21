@@ -1,0 +1,19 @@
+msk 013: oscillator b's triangle core through the sine shaper
+.include models.lib
+.include core.lib
+.include shaper.lib
+.options temp=25 tnom=25 reltol=1e-5 abstol=1e-13 vntol=1e-7
+* iexpo: the exponential converter's current into LM13700 U12 pin 16
+* xb:    rotation of the shaper's level pot R89 for the triangle (0 to 1)
+.param iexpo=57u
+.param xb=0.0543
+vp vp 0 12
+vn vn 0 -12
+iexp 0 cc {iexpo}
+x1 cc integ schm tri sqr vp vn core013
+* the other two shaper inputs held at 0 V
+va ja 0 0
+vc jc 0 0
+x2 ja jc tri mix sin cos both vp vn shaper013 xa=0 xc=0 xb={xb}
+.ic v(schm)=1.5 v(integ)=0
+.end

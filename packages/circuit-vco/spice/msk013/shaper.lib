@@ -1,0 +1,127 @@
+* North Coast Synthesis MSK 013 "Middle Path VCO", quadrature sine shaper:
+* a Gilbert multi-transistor sine shaper (after US patent 4,475,169) with its
+* twelve transistors gathered into four collector groups instead of two.
+* Matthew Skala, GPL v3. Values and connections: complexvco.kicad_sch
+* ("SINE SHAPER"), checked net by net against complexvco.kicad_pcb.
+* Reference designators are the design's.
+*
+* ja, jc, jb: the tips of the three input jacks J15, J16, J17. Unpatched, J15
+*       carries oscillator A's triangle (net TRIA), J17 oscillator B's
+*       (TRIB), and J16 is fed +9 V through R140 100k (put R140 in the deck).
+* xa, xc, xb: rotation of the three level pots R85, R87, R89, 0 to 1.
+* mix:  output of the input mixer U10A, = -0.68 * Vin * x/(1 + x - x*x) per
+*       input. The shaper proper works on this voltage.
+* sin, cos, both: nets SIN, COS, BOTH at jacks J18, J20, J19.
+* hr4:  how far below +12 V the TL074 followers U4 stop. The group collectors
+*       rest at +12 V, beyond what a TL074 can put out, so this figure shapes
+*       the outputs (1.5 V is the data sheet's typical swing limit).
+.subckt shaper013 ja jc jb mix sin cos both vp vn params: xa=0 xc=0 xb=0 hr4=1.5
+* --- input mixer. Each jack feeds its pot's wiper through 100k; one end of
+* the track is grounded and the other goes to U10A's summing node.
+r84 ja wa 100k
+r85g wa 0 {max(xa,1e-4)*100k}
+r85s wa summ {max(1-xa,1e-4)*100k}
+r86 jc wc 100k
+r87g wc 0 {max(xc,1e-4)*100k}
+r87s wc summ {max(1-xc,1e-4)*100k}
+r88 jb wb 100k
+r89g wb 0 {max(xb,1e-4)*100k}
+r89s wb summ {max(1-xb,1e-4)*100k}
+xu10a 0 summ vp vn mix OPAJFET
+r90 mix summ 68k
+* U10B inverts the mixed voltage for the far end of the chain
+r91 mix invn 27k
+r92 nmix invn 27k
+xu10b 0 invn vp vn nmix OPAJFET
+* --- base chain: 680 ohm from each driver, 680 ohm between neighbouring
+* bases, 100k from +12 V to each of the ten inner bases (these pull the
+* middle of the chain up into a parabola whose peak the input moves along)
+r93 mix basex 680
+r94 basex b5 680
+r95 b5 b6 680
+r96 b6 b7 680
+r97 b7 b8 680
+r98 b8 b9 680
+r99 b9 b10 680
+r100 b10 b11 680
+r101 b11 b12 680
+r102 b12 b13 680
+r103 b13 b14 680
+r104 b14 basey 680
+r105 nmix basey 680
+r106 vp b5 100k
+r107 vp b6 100k
+r108 vp b7 100k
+r109 vp b8 100k
+r110 vp b9 100k
+r111 vp b10 100k
+r112 vp b11 100k
+r113 vp b12 100k
+r114 vp b13 100k
+r115 vp b14 100k
+* back-to-back 5.1 V zeners across the chain keep the end transistors'
+* base-emitter junctions out of reverse breakdown
+d9 dmid basex D1N5231B
+d10 dmid basey D1N5231B
+* not in the design: 100 Mohm of leakage across each zener (20 nA at 2 V; the
+* sheet allows 5 uA), so that node dmid has a DC path and .dc converges
+rz9 dmid basex 100meg
+rz10 dmid basey 100meg
+* --- the twelve 2N3904s, all emitters on the current sink, collectors in
+* four groups in rotation
+q4 c1 basex tail Q2N3904
+q5 c2 b5 tail Q2N3904
+q6 c3 b6 tail Q2N3904
+q7 c4 b7 tail Q2N3904
+q8 c1 b8 tail Q2N3904
+q9 c2 b9 tail Q2N3904
+q10 c3 b10 tail Q2N3904
+q11 c4 b11 tail Q2N3904
+q12 c1 b12 tail Q2N3904
+q13 c2 b13 tail Q2N3904
+q14 c3 b14 tail Q2N3904
+q15 c4 basey tail Q2N3904
+* group load resistors and TL074 U4 followers (nets GROUP1..GROUP4)
+r116 vp c1 18k
+r117 vp c2 18k
+r118 vp c3 18k
+r119 vp c4 18k
+xu4c c1 group1 vp vn group1 OPAJFET hr={hr4}
+xu4d c2 group2 vp vn group2 OPAJFET hr={hr4}
+xu4a c3 group3 vp vn group3 OPAJFET hr={hr4}
+xu4b c4 group4 vp vn group4 OPAJFET hr={hr4}
+* --- current sink: U5A holds Q16's emitter at -6 V across R122, 273 uA
+r120 0 ref6 27k
+r121 ref6 vn 27k
+xu5a ref6 e16 vp vn b16 OPAJFET
+q16 tail b16 e16 Q2N3904
+r122 e16 vn 22k
+* --- output mixers, each a difference amplifier of gain 39k/18k with its
+* 1k output resistor inside the loop and 100 pF from op-amp output to -input
+* sin = 2.17 * (GROUP1 - GROUP3), U5D
+r123 group1 p_s 18k
+r125 p_s 0 39k
+r124 group3 n_s 18k
+r126 n_s sin 39k
+c39 o_s n_s 100p
+r127 o_s sin 1k
+xu5d p_s n_s vp vn o_s OPAJFET
+* cos = 2.17 * (GROUP2 - GROUP4), U5B
+r135 group2 p_c 18k
+r137 p_c 0 39k
+r136 group4 n_c 18k
+r138 n_c cos 39k
+c41 o_c n_c 100p
+r139 o_c cos 1k
+xu5b p_c n_c vp vn o_c OPAJFET
+* both = 2.17 * (GROUP1 + GROUP3 - GROUP2 - GROUP4), U5C
+r128 group1 p_b 18k
+r129 group3 p_b 18k
+r132 p_b 0 39k
+r130 group2 n_b 18k
+r131 group4 n_b 18k
+r133 n_b both 39k
+c40 o_b n_b 100p
+r134 o_b both 1k
+xu5c p_b n_b vp vn o_b OPAJFET
+.ends

@@ -171,4 +171,36 @@ fn main() {
         }
     }
     write_wav(&format!("{dir}/wavefolder_sweep.wav"), &out);
+
+    // 7. The MSK 013 sine. First on its own: the cleanest level, then the
+    //    level raised until the shaper folds the sine over itself and back.
+    //    Then the same sine sent on into the Buchla wavefolder while its
+    //    gain sweeps: compare with the ideal-sine sweep of file 6.
+    let mut out = Vec::new();
+    {
+        let mut osc = circuit_vco::msk013::Oscillator::new(FS, circuit_vco::msk013::Settings::default(), 7);
+        let len = (FS * 8.0) as usize;
+        for i in 0..len {
+            let u = i as f64 / len as f64;
+            osc.settings.level = if u < 0.25 { 0.2 } else { 0.2 + 2.3 * (std::f64::consts::PI * (u - 0.25) / 0.75).sin().powi(2) };
+            let y = osc.tick(note(110.0))[2];
+            let fade = (i as f64 / 400.0).min(1.0) * ((len - i) as f64 / 4000.0).min(1.0);
+            out.push((y * fade * 0.1) as f32);
+        }
+    }
+    {
+        // A little offset, as unmatched transistors give, for even harmonics.
+        let settings = circuit_vco::msk013::Settings { fold_gain: Some(0.1), offset: 0.004, ..Default::default() };
+        let mut osc = circuit_vco::msk013::Oscillator::new(FS, settings, 8);
+        let len = (FS * 8.0) as usize;
+        for i in 0..len {
+            let u = i as f64 / len as f64;
+            // The sine peaks near 3.7 V; the folder takes up to 10 V.
+            osc.settings.fold_gain = Some(0.08 + 2.6 * (std::f64::consts::PI * u).sin().powi(2));
+            let y = osc.tick(note(110.0))[3];
+            let fade = (i as f64 / 400.0).min(1.0) * ((len - i) as f64 / 4000.0).min(1.0);
+            out.push((y * fade * 0.2) as f32);
+        }
+    }
+    write_wav(&format!("{dir}/msk013_sine.wav"), &out);
 }

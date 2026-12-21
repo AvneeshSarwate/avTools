@@ -1,0 +1,68 @@
+* North Coast Synthesis MSK 013 "Middle Path VCO", exponential converter:
+* the two current references shared by both oscillators, and oscillator B's
+* pitch-voltage mixer, multiplier and output transistor. Matthew Skala,
+* GPL v3. Values and connections: complexvco.kicad_sch ("CURRENT REFERENCES",
+* "CV PROCESSING B", "EXPONENTIAL CONVERTER B"), checked net by net against
+* complexvco.kicad_pcb. Reference designators are the design's.
+*
+* How it sets the current: U1C and U1D find the two voltages (nets HIREFV,
+* LOREFV) that make a THAT320 transistor pass 900 uA and 9 uA through the
+* same 270/100 base divider the output transistor has. The AD633 then puts
+*   W = LOREFV - CVB * (HIREFV - LOREFV) / 10 V
+* on the output transistor's divider, so its current is
+*   I = 9 uA * 100 ^ (-CVB / 10 V),
+* whatever the transistors' temperature: one octave per -1.505 V of CVB.
+
+* Current references. v9 is the +9 V rail (78L09 U13).
+* hirefv, lorefv: op-amp outputs, nets HIREFV and LOREFV.
+.subckt refs013 hirefv lorefv v9 vp vn
+* 900 uA: R77 from +9 V into Q1A's emitter, which U1C holds at 0 V
+r77 v9 hirefe 10k
+q1a c_hi b_hi hirefe QTHAT320
+r78 c_hi vn 6.8k
+xu1c 0 hirefe vp vn hirefv OPAJFET
+r75 hirefv b_hi 270
+r76 b_hi 0 100
+* 9 uA: R81 into Q1B's emitter, held at 0 V by U1D
+r81 v9 lorefe 1meg
+q1b c_lo b_lo lorefe QTHAT320
+r82 c_lo vn 6.8k
+xu1d 0 lorefe vp vn lorefv OPAJFET
+r79 lorefv b_lo 270
+r80 b_lo 0 100
+.ends
+
+* Pitch-voltage mixer, multiplier and output transistor of oscillator B.
+* voct: V/oct jack J8 (through jumper J24).
+* cvb:  net CVB, mixer output, nominally -1.505 V per octave.
+* cc:   net CCB, to LM13700 U12 pin 16 (core013's cc).
+* coarse, fine: rotation of the tuning pots R41 and R43, 0 to 1.
+* trim: setting of the V/oct tracking trimmer R46, 0 to 1 (0 to 50k);
+*       0.41 gives the nominal 150.5k of feedback.
+* The FM input (J9, R38, pot R39) is left out: with its pot down it only
+* loads the summing node.
+.subckt expo013 voct cvb hirefv lorefv cc v9 vp vn params: coarse=0.5 fine=0.5 trim=0.41
+* -5 V reference (net -5VA): zener D8 fed from -12 V through R83
+d8 m5 0 D1N5231B
+r83 m5 vn 1k
+* summing amplifier U1B
+r37 voct sumcv 100k
+r41a v9 wc {max(1-coarse,1e-4)*100k}
+r41b wc 0 {max(coarse,1e-4)*100k}
+r40 wc sumcv 91k
+r43a v9 wf {max(1-fine,1e-4)*100k}
+r43b wf 0 {max(fine,1e-4)*100k}
+r42 wf sumcv 1.8meg
+r44 m5 sumcv 100k
+r45 sumcv fbt 130k
+r46 fbt cvb {max(trim,1e-4)*50k}
+xu1b 0 sumcv vp vn cvb OPAJFET
+* multiplier U7: X1 grounded, X2 = CVB, Y1 = HIREFV, Y2 = Z = LOREFV
+xu7 0 cvb hirefv lorefv lorefv w AD633B
+* output transistor Q1C (THAT320 pins 8, 9, 10), emitter grounded; R49
+* limits the current into the LM13700's bias pin
+r47 w b_c 270
+r48 b_c 0 100
+q1c col b_c 0 QTHAT320
+r49 col cc 6.8k
+.ends

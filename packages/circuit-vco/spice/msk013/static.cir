@@ -1,0 +1,12 @@
+msk 013 sine shaper: outputs against the mixer's output voltage
+.include models.lib
+.include shaper.lib
+.options temp=25 tnom=25 reltol=1e-6 abstol=1e-13 vntol=1e-8
+vp vp 0 12
+vn vn 0 -12
+* drive the triangle jack with its pot fully up: mix = -0.68 * vin
+vin jb 0 0
+va ja 0 0
+vc jc 0 0
+x2 ja jc jb mix sin cos both vp vn shaper013 xa=0 xc=0 xb=1
+.end

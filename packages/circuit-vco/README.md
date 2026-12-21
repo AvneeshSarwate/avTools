@@ -9,6 +9,9 @@ and tested against ngspice. Rust, no dependencies, native only for now.
 - `juno`: the clocked ramp generator (DCO) of the Roland Juno-6 / Juno-60.
 - `tb303`: the Roland TB-303's oscillator, sawtooth and square.
 - `westcoast`: a sine or triangle through the Buchla 259's wavefolder.
+- `msk013`: an analog sine, from the triangle core and sine shaper of the
+  North Coast Synthesis MSK 013; it can feed the wavefolder in place of the
+  ideal sine.
 
 Every model implements `source::Source` (pitch in octaves from middle C in,
 named outputs in volts out), so any of them can sit in the same voice.
@@ -187,6 +190,57 @@ Not from a circuit: the oscillator feeding the folder, which is an ideal
 sine or triangle. The module's "symmetry" and "order" controls are not
 modelled (the paper leaves them out).
 
+## MSK 013 sine oscillator (`msk013`)
+
+One triangle-core oscillator of the North Coast Synthesis MSK 013 "Middle
+Path VCO" and its sine shaper, from the module's published design files.
+
+- Core: an integrator whose current a Schmitt trigger switches in
+  direction. Its triangle, turning points and pitch are calibrated from
+  ngspice: the turn comes about a microsecond late, so the triangle grows
+  from 5.59 V at 30 Hz to 5.75 V at 8 kHz and the pitch runs 53 cents flat
+  there.
+- Sine shaper: solved from its components in closed form. A resistor chain
+  sets twelve transistors' base voltages along a parabola that the input
+  shifts; they share one current, each taking a share that goes as the
+  exponential of its base voltage; alternate collectors are summed. The
+  followers behind the collectors cannot reach the rail, which is what
+  limits the sine's purity.
+- `Settings::level` is the triangle's peak at the shaper: 0.2 V gives the
+  cleanest sine, more folds the sine over itself (up to about 4 V).
+  `Settings::offset` unbalances it. `Settings::fold_gain` sends the sine on
+  into the Buchla wavefolder.
+
+Against ngspice: shaper curve within 5 mV at 25 C over its whole range;
+triangle -60 dB or better, sine -47 to -58 dB, square -39 dB or better; the
+sine's harmonics within about a decibel (third -49 dB, fifth -36 dB at the
+best level; a 10 mV offset brings the second to -30 dB). Aliasing more than
+110 dB down. Cost: 0.6 to 8 % of one core.
+
+Assumed, not known:
+
+- **How the followers limit.** The TL074's data sheet gives only its swing
+  (1.5 V inside the rail). The soft knee and output resistance are those of
+  our ngspice stand-in, and they set the fifth harmonic. The manual's own
+  figures suggest a unit that stops nearer 1.2 V.
+- **How fast the Schmitt trigger is.** No data sheet gives the LM13700's
+  delay as a comparator; the stand-in's speed follows from its 2 MHz
+  bandwidth. Halving or doubling it moves the pitch at 8 kHz by about half
+  a percent.
+- **Transistor matching.** Perfect by default; `Shaper::vbe_offset` and
+  `Settings::offset` are there to spoil it.
+
+Not modelled: the exponential converter (the current doubles per octave
+exactly), the module's second oscillator, sync and other outputs. Away from
+25 C the shaper's level is about 0.4 % off ngspice's.
+
+**Licence.** The MSK 013 design is released under the GNU GPL version 3.
+The netlists in `spice/msk013/` are transcriptions of its design files and
+are under that licence (see the note there). The Rust model in
+`src/msk013/` was written from the circuit's values and behaviour; whether
+that makes it a derived work is a question to settle before distributing
+it under other terms.
+
 ## Regenerating the reference data
 
 Needs ngspice and Python with numpy.
@@ -205,6 +259,10 @@ cd spice/tb303 && python3 calibrate.py
 
 ```bash
 cd spice/buchla259 && python3 reference.py
+```
+
+```bash
+cd spice/msk013 && python3 calibrate.py
 ```
 
 ## Sources

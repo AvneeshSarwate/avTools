@@ -1,0 +1,105 @@
+* Device cards and IC stand-ins for the MSK 013 "Middle Path VCO" decks.
+* All are ours, written from data-sheet figures, so that this folder carries
+* no vendor model files. Each says which figures it stands for.
+
+* ---------------------------------------------------------------------------
+* 2N3904 (sine shaper Q4..Q16). onsemi sheet: hFE min 40 at 0.1 mA, min 70 at
+* 1 mA, 100 to 300 at 10 mA; fT min 300 MHz at 10 mA; Cobo max 4 pF, Cibo max
+* 8 pF; VBE(sat) 0.65 to 0.85 V at 10 mA; emitter-base breakdown 6 V (the
+* reason for D9/D10). Gain is set to 150 at the 20 to 270 uA the shaper runs
+* at; IS gives 0.66 V at 1 mA.
+.model Q2N3904 NPN (IS=8e-15 BF=150 VAF=100 IKF=0.1 ISE=5e-15 NE=1.5 BR=4
++ RB=20 RE=0.5 RC=1 CJE=5p CJC=3.5p TF=0.4n TR=50n EG=1.11 XTI=3 XTB=1.5)
+
+* 1N5231B, 5.1 V zener (D9, D10). onsemi sheet: 5.1 V at 20 mA, 17 ohm at
+* 20 mA, knee impedance max 1600 ohm at 0.25 mA, leakage max 5 uA at 2 V.
+* RS and NBV give 17 ohm at 20 mA and 600 ohm at 0.25 mA (4.3 V there).
+.model D1N5231B D (IS=1e-14 N=1.1 RS=9 CJO=150p M=0.4 BV=5.1 IBV=20m NBV=6 TT=50n)
+
+* THAT320 quad matched PNP array (Q1, exponential converter). THAT sheet:
+* hFE typ 75, fT 325 MHz, base spreading resistance 25 ohm, bulk (emitter)
+* resistance 2 ohm, Cob 3 pF, Cebo 6 pF, VBE match 0.5 mV typ. All four
+* transistors use this one card, so the model is perfectly matched. IS and
+* the Early voltage VAF are not on the sheet.
+.model QTHAT320 PNP (IS=2e-14 BF=75 VAF=60 IKF=0.05 BR=3 RB=25 RE=2 RC=5
++ CJE=6p CJC=3p TF=0.45n TR=30n EG=1.11 XTI=3 XTB=1.5)
+
+* ---------------------------------------------------------------------------
+* Op-amps: LF353 (U8, U9, U10) and TL074 (U1..U5), each as one behavioural
+* amplifier with the data sheets' typical figures. TI's LF353 sheet and the
+* older TL07x parts: 3 MHz unity-gain bandwidth, 13 V/us slew rate, output
+* swing +-13.5 V on +-15 V into 10k. (TL07x from TI's newer die are listed
+* at 5.25 MHz and 20 V/us.) 150 ohm open-loop output resistance. The same
+* stand-in as TL082B in circuit-vco/spice/juno/models.lib.
+* hr is the output's distance from either rail at full swing, 1.5 V; the
+* clamp diodes are pinned at 25 C so that hr does not drift with temp.
+* Pins: non-inverting, inverting, positive supply, negative supply, output.
+.subckt OPAJFET inp inn vp vn out params: hr=1.5
+b1 0 n1 I = 130u*tanh(188.5u*(v(inp)-v(inn))/130u)
+r1 n1 0 1.06G
+c1 n1 0 10p
+dh n1 hi dclamp temp=25
+vh vp hi {hr}
+dl lo n1 dclamp temp=25
+vl lo vn {hr}
+e1 o1 0 n1 0 1
+ro o1 out 150
+.model dclamp D(IS=1e-12 N=0.2)
+.ends
+
+* ---------------------------------------------------------------------------
+* LM13700, one transconductance amplifier (no buffer; the design grounds the
+* buffer inputs and leaves the linearising-diode pins open). Built from the
+* data sheet's functional block diagram (TI SNOSBW2F fig. 16): Wilson bias
+* mirror Q1/Q2/D1, input pair Q4/Q5, PNP Wilson mirrors Q6/Q7/D4 and
+* Q10/Q11/D6, NPN Wilson mirror Q8/Q9/D5. The two transistor cards are ours,
+* set against the sheet's typical figures at 25 C (sheet / this stand-in):
+*   transconductance at 500 uA bias          9600 uS / 9350 uS
+*   peak output current at 500 uA, 5 uA      500, 5 uA / 493, 4.95 uA
+*   bias-pin voltage at 10 uA, 500 uA        1.2, 1.45 V (fig. 10) / 1.22, 1.43 V
+*   input bias current at 500 uA             0.4 uA (1 uA over temp.) / 0.9 uA
+*   input and output capacitance             4.5 pF each (fig. 11)
+*   open-loop bandwidth                      2 MHz, taken as the -3 dB point of
+*     the short-circuit transconductance at 500 uA and set with the lateral
+*     PNP's transit time TF.
+* No sheet gives a comparator response time or the match between sourcing
+* and sinking: this stand-in's switching delay follows from that bandwidth,
+* and its mirrors are perfectly matched.
+* Pins: +input, -input, amplifier bias, output, positive supply, negative supply.
+.subckt OTA13700 inp inn bias out vp vn
+q1 bias x1 vn QOTAN
+q2 tail bias x1 QOTAN
+qd1 x1 x1 vn QOTAN
+q4 c4 inn tail QOTAN
+q5 c5 inp tail QOTAN
+q6 c4 m4 vp QOTAP
+qd4 m4 m4 vp QOTAP
+q7 n8 c4 m4 QOTAP
+q10 c5 m6 vp QOTAP
+qd6 m6 m6 vp QOTAP
+q11 out c5 m6 QOTAP
+q8 n8 m5 vn QOTAN
+qd5 m5 m5 vn QOTAN
+q9 out n8 m5 QOTAN
+* remainder of the 4.5 pF pin capacitances (linearising diodes, pads, package)
+cinp inp 0 3.5p
+cinn inn 0 3.5p
+cout out 0 3p
+.model QOTAN NPN (IS=4.5e-16 BF=250 VAF=120 BR=1 RB=200 RE=2 RC=100
++ CJE=0.5p CJC=0.4p TF=0.4n TR=20n EG=1.11 XTI=3 XTB=1.5)
+.model QOTAP PNP (IS=4.5e-16 BF=50 VAF=60 BR=1 RB=300 RE=5 RC=150
++ CJE=0.5p CJC=0.8p TF=115n TR=200n EG=1.11 XTI=3 XTB=1.5)
+.ends
+
+* ---------------------------------------------------------------------------
+* AD633 analogue multiplier (U6, U7), behavioural: W = (X1-X2)(Y1-Y2)/10 V + Z,
+* the transfer the MSK 013 manual quotes. One pole at 1 MHz and 20 V/us are
+* from memory of the Analog Devices sheet (unverified); they play no part at
+* the rates a pitch voltage moves.
+* Pins: X1 X2 Y1 Y2 Z W.
+.subckt AD633B x1 x2 y1 y2 z w
+b1 p1 0 V = v(z) + (v(x1)-v(x2))*(v(y1)-v(y2))/10
+r1 p1 p2 1k
+c1 p2 0 159p
+e1 w 0 p2 0 1
+.ends
