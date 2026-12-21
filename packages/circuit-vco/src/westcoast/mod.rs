@@ -16,6 +16,8 @@
 
 pub mod folder;
 pub mod osc;
+pub mod stage;
 
 pub use folder::Folder;
 pub use osc::{Oscillator, Settings, Shape};
+pub use stage::FolderStage;

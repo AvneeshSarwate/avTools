@@ -56,8 +56,8 @@ fn aliasing() {
     // Before the capacitor's roll-off would hide it: a triangle folded hard.
     for shape in [Shape::Sine, Shape::Triangle] {
         let mut osc = Oscillator::new(FS, Settings { shape, level: 9.0, pitch_wander_cents: 0.0 }, 1);
-        osc.folder.c = 1e-12; // corner at 133 kHz: effectively no roll-off
-        osc.update_circuit();
+        osc.stage.folder.c = 1e-12; // corner at 133 kHz: effectively no roll-off
+        osc.stage.update_circuit();
         let freq = 1244.5;
         let pitch = (freq / 261.6256f64).log2();
         let mut out = Vec::new();
