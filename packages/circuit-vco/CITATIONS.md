@@ -79,6 +79,15 @@ slewing at 5 V/us (what this core's own square does), D3 is given our
 ngspice runs; the rule for when the trigger lets go with the diode
 conducting (its loop gain passing one) is our reading of the circuit.
 
+## Sync
+
+None of the Minimoog, TB-303 or Juno has a sync input, and no published
+modification was followed: how the pulse is wired in `spice/sync_resets.py`
+and `spice/tb303/sync_resets.py` is ours, chosen as the plainest way to
+fire each circuit's own reset, and the model's forced resets are calibrated
+to ngspice runs with that wiring. The MSK 013's sync is the module's own
+(see its section).
+
 ## Methods
 
 | Source | Used for | How it was read |

@@ -11,5 +11,6 @@
 pub mod calib;
 pub mod osc;
 pub mod shaper;
+pub mod sync_calib;
 
 pub use osc::{Oscillator, Settings};

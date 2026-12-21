@@ -265,17 +265,40 @@ What a pulse does depends on the circuit:
 
 | Model | A sync pulse | Is it in the instrument? |
 |---|---|---|
-| `minimoog` | fires the reset transistor wherever the ramp has got to | No; it is what a pulse into the Schmitt trigger would do |
-| `tb303` | fires the latch, recharging the capacitor from wherever the ramp is | No |
+| `minimoog` | fires the reset transistor wherever the ramp has got to | No; it is what a pulse into the Schmitt trigger does |
+| `tb303` | fires the latch, recharging the capacitor from wherever the ramp is, not quite to the top | No; it is what a pulse on the latch does |
 | `juno` | restarts the counter and resets the ramp | No |
 | `westcoast` | restarts the ideal sine or triangle at the start of its cycle | The source is ideal anyway |
 | `msk013` | the module's own "soft" sync, solved from its parts | Yes |
 
 The first four are hard sync: the slave's waveform restarts with each pulse
-and its pitch is the master's. The forced resets reuse each circuit's own
-reset transient, scaled to the height the ramp had reached. Only the Juno's
-was measured in ngspice at several heights; the Minimoog's and TB-303's
-resets from part-way up are not checked against ngspice.
+and its pitch is the master's. None of those instruments has a sync input,
+so the pulse's wiring is ours, and what the reset does part-way down the
+ramp was measured in ngspice with that wiring:
+
+- **Minimoog** (`spice/sync_resets.py`): a pulse shaped like the board's
+  own Schmitt pulse (0.45 us, to -5 V) into the slave's Schmitt trigger
+  input through 2.2k and a diode. It fires from anywhere on the ramp and
+  the reset completes every time; the only difference from the
+  oscillator's own reset is that the ramp sets off 0.9 us later, which the
+  model adds. Against ngspice in four cases: sawtooth -51 to -60 dB,
+  triangle -42 to -53 dB, rectangle -47 to -50 dB. Through 10k in place of
+  2.2k the pulse only fires the slave once its ramp is more than half-way
+  down, a softer kind of sync that the model does not offer.
+- **TB-303** (`spice/tb303/sync_resets.py`): the base of the latch's PNP
+  pulled to ground through 4.7k for a microsecond. The recharge stops
+  short of the usual top, by 19 mV from low on the ramp to 0.4 V from near
+  its top, where a pulse does next to nothing; the model takes the
+  shortfall from a table of those runs. Against ngspice in four cases:
+  sawtooth -39 to -53 dB, square -37 to -47 dB. The switch in that deck is
+  ideal on purpose: the latch turns on from nanoamps, and a real diode's
+  3 nA of leakage on that node lowered the oscillator's own firing level
+  from 5.33 V to about 3.7 V.
+- **Juno**: the reset was measured at seven ramp heights when the model
+  was built.
+
+A longer or stronger pulse changes both results a little (the Minimoog's
+ramp sets off later still; the TB-303's top moves by up to 60 mV).
 
 **MSK 013 soft sync** is different, and it is a circuit: the other
 oscillator's square reaches this one's Schmitt trigger through a 6800 pF
@@ -324,7 +347,7 @@ it); for the others it is an addition. Aliasing more than 115 dB down.
 Needs ngspice and Python with numpy.
 
 ```bash
-cd spice && python3 calibrate.py && python3 reference_waves.py && python3 coupling.py
+cd spice && python3 calibrate.py && python3 reference_waves.py && python3 coupling.py && python3 sync_resets.py
 ```
 
 ```bash
@@ -332,7 +355,7 @@ cd spice/juno && python3 calibrate.py
 ```
 
 ```bash
-cd spice/tb303 && python3 calibrate.py
+cd spice/tb303 && python3 calibrate.py && python3 sync_resets.py
 ```
 
 ```bash

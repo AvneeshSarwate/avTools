@@ -2,6 +2,7 @@
 
 use super::calib;
 use super::shaper::{Shaper, VCC};
+use super::sync_calib;
 use crate::curve::Curve;
 use crate::kernel;
 use crate::noise::{Flicker, Rng};
@@ -379,8 +380,8 @@ impl Oscillator {
     }
 
     /// The latch fires now: the capacitor is recharged from wherever the
-    /// ramp has got to.
-    fn fire(&mut self) {
+    /// ramp has got to. `forced`: by a sync pulse, not of its own accord.
+    fn fire(&mut self, forced: bool) {
         let t_fire = self.t;
         self.starts.push(t_fire - (self.n as f64 - 1.0));
         self.cycles += 1;
@@ -388,7 +389,19 @@ impl Oscillator {
             self.first_fire = t_fire;
         }
         self.last_fire = t_fire;
-        let v_end = self.end_level(self.current);
+        let mut v_end = self.end_level(self.current);
+        if forced {
+            // A forced recharge stops short of the usual top, the more so
+            // the higher it starts: the latch has less to feed on and lets
+            // go sooner. Near the top it does next to nothing.
+            // The shortfall grows roughly exponentially with the starting
+            // voltage: interpolate its logarithm.
+            let (xs, ys) = (&sync_calib::FORCED_FROM, &sync_calib::FORCED_SHORT);
+            let i = xs.partition_point(|&x| x <= self.v).clamp(1, xs.len() - 1);
+            let u = ((self.v - xs[i - 1]) / (xs[i] - xs[i - 1])).clamp(0.0, 1.0);
+            let short = ys[i - 1] * (ys[i] / ys[i - 1]).powf(u);
+            v_end = (v_end - short).max(self.v);
+        }
         self.phase = Phase::Reset {
             t0: t_fire,
             ramp_from: self.v,
@@ -409,7 +422,10 @@ impl Oscillator {
 
     /// Asks for a sync pulse at fraction `at` of the next sample: the latch
     /// is fired there, wherever the ramp has got to. The instrument has no
-    /// sync; this is what a pulse on the latch's gate does.
+    /// sync; this is what pulling the base of the latch's PNP low for a
+    /// microsecond does (`spice/tb303/sync_resets.py`). The recharge stops
+    /// short of the usual top, by 20 mV from low on the ramp to 0.4 V from
+    /// near its top, as it does in ngspice.
     pub fn sync(&mut self, at: f64) {
         self.pending_sync.push(at);
     }
@@ -431,7 +447,7 @@ impl Oscillator {
                     if t_fire > self.t {
                         self.ramp_to(t_fire, v1);
                     }
-                    self.fire();
+                    self.fire(false);
                 }
                 Phase::Reset { t0, .. } => {
                     let done = t0 + calib::RESET_END_US * self.us;
@@ -466,7 +482,7 @@ impl Oscillator {
         for &at in self.pending_sync.take().as_slice() {
             self.advance(start + at);
             if self.phase == Phase::Ramp {
-                self.fire();
+                self.fire(true);
             }
         }
         self.advance(self.n as f64);

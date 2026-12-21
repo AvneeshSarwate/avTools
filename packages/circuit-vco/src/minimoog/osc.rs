@@ -125,6 +125,15 @@ impl Player {
     }
 }
 
+/// A sync pulse holds the reset transistor on a little longer than the
+/// trigger's own pulse does, so the ramp sets off this much later
+/// (microseconds). Measured in ngspice with the pulse wired as in
+/// `spice/sync_resets.py`: the board's own 0.45 us Schmitt pulse through
+/// 2.2k and a diode into the trigger's input. It is the same from anywhere
+/// on the ramp, and grows with a longer or stronger pulse (1.8 us for a
+/// 1.2 us pulse).
+const FORCED_HOLD_US: f64 = 0.91;
+
 #[derive(Clone, Copy, PartialEq)]
 enum Phase {
     Ramp,
@@ -177,6 +186,8 @@ pub struct Oscillator {
     t: f64,
     v: f64,
     phase: Phase,
+    /// Whether the reset in progress was forced by a sync pulse.
+    forced: bool,
     current: f64,
     current_override: Option<f64>,
     fire_jitter: f64,
@@ -306,6 +317,7 @@ impl Oscillator {
             t: 0.0,
             v: 0.0,
             phase: Phase::Ramp,
+            forced: false,
             current: 1e-6,
             current_override: None,
             fire_jitter: 0.0,
@@ -660,7 +672,9 @@ impl Oscillator {
                     self.begin_reset();
                 }
                 Phase::Reset { t0 } => {
-                    let t_done = t0 + calib::RESET_END_US * self.us;
+                    // After a forced reset the ramp waits a little longer at its top.
+                    let hold = if self.forced { FORCED_HOLD_US } else { 0.0 };
+                    let t_done = t0 + (calib::RESET_END_US + hold) * self.us;
                     if t_done > t_end {
                         self.draw_reset(t_end);
                         self.t = t_end;
@@ -669,6 +683,17 @@ impl Oscillator {
                     self.draw_reset(t_done);
                     self.t = t_done;
                     self.v = self.v_end;
+                    if self.forced {
+                        // The outputs wait at their levels until the ramp sets off.
+                        let k = kernel::shared();
+                        if t_done > self.saw.time() {
+                            self.saw.line_to(k, t_done, self.d.saw_ratio * self.saw_end);
+                        }
+                        if t_done > self.tri.time() {
+                            self.tri.line_to(k, t_done, self.tri_end);
+                        }
+                        self.forced = false;
+                    }
                     self.phase = Phase::Ramp;
                     self.tri_index = self.curve.below(self.saw_of(self.v));
                 }
@@ -700,8 +725,11 @@ impl Oscillator {
 
     /// Asks for a sync pulse at fraction `at` of the next sample: the reset
     /// transistor is fired there, wherever the ramp has got to. The
-    /// instrument has no sync; this is what a pulse into its Schmitt
-    /// trigger does.
+    /// instrument has no sync; this is what a pulse like the board's own
+    /// Schmitt pulse does when fed into the Schmitt trigger's input through
+    /// 2.2k and a diode (`spice/sync_resets.py`). In ngspice the reset then
+    /// completes from anywhere on the ramp, and the ramp sets off a little
+    /// later than after the oscillator's own reset.
     pub fn sync(&mut self, at: f64) {
         self.pending_sync.push(at);
     }
@@ -710,6 +738,7 @@ impl Oscillator {
     pub(super) fn force_reset(&mut self) {
         if self.phase == Phase::Ramp {
             self.begin_reset();
+            self.forced = true;
         }
     }
 

@@ -165,3 +165,95 @@ fn msk013_slave_below_its_master_is_turned_by_every_pulse() {
         }
     }
 }
+
+/// A forced reset against ngspice: the oscillator, already set to the
+/// reference's charging current, is given sync pulses at the reference's
+/// rate and compared over the reference's span, one pulse lined up with
+/// ngspice's.
+fn compare_forced(path: &str, mut osc: Box<dyn Source>, keys: &[&str], settle_seconds: f64, limits_db: &[f64]) {
+    use circuit_vco::render::LATENCY;
+    let name = path.trim_end_matches(".json");
+    let path = format!("{}/tests/data/{path}", env!("CARGO_MANIFEST_DIR"));
+    let data = common::parse(&std::fs::read_to_string(path).expect("run the sync_resets.py scripts first"));
+    let master = data.get("master").num();
+    let (lead, span) = (data.get("lead").num(), data.get("span").num());
+    let delay = osc.latency();
+    let settle = (settle_seconds * FS) as usize;
+    let total = settle + ((lead + span) * FS) as usize + 8 * LATENCY;
+    let (mut phase, step) = (0.37f64, master / FS);
+    let mut ours: Vec<Vec<f64>> = vec![Vec::new(); keys.len()];
+    let mut pulses = Vec::new();
+    let mut y = [0.0; 8];
+    for n in 0..total {
+        let before = phase;
+        phase += step;
+        if phase >= 1.0 {
+            phase -= 1.0;
+            let at = (1.0 - before) / step;
+            osc.sync(at);
+            pulses.push(n as f64 + at);
+        }
+        osc.tick(0.0, &mut y);
+        for c in 0..keys.len() {
+            ours[c].push(y[c]);
+        }
+    }
+    let anchor = *pulses.iter().find(|&&p| p > settle as f64 + lead * FS + 3.0 * LATENCY as f64).unwrap();
+    let from = (anchor - lead * FS).ceil() as usize + 2 * LATENCY;
+    let to = ((anchor + span * FS).floor() as usize - 2 * LATENCY).min(total - 2 * LATENCY);
+    for (c, key) in keys.iter().enumerate() {
+        let times = common::numbers(&data, &[key, "t"]);
+        let volts = common::numbers(&data, &[key, "v"]);
+        let spice = common::render_knots(&times, &volts, anchor, to + 1, FS);
+        let mine: Vec<f64> = (from..to).map(|n| ours[c][n + delay]).collect();
+        let theirs = &spice[from..to];
+        let mean = theirs.iter().sum::<f64>() / theirs.len() as f64;
+        let ac: Vec<f64> = theirs.iter().map(|x| x - mean).collect();
+        let err: Vec<f64> = mine.iter().zip(theirs).map(|(a, b)| a - b).collect();
+        let worst = err.iter().fold(0.0f64, |m, e| m.max(e.abs()));
+        let db = 20.0 * (common::rms(&err) / common::rms(&ac)).log10();
+        if common::rms(&ac) < 0.1 {
+            // An output that does not move here (the rectangle, when the
+            // sawtooth never gets low enough to switch it): judged in volts.
+            println!("{name:18} {key:4}: steady, worst {:7.2} mV from ngspice", worst * 1e3);
+            assert!(worst < 0.02, "{name} {key}");
+            continue;
+        }
+        println!("{name:18} {key:4}: error {db:6.1} dB of the signal, worst {:7.2} mV", worst * 1e3);
+        assert!(db < limits_db[c], "{name} {key}");
+    }
+}
+
+#[test]
+fn minimoog_forced_resets_against_spice() {
+    // A pulse shaped like the board's own Schmitt pulse fires the slave's
+    // trigger part-way down its ramp (`spice/sync_resets.py`).
+    use circuit_vco::minimoog::{Oscillator, Settings, Unit};
+    for name in ["early", "late", "mixed", "high"] {
+        let file = format!("wave_sync_{name}.json");
+        let path = format!("{}/tests/data/{file}", env!("CARGO_MANIFEST_DIR"));
+        let data = common::parse(&std::fs::read_to_string(path).unwrap());
+        let mut settings = Settings::ideal();
+        settings.width_bias = data.get("width").num();
+        let mut unit = Unit::nominal();
+        unit.c1_tempco = 0.0; // ngspice's capacitor has none
+        let mut osc = Oscillator::new(FS, unit, settings, 1);
+        osc.set_current(Some(data.get("iexpo").num()));
+        compare_forced(&file, Box::new(osc), &["saw", "tri", "rect"], 0.05, &[-46.0, -38.0, -42.0]);
+    }
+}
+
+#[test]
+fn tb303_forced_resets_against_spice() {
+    // A pulse pulls the base of the latch's PNP low and fires it part-way
+    // down the ramp (`spice/tb303/sync_resets.py`).
+    for name in ["low", "mixed", "early", "high"] {
+        let file = format!("tb303_sync_{name}.json");
+        let path = format!("{}/tests/data/{file}", env!("CARGO_MANIFEST_DIR"));
+        let data = common::parse(&std::fs::read_to_string(path).unwrap());
+        let mut osc = tb303::Oscillator::new(FS, tb303::Settings::ideal(), 1);
+        osc.set_current(Some(data.get("iexpo").num()));
+        // The square shaper's emitter capacitor takes a while to settle.
+        compare_forced(&file, Box::new(osc), &["saw", "sq"], 0.5, &[-37.0, -35.0]);
+    }
+}
