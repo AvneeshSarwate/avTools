@@ -18,6 +18,8 @@ named outputs in volts out), so any of them can sit in the same voice. The
 same interface carries sync (`cycle_starts` out of one, `sync` into another)
 and feeds `source::SubOscillator`; see "Sync and sub-oscillator" below.
 Where each circuit and value came from is in [CITATIONS.md](CITATIONS.md).
+Which of the finer corrections probably cannot be heard is in
+[ACCURACY-NOTES.md](ACCURACY-NOTES.md).
 
 ```bash
 cargo test
