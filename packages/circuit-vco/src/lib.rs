@@ -7,3 +7,4 @@ pub mod noise;
 pub mod render;
 pub mod source;
 pub mod tb303;
+pub mod westcoast;

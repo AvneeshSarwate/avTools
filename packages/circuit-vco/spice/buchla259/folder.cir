@@ -1,0 +1,43 @@
+buchla 259 timbre circuit (wavefolder), as published by esqueda et al., dafx-17
+* Five folding cells in parallel with a direct path, summed by two inverting
+* amplifiers; the second has a capacitor across its feedback resistor.
+* Component values: Table 1 of the paper. The op-amps are idealised as the
+* paper does: unlimited gain, output clipped at the supply (+/-6 V for the
+* cells, as in the module; +/-15 V for the summers).
+.options reltol=1e-6 abstol=1e-13 vntol=1e-8
+.param amp=5 freq=110
+vin in 0 sin(0 {amp} {freq})
+.subckt opamp inp inn out params: vs=6
+* gain 1e6 with a 16 MHz pole, clipped at +/-vs; one ohm of output
+* resistance, so that a clipped output is the supply and nothing else
+b1 x 0 V = max(-{vs}, min({vs}, 1e6*(v(inp)-v(inn))))
+r1 x out 1
+c1 out 0 10n
+.ends
+.subckt cell in k params: r1=10k r2=100k
+* R1 from the input to the inverting input, which is also the cell's output
+* node; R2 from the op-amp's output back to it.
+ra in k {r1}
+rb o k {r2}
+x1 0 k o opamp vs=6
+.ends
+x1 in k1 cell r1=10k
+x2 in k2 cell r1=49.9k
+x3 in k3 cell r1=91k
+x4 in k4 cell r1=30k
+x5 in k5 cell r1=68k
+* lower summer: cells 4 and 5 and the direct path
+r43 k4 s1 68k
+r53 k5 s1 33k
+r63 in s1 240k
+rf1 s1 v7 24.9k
+xs1 0 s1 v7 opamp vs=15
+* upper summer: cells 1 to 3 and the lower summer, with C across RF2
+r13 k1 s2 100k
+r23 k2 s2 43.2k
+r33 k3 s2 56k
+r7 v7 s2 24.9k
+rf2 s2 out 1.2Meg
+cf s2 out 100p
+xs2 0 s2 out opamp vs=15
+.end

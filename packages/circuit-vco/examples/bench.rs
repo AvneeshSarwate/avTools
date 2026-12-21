@@ -66,4 +66,25 @@ fn main() {
             seconds / took
         );
     }
+    println!("Wavefolder oscillator: folded output rendered, {fs} Hz, level 7 V");
+    for hz in [55.0, 220.0, 880.0, 3520.0] {
+        let settings = circuit_vco::westcoast::Settings { level: 7.0, ..Default::default() };
+        let mut osc = circuit_vco::westcoast::Oscillator::new(fs, settings, 1);
+        let pitch = (hz / 261.6256f64).log2();
+        let seconds = 10.0;
+        let n = (fs * seconds) as usize;
+        let mut sum = 0.0;
+        let start = Instant::now();
+        for _ in 0..n {
+            let y = osc.tick(pitch);
+            sum += y[0] + y[1];
+        }
+        let took = start.elapsed().as_secs_f64();
+        println!(
+            "{hz:7.0} Hz: {:5.2} % of one core ({:.0} ns per sample, {:.0}x real time)  [{sum:.1}]",
+            100.0 * took / seconds,
+            1e9 * took / n as f64,
+            seconds / took
+        );
+    }
 }

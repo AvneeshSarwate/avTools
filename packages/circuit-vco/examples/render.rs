@@ -130,4 +130,45 @@ fn main() {
         out.push((dc.run(sum) * fade * 0.28) as f32);
     }
     write_wav(&format!("{dir}/juno_voices.wav"), &out);
+
+    // 5. TB-303: a bass line on the sawtooth, then on the square, whose
+    //    width follows the pitch and takes a moment to settle on each note.
+    let line = [36.71, 36.71, 73.42, 36.71, 55.0, 43.65, 36.71, 65.41, 36.71, 36.71, 110.0, 73.42, 49.0, 36.71, 87.31, 43.65];
+    let mut out = Vec::new();
+    for channel in 0..2 {
+        let mut osc = circuit_vco::tb303::Oscillator::new(FS, circuit_vco::tb303::Settings::default(), 5);
+        // The outputs sit several volts above ground: start the coupling
+        // capacitor charged.
+        let first = osc.tick(note(line[0]))[channel];
+        let mut dc = DcBlock { x: first, y: 0.0 };
+        for _ in 0..2 {
+            for hz in line {
+                let len = (FS * 0.125) as usize;
+                for i in 0..len {
+                    let y = dc.run(osc.tick(note(hz))[channel]);
+                    let gate = ((len - i) as f64 / 300.0).min(1.0) * (i as f64 / 100.0).min(1.0);
+                    out.push((y * gate * if channel == 0 { 0.13 } else { 0.2 }) as f32);
+                }
+            }
+        }
+    }
+    write_wav(&format!("{dir}/tb303_line.wav"), &out);
+
+    // 6. Wavefolder: a held note while the level into the folder sweeps
+    //    from nothing folded to folded five times over and back, first on a
+    //    sine and then on a triangle.
+    let mut out = Vec::new();
+    for shape in [circuit_vco::westcoast::Shape::Sine, circuit_vco::westcoast::Shape::Triangle] {
+        let settings = circuit_vco::westcoast::Settings { shape, level: 0.3, ..Default::default() };
+        let mut osc = circuit_vco::westcoast::Oscillator::new(FS, settings, 6);
+        let len = (FS * 8.0) as usize;
+        for i in 0..len {
+            let u = i as f64 / len as f64;
+            osc.settings.level = 0.3 + 9.7 * (std::f64::consts::PI * u).sin().powi(2);
+            let y = osc.tick(note(110.0))[0];
+            let fade = (i as f64 / 400.0).min(1.0) * ((len - i) as f64 / 4000.0).min(1.0);
+            out.push((y * fade * 0.2) as f32);
+        }
+    }
+    write_wav(&format!("{dir}/wavefolder_sweep.wav"), &out);
 }

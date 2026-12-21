@@ -7,6 +7,12 @@ and tested against ngspice. Rust, no dependencies, native only for now.
   oscillator board (serial numbers below 10175, Fig. 9-3 of the service
   manual), and a `Board` that couples several of them through their supply.
 - `juno`: the clocked ramp generator (DCO) of the Roland Juno-6 / Juno-60.
+- `tb303`: the Roland TB-303's oscillator, sawtooth and square.
+- `westcoast`: a sine or triangle through the Buchla 259's wavefolder.
+
+Every model implements `source::Source` (pitch in octaves from middle C in,
+named outputs in volts out), so any of them can sit in the same voice.
+Where each circuit and value came from is in [CITATIONS.md](CITATIONS.md).
 
 ```bash
 cargo test
@@ -139,6 +145,48 @@ Not modelled: the pulse comparator, the key-voltage hold capacitor's droop,
 what a saturated integrator really does (the model holds the ramp at the
 op-amp's limit).
 
+## TB-303 oscillator (`tb303`)
+
+A capacitor discharged by the exponential converter and recharged through a
+two-transistor latch, a JFET follower, and a one-transistor square shaper.
+
+- Core: calibrated from ngspice like the Minimoog's (firing level, reset
+  shape, temperature shifts).
+- Follower: the JFET's equations in closed form, including the triode region
+  it enters at the top of the ramp, where it runs out of headroom. The
+  shaper's current back into the follower moves the sawtooth by up to 20 mV;
+  that is included.
+- Square shaper: solved live as a circuit (two capacitor voltages, the
+  transistor with both junctions, its collector-base capacitance). The
+  square's width follows pitch, from 53 % high at 55 Hz to 33 % at 880 Hz,
+  and takes about 0.1 s to settle after the pitch changes.
+
+Against ngspice: pitch within 0.3 cents from 7 Hz to 7 kHz and from 10 to
+45 C; sawtooth -53 dB, square -44 dB or better; aliasing more than 95 dB
+down. Cost: 6 to 20 % of one core, the heaviest model here; the shaper's
+solve has room to be made cheaper.
+
+Assumed: the device cards (ours, from data-sheet figures). Not modelled: the
+exponential converter (the current doubles per octave exactly).
+
+## Wavefolder oscillator (`westcoast`)
+
+The Buchla 259's folding circuit as published by Esqueda et al. (DAFx-17):
+five op-amp cells and a direct path. Each cell does nothing below a
+threshold and follows the input at a fixed slope above it, so the transfer
+is straight pieces, and every fold corner is drawn at its exact time.
+`Settings::level` (the wave's peak voltage, 0 to 10 V) is the timbre control.
+
+Against ngspice: -67 dB unfolded, -38 to -51 dB folded hard at 48 kHz, and
+-55 dB or better at 192 kHz. The difference between the two rates is how
+closely a digital filter follows the circuit's 1.3 kHz output low-pass near
+the top of the band. Aliasing more than 110 dB down. Cost: 3 to 8 % of one
+core.
+
+Not from a circuit: the oscillator feeding the folder, which is an ideal
+sine or triangle. The module's "symmetry" and "order" controls are not
+modelled (the paper leaves them out).
+
 ## Regenerating the reference data
 
 Needs ngspice and Python with numpy.
@@ -151,17 +199,14 @@ cd spice && python3 calibrate.py && python3 reference_waves.py && python3 coupli
 cd spice/juno && python3 calibrate.py
 ```
 
+```bash
+cd spice/tb303 && python3 calibrate.py
+```
+
+```bash
+cd spice/buchla259 && python3 reference.py
+```
+
 ## Sources
 
-- Circuit: Minimoog service manual, Fig. 9-3 and section 2.16 (reference
-  only; copyright Moog).
-- Schmitt trigger, reset and shaper netlists, and the bipolar device cards:
-  [mini-moop](https://github.com/tfraudet/mini-moop) (MIT, see
-  `spice/mini-moop-LICENSE`). The sawtooth amplifier netlist is transcribed
-  here from the figure.
-- Juno circuit: JU-6 Service Notes, first edition (reference only; copyright
-  Roland). Thea Flowers, "The Design of the Roland Juno oscillators".
-- Rendering: Brandt 2001 (minBLEP); Esqueda, Välimäki, Bilbao 2016 (BLAMP).
-- Event-located simulation of a relaxation oscillator: Olsen, Werner,
-  Germain, DAFx-17.
-- Converter closed form: D'Angelo, Gabrielli, Turchet, DAFx-19.
+See [CITATIONS.md](CITATIONS.md).
