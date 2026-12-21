@@ -154,9 +154,12 @@ impl Oscillator {
         let saw0 = follower_curve.eval(v0);
         let shaper = Shaper::new(settings.celsius, saw0);
         let mut sq = Channel::new(shaper.output());
-        sq.slope_epsilon = 1e-5;
+        // Bends smaller than this are carried over to the next knot: the
+        // slow droop of the square's top and the shaper's small pull on the
+        // sawtooth do not need a correction at every step.
+        sq.slope_epsilon = 1e-3;
         let mut saw_channel = Channel::new(saw0);
-        saw_channel.slope_epsilon = 1e-5;
+        saw_channel.slope_epsilon = 1e-3;
         let mut osc = Oscillator {
             sample_rate,
             us: sample_rate * 1e-6,

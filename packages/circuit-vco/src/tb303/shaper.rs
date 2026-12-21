@@ -56,11 +56,13 @@ pub struct Shaper {
     load: f64,
     /// Current through the collector-base capacitance at the last solution.
     i_cap: f64,
+    /// Junction voltage above which Newton steps are limited.
+    vcrit: f64,
 }
 
 impl Shaper {
     pub fn new(celsius: f64, saw: f64) -> Self {
-        let mut s = Shaper { vt: 0.0, is: 0.0, bf: 0.0, br: 0.0, vx: 0.0, ve: 8.5, veb: -3.0, vcb: -6.0, dvx: 0.0, dve: 0.0, load: 0.0, i_cap: 0.0 };
+        let mut s = Shaper { vt: 0.0, is: 0.0, bf: 0.0, br: 0.0, vx: 0.0, ve: 8.5, veb: -3.0, vcb: -6.0, dvx: 0.0, dve: 0.0, load: 0.0, i_cap: 0.0, vcrit: 0.6 };
         s.set_temperature(celsius);
         // Start with the base resting on the sawtooth and the transistor off.
         s.vx = 0.0;
@@ -75,6 +77,7 @@ impl Shaper {
         self.is = IS * ratio.powf(XTI) * ((ratio - 1.0) * EG / self.vt).exp();
         self.bf = BF * ratio.powf(XTB);
         self.br = BR * ratio.powf(XTB);
+        self.vcrit = self.vt * (self.vt / (std::f64::consts::SQRT_2 * self.is)).ln();
     }
 
     pub fn emitter_voltage(&self) -> f64 {
@@ -106,7 +109,7 @@ impl Shaper {
     /// `theta` is 0.5 for the trapezoid rule, 1 for backward Euler (used
     /// across the reset's jump, where the trapezoid rule would ring).
     pub fn step(&mut self, h: f64, saw: f64, theta: f64) -> f64 {
-        let (vt, is) = (self.vt, self.is);
+        let (vt, is, vcrit) = (self.vt, self.is, self.vcrit);
         let a = theta * h / (R34 * C10);
         let vx_fixed = self.vx + (1.0 - theta) * h * self.dvx;
         let ve_fixed = self.ve + (1.0 - theta) * h * self.dve;
@@ -122,7 +125,6 @@ impl Shaper {
         let (mut veb, mut vcb, mut ve) = (self.veb, self.vcb, self.ve);
         let limit = |new: f64, old: f64| -> f64 {
             // Junction-voltage limiting as circuit simulators do it.
-            let vcrit = vt * (vt / (std::f64::consts::SQRT_2 * is)).ln();
             if new > vcrit && (new - old).abs() > 2.0 * vt {
                 if old > 0.0 {
                     let arg = 1.0 + (new - old) / vt;
