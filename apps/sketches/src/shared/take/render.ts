@@ -12,8 +12,8 @@
 //           frame is drawn and encoded, and the audio renders up to
 //           t + latency, stopping at each untimed delivery's time on the way.
 //           The output audio starts `latency` in, so sound and picture line up.
-//   picture the shown sketch's drawThumbnail at the output size (vectors
-//           redrawn at that size), letterboxed to its aspect.
+//   picture whatever the job draws: the composite's full view (paint.ts) or
+//           the shown sketch alone (drawTakeFrame), at the output's resolution.
 //
 // installOffline must run before any sketch module is imported (they make
 // their engines and frame loops on import).
@@ -67,8 +67,8 @@ export function installOffline(take: Take, options: RenderOptions = DEFAULT_REND
 export interface RenderJob {
   setup: OfflineSetup;
   take: Take;
-  /** The sketch shown now (the composite follows the take's switches). */
-  shown(): EmbeddableSketch;
+  /** Draw the frame at `time` into the whole of `g`'s canvas (width × height device pixels). */
+  draw(g: CanvasRenderingContext2D, width: number, height: number, time: number): void;
   /** Called with 0..1 as frames are done. Return false to stop. */
   onProgress?(fraction: number, frame: number, frames: number): boolean | void;
 }
@@ -187,7 +187,10 @@ export async function renderTake(job: RenderJob): Promise<RenderResult> {
     // Frame 0 is the clock's start; after that each step advances one frame.
     if (frame === 0) await runner.scheduler.resolveFrameTick();
     else await runner.stepFrame();
-    drawTakeFrame(g, options.width, options.height, job.shown(), time);
+    // Let the page's own updates from this step land (React commits on a macrotask) before drawing.
+    await macrotask();
+    await macrotask();
+    job.draw(g, options.width, options.height, time);
     await video.add(time, 1 / options.fps);
     await audioTo(time + latency);
     if (job.onProgress?.((frame + 1) / frames, frame + 1, frames) === false) {
@@ -210,6 +213,15 @@ export async function renderTake(job: RenderJob): Promise<RenderResult> {
     frames,
     elapsed: (performance.now() - started) / 1000,
   };
+}
+
+/** One macrotask (a MessageChannel message: not clamped or throttled like setTimeout). */
+function macrotask() {
+  return new Promise<void>((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => resolve();
+    channel.port2.postMessage(0);
+  });
 }
 
 /** `seconds` of `buffer` from `from` on (silence past its end). */

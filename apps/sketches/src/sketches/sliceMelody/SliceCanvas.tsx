@@ -231,5 +231,5 @@ export function SliceCanvas({ width, height }: { width: number; height: number }
     };
   }, []);
 
-  return <div className="slice-canvas-host" ref={host} style={{ width, height }} />;
+  return <div className="slice-canvas-host" data-take-picture="slice-melody" ref={host} style={{ width, height }} />;
 }

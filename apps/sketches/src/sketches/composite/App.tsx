@@ -17,13 +17,15 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useSnapshot } from "valtio";
 import { audioContext, audioOutput } from "../../shared/audio";
 import { onRender } from "../../shared/frameLoop";
-import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
+import { clockNow } from "../../shared/clock";
+import { canFullscreen, stageOverride, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
+import { paintStage } from "../../shared/take/paint";
 import { drawTakeFrame, renderTake, type OfflineSetup, type RenderResult } from "../../shared/take/render";
-import { enterTakeStart, playTake } from "../../shared/take/replay";
-import { recordingSeconds, takeState, type Take } from "../../shared/take/take";
+import { enterTakeStart, playTake, replaySeconds } from "../../shared/take/replay";
+import { recordingSeconds, takeState, type CompositeView, type Take } from "../../shared/take/take";
 import { SKETCHES } from "./sketches";
 import { openPlayer, saveTakeFile, takeFileName } from "./takeFiles";
-import { compositeInput, onShow, startTake, stopTake } from "./takes";
+import { compositeInput, onCompositeInput, startTake, stopTake } from "./takes";
 
 /** What the player page asks of the composite. */
 export interface PlayerRun {
@@ -31,6 +33,8 @@ export interface PlayerRun {
   /** play: live; capture: live, recorded to a video file; render: offline (setup installed before this loaded). */
   mode: "play" | "capture" | "render";
   setup?: OfflineSetup;
+  /** full: the whole composite as it was on screen (switcher, buttons, at the recorded window's layout); sketch: the shown sketch alone. */
+  picture: "full" | "sketch";
   /** Capture and render output size, and the seconds kept after the take's end. */
   width: number;
   height: number;
@@ -38,6 +42,27 @@ export interface PlayerRun {
   tailSec: number;
   onStatus(status: PlayerStatus): void;
 }
+
+/** Where a take's view starts: its recorded one, or (early takes) a 16:9 window. */
+const startView = (take: Take): CompositeView =>
+  take.start.composite ?? { viewport: { w: 1920, h: 1080 }, fullscreen: false, corner: { left: false, bottom: false } };
+
+/** CSS `ease-out` (cubic-bezier(0, 0, 0.58, 1)) at progress p in 0..1. */
+function easeOut(p: number) {
+  const x1 = 0;
+  const x2 = 0.58;
+  const bez = (t: number, a: number, b: number) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (bez(mid, x1, x2) < p) lo = mid;
+    else hi = mid;
+  }
+  return bez((lo + hi) / 2, 0, 1);
+}
+/** The switcher's corner slide (composite/style.css). */
+const SLIDE_SEC = 0.1;
 
 export type PlayerStatus =
   | { phase: "preparing" }
@@ -56,6 +81,18 @@ function initialIndex() {
 }
 
 export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
+  // A run drawn as the full view lays the composite out in a stage the size
+  // of the recorded window (not this one), with its fullscreen state.
+  const staged = !!run && run.picture === "full" && run.mode !== "play";
+  const firstRender = useRef(true);
+  if (firstRender.current) {
+    firstRender.current = false;
+    if (staged) {
+      const view = startView(run.take);
+      stageOverride.viewport = { ...view.viewport };
+      stageOverride.fullscreen = view.fullscreen;
+    }
+  }
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(() => (run ? Math.max(0, SKETCHES.findIndex((s) => s.slug === run.take.start.show)) : initialIndex()));
@@ -65,7 +102,13 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
   const take = useSnapshot(takeState);
   const recClock = useRef<HTMLSpanElement>(null);
   const captureCanvas = useRef<HTMLCanvasElement>(null);
-  const [corner, setCorner] = useState({ left: false, bottom: false });
+  const [corner, setCorner] = useState(() => (run ? { ...startView(run.take).corner } : { left: false, bottom: false }));
+  /** The corner now (synchronous, for starting a take), and when it last changed on the clock (the render's slide). */
+  const cornerRef = useRef(corner);
+  const cornerChangedAt = useRef(-Infinity);
+  const stage = useRef<HTMLDivElement>(null);
+  const layers = useRef<(HTMLDivElement | null)[]>([]);
+  const overlay = useRef<HTMLDivElement>(null);
   const switcherPress = useRef<{ id: number; x: number; y: number } | null>(null);
   const swipedSwitcher = useRef(false);
   const holdThumbsUntil = useRef(0);
@@ -75,10 +118,24 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
   const fullscreen = useFullscreen();
 
   useEffect(() => {
-    // Switching goes through the composite's input channel (so takes record it).
-    onShow((index) => {
-      activeRef.current = index;
-      setActive(index);
+    // Switching, the switcher's corner and the window go through the
+    // composite's input channel (so takes record them).
+    onCompositeInput({
+      show: (index) => {
+        activeRef.current = index;
+        setActive(index);
+      },
+      corner: (next) => {
+        cornerRef.current = next;
+        cornerChangedAt.current = clockNow();
+        setCorner(next);
+      },
+      // Live, the window is what it is; a staged run takes the recorded one.
+      viewport: ({ w, h, fullscreen }) => {
+        if (!staged) return;
+        stageOverride.viewport = { w, h };
+        stageOverride.fullscreen = fullscreen;
+      },
     });
     Promise.all(SKETCHES.map((sketch) => sketch.load(run ? (run.take.projects[sketch.slug] ?? null) : undefined))).then(
       () => setReady(true),
@@ -115,14 +172,20 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
     SKETCHES.forEach((sketch, i) => sketch.setShown(i === active && (!run || run.mode === "play")));
   }, [active]);
 
-  // The recording's clock.
+  // The window and fullscreen, recorded as they change (a take's full view is laid out at its size).
   useEffect(() => {
-    if (take.mode !== "recording") return;
+    if (run) return;
+    compositeInput({ type: "viewport", w: viewport.w, h: viewport.h, fullscreen });
+  }, [viewport.w, viewport.h, fullscreen]);
+
+  // The recording's clock (a replay shows it too, as it was).
+  useEffect(() => {
+    if (take.mode !== "recording" && !run) return;
     return onRender(() => {
-      const s = Math.floor(recordingSeconds());
+      const s = Math.floor(run ? replaySeconds() : recordingSeconds());
       if (recClock.current) recClock.current.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     });
-  }, [take.mode]);
+  }, [take.mode, ready]);
 
   // The player's run: once every sketch is loaded and its audio is in, start
   // from the take's start and play its inputs.
@@ -140,13 +203,17 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
       const start = Math.max(0, SKETCHES.findIndex((s) => s.slug === run.take.start.show));
       activeRef.current = start;
       setActive(start);
+      const view = startView(run.take);
+      cornerRef.current = { ...view.corner };
+      setCorner({ ...view.corner });
       enterTakeStart(SKETCHES, run.take.start, run.take.seed);
+      const draw = frameDrawer();
       if (run.mode === "render") {
         playTake(run.take);
         const result = await renderTake({
           setup: run.setup!,
           take: run.take,
-          shown: () => SKETCHES[activeRef.current],
+          draw,
           onProgress: (fraction, frame, frames) => {
             if (frame % 15 === 0 || frame === frames) run.onStatus({ phase: "rendering", fraction, frame, frames });
             return !stopped;
@@ -158,7 +225,7 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
       if (run.mode === "capture") {
         const canvas = captureCanvas.current!;
         const g = canvas.getContext("2d", { alpha: false })!;
-        stops.push(onRender((time) => drawTakeFrame(g, canvas.width, canvas.height, SKETCHES[activeRef.current], time)));
+        stops.push(onRender((time) => draw(g, canvas.width, canvas.height, time)));
         const recorder = captureRecorder(canvas, run.fps);
         stops.push(() => recorder.stop());
         recorder.start();
@@ -193,15 +260,56 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
       const done = stopTake();
       if (done) setLastTake(done);
     } else if (take.mode === "idle") {
-      startTake(activeRef.current);
+      startTake(activeRef.current, { viewport: { w: window.innerWidth, h: window.innerHeight }, fullscreen, corner: { ...cornerRef.current } });
     }
+  };
+
+  /**
+   * How a run draws a frame: the full view (the stage painted, the
+   * switcher sliding between corners on the clock as it did on screen) or the
+   * shown sketch alone.
+   */
+  const frameDrawer = () => {
+    if (run?.picture !== "full") {
+      return (g: CanvasRenderingContext2D, width: number, height: number, time: number) =>
+        drawTakeFrame(g, width, height, SKETCHES[activeRef.current], time);
+    }
+    let final: { x: number; y: number } | null = null;
+    let shownAt: { x: number; y: number } | null = null;
+    let slide: { from: { x: number; y: number }; t0: number } | null = null;
+    return (g: CanvasRenderingContext2D, width: number, height: number, time: number) => {
+      const root = layers.current[activeRef.current]?.firstElementChild as HTMLElement | null;
+      paintStage(g, width, height, {
+        stage: stage.current!,
+        roots: [root, overlay.current].filter((r): r is HTMLElement => !!r),
+        sketches: SKETCHES,
+        time,
+        offset: (element, box) => {
+          if (!element.classList.contains("composite__switcher")) return null;
+          const moved = final && (Math.abs(box.x - final.x) > 0.5 || Math.abs(box.y - final.y) > 0.5);
+          if (moved && time - cornerChangedAt.current < SLIDE_SEC) slide = { from: shownAt ?? final!, t0: cornerChangedAt.current };
+          final = { x: box.x, y: box.y };
+          let at = final;
+          if (slide) {
+            const p = (time - slide.t0) / SLIDE_SEC;
+            if (p >= 1) slide = null;
+            else {
+              const e = easeOut(Math.max(0, p));
+              at = { x: slide.from.x + (final.x - slide.from.x) * e, y: slide.from.y + (final.y - slide.from.y) * e };
+            }
+          }
+          shownAt = at;
+          return { x: at.x - box.x, y: at.y - box.y };
+        },
+      });
+    };
   };
 
   // Thumbnails: each frame, after the sketches' updates, every sketch redraws
   // itself into its thumbnail at the thumbnail's own resolution (nothing is
   // copied or scaled down from the big canvases).
   useEffect(() => {
-    if (!ready || run) return;
+    if (!ready || (run && run.mode !== "play")) return;
     let sampleStart = performance.now();
     let frames = 0;
     return onRender((time) => {
@@ -235,19 +343,6 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
   if (error) return <div className="loading">could not load: {error}</div>;
   if (!ready) return <div className="loading">loading…</div>;
 
-  if (run) {
-    return (
-      <>
-        {SKETCHES.map((sketch, i) => (
-          <div key={sketch.slug} className={`composite__layer${i === active && run.mode === "play" ? "" : " is-hidden"}`}>
-            <sketch.Present embedded />
-          </div>
-        ))}
-        {run.mode === "capture" ? <canvas ref={captureCanvas} className="composite__capture" width={run.width} height={run.height} /> : null}
-      </>
-    );
-  }
-
   const shown = SKETCHES[active];
   // The switcher turns with the shown sketch when it turns itself (portrait window).
   const rotated = shown.rotates && viewport.h > viewport.w;
@@ -279,19 +374,21 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       holdThumbsUntil.current = performance.now() + 100;
     }
-    setCorner(next);
+    compositeInput({ type: "corner", ...next });
   };
 
 
-  return (
+  // A run shows the record button as it was during the take (recording, with its clock).
+  const recording = take.mode === "recording" || !!run;
+  const view = (
     <>
       {SKETCHES.map((sketch, i) => (
-        <div key={sketch.slug} className={`composite__layer${i === active ? "" : " is-hidden"}`}>
+        <div key={sketch.slug} ref={(el) => void (layers.current[i] = el)} className={`composite__layer${i === active ? "" : " is-hidden"}`}>
           <sketch.Present embedded />
         </div>
       ))}
-      <span ref={fps} className="composite__fps" data-right={corner.bottom && (rotated ? !corner.left : corner.left)}>— FPS</span>
-      <div className={`composite__overlay${rotated ? " is-rotated" : ""}`} style={rotated ? { width: viewport.h, height: viewport.w } : undefined}>
+      {run ? null : <span ref={fps} className="composite__fps" data-right={corner.bottom && (rotated ? !corner.left : corner.left)}>— FPS</span>}
+      <div ref={overlay} className={`composite__overlay${rotated ? " is-rotated" : ""}`} style={rotated ? { width: viewport.h, height: viewport.w } : undefined}>
         <div
           className="composite__switcher"
           data-side={corner.left ? "left" : "right"}
@@ -313,7 +410,7 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
             {SKETCHES.map((sketch, i) => (
               <button key={sketch.slug} className={`composite__thumb${i === active ? " is-active" : ""}`} title={`${sketch.title} (${i + 1})`}
                 onClick={() => show(i)}>
-                <canvas ref={(el) => void (thumbs.current[i] = el)} />
+                <canvas ref={(el) => void (thumbs.current[i] = el)} data-take-thumb={sketch.slug} />
                 <span>{sketch.title}</span>
               </button>
             ))}
@@ -325,22 +422,35 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
             <a className="composite__link" href={`../${shown.slug}/?view=edit`} target="_blank" rel="noreferrer" title={`Open ${shown.title}'s editor in a new tab`}>edit</a>
           </div>
           <div className="composite__links">
-            <button className={`composite__link${take.mode === "recording" ? " is-recording" : ""}`} onClick={toggleRecording}
-              title={take.mode === "recording" ? "Stop recording the take" : "Record a take: every sketch goes all off, then your input is recorded"}>
-              {take.mode === "recording" ? <>■ stop <span ref={recClock}>0:00</span></> : "● record"}
+            <button className={`composite__link${recording ? " is-recording" : ""}`} onClick={toggleRecording}
+              title={recording ? "Stop recording the take" : "Record a take: every sketch goes all off, then your input is recorded"}>
+              {recording ? <>■ stop <span ref={recClock}>0:00</span></> : "● record"}
             </button>
-            {lastTake && take.mode === "idle" ? (
+            {lastTake && take.mode === "idle" && !run ? (
               <>
                 <button className="composite__link" onClick={() => saveTakeFile(lastTake)} title="Download the take as a file">save take</button>
                 <button className="composite__link" onClick={() => openPlayer(lastTake)} title="Play, capture or render the take in a new tab">replay</button>
               </>
             ) : null}
-            {take.mode === "idle" ? (
+            {take.mode === "idle" && !run ? (
               <button className="composite__link" onClick={() => openPlayer(null)} title="Open a take file in the player (new tab)">open take…</button>
             ) : null}
           </div>
         </div>
       </div>
+    </>
+  );
+
+  if (!run || run.mode === "play") return view;
+  // Captured or rendered: laid out in the stage (the recorded window's size,
+  // out of sight), painted frame by frame into the capture canvas or the render.
+  const stageView = stageOverride.viewport ?? viewport;
+  return (
+    <>
+      <div ref={stage} className="composite__stage" style={{ width: stageView.w, height: stageView.h }}>
+        {view}
+      </div>
+      {run.mode === "capture" ? <canvas ref={captureCanvas} className="composite__capture" width={run.width} height={run.height} /> : null}
     </>
   );
 }

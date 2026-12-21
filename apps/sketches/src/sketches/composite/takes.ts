@@ -1,34 +1,51 @@
 // The composite's side of takes (src/shared/take): its own input channel (which
 // sketch is shown), and starting and stopping a recording. Files and the
 // player page are in takeFiles.ts (which the player imports before any sketch).
-import { beginRecording, endRecording, inputChannel, TAKE_FORMAT, TAKE_KIND, type Take } from "../../shared/take/take";
+import { beginRecording, endRecording, inputChannel, TAKE_FORMAT, TAKE_KIND, type CompositeView, type Take } from "../../shared/take/take";
 import { enterTakeStart, newSeed } from "../../shared/take/replay";
 import { SKETCHES } from "./sketches";
 
-export type CompositeInput = { type: "show"; slug: string };
+export type CompositeInput =
+  | { type: "show"; slug: string }
+  /** The switcher moved to a corner (swiped). */
+  | { type: "corner"; left: boolean; bottom: boolean }
+  /** The window changed size or went in or out of fullscreen. */
+  | { type: "viewport"; w: number; h: number; fullscreen: boolean };
 
-let showListener: (index: number) => void = () => {};
-
-/** Who switches the shown sketch (the composite's state); the channel calls it. */
-export function onShow(listener: (index: number) => void) {
-  showListener = listener;
+export interface CompositeListeners {
+  show(index: number): void;
+  corner(corner: { left: boolean; bottom: boolean }): void;
+  viewport(view: { w: number; h: number; fullscreen: boolean }): void;
 }
 
-/** The composite's input channel: switching sketches (recorded in a take like any input). */
+let listeners: CompositeListeners = { show: () => {}, corner: () => {}, viewport: () => {} };
+
+/** Who acts on the composite's inputs (its state); the channel calls them. */
+export function onCompositeInput(next: CompositeListeners) {
+  listeners = next;
+}
+
+/** The composite's input channel: switching sketches, the switcher's corner, the window (recorded in a take like any input). */
 export const compositeInput = inputChannel<CompositeInput>("composite", (input) => {
-  if (input.type !== "show") return;
-  const index = SKETCHES.findIndex((sketch) => sketch.slug === input.slug);
-  if (index >= 0) showListener(index);
+  if (input.type === "show") {
+    const index = SKETCHES.findIndex((sketch) => sketch.slug === input.slug);
+    if (index >= 0) listeners.show(index);
+  } else if (input.type === "corner") {
+    listeners.corner({ left: input.left, bottom: input.bottom });
+  } else if (input.type === "viewport") {
+    listeners.viewport({ w: input.w, h: input.h, fullscreen: input.fullscreen });
+  }
 });
 
 let starting: Omit<Take, "events" | "duration"> | null = null;
 
 /** Start recording: every sketch all off, the projects and start state noted, the random seed set. */
-export function startTake(shown: number) {
+export function startTake(shown: number, composite: CompositeView) {
   const seed = newSeed();
   const start: Take["start"] = {
     show: SKETCHES[shown].slug,
     sketches: Object.fromEntries(SKETCHES.map((sketch) => [sketch.slug, sketch.startState()])),
+    composite,
   };
   starting = {
     kind: TAKE_KIND,

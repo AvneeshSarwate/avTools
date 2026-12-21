@@ -317,10 +317,12 @@ file picker.
 The take file (`src/shared/take/take.ts`) holds:
 - every sketch's project at the start, so it replays on another computer
   whatever is saved there;
-- the start state (which sketch is shown, squiggle-drums' tool);
+- the start state (which sketch is shown, squiggle-drums' tool, the window's
+  size, fullscreen, the switcher's corner);
 - the random seed;
 - the inputs: pointers in each sketch's own unit square with the canvas size in
-  pixels, button actions, and the composite's sketch switches;
+  pixels, button actions, and the composite's own (sketch switches, switcher
+  swipes to a corner, window resizes and fullscreen);
 - the git commit it was recorded with. The replay follows the code, so a take
   plays exactly as recorded on its own commit.
 
@@ -346,8 +348,20 @@ How replay stays faithful:
 - **Fixed randomness.** The root random generator is reseeded per take. LXR
   drum nodes get a fixed seed per voice (the `seed` option added to
   `packages/lxr`).
-- **The picture.** A frame is the shown sketch's `drawThumbnail` at the output
-  size, letterboxed to its `aspect`.
+- **The picture.**
+  - **full view** (the default) is the composite as it was on screen: the
+    shown sketch, the switcher with its live thumbnails and corner swipes,
+    the buttons (record shows "■ stop" and the take's clock), all laid out at
+    the recorded window's size. The player lays the composite out in a stage
+    of that size (`stageOverride` in `src/shared/fullscreen.ts`). A painter
+    (`src/shared/take/paint.ts`) then draws what the elements show: boxes, text
+    and the sketches' pictures (`data-take-picture`, `data-take-thumb`, drawn
+    with `drawThumbnail` at the output's resolution). The switcher's 100 ms
+    corner slide runs on the take's clock with the CSS curve. Output sizes
+    include the window's (×1, ×2 within 4K). The FPS counter is left out.
+  - **the sketch alone** is the shown sketch's `drawThumbnail` at the output
+    size, letterboxed to its `aspect`.
+  - The URL can choose: `picture=full|sketch`, `size=window2|window1|1920x1080…`.
 
 Offline (`src/shared/take/render.ts`):
 - **Clock.** The page's root context is a core-timing `OfflineRunner`,

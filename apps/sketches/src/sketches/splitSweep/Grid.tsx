@@ -88,6 +88,7 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
     <div
       ref={host}
       className="grid-canvas"
+      data-take-picture="split-sweep"
       style={{ width, height }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

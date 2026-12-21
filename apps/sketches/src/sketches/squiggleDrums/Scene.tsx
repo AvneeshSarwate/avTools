@@ -108,7 +108,7 @@ export const Scene = memo(function Scene({ width, rotated = false }: { width: nu
   };
 
   return (
-    <div style={{ position: "relative", width, height }}>
+    <div data-take-picture="squiggle-drums" style={{ position: "relative", width, height }}>
       <canvas ref={settledRef} aria-hidden="true" style={{ display: "block", width, height }} />
       <canvas
         ref={canvasRef}

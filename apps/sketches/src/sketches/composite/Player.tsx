@@ -16,12 +16,32 @@ import type { PlayerRun, PlayerStatus } from "./App";
 import { downloadBlob, readTakeFile, takeFileName, takeFromOpener } from "./takeFiles";
 
 const STORE_KEY = "composite:take";
-const SIZES = [
-  { label: "1920 × 1080", width: 1920, height: 1080 },
-  { label: "1280 × 720", width: 1280, height: 720 },
-  { label: "3840 × 2160", width: 3840, height: 2160 },
-  { label: "1080 × 1920 (portrait)", width: 1080, height: 1920 },
+const FIXED_SIZES = [
+  { key: "1920x1080", label: "1920 × 1080", width: 1920, height: 1080 },
+  { key: "1280x720", label: "1280 × 720", width: 1280, height: 720 },
+  { key: "3840x2160", label: "3840 × 2160", width: 3840, height: 2160 },
+  { key: "1080x1920", label: "1080 × 1920 (portrait)", width: 1080, height: 1920 },
 ];
+
+const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+
+/** Output sizes: the recorded window's shape (×2 and ×1, within 4K) first, then fixed ones. */
+function sizesFor(take: Take | null) {
+  const view = take?.start.composite?.viewport;
+  if (!view) return FIXED_SIZES;
+  // k times the window, the long side within 3840 and the short within 2160 (4K, either way up).
+  const fit = (k: number) => {
+    const scale = Math.min(k, 3840 / Math.max(view.w, view.h), 2160 / Math.min(view.w, view.h));
+    return { width: even(view.w * scale), height: even(view.h * scale) };
+  };
+  const two = fit(2);
+  const one = { width: even(view.w), height: even(view.h) };
+  return [
+    { key: "window2", label: `window × 2 (${two.width} × ${two.height})`, ...two },
+    { key: "window1", label: `window (${one.width} × ${one.height})`, ...one },
+    ...FIXED_SIZES,
+  ];
+}
 
 function storedTake(): Take | null {
   try {
@@ -43,15 +63,19 @@ function storeTake(take: Take) {
 
 const time = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
 
-type Options = { size: number; fps: number; tailSec: number };
+type Options = { size: string; fps: number; tailSec: number; picture: PlayerRun["picture"] };
 
-/** Options the URL can preset (for scripted renders): size=1280x720, fps=30, tail=2, mode=render. */
+/**
+ * Options the URL can preset (for scripted renders): size=window2 | window1 |
+ * 1280x720 …, picture=full | sketch, fps=30, tail=2, mode=render.
+ */
 function urlOptions(): Partial<Options> & { mode?: PlayerRun["mode"] } {
   const params = new URLSearchParams(location.search);
   const out: Partial<Options> & { mode?: PlayerRun["mode"] } = {};
   const size = params.get("size");
-  const index = SIZES.findIndex((s) => `${s.width}x${s.height}` === size);
-  if (index >= 0) out.size = index;
+  if (size) out.size = size;
+  const picture = params.get("picture");
+  if (picture === "full" || picture === "sketch") out.picture = picture;
   if (params.get("fps")) out.fps = Number(params.get("fps"));
   if (params.get("tail")) out.tailSec = Number(params.get("tail"));
   const mode = params.get("mode");
@@ -63,7 +87,8 @@ export function Player() {
   const [take, setTake] = useState<Take | null>(storedTake);
   const [error, setError] = useState<string | null>(null);
   const preset = useRef(urlOptions());
-  const [options, setOptions] = useState<Options>({ size: 0, fps: DEFAULT_RENDER.fps, tailSec: DEFAULT_RENDER.tailSec, ...preset.current });
+  const [options, setOptions] = useState<Options>({ size: "window2", fps: DEFAULT_RENDER.fps, tailSec: DEFAULT_RENDER.tailSec, picture: "full", ...preset.current });
+  const sizes = sizesFor(take);
   const [running, setRunning] = useState<{ App: ComponentType<{ run?: PlayerRun }>; run: PlayerRun } | null>(null);
   const [status, setStatus] = useState<PlayerStatus | null>(null);
 
@@ -90,14 +115,14 @@ export function Player() {
 
   const start = async (mode: PlayerRun["mode"]) => {
     if (!take) return;
-    const size = SIZES[options.size];
+    const size = sizes.find((s) => s.key === options.size) ?? sizes[0];
     const render = { ...DEFAULT_RENDER, width: size.width, height: size.height, fps: options.fps, tailSec: options.tailSec };
     // Offline: the clock and audio before the sketches load.
     const setup = mode === "render" ? installOffline(take, render) : undefined;
     const { CompositeApp } = await import("./App");
     setRunning({
       App: CompositeApp,
-      run: { take, mode, setup, width: size.width, height: size.height, fps: options.fps, tailSec: options.tailSec, onStatus: setStatus },
+      run: { take, mode, setup, picture: options.picture, width: size.width, height: size.height, fps: options.fps, tailSec: options.tailSec, onStatus: setStatus },
     });
   };
 
@@ -144,8 +169,12 @@ export function Player() {
             </dd>
           </dl>
           <div className="player__options">
-            <label>size <select value={options.size} onChange={(e) => setOptions({ ...options, size: Number(e.target.value) })}>
-              {SIZES.map((s, i) => <option key={s.label} value={i}>{s.label}</option>)}
+            <label>picture <select value={options.picture} onChange={(e) => setOptions({ ...options, picture: e.target.value as Options["picture"] })}>
+              <option value="full">full view (switcher and buttons, as on screen)</option>
+              <option value="sketch">the sketch alone</option>
+            </select></label>
+            <label>size <select value={sizes.some((s) => s.key === options.size) ? options.size : sizes[0].key} onChange={(e) => setOptions({ ...options, size: e.target.value })}>
+              {sizes.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select></label>
             <label>fps <select value={options.fps} onChange={(e) => setOptions({ ...options, fps: Number(e.target.value) })}>
               {[24, 30, 60].map((f) => <option key={f} value={f}>{f}</option>)}

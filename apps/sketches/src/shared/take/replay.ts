@@ -12,6 +12,11 @@ export function enterTakeStart(sketches: EmbeddableSketch[], start: Take["start"
   reseed(seed);
 }
 
+let replayStart: number | null = null;
+
+/** Seconds into the take being replayed (0 when none is). */
+export const replaySeconds = () => (replayStart === null ? 0 : Math.max(0, clockNow() - replayStart));
+
 /**
  * Play the take's inputs at their times from now, on the page's clock (live,
  * or the offline clock a render steps). Live input is ignored meanwhile.
@@ -20,6 +25,7 @@ export function enterTakeStart(sketches: EmbeddableSketch[], start: Take["start"
 export function playTake(take: Take, onEnd?: () => void): { cancel(): void } {
   setReplaying(true);
   const t0 = clockNow();
+  replayStart = t0;
   const branch = rootContext().branch(async (ctx) => {
     try {
       for (const event of take.events) {

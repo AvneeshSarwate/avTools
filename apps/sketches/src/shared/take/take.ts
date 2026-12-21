@@ -43,6 +43,12 @@ export interface PointerInput extends SketchInput {
   samples?: number[];
 }
 
+export interface CompositeView {
+  viewport: { w: number; h: number };
+  fullscreen: boolean;
+  corner: { left: boolean; bottom: boolean };
+}
+
 export interface TakeEvent {
   /** Seconds from the start of the take. */
   t: number;
@@ -63,7 +69,12 @@ export interface Take {
   /** The root random generator is reseeded with this at the start. */
   seed: string;
   /** Composite and per-sketch state at the start (which sketch is shown, tools). */
-  start: { show: string; sketches: Record<string, unknown> };
+  start: {
+    show: string;
+    sketches: Record<string, unknown>;
+    /** The composite's view: the window's size (CSS px), fullscreen, the switcher's corner. Absent in early takes. */
+    composite?: CompositeView;
+  };
   /** Each sketch's project (its saved document) at the start. */
   projects: Record<string, unknown>;
   events: TakeEvent[];

@@ -3,6 +3,16 @@
 // iPhone Safari has no page fullscreen: `canFullscreen` is false there, and a
 // view that wants landscape turns itself (or Add to Home Screen stands in).
 import { useEffect, useState } from "react";
+import { proxy, useSnapshot } from "valtio";
+
+/**
+ * A stage size and fullscreen state that stand in for the window's (a take
+ * rendered at the size of the window it was recorded in): null follows the window.
+ */
+export const stageOverride = proxy<{ viewport: { w: number; h: number } | null; fullscreen: boolean | null }>({
+  viewport: null,
+  fullscreen: null,
+});
 
 type WebkitDocument = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> };
 type WebkitElement = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
@@ -27,6 +37,7 @@ export async function toggleFullscreen({ landscape = true } = {}) {
 }
 
 export function useFullscreen() {
+  const override = useSnapshot(stageOverride).fullscreen;
   const [on, setOn] = useState(() => !!fullscreenElement());
   useEffect(() => {
     const update = () => setOn(!!fullscreenElement());
@@ -37,7 +48,7 @@ export function useFullscreen() {
       document.removeEventListener("webkitfullscreenchange", update);
     };
   }, []);
-  return on;
+  return override ?? on;
 }
 
 /** The window's size, followed (resize and orientation changes). */
@@ -52,5 +63,6 @@ export function useViewport() {
       window.removeEventListener("orientationchange", onResize);
     };
   }, []);
-  return viewport;
+  const override = useSnapshot(stageOverride).viewport;
+  return override ? { w: override.w, h: override.h } : viewport;
 }
