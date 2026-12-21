@@ -95,9 +95,12 @@ Ours: the ladder's tuning, the Korg 35's saturation, both nonlinearities of
 the state-variable filter, all of `OtaCascade` (including how hard its
 stages are driven and its bass make-up, which follow no one instrument),
 the half-band filters in `filter::oversample`, and every level scaling.
-The Ultramaster KR-106's Juno filter (GPL-3) was considered and not used;
-of it, only a header comment describing the hardware's resonance amplifier
-was read.
+The Ultramaster KR-106's Juno filter (GPL-3) was considered and not used.
+When `OtaCascade` was written, only a header comment in it describing the
+hardware's resonance amplifier had been read. Afterwards the whole file was
+read and built, unmodified and outside this package, to compare the two
+(`parity/`); nothing was taken from it and `OtaCascade` was not changed in
+the light of it.
 
 ## Sync
 

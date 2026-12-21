@@ -410,6 +410,8 @@ Things to know:
   feedback.
 - In the state-variable low-pass, `drive` does little below the cutoff:
   the saturating input is small there, as in the circuit it is drawn from.
+- `OtaCascade` follows no one instrument. How it compares with a filter
+  fitted to a real Juno (the KR-106's) is in [parity/README.md](parity/README.md).
 - A formant response is two or three `StateVariable` band-passes in
   parallel; it is left to whatever uses these.
 
