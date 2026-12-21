@@ -279,4 +279,48 @@ fn main() {
         }
     }
     write_wav(&format!("{dir}/sync_and_sub.wav"), &out);
+
+    // 9. The filters, each on the Minimoog sawtooth (110 Hz) with the
+    //    cutoff swept from 80 Hz to 8 kHz and back at a resonance of 0.7;
+    //    then the OTA cascade's and state-variable filter's other
+    //    responses the same way; then each filter that oscillates, played
+    //    as a sine by its cutoff with no input.
+    use circuit_vco::filter::{self, Filter};
+    let mut out = Vec::new();
+    let sweep = |f: &mut dyn Filter, seconds: f64, out: &mut Vec<f32>| {
+        let mut osc = Oscillator::new(FS, Unit::nominal(), Settings::default(), 31);
+        let mut dc = DcBlock { x: 0.0, y: 0.0 };
+        let len = (FS * seconds) as usize;
+        for i in 0..len {
+            let u = i as f64 / len as f64;
+            if i % 16 == 0 {
+                f.set(80.0 * 100f64.powf((std::f64::consts::PI * u).sin().powi(2)), 0.7, 1.5);
+            }
+            let y = f.tick(dc.run(osc.tick(note(110.0))[0]) / 2.2);
+            out.push((y * fade_of(i, len) * 0.3) as f32);
+        }
+    };
+    for (_, mut f) in filter::all(FS) {
+        sweep(f.as_mut(), 6.0, &mut out);
+    }
+    for (which, modes) in [(3usize, ["bp12", "hp12", "notch"]), (4usize, ["bp12", "hp12", "notch12"])] {
+        let (_, mut f) = filter::all(FS).swap_remove(which);
+        for mode in modes {
+            f.set_mode(f.modes().iter().position(|m| *m == mode).unwrap());
+            f.reset();
+            sweep(f.as_mut(), 4.0, &mut out);
+        }
+    }
+    for (_, mut f) in filter::all(FS) {
+        let len = (FS * 3.0) as usize;
+        for i in 0..len {
+            let step = [0.0, 4.0, 7.0, 12.0, 16.0, 19.0][(6 * i / len).min(5)];
+            if i % 16 == 0 {
+                f.set(220.0 * 2f64.powf(step / 12.0), 1.05, 1.0);
+            }
+            let y = f.tick(if i == 0 { 0.5 } else { 0.0 });
+            out.push((y * fade_of(i, len) * 0.4) as f32);
+        }
+    }
+    write_wav(&format!("{dir}/filters.wav"), &out);
 }

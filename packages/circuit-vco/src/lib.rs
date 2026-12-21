@@ -1,5 +1,6 @@
 pub mod curve;
 pub mod expo;
+pub mod filter;
 pub mod juno;
 pub mod kernel;
 pub mod minimoog;

@@ -1,7 +1,8 @@
 # circuit-vco
 
 Real-time models of analog synthesizer oscillators built from their circuits
-and tested against ngspice. Rust, no dependencies, native only for now.
+and tested against ngspice, and a set of analog-style filters to put after
+them. Rust, no dependencies, native only for now.
 
 - `minimoog`: the sawtooth oscillator of the Minimoog Model D's early
   oscillator board (serial numbers below 10175, Fig. 9-3 of the service
@@ -12,6 +13,10 @@ and tested against ngspice. Rust, no dependencies, native only for now.
 - `msk013`: an analog sine, from the triangle core and sine shaper of the
   North Coast Synthesis MSK 013; it can feed the wavefolder in place of the
   ideal sine.
+
+- `filter`: five filters (transistor ladder, TB-303 diode ladder, Korg 35,
+  OTA cascade, state-variable). These are ported or written from published
+  algorithms, not circuits checked against ngspice; see "Filters" below.
 
 Every model implements `source::Source` (pitch in octaves from middle C in,
 named outputs in volts out), so any of them can sit in the same voice. The
@@ -343,6 +348,74 @@ model's cycle starts: a square one or two octaves down, between 0 and 1,
 with a logic gate's fast edges, delayed to line up with the oscillator it
 follows. Only the Juno has one in its circuit (and `juno` already renders
 it); for the others it is an addition. Aliasing more than 115 dB down.
+
+## Filters (`filter`)
+
+Five filters chosen to differ in what resonance and drive do to them. All
+implement `filter::Filter` (`set(cutoff_hz, resonance, drive)`, `set_mode`,
+`tick`), with resonance from 0 to 1 at the edge of oscillation. Signals are
+plain numbers with about +/-1 as the nominal level: divide an oscillator's
+volts by its peak on the way in.
+
+```rust
+let mut f = Oversampled::<OtaCascade>::new(48000.0);
+f.set_mode(3); // "bp12"; f.modes() lists them
+f.set(800.0, 0.7, 1.0);
+let y = f.tick(saw_volts / 4.0);
+```
+
+| Filter | Responses | Character | Where it comes from |
+|---|---|---|---|
+| `Ladder` | 24 dB low-pass | Every stage saturates; bass thins as resonance rises; oscillates as a sine | Port of D'Angelo and Välimäki's model (MoogLadders "Improved", ISC), retuned |
+| `DiodeLadder` | TB-303 low-pass | Resonance squelches; it weakens at low cutoffs and never quite oscillates, as on a 303 | Port of Open303's filter (MIT) |
+| `Korg35` | 12 dB low-pass, 6 dB high-pass | Clipping inside the loop: resonance screams, then distorts | Pirkle's model after Eric Tarr's Faust version (MIT-style); saturation ours |
+| `OtaCascade` | 24, 18, 12 dB low-pass; 12, 24 dB band-pass and high-pass; notch | Clean until pushed; oscillates in tune | Written here from the circuit's equations |
+| `StateVariable` | 12 and 24 dB low-pass, band-pass, high-pass, notch | Gentle; colours mostly around its resonance | Cytomic's trapezoidal SVF; nonlinearities ours |
+
+They are nonlinear, so `Oversampled` runs them at twice the sample rate
+(four times for the two ladders) between half-band filters. That costs 23
+samples of delay at two times and 26.5 at four (`latency()`).
+
+What the tests check (`tests/filters.rs`), at 48 kHz:
+
+- **Slopes and corners.** Every low-pass and high-pass falls at its stated
+  rate, the band-passes peak at the cutoff at unity gain, the notches go
+  below -100 dB. The diode ladder is the exception by nature: its
+  "cutoff" is where it resonates, and with no resonance it is already
+  4 dB down two octaves below that.
+- **Tuning.** Rung just short of oscillation, the Korg 35 and
+  state-variable filters sit within 0.1 cent of the cutoff from 110 Hz to
+  7 kHz, and the two four-stage loops 4 cents flat (which is where four
+  poles ring at 99 % feedback). The diode ladder's fit is its own: within
+  a few cents above 1.7 kHz.
+- **Oscillation.** Past full resonance four of them settle to a steady
+  tone 0.2 to 0.75 of nominal level in size: the Korg 35 a cent flat, the
+  OTA cascade and state-variable 6 cents, the ladder 20 to 26 cents (its
+  stages saturate as it swings). The diode ladder does not oscillate.
+- **Stability.** Noise at four times nominal level, with cutoff, resonance
+  (to 1.2) and drive jumping every 32 samples: every mode stays bounded.
+- **Aliasing.** A full-level sine at four times nominal drive: aliases
+  more than 89 dB below the fundamental.
+
+Things to know:
+
+- The ladder's tuning is not the original's. As published, the model's
+  resonance falls flat as the cutoff rises (eight semitones at 7 kHz when
+  run at 96 kHz); `Ladder::set` corrects for that from the update's own
+  small-signal response.
+- The diode ladder's clipper in the feedback is in Open303's source but
+  switched off there; it is switched on here so the filter stays bounded
+  when pushed. Its resonance is weak at low cutoffs (Q of about 4 at
+  440 Hz, 17 at 1.7 kHz) because of the high-pass Open303 puts in the
+  feedback.
+- In the state-variable low-pass, `drive` does little below the cutoff:
+  the saturating input is small there, as in the circuit it is drawn from.
+- A formant response is two or three `StateVariable` band-passes in
+  parallel; it is left to whatever uses these.
+
+Cost at 48 kHz, oversampling included: 0.8 to 1.6 % of one core each, 3.4 %
+for the ladder (`cargo run --release --example bench`). Licence notices for the three ports are in
+[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
 ## Regenerating the reference data
 

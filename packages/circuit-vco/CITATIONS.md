@@ -79,6 +79,26 @@ slewing at 5 V/us (what this core's own square does), D3 is given our
 ngspice runs; the rule for when the trigger lets go with the diode
 conducting (its loop gain passing one) is our reading of the circuit.
 
+## Filters (`filter`)
+
+These are ports and textbook designs, not circuits solved here.
+
+| Source | What was taken | How it was read |
+|---|---|---|
+| S. D'Angelo, V. Välimäki, "An improved virtual analog model of the Moog ladder filter", ICASSP 2013; reference implementation as `ImprovedModel.h` in D. Diakopoulos's MoogLadders, ISC licence. https://github.com/ddiakopoulos/MoogLadders | `filter::Ladder`: the update, ported line for line. | Code read directly; the paper not opened |
+| Robin Schmidt, Open303, MIT licence: `rosic_TeeBeeFilter` (its `TB_303` mode, with coefficient fits credited there to "mystran" and "kunn" of the KVR forum) and `rosic_OnePoleFilter`. https://github.com/RobinSchmidt/Open303 | `filter::DiodeLadder`. | Code read directly |
+| Eric Tarr, `korg35LPF` and `korg35HPF` in the Faust libraries' `vaeffects.lib`, STK-4.3 licence; after Will Pirkle's application notes on the Korg 35. https://github.com/grame-cncm/faustlibraries | `filter::Korg35`: the linear structure. | Faust code read directly; Pirkle's notes not opened |
+| Andrew Simper (Cytomic), "Linear trapezoidal integrated SVF", 2013. https://cytomic.com/technical-papers/ | `filter::StateVariable`: the linear filter. | From memory of the paper; not re-opened |
+| V. Zavalishin, "The Art of VA Filter Design" (Native Instruments, free PDF). | The way the nonlinear loops in `OtaCascade` and `StateVariable` are solved, and the pole-mixing table. | From memory of the book; not re-opened |
+
+Ours: the ladder's tuning, the Korg 35's saturation, both nonlinearities of
+the state-variable filter, all of `OtaCascade` (including how hard its
+stages are driven and its bass make-up, which follow no one instrument),
+the half-band filters in `filter::oversample`, and every level scaling.
+The Ultramaster KR-106's Juno filter (GPL-3) was considered and not used;
+of it, only a header comment describing the hardware's resonance amplifier
+was read.
+
 ## Sync
 
 None of the Minimoog, TB-303 or Juno has a sync input, and no published

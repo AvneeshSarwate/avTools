@@ -141,4 +141,20 @@ fn main() {
             println!("{hz:7.0} Hz {name:10}: {:5.2} % of one core  [{sum:.1}]", 100.0 * took / seconds);
         }
     }
+    println!("Filters, oversampling included, {fs} Hz, noise in, cutoff 1 kHz, resonance 0.7");
+    for (name, mut filter) in circuit_vco::filter::all(fs) {
+        let mut rng = circuit_vco::noise::Rng::new(3);
+        let seconds = 5.0;
+        let n = (fs * seconds) as usize;
+        let mut sum = 0.0;
+        let start = Instant::now();
+        for i in 0..n {
+            if i % 64 == 0 {
+                filter.set(1000.0 + (i % 6400) as f64, 0.7, 1.0);
+            }
+            sum += filter.tick(2.0 * rng.uniform() - 1.0);
+        }
+        let took = start.elapsed().as_secs_f64();
+        println!("{name:>16}: {:5.2} % of one core ({:.0} ns per sample)  [{sum:.1}]", 100.0 * took / seconds, 1e9 * took / n as f64);
+    }
 }
