@@ -28,8 +28,8 @@
 import { snapshot, subscribe } from "valtio";
 import { ClapNoteExpression, SixSinesEventType, type SixSinesEvent } from "../../../../../packages/six-sines/six-sines-node.js";
 import type { TimeContext } from "@avtools/core-timing";
-import { audioContext } from "./shared/audio";
-import { asBrowser, rootContext } from "./shared/clock";
+import { audioContext, audioOutput } from "./shared/audio";
+import { asBrowser, clockNow, rootContext } from "./shared/clock";
 import { SixSinesSynth } from "./shared/sixSines/synth";
 import { loopLength, pitchAt, rateAt, sliceNotes, sliceWidthBeats, speedOf, spreadOffsets, type QueuedMode } from "./model";
 import { doc } from "./store";
@@ -48,6 +48,8 @@ const MACRO_2_LEVEL = 40250;
 const REPEAT_GATE_SEC = 0.12;
 
 const dbToGain = (db: number) => 10 ** (db / 20);
+/** The clock in ms: double taps are timed on it, so a take's replay times them the same. */
+const clockMs = () => clockNow() * 1000;
 
 /** A slice's tempo: the base tempo × playback rate × its own speed. */
 const sliceBpm = (slice: Slice) => doc.bpm * doc.playbackRate * slice.speed;
@@ -138,10 +140,10 @@ class Engine {
   warm() {
     if (this.synth) return;
     const context = audioContext({ resume: false });
-    this.synth = new SixSinesSynth(context, () => {}, context.destination, VOICES);
+    this.synth = new SixSinesSynth(context, () => {}, audioOutput(), VOICES);
     this.queuedGain = context.createGain();
     this.queuedGain.gain.value = dbToGain(doc.queued.levelDb);
-    this.queuedGain.connect(context.destination);
+    this.queuedGain.connect(audioOutput());
     // The second engine after the first, so their Wasm compiles don't overlap.
     void this.synth.ready.then(() => {
       this.queuedSynth = new SixSinesSynth(context, () => {}, this.queuedGain!, VOICES);
@@ -216,7 +218,7 @@ class Engine {
     if (existing) {
       this.pendingTap?.cancel();
       this.pendingTap = null;
-      const tap = { at: performance.now(), x, y, slice: null };
+      const tap = { at: clockMs(), x, y, slice: null };
       this.lastTap = tap;
       this.drags.set(pointerId, {
         x, y, timer: null, slice: existing, y0: y, height: size.height, x0: x, width: size.width,
@@ -228,7 +230,7 @@ class Engine {
       Math.hypot((loop.x - x) * size.width, (loop.y - y) * size.height) <= doc.doubleTapRadiusPx);
     // On a loop's dot the slice is held back until it can't be a double tap's first half.
     const slice = onLoopDot ? null : this.touch(x, y);
-    this.lastTap = { at: performance.now(), x, y, slice };
+    this.lastTap = { at: clockMs(), x, y, slice };
     const drag = { x, y, timer: null as Branch | null, slice, y0: y, height: size.height, x0: x, width: size.width };
     if (onLoopDot) {
       this.pendingTap?.cancel();
@@ -284,13 +286,26 @@ class Engine {
     if (!tap || tap !== this.lastTap) return;
     this.pendingTap?.cancel();
     const pending = rootContext().branch(async (ctx) => {
-      const remaining = doc.doubleTapLoops ? doc.doubleTapMs - (performance.now() - tap.at) : 0;
+      const remaining = doc.doubleTapLoops ? doc.doubleTapMs - (clockMs() - tap.at) : 0;
       await ctx.waitSec(Math.max(0, remaining) / 1000);
       if (this.pendingTap !== pending) return;
       this.pendingTap = null;
       tap.slice = this.touch(tap.x, tap.y);
     }, "pending loop tap");
     this.pendingTap = pending;
+  }
+
+  /** Whether a pointer is pressed on the canvas. */
+  holds(pointerId: number) {
+    return this.drags.has(pointerId);
+  }
+
+  /** Resolves once both engines are running with the patch (a render waits for this). */
+  async ready() {
+    this.warm();
+    await this.synth?.ready;
+    while (!this.queuedSynth) await new Promise((resolve) => setTimeout(resolve, 10));
+    await this.queuedSynth.ready;
   }
 
   /** Every press ends (the window lost focus, so a release may never come). */
@@ -325,7 +340,7 @@ class Engine {
    */
   private doubleTap(x: number, y: number, size: { width: number; height: number }): Slice | null | false {
     const last = this.lastTap;
-    const now = performance.now();
+    const now = clockMs();
     const distance = (a: { x: number; y: number }) => Math.hypot((a.x - x) * size.width, (a.y - y) * size.height);
     const near = (a: { x: number; y: number }) => distance(a) <= doc.doubleTapRadiusPx;
     if (!doc.doubleTapLoops || !last || now - last.at > doc.doubleTapMs || !near(last)) return false;

@@ -177,6 +177,15 @@ export function createProject<T>(binding: ProjectBinding<T>) {
     }
   }
 
+  /**
+   * Open `data` as a copy that is never saved (a take being replayed or
+   * rendered): no backend is asked, nothing is written, nothing warns on leaving.
+   */
+  function openCopy(data: T): void {
+    patch({ backend: "manual", name: "take", status: "saved", error: null });
+    apply(data);
+  }
+
   /** Pick the backend and open the project named in the URL. */
   async function start(fallbackName: string): Promise<void> {
     const name = projectNameFromUrl(fallbackName);
@@ -213,5 +222,5 @@ export function createProject<T>(binding: ProjectBinding<T>) {
     });
   }
 
-  return { start, changed, saveNow, saveToFile, loadFromFile };
+  return { start, changed, saveNow, saveToFile, loadFromFile, read: binding.read, openCopy };
 }

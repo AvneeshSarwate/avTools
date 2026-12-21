@@ -37,6 +37,8 @@ export interface LxrNodeOptions {
   wasmBytes?: ArrayBuffer | ArrayBufferView;
   state?: LxrState | Record<string, number>;
   readyTimeoutMs?: number;
+  /** The noise generator's seed (uint32): the same seed sounds the same. Random when left out. */
+  seed?: number;
 }
 
 export class LxrNode {

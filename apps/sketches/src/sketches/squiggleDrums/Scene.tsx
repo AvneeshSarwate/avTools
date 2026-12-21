@@ -3,13 +3,15 @@
 // for every flow step and tool.
 import { memo, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { getVersion } from "valtio";
+import { clockNow } from "../../shared/clock";
 import { onRender } from "../../shared/frameLoop";
-import { beginStroke, commitLine, endStroke, live, moveGuide } from "./flow";
+import { inputChannel, pointerInput, type PointerInput } from "../../shared/take/take";
+import { addStroke, beginStroke, cancel, commitLine, done, donePlacing, endStroke, live, moveGuide, redo, setTool } from "./flow";
 import { kinksOf, phraseOf, type Kink, type Phrase } from "./kinks";
 import { arcAt, lineEvents } from "./loops";
 import { PT, REGION_COLORS, regionAt, regionLabel, regionVoices, WORLD_H, WORLD_W, type GuideMode, type GuideShape } from "./model";
-import { flashes, instances, now, playLine, playSquiggle, startAudio } from "./player";
-import { doc, history, ui } from "./store";
+import { flashes, instances, now, playLine, playSquiggle, startAudio, stopAll } from "./player";
+import { deleteSelected, doc, history, ui, type Tool } from "./store";
 import { fineOf, nearestSample, pointAt, StrokeBuilder } from "./stroke";
 
 const PAPER = "#ece8df";
@@ -85,83 +87,24 @@ export const Scene = memo(function Scene({ width, rotated = false }: { width: nu
     });
   }, []);
 
-  /** Pointer position in world units (turned 90° clockwise when rotated). */
-  const toWorld = (event: { clientX: number; clientY: number }) => {
-    const rect = canvasRef.current!.getBoundingClientRect();
-    const across = (event.clientX - rect.left) / rect.width;
-    const down = (event.clientY - rect.top) / rect.height;
-    const u = rotated ? down : across;
-    const v = rotated ? 1 - across : down;
-    return { x: u * WORLD_W, y: v * WORLD_H };
-  };
-
-  const feed = (builder: StrokeBuilder, event: ReactPointerEvent, origin: { x: number; y: number }) => {
-    const native = event.nativeEvent;
-    const samples = native.getCoalescedEvents?.() ?? [];
-    for (const sample of samples.length ? samples : [native]) {
-      const w = toWorld(sample);
-      // Mouse reports 0.5 while a button is down; a pen reports its pressure.
-      builder.add(w.x - origin.x, w.y - origin.y, sample.pressure || 0.5, sample.timeStamp / 1000);
-    }
-  };
+  // Pointer input goes through the sketch's input channel (squiggleInput), in
+  // the canvas's own unit square (turned back when the view is rotated), with
+  // the pen's coalesced samples.
+  const send = (phase: PointerInput["phase"], event: ReactPointerEvent) =>
+    squiggleInput(pointerInput(phase, event.nativeEvent, canvasRef.current!, { rotated, withSamples: phase === "move" }));
 
   const onPointerDown = (event: ReactPointerEvent) => {
     if (event.button !== 0) return;
-    startAudio();
     canvasRef.current!.setPointerCapture(event.pointerId);
-    const w = toWorld(event);
-    const flow = ui.flow;
-    if (flow.step === "placing") {
-      drag = { kind: "guide", dx: flow.x - w.x, dy: flow.y - w.y };
-      return;
-    }
-    if (flow.step === "drawing") {
-      const builder = beginStroke();
-      if (builder) {
-        drag = { kind: "stroke" };
-        feed(builder, event, flow);
-      }
-      return;
-    }
-    if (flow.step === "review") return;
-    if (ui.tool === "draw") {
-      live.line = new StrokeBuilder();
-      drag = { kind: "line" };
-      feed(live.line, event, { x: 0, y: 0 });
-      return;
-    }
-    const hit = hitTest(w.x, w.y);
-    if (ui.tool === "play") {
-      // Lines take precedence: they are what play mode is for.
-      const line = hitTest(w.x, w.y, "line");
-      if (line) playLine(line.id);
-      else if (hit?.kind === "squiggle") playSquiggle(hit.id);
-      return;
-    }
-    // Select
-    ui.selected = hit;
-    if (hit) drag = { kind: "move", target: hit.kind, id: hit.id, x0: w.x, y0: w.y, dx: 0, dy: 0 };
+    send("down", event);
   };
 
   const onPointerMove = (event: ReactPointerEvent) => {
-    if (!drag) return;
-    const w = toWorld(event);
-    if (drag.kind === "guide") moveGuide(w.x + drag.dx, w.y + drag.dy);
-    else if (drag.kind === "stroke" && live.stroke && ui.flow.step === "drawing") feed(live.stroke, event, ui.flow);
-    else if (drag.kind === "line" && live.line) feed(live.line, event, { x: 0, y: 0 });
-    else if (drag.kind === "move") {
-      drag.dx = w.x - drag.x0;
-      drag.dy = w.y - drag.y0;
-    }
+    if (drag) send("move", event);
   };
 
-  const onPointerUp = () => {
-    const ended = drag;
-    drag = null;
-    if (!ended) return;
-    if (ended.kind === "stroke") endStroke();
-    else if (ended.kind === "line") commitLine();
-    else if (ended.kind === "move" && (ended.dx !== 0 || ended.dy !== 0)) commitMove(ended);
+  const onPointerUp = (event: ReactPointerEvent) => {
+    if (drag) send(event.type === "pointerup" ? "up" : "cancel", event);
   };
 
   return (
@@ -180,6 +123,112 @@ export const Scene = memo(function Scene({ width, rotated = false }: { width: nu
     </div>
   );
 });
+
+// ------------------------------------------------------------ input
+
+/** What the sketch's input channel takes: a pointer on the canvas, or a button's action. */
+export type SquiggleAction = "addStroke" | "donePlacing" | "cancel" | "redo" | "done" | "stopAll" | "deleteSelected" | "setTool";
+export type SquiggleInput = PointerInput | { type: "action"; name: SquiggleAction; tool?: Tool };
+
+const toWorld = (x: number, y: number) => ({ x: x * WORLD_W, y: y * WORLD_H });
+
+/** The pointer's samples into a stroke, relative to `origin`; times from the clock. */
+function feed(builder: StrokeBuilder, input: PointerInput, origin: { x: number; y: number }) {
+  const t = clockNow();
+  const s = input.samples;
+  if (s?.length) {
+    for (let i = 0; i + 3 < s.length; i += 4) {
+      const w = toWorld(s[i], s[i + 1]);
+      // Mouse reports 0.5 while a button is down; a pen reports its pressure.
+      builder.add(w.x - origin.x, w.y - origin.y, s[i + 2] || 0.5, t + s[i + 3]);
+    }
+    return;
+  }
+  const w = toWorld(input.x, input.y);
+  builder.add(w.x - origin.x, w.y - origin.y, input.pressure || 0.5, t);
+}
+
+function pointerDown(input: PointerInput) {
+  if ((input.button ?? 0) !== 0) return;
+  startAudio();
+  const w = toWorld(input.x, input.y);
+  const flow = ui.flow;
+  if (flow.step === "placing") {
+    drag = { kind: "guide", dx: flow.x - w.x, dy: flow.y - w.y };
+    return;
+  }
+  if (flow.step === "drawing") {
+    const builder = beginStroke();
+    if (builder) {
+      drag = { kind: "stroke" };
+      feed(builder, input, flow);
+    }
+    return;
+  }
+  if (flow.step === "review") return;
+  if (ui.tool === "draw") {
+    live.line = new StrokeBuilder();
+    drag = { kind: "line" };
+    feed(live.line, input, { x: 0, y: 0 });
+    return;
+  }
+  const hit = hitTest(w.x, w.y);
+  if (ui.tool === "play") {
+    // Lines take precedence: they are what play mode is for.
+    const line = hitTest(w.x, w.y, "line");
+    if (line) playLine(line.id);
+    else if (hit?.kind === "squiggle") playSquiggle(hit.id);
+    return;
+  }
+  // Select
+  ui.selected = hit;
+  if (hit) drag = { kind: "move", target: hit.kind, id: hit.id, x0: w.x, y0: w.y, dx: 0, dy: 0 };
+}
+
+function pointerMove(input: PointerInput) {
+  if (!drag) return;
+  const w = toWorld(input.x, input.y);
+  if (drag.kind === "guide") moveGuide(w.x + drag.dx, w.y + drag.dy);
+  else if (drag.kind === "stroke" && live.stroke && ui.flow.step === "drawing") feed(live.stroke, input, ui.flow);
+  else if (drag.kind === "line" && live.line) feed(live.line, input, { x: 0, y: 0 });
+  else if (drag.kind === "move") {
+    drag.dx = w.x - drag.x0;
+    drag.dy = w.y - drag.y0;
+  }
+}
+
+function pointerUp() {
+  const ended = drag;
+  drag = null;
+  if (!ended) return;
+  if (ended.kind === "stroke") endStroke();
+  else if (ended.kind === "line") commitLine();
+  else if (ended.kind === "move" && (ended.dx !== 0 || ended.dy !== 0)) commitMove(ended);
+}
+
+const ACTIONS: Record<Exclude<SquiggleAction, "setTool">, () => void> = {
+  addStroke, donePlacing, cancel, redo, done, stopAll, deleteSelected,
+};
+
+export const squiggleInput = inputChannel<SquiggleInput>("squiggle-drums", (input) => {
+  if (input.type === "action") {
+    if (input.name === "setTool") {
+      if (input.tool) setTool(input.tool);
+    } else {
+      ACTIONS[input.name]?.();
+    }
+    return;
+  }
+  if (input.type !== "pointer") return;
+  if (input.phase === "down") pointerDown(input);
+  else if (input.phase === "move") pointerMove(input);
+  else pointerUp();
+});
+
+/** Drop the drag in progress without committing it (all off). */
+export function resetSceneInput() {
+  drag = null;
+}
 
 function commitMove(move: Extract<Drag, { kind: "move" }>) {
   const { dx, dy, id } = move;

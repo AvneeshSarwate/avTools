@@ -5,7 +5,9 @@ served by its dev server like the others (page `slice-melody/index.html`,
 code in `src/sketches/sliceMelody/`, project in `projects/slice-melody/`). It
 was its own Vite project; it keeps its own copies of the shared modules, the
 piano roll and the controls (`src/sketches/sliceMelody/shared`, `pianoRoll`,
-`ui`), so it is unchanged by edits to the sketches' shared code.
+`ui`), so it is unchanged by edits to the sketches' shared code. The exceptions
+are `audio`, `clock` and `frameLoop`, which re-export the shared ones: a page
+has one clock and one audio context, which the composite's takes rely on.
 
 ```sh
 cd apps/sketches

@@ -5,11 +5,11 @@ import { useEffect } from "react";
 import { useSnapshot } from "valtio";
 import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
 import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
-import { addStroke, cancel, done, donePlacing, redo, setTool } from "./flow";
+import { cancel, done, donePlacing, live, redo, setTool } from "./flow";
 import { ASPECT } from "./model";
-import { stopAll } from "./player";
-import { drawSceneThumbnail, Scene, sceneRender } from "./Scene";
-import { deleteSelected, loadDoc, ui, type Tool } from "./store";
+import { audioReady, setLabLoop, startAudio, stopAll } from "./player";
+import { drawSceneThumbnail, resetSceneInput, Scene, sceneRender, squiggleInput, type SquiggleAction } from "./Scene";
+import { loadDoc, project, ui, type Tool } from "./store";
 import "./style.css";
 
 export const TOOLS: { id: Tool; label: string; hint: string }[] = [
@@ -18,19 +18,22 @@ export const TOOLS: { id: Tool; label: string; hint: string }[] = [
   { id: "play", label: "play", hint: "tap a play line to loop it, tap again to stop it; tap a squiggle to hear it once" },
 ];
 
-/** The flow's buttons for its current step, or null when idle. Shared by both views. */
-export function flowButtons(step: string): { label: string; action: () => void }[] | null {
+/** The flow's buttons for its current step, or null when idle. Shared by both views (`name`: the action as a take records it). */
+export function flowButtons(step: string): { label: string; name: SquiggleAction; action: () => void }[] | null {
   switch (step) {
     case "placing":
-      return [{ label: "done placing", action: donePlacing }, { label: "cancel", action: cancel }];
+      return [{ label: "done placing", name: "donePlacing", action: donePlacing }, { label: "cancel", name: "cancel", action: cancel }];
     case "drawing":
-      return [{ label: "cancel", action: cancel }];
+      return [{ label: "cancel", name: "cancel", action: cancel }];
     case "review":
-      return [{ label: "redo", action: redo }, { label: "done", action: done }, { label: "cancel", action: cancel }];
+      return [{ label: "redo", name: "redo", action: redo }, { label: "done", name: "done", action: done }, { label: "cancel", name: "cancel", action: cancel }];
     default:
       return null;
   }
 }
+
+/** A button's action, through the input channel (so a take records it). */
+const act = (name: SquiggleAction, tool?: Tool) => squiggleInput(tool ? { type: "action", name, tool } : { type: "action", name });
 
 export const FLOW_HINT: Record<string, string> = {
   placing: "drag the guide into place",
@@ -59,7 +62,7 @@ export function Presentation({ embedded = false }: PresentProps) {
       if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
       if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
       event.preventDefault();
-      deleteSelected();
+      act("deleteSelected");
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -74,18 +77,18 @@ export function Presentation({ embedded = false }: PresentProps) {
         <div className="present__controls" style={{ top: 10, left: 12 }}>
           {flow ? (
             <>
-              {flow.map((b) => <button key={b.label} className="present__button is-strong" onClick={b.action}>{b.label}</button>)}
+              {flow.map((b) => <button key={b.label} className="present__button is-strong" onClick={() => act(b.name)}>{b.label}</button>)}
               <span className="present__hint">{FLOW_HINT[state.flow.step]}</span>
             </>
           ) : (
             <>
-              <button className="present__button is-strong" onClick={addStroke}>add stroke</button>
+              <button className="present__button is-strong" onClick={() => act("addStroke")}>add stroke</button>
               <span className="present__sep" />
               {TOOLS.map((t) => (
-                <button key={t.id} className={`present__button${state.tool === t.id ? " is-active" : ""}`} onClick={() => setTool(t.id)}>{t.label}</button>
+                <button key={t.id} className={`present__button${state.tool === t.id ? " is-active" : ""}`} onClick={() => act("setTool", t.id)}>{t.label}</button>
               ))}
-              <button className="present__button" onClick={stopAll}>stop</button>
-              {state.selected ? <button className="present__button" onClick={deleteSelected}>delete {state.selected.kind === "line" ? "line" : "squiggle"}</button> : null}
+              <button className="present__button" onClick={() => act("stopAll")}>stop</button>
+              {state.selected ? <button className="present__button" onClick={() => act("deleteSelected")}>delete {state.selected.kind === "line" ? "line" : "squiggle"}</button> : null}
             </>
           )}
         </div>
@@ -106,11 +109,31 @@ export const squiggleDrumsSketch: EmbeddableSketch = {
   slug: "squiggle-drums",
   title: "squiggle · drums",
   rotates: true,
-  async load() {
+  async load(data) {
     ui.view = "present";
-    await loadDoc();
+    if (data === undefined) await loadDoc();
+    else project.openCopy(data as Parameters<typeof project.openCopy>[0]);
   },
   Present: Presentation,
   drawThumbnail: drawSceneThumbnail,
   setShown: (shown) => void (sceneRender.shown = shown),
+  aspect: ASPECT,
+  allOff() {
+    setLabLoop(false);
+    stopAll();
+    resetSceneInput();
+    cancel();
+    live.line = null;
+    ui.selected = null;
+  },
+  startState: () => ({ tool: ui.tool }),
+  applyStartState(state) {
+    const tool = (state as { tool?: Tool } | null)?.tool;
+    if (tool && TOOLS.some((t) => t.id === tool)) setTool(tool);
+  },
+  readProject: () => project.read(),
+  async audioReady() {
+    startAudio();
+    await audioReady();
+  },
 };

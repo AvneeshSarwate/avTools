@@ -6,9 +6,11 @@
 import { useSnapshot } from "valtio";
 import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
 import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
+import { engine } from "./engine";
 import { drawGridThumbnail, Grid, gridRender } from "./Grid";
+import { resetGridInput } from "./input";
 import { ASPECT } from "./model";
-import { doc, loadDoc, ui } from "./store";
+import { doc, loadDoc, project, ui } from "./store";
 
 export function Presentation({ embedded = false }: PresentProps) {
   const lineWidth = useSnapshot(doc).lineWidth;
@@ -41,11 +43,24 @@ export const splitSweepSketch: EmbeddableSketch = {
   slug: "split-sweep",
   title: "split · sweep",
   rotates: true,
-  async load() {
+  async load(data) {
     ui.mode = "present";
-    await loadDoc();
+    if (data === undefined) await loadDoc();
+    else project.openCopy(data as Parameters<typeof project.openCopy>[0]);
   },
   Present: Presentation,
   drawThumbnail: (g, width, height) => drawGridThumbnail(g, width, height),
   setShown: (shown) => void (gridRender.shown = shown),
+  aspect: ASPECT,
+  allOff() {
+    resetGridInput();
+    engine.panic();
+  },
+  startState: () => null,
+  applyStartState: () => {},
+  readProject: () => project.read(),
+  async audioReady() {
+    engine.start();
+    await engine.ready();
+  },
 };

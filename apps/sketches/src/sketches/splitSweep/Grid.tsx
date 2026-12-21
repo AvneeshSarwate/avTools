@@ -5,9 +5,11 @@
 import Konva from "konva";
 import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, memo } from "react";
 import { onRender } from "../../shared/frameLoop";
+import { pointerInput } from "../../shared/take/take";
 import { ASPECT, DEFAULT_LINE_WIDTH, deletePlan, regionAt, regionPitches, type Region } from "./model";
 import { engine } from "./engine";
-import { doc, findRegion, placeAnchor, select, ui } from "./store";
+import { gestures, gridInput, type Gesture } from "./input";
+import { doc, findRegion, ui } from "./store";
 
 /**
  * Divider / frame / sweep line thickness in px for the frame being drawn:
@@ -18,24 +20,6 @@ const OFF_FILL = "#ece8df";
 const SELECT = "#ffcc00";
 const HOVER = "#4fb3ff";
 const DELETE = "#ff4f4f";
-/** Two taps on a region this close in time and space turn it off. */
-const DOUBLE_TAP_MS = 300;
-const DOUBLE_TAP_PX = 40;
-const HOLD_MS = 400;
-const GESTURE_PX = 8;
-
-interface Gesture {
-  id: string;
-  start: { x: number; y: number };
-  x: number;
-  y: number;
-  vertical: boolean;
-  kind: "pending" | "swipe" | "scrub" | "drag";
-  timer: number;
-}
-
-
-
 /** `rotated`: the grid is shown turned 90° clockwise (presentation on a portrait screen). */
 export const Grid = memo(function Grid({ width, rotated = false }: { width: number; rotated?: boolean }) {
   const height = Math.round(width / ASPECT);
@@ -45,15 +29,13 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
   const rotation = useRef(rotated);
   rotation.current = rotated;
   const hover = useRef<{ x: number; y: number } | null>(null);
-  const lastTap = useRef<{ id: string; time: number; x: number; y: number } | null>(null);
-  const gestures = useRef(new Map<number, Gesture>());
 
   useEffect(() => {
     const container = host.current!;
     const stage = new Konva.Stage({ container, ...sizeRef.current });
     const layer = new Konva.Layer({ listening: false });
     const shape = new Konva.Shape({
-      sceneFunc: (context) => draw(context._context, sizeRef.current.width, sizeRef.current.height, hover.current, gestures.current.values(), rotation.current),
+      sceneFunc: (context) => draw(context._context, sizeRef.current.width, sizeRef.current.height, hover.current, gestures.values(), rotation.current),
     });
     layer.add(shape);
     stage.add(layer);
@@ -69,124 +51,37 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
     return () => {
       off();
       stage.destroy();
-      for (const gesture of gestures.current.values()) clearTimeout(gesture.timer);
-      gestures.current.clear();
     };
   }, []);
 
-  // A pointer in the grid's own unit square. Turned 90° clockwise, the grid's
-  // x runs down the screen and its y runs right to left.
-  const unit = (event: { clientX: number; clientY: number }) => {
-    const rect = host.current!.getBoundingClientRect();
-    const across = (event.clientX - rect.left) / rect.width;
-    const down = (event.clientY - rect.top) / rect.height;
-    return rotated ? { x: down, y: 1 - across } : { x: across, y: down };
-  };
+  // Pointer input goes through the grid's input channel (input.ts), in the
+  // grid's own unit square: turned 90° clockwise, the grid's x runs down the
+  // screen and its y runs right to left. Moves go in only while pressed (hover
+  // is edit mode's, and stays here).
+  const send = (phase: "down" | "move" | "up" | "cancel", event: ReactPointerEvent) =>
+    gridInput(pointerInput(phase, event.nativeEvent, host.current!, { rotated }));
 
   const onPointerDown = (event: ReactPointerEvent) => {
-    engine.start();
-    const point = unit(event);
-    const region = regionAt(doc.regions, point.x, point.y);
-    if (!region) return;
-    const right = event.button === 2;
-    if (event.button !== 0 && !right) return;
-
-    if (ui.mode === "edit") {
-      if (ui.split && !right) {
-        if (region.id === ui.selectedId) placeAnchor(point.x, point.y);
-        return;
-      }
-      if (region.id !== ui.selectedId) {
-        select(region.id);
-        return;
-      }
-      if (!ui.solo) return;
-    }
-    if (right) {
-      lastTap.current = null;
-      engine.release(region.id);
-      return;
-    }
-    if ([...gestures.current.values()].some((gesture) => gesture.id === region.id)) return;
-    const gesture: Gesture = {
-      id: region.id,
-      start: point,
-      x: event.clientX,
-      y: event.clientY,
-      vertical: region.direction === "vertical",
-      kind: "pending",
-      timer: window.setTimeout(() => {
-        gesture.kind = "scrub";
-        lastTap.current = null;
-        engine.scrub(region.id);
-      }, HOLD_MS),
-    };
-    gestures.current.set(event.pointerId, gesture);
-    host.current!.setPointerCapture(event.pointerId);
+    send("down", event);
+    if (gestures.has(event.pointerId)) host.current!.setPointerCapture(event.pointerId);
   };
-
-
-  const updateGesture = (event: ReactPointerEvent, point: { x: number; y: number }) => {
-    const gesture = gestures.current.get(event.pointerId);
-    if (!gesture || gesture.kind === "swipe") return;
-    if (gesture.kind === "scrub" || gesture.kind === "drag") {
-      gesture.kind = "drag";
-      const region = findRegion(gesture.id);
-      if (!region) return;
-      const line = Math.max(1, (doc.lineWidth ?? DEFAULT_LINE_WIDTH) * height);
-      const tile = tileOf(region, width, height, 0, 0, line);
-      const vertical = region.direction === "vertical";
-      const offset = vertical ? point.y * height - tile.y : point.x * width - tile.x;
-      const span = vertical ? tile.h : tile.w;
-      engine.scrub(gesture.id, (offset + line / 2) / (span + line));
-      return;
-    }
-    if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < GESTURE_PX) return;
-    clearTimeout(gesture.timer);
-    gesture.kind = "swipe";
-    lastTap.current = null;
-    const delta = gesture.vertical ? point.y - gesture.start.y : point.x - gesture.start.x;
-    const across = gesture.vertical ? point.x - gesture.start.x : point.y - gesture.start.y;
-    const alongPx = Math.abs(delta) * (gesture.vertical ? height : width);
-    const acrossPx = Math.abs(across) * (gesture.vertical ? width : height);
-    if (alongPx >= acrossPx && delta !== 0) engine.sweep(gesture.id, delta > 0 ? 1 : -1);
-  };
-
-  const clearGesture = (pointerId: number) => {
-    const gesture = gestures.current.get(pointerId);
-    if (gesture) clearTimeout(gesture.timer);
-    gestures.current.delete(pointerId);
-    return gesture;
-  };
-
-  const onPointerUp = (event: ReactPointerEvent) => {
-    const gesture = gestures.current.get(event.pointerId);
-    if (!gesture) return;
-    if (gesture.kind === "pending") updateGesture(event, unit(event));
-    clearGesture(event.pointerId);
-    if (gesture.kind !== "pending") return;
-    const tap = { id: gesture.id, time: event.timeStamp, x: event.clientX, y: event.clientY };
-    const previous = lastTap.current;
-    if (previous && previous.id === tap.id && tap.time - previous.time < DOUBLE_TAP_MS &&
-      Math.hypot(tap.x - previous.x, tap.y - previous.y) < DOUBLE_TAP_PX) {
-      lastTap.current = null;
-      engine.release(tap.id);
-    } else {
-      lastTap.current = tap;
-      engine.trigger(tap.id);
-    }
-  };
-
 
   const onPointerMove = (event: ReactPointerEvent) => {
-    const point = unit(event);
-    hover.current = point;
-    updateGesture(event, point);
+    if (gestures.has(event.pointerId)) send("move", event);
     // Edit mode: the region under the pointer gets the same hover as the
     // palette and roll (outline here, its palette row, its notes in the roll).
     // Not in play mode, where the grid is the piece; not while placing a split.
+    const rect = host.current!.getBoundingClientRect();
+    const across = (event.clientX - rect.left) / rect.width;
+    const down = (event.clientY - rect.top) / rect.height;
+    const point = rotated ? { x: down, y: 1 - across } : { x: across, y: down };
+    hover.current = point;
     const id = ui.mode === "edit" && !ui.split ? (regionAt(doc.regions, point.x, point.y)?.id ?? null) : null;
     if (ui.hoverId !== id) ui.hoverId = id;
+  };
+
+  const onPointerEnd = (event: ReactPointerEvent) => {
+    if (gestures.has(event.pointerId)) send(event.type === "pointerup" ? "up" : "cancel", event);
   };
 
   return (
@@ -196,9 +91,9 @@ export const Grid = memo(function Grid({ width, rotated = false }: { width: numb
       style={{ width, height }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={(event) => void clearGesture(event.pointerId)}
-      onLostPointerCapture={(event) => void clearGesture(event.pointerId)}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      onLostPointerCapture={onPointerEnd}
       onPointerLeave={() => {
         hover.current = null;
         ui.hoverId = null;
@@ -242,7 +137,7 @@ interface Tile {
  * those against the frame (the frame's own outer corners, the canvas edge,
  * stay square). `inset` shrinks it further (outlines).
  */
-function tileOf(region: Region, width: number, height: number, radius: number, inset = 0, line = LINE): Tile {
+export function tileOf(region: Region, width: number, height: number, radius: number, inset = 0, line = LINE): Tile {
   const left = region.x < EDGE;
   const top = region.y < EDGE;
   const right = region.x + region.w > 1 - EDGE;

@@ -2,6 +2,7 @@
 // (native .sxsnp XML, or undefined for the init patch) plus parameter values
 // set on top of it. Adapted from apps/music-runners/src/store/sixSines.ts.
 import { SixSinesNode, type SixSinesEvent } from "../../../../../../../packages/six-sines/six-sines-node.js";
+import { audioOutput, eventTime, track } from "../audio";
 
 export interface SynthPatch {
   preset?: string;
@@ -32,7 +33,7 @@ export class SixSinesSynth {
 
   /**
    * `onPresetLoaded` runs after a preset load, which silences every voice in
-   * the engine. `output` is where it plays (the context's destination by default).
+   * the engine. `output` is where it plays (the page's audio output by default).
    */
   /**
    * `voices`: how many voices the engine is built with (default 64, up to 1024).
@@ -40,9 +41,9 @@ export class SixSinesSynth {
    * own limit (64 in the init preset) can't cap it.
    */
   constructor(
-    context: AudioContext,
+    context: BaseAudioContext,
     private readonly onPresetLoaded: () => void = () => {},
-    output: AudioNode = context.destination,
+    output: AudioNode = audioOutput(),
     private readonly voices?: number,
   ) {
     const assets = sixSinesAssets();
@@ -83,10 +84,15 @@ export class SixSinesSynth {
     if (this.node) this.configure(false);
   }
 
-  /** Untimed events: delivered on the next render quantum. Dropped until the engine is ready (patch loaded). */
+  /**
+   * Untimed events: delivered on the next render quantum (offline: stamped
+   * with the render's event time). Dropped until the engine is ready (patch loaded).
+   */
   send(events: SixSinesEvent[]) {
     if (!this.node || !this.configured || this.disposed || events.length === 0) return;
-    void this.node.send(events).catch(reportError);
+    const time = eventTime();
+    const delivered = time === undefined ? this.node.send(events) : this.node.schedule(events.map((event) => ({ ...event, time })));
+    void track(delivered).catch(reportError);
   }
 
   private configure(initial: boolean) {

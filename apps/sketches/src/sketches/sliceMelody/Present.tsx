@@ -5,8 +5,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
 import { engine } from "./engine";
-import { drawSliceThumbnail, SliceCanvas, sliceRender } from "./SliceCanvas";
-import { cycleQueuedMode, doc, loadDoc, ui } from "./store";
+import { drawSliceThumbnail, SliceCanvas, sliceCanvasReady, sliceRender } from "./SliceCanvas";
+import { sliceInput } from "./input";
+import { doc, loadDoc, project, ui } from "./store";
 import "./present.css";
 
 // --- fullscreen (as split-sweep) ---------------------------------------------------
@@ -70,7 +71,7 @@ export function Presentation({ embedded = false }: PresentProps) {
     <div className={`slice-present${embedded ? " is-embedded" : ""}`} ref={ref}>
       {size.width > 0 ? <SliceCanvas width={size.width} height={size.height} /> : null}
       <div className="slice-present__controls">
-        <button className="slice-present__button" onClick={cycleQueuedMode} title="What touches waiting in the queue sound (Q)">queued: {mode}</button>
+        <button className="slice-present__button" onClick={() => sliceInput({ type: "cycleQueuedMode" })} title="What touches waiting in the queue sound (Q)">queued: {mode}</button>
         {embedded ? null : (
           <>
             {canFullscreen ? (
@@ -88,12 +89,23 @@ export const sliceMelodySketch: EmbeddableSketch = {
   slug: "slice-melody",
   title: "slice · melody",
   rotates: false,
-  async load() {
+  async load(data) {
     ui.mode = "present";
     engine.warm();
-    await loadDoc();
+    if (data === undefined) await loadDoc();
+    else project.openCopy(data as Parameters<typeof project.openCopy>[0]);
   },
   Present: Presentation,
   drawThumbnail: (g, width, height) => drawSliceThumbnail(g, width, height),
   setShown: (shown) => void (sliceRender.shown = shown),
+  aspect: null,
+  allOff: () => engine.panic(),
+  startState: () => null,
+  applyStartState: () => {},
+  readProject: () => project.read(),
+  async audioReady() {
+    engine.start();
+    await engine.ready();
+    await sliceCanvasReady();
+  },
 };

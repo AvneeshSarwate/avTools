@@ -1,4 +1,5 @@
 import react from "@vitejs/plugin-react";
+import { execSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
@@ -21,7 +22,19 @@ for (const entry of readdirSync(root, { withFileTypes: true })) {
   }
 }
 
+// The commit the app was built from, stamped into recorded takes (a replay
+// follows the code, so a take records which code it was made with).
+const git = (command: string) => {
+  try {
+    return execSync(`git ${command}`, { cwd: root, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return "";
+  }
+};
+const appCommit = { commit: git("rev-parse HEAD") || null, dirty: git("status --porcelain -- .") !== "" };
+
 export default defineConfig({
+  define: { __APP_COMMIT__: JSON.stringify(appCommit) },
   build: { rollupOptions: { input: pages } },
   // typegpu: compiles 'use gpu' functions to WGSL (pointer-pressure); it skips files that don't import typegpu.
   plugins: [react(), typegpu(), projectFilesPlugin(), sixSinesUiAssets({ engine: true }),

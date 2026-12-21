@@ -17,8 +17,11 @@ export interface EmbeddableSketch {
   title: string;
   /** Its presentation turns itself 90° on a portrait window (a landscape-only canvas). */
   rotates: boolean;
-  /** Load the project and put the sketch in its presentation state. Call once. */
-  load(): Promise<void>;
+  /**
+   * Put the sketch in its presentation state and open its project: the saved
+   * one, or `project` (a take's copy, never saved) when given. Call once.
+   */
+  load(project?: unknown): Promise<void>;
   Present: ComponentType<PresentProps>;
   /**
    * Draw the sketch as it is now into `g` (width × height device pixels, the
@@ -32,4 +35,21 @@ export interface EmbeddableSketch {
    * own canvas; sound, timing and state go on as usual. Shown by default.
    */
   setShown(shown: boolean): void;
+  /**
+   * Width / height of its picture, or null when it fills whatever box it is
+   * given. A render letterboxes drawThumbnail into a box of this shape.
+   */
+  aspect: number | null;
+  /**
+   * All off: every sound stops and the interaction state resets (tools,
+   * gestures, half-made strokes), the project as it is. Where a take starts.
+   */
+  allOff(): void;
+  /** State a take starts from besides the project (a tool), JSON-able; and setting it back. */
+  startState(): unknown;
+  applyStartState(state: unknown): void;
+  /** Its project's data now (what the project file holds). */
+  readProject(): unknown;
+  /** Start its audio and resolve once every engine it will need has loaded (a render waits for this). */
+  audioReady(): Promise<void>;
 }

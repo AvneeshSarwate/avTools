@@ -32,7 +32,9 @@ class LxrProcessor extends AudioWorkletProcessor {
   async initialize(options) {
     if (!options.wasmBytes) throw new Error("LxrProcessor requires processorOptions.wasmBytes");
     this.wasm = await createLxrModule({ wasmBinary: new Uint8Array(options.wasmBytes) });
-    this.handle = this.wasm._lxrb_create(sampleRate, (Math.random() * 0xffffffff) >>> 0);
+    // The noise generator's seed: given, so a render is repeatable; else random.
+    const seed = Number.isFinite(options.seed) ? options.seed >>> 0 : (Math.random() * 0xffffffff) >>> 0;
+    this.handle = this.wasm._lxrb_create(sampleRate, seed);
     if (!this.handle) throw new Error("lxrb_create failed");
     this.left = this.wasm._malloc(QUANTUM * 4);
     this.right = this.wasm._malloc(QUANTUM * 4);

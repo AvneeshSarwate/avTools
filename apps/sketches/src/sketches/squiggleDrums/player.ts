@@ -56,6 +56,12 @@ export function startAudio() {
   subscribe(doc, prepareAll);
 }
 
+/** Resolves once every voice the mappings use has loaded (a render waits for this). */
+export async function audioReady() {
+  startAudio();
+  await drums.ready();
+}
+
 async function playPhrase(ctx: TimeContext, phrase: Phrase, shape: GuideShape, mode: GuideMode | undefined, flashKey: string) {
   const browser = asBrowser(ctx);
   const secPerBeat = 60 / doc.timing.bpm;

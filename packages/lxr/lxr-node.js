@@ -61,7 +61,7 @@ export class LxrNode {
       numberOfInputs: 0,
       numberOfOutputs: 1,
       outputChannelCount: [2],
-      processorOptions: { wasmBytes, values: valuesFrom(options.state) },
+      processorOptions: { wasmBytes, values: valuesFrom(options.state), seed: options.seed },
     });
     const drums = new LxrNode(context, audioNode);
     await withTimeout(drums.ready, options.readyTimeoutMs ?? 15_000, "LXR worklet");

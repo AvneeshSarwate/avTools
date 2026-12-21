@@ -52,3 +52,39 @@
   font: 11px/1.2 ui-monospace, monospace;
 }
 .composite__fps[data-right="true"] { left: auto; right: 8px; }
+.composite__link.is-recording { background: #c4241a; color: #fff; }
+.composite__link.is-recording span { font-variant-numeric: tabular-nums; }
+
+/* live capture: the take's frames, fitted to the window */
+.composite__capture { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; background: #000; z-index: 5; }
+
+/* the take player (?take) */
+.player {
+  max-width: 640px; margin: 48px auto; padding: 0 20px; color: #eee;
+  font: 14px/1.45 "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+.player h1 { font-size: 18px; font-weight: 600; letter-spacing: 0.04em; margin: 0 0 20px; }
+.player button, .player__hud button {
+  background: #2a2a2a; color: #eee; border: 1px solid #444; border-radius: 4px; padding: 6px 12px; font: inherit; cursor: pointer;
+}
+.player button:hover, .player__hud button:hover { border-color: #888; }
+.player button.is-strong { background: #ffcc00; color: #000; border-color: #ffcc00; }
+.player__file { display: block; padding: 18px; border: 1px dashed #555; border-radius: 6px; cursor: pointer; text-align: center; color: #bbb; }
+.player__file input { display: none; }
+.player__info { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 20px 0; }
+.player__info dt { color: #888; }
+.player__info dd { margin: 0; }
+.player__warn { color: #ffb347; }
+.player__error { color: #ff6b5b; }
+.player__options { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0; }
+.player__options select, .player__options input { background: #222; color: #eee; border: 1px solid #444; border-radius: 3px; padding: 3px 5px; font: inherit; }
+.player__options input { width: 56px; }
+.player__actions { display: flex; gap: 8px; }
+.player__note { color: #888; font-size: 12px; margin-top: 16px; }
+.player__hud {
+  position: fixed; left: 8px; bottom: 8px; z-index: 20; padding: 4px 8px; border-radius: 4px;
+  background: rgba(0, 0, 0, 0.7); color: #fff; font: 12px/1.4 ui-monospace, monospace;
+}
+.player__hud.is-panel { left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%); padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; min-width: 320px; font: 14px/1.4 "Inter", ui-sans-serif, system-ui, sans-serif; }
+.player__hud p { margin: 0; }
+.player__hud progress { width: 100%; }

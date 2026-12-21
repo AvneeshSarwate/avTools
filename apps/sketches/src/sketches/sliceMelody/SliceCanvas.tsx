@@ -8,6 +8,8 @@ import p5 from "p5";
 import { useEffect, useRef } from "react";
 import { snapshot } from "valtio";
 import { onRender } from "./shared/frameLoop";
+import { pointerInput } from "../../shared/take/take";
+import { sliceInput } from "./input";
 import { sliceDotRadius, engine, type Slice } from "./engine";
 import { loopLength } from "./model";
 import { doc } from "./store";
@@ -122,6 +124,12 @@ export const sliceRender = { shown: true };
 
 /** The running p5 sketch (set once its setup has run), and the buffer thumbnails draw into. */
 let live: p5 | null = null;
+
+/** Resolves once the canvas's p5 sketch has set up (thumbnails draw with it). */
+export async function sliceCanvasReady(timeoutMs = 10000) {
+  const until = performance.now() + timeoutMs;
+  while (!live && performance.now() < until) await new Promise((resolve) => setTimeout(resolve, 10));
+}
 let thumbBuffer: p5.Graphics | null = null;
 
 /**
@@ -158,29 +166,29 @@ export function SliceCanvas({ width, height }: { width: number; height: number }
   useEffect(() => {
     const element = host.current!;
     let removeWindowListeners = () => {};
-    const releaseAll = () => engine.releaseAllPointers();
+    const releaseAll = () => sliceInput({ type: "releaseAll" });
     const instance = new p5((p: p5) => {
       p.setup = () => {
         const renderer = p.createCanvas(size.current.width, size.current.height);
         const canvas = renderer.elt as HTMLCanvasElement;
         canvas.classList.add("slice-canvas");
-        const at = (event: PointerEvent) => {
-          const rect = canvas.getBoundingClientRect();
-          return [(event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height] as const;
-        };
+        // Input goes through the sketch's input channel (input.ts). Moves and
+        // releases only for pointers pressed on the canvas.
+        const send = (phase: "down" | "move" | "up", event: PointerEvent) => sliceInput(pointerInput(phase, event, canvas));
         // A press is a touch; held and dragged, it keeps dropping touches (engine.pressPointer).
         canvas.addEventListener("pointerdown", (event) => {
           event.preventDefault();
           canvas.setPointerCapture(event.pointerId);
-          const rect = canvas.getBoundingClientRect();
-          engine.pressPointer(event.pointerId, ...at(event), { width: rect.width, height: rect.height });
+          send("down", event);
         });
         canvas.addEventListener("pointermove", (event) => {
+          if (!engine.holds(event.pointerId)) return;
           // No button down: the release was missed (let go outside the window).
-          if (event.pointerType === "mouse" && event.buttons === 0) engine.releasePointer(event.pointerId);
-          else engine.movePointer(event.pointerId, ...at(event));
+          send(event.pointerType === "mouse" && event.buttons === 0 ? "up" : "move", event);
         });
-        const release = (event: PointerEvent) => engine.releasePointer(event.pointerId);
+        const release = (event: PointerEvent) => {
+          if (engine.holds(event.pointerId)) send("up", event);
+        };
         canvas.addEventListener("pointerup", release);
         canvas.addEventListener("pointercancel", release);
         canvas.addEventListener("lostpointercapture", release);

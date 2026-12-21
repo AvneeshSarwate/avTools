@@ -22,7 +22,7 @@ import { type MidiInputEvent } from "@avtools/midi/browser";
 import { snapshot, subscribe } from "valtio";
 import { ClapNoteExpression, SixSinesEventType, type SixSinesEvent } from "../../../../../packages/six-sines/six-sines-node.js";
 import { audioContext, outputDelay } from "../../shared/audio";
-import { asBrowser, rootContext } from "../../shared/clock";
+import { asBrowser, later, rootContext } from "../../shared/clock";
 import { onUpdate } from "../../shared/frameLoop";
 import { logisticSigmoid } from "../../shared/logisticSigmoid";
 import { setMidiListener } from "../../shared/midiInput";
@@ -428,7 +428,7 @@ class SweepEngine {
     if (!synth) return;
     const note = { noteId: this.nextNoteId++, key: pitch };
     synth.send(this.previewEvents(note));
-    window.setTimeout(() => synth.send([{ type: SixSinesEventType.noteOff, ...note, port: 0, channel: 0, value: 0 }]), 220);
+    later(0.22, () => synth.send([{ type: SixSinesEventType.noteOff, ...note, port: 0, channel: 0, value: 0 }]), "audition");
   }
 
   private previewEvents(note: { noteId: number; key: number }): SixSinesEvent[] {
@@ -481,6 +481,15 @@ class SweepEngine {
     this.live?.send([{ type: SixSinesEventType.noteOff, ...note, port: 0, value: 0 }]);
   }
 
+  /** Resolves once both engines are running with the patch (a render waits for this). */
+  async ready() {
+    this.warm();
+    await this.synth?.ready;
+    while (!this.live) await new Promise((resolve) => setTimeout(resolve, 10));
+    await this.live.ready;
+  }
+
+  /** Silence at once: every region off, its animations at rest, every note released. */
   panic() {
     for (const voice of this.voices.values()) {
       voice.level.set(0);

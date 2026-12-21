@@ -2,6 +2,7 @@
 // (native .sxsnp XML, or undefined for the init patch) plus parameter values
 // set on top of it. Adapted from apps/music-runners/src/store/sixSines.ts.
 import { SixSinesNode, type SixSinesEvent } from "../../../../../packages/six-sines/six-sines-node.js";
+import { audioOutput, eventTime, track } from "../audio";
 
 export interface SynthPatch {
   preset?: string;
@@ -29,9 +30,9 @@ export class SixSinesSynth {
 
   /**
    * `onPresetLoaded` runs after a preset load, which silences every voice in
-   * the engine. `output` is where it plays (the context's destination by default).
+   * the engine. `output` is where it plays (the page's audio output by default).
    */
-  constructor(context: AudioContext, private readonly onPresetLoaded: () => void = () => {}, output: AudioNode = context.destination) {
+  constructor(context: BaseAudioContext, private readonly onPresetLoaded: () => void = () => {}, output: AudioNode = audioOutput()) {
     const assets = sixSinesAssets();
     this.ready = SixSinesNode.create(context, {
       workletUrl: new URL("six-sines-worklet.js", assets),
@@ -64,10 +65,15 @@ export class SixSinesSynth {
     if (this.node) this.configure(false);
   }
 
-  /** Untimed events: delivered on the next render quantum. Dropped until the engine is ready (patch loaded). */
+  /**
+   * Untimed events: delivered on the next render quantum (offline: stamped
+   * with the render's event time). Dropped until the engine is ready (patch loaded).
+   */
   send(events: SixSinesEvent[]) {
     if (!this.node || !this.configured || this.disposed || events.length === 0) return;
-    void this.node.send(events).catch(reportError);
+    const time = eventTime();
+    const delivered = time === undefined ? this.node.send(events) : this.node.schedule(events.map((event) => ({ ...event, time })));
+    void track(delivered).catch(reportError);
   }
 
   private configure(initial: boolean) {

@@ -296,10 +296,70 @@ page renders that same component, so whatever changes in a sketch's
 presentation shows up in the composite with nothing to update. `embedded`
 hides the sketch's own fullscreen and edit buttons and keeps its top-right
 corner clear. To add a sketch: give it a `Present.tsx` like these and add its
-`EmbeddableSketch` to `SKETCHES` in `src/sketches/composite/App.tsx`.
+`EmbeddableSketch` to `SKETCHES` in `src/sketches/composite/sketches.ts`, and
+route its input through an input channel (below).
 
 For several sketches to share a page, each project (`createProject` in
 `src/shared/project.ts`) keeps its own state (name, backend, save status), so
 one can't save into another's file; and slice-melody's presentation classes are
 its own (`slice-present`). Shared fullscreen and window-size helpers are in
 `src/shared/fullscreen.ts`.
+
+### takes: recording a performance, replaying it, rendering it offline
+
+**record** (under the thumbnails) records a take. Every sketch goes all off
+first: sound stopped and interaction state reset (gestures, tools, the
+add-stroke flow), the projects as they are. Then every input is recorded with
+its time until **stop**. **save take** downloads it as `take-<time>.take.json`,
+**replay** opens it in the player, and **open take…** opens the player with a
+file picker.
+
+The take file (`src/shared/take/take.ts`) holds:
+- every sketch's project at the start, so it replays on another computer
+  whatever is saved there;
+- the start state (which sketch is shown, squiggle-drums' tool);
+- the random seed;
+- the inputs: pointers in each sketch's own unit square with the canvas size in
+  pixels, button actions, and the composite's sketch switches;
+- the git commit it was recorded with. The replay follows the code, so a take
+  plays exactly as recorded on its own commit.
+
+The player (`composite/?take`, `src/sketches/composite/Player.tsx`) opens the
+take's projects as copies that are never saved. It can:
+- **play**: replay live.
+- **capture live**: replay live and record the picture and sound with
+  `MediaRecorder`.
+- **render offline**: frame by frame, at any size and frame rate, faster or
+  slower than real time, to MP4 (H.264, with AAC or Opus) plus a 32-bit WAV.
+  The URL can preset a run: `?take&mode=render&size=1920x1080&fps=60&tail=2`.
+  The run then starts as soon as a take is opened.
+
+How replay stays faithful:
+- **Input channels.** Each sketch's DOM handlers build a plain input and call
+  the sketch's input channel (`inputChannel` in `take.ts`; split-sweep's
+  `input.ts`, squiggle-drums' `squiggleInput` in `Scene.tsx`, slice-melody's
+  `input.ts`). The channel records the input and does it, and a replay calls the
+  same handler at the same clock time.
+- **Timing on the clock.** Anything timed (holds, double taps, stroke timing,
+  note gates) uses the core-timing clock (`clockNow`, `later` in
+  `src/shared/clock.ts`), not `setTimeout` or event timestamps.
+- **Fixed randomness.** The root random generator is reseeded per take. LXR
+  drum nodes get a fixed seed per voice (the `seed` option added to
+  `packages/lxr`).
+- **The picture.** A frame is the shown sketch's `drawThumbnail` at the output
+  size, letterboxed to its `aspect`.
+
+Offline (`src/shared/take/render.ts`):
+- **Clock.** The page's root context is a core-timing `OfflineRunner`,
+  installed before any sketch module loads.
+- **Audio.** An `OfflineAudioContext` renders in step with the clock, one frame
+  plus two render quanta ahead. Six Sines and Plaits events are stamped with
+  their exact time (`eventTime()` in `src/shared/audio.ts`). LXR takes no
+  timestamps, so its events are delivered while the audio is paused at their
+  time (`atEventTime`).
+- **Repeatability.** Two renders of a take give the same picture and the same
+  sound (within one float rounding step). A different frame rate shifts
+  per-frame updates by a fraction of a frame.
+
+Engines play into `audioOutput()` (one gain into the destination), so live
+capture can tap the whole page's sound.
