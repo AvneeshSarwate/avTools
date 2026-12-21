@@ -21,9 +21,14 @@ That builds the plugin, wraps it as `Circuit Synth.clap` in
 | Linux | `~/.clap/` |
 | Windows (from a Git Bash or MSYS shell) | `%COMMONPROGRAMFILES%\CLAP\` |
 
-Then rescan plugins in the host. **Only the Linux build has been run.** The
-macOS and Windows branches of `build.sh` are written from the CLAP
-packaging rules and have not been tried.
+Then rescan plugins in the host. **Only the Linux build has been run.**
+
+On macOS the plugin is built for the machine's own processor (Apple Silicon
+on an M-series Mac), so the host must be running natively too, not under
+Rosetta. The code is checked to compile for Apple Silicon macOS, and the
+macOS branch of `build.sh` has been dry-run with stand-in tools (the bundle
+layout and Info.plist come out right), but nothing has been run on a Mac.
+The Windows branch has not been tried at all.
 
 ## What the host gets
 

@@ -4,9 +4,15 @@
 #   ./build.sh            build into ./target/bundle/
 #   ./build.sh --install  also copy it to where hosts look for CLAP plugins
 #
-# Needs a Rust toolchain (https://rustup.rs). Tested on Linux only so far.
+# Needs a Rust toolchain (https://rustup.rs). Run on Linux only so far; the
+# macOS branch has been dry-run with stand-in tools, not on a Mac.
 set -euo pipefail
 cd "$(dirname "$0")"
+
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "cargo not found: install Rust from https://rustup.rs, open a new terminal, and run this again" >&2
+  exit 1
+fi
 
 cargo build --release
 
@@ -39,7 +45,7 @@ case "$(uname -s)" in
 PLIST
     printf 'BNDL????' > "$bundle/Contents/PkgInfo"
     # Signed for this machine only, which is what macOS asks of a plugin built here.
-    codesign --force --sign - "$bundle" 2>/dev/null || echo "note: codesign failed; the host may refuse the plugin"
+    codesign --force --sign - "$bundle" || echo "note: codesign failed; the host may refuse the plugin"
     dest="$HOME/Library/Audio/Plug-Ins/CLAP"
     ;;
   MINGW*|MSYS*|CYGWIN*)
@@ -60,4 +66,5 @@ if [ "${1:-}" = "--install" ]; then
   rm -rf "$dest/$name.clap"
   cp -R "$bundle" "$dest/"
   echo "installed to $dest/$name.clap"
+  echo "now rescan plug-ins in your host (or restart it)"
 fi
