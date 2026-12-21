@@ -1,0 +1,17 @@
+roland juno-6/60 dco ramp generator
+.include models.lib
+.include wavegen.lib
+.options temp=25 tnom=25 reltol=1e-5 abstol=1e-13 vntol=1e-7
+* iexpo: charging current through R36 (key voltage = iexpo * 200k)
+* freq:  clock frequency. A 12 V ramp needs about 12 nA per Hz.
+.param iexpo=5.28u freq=440
+* 8253 output: levels, edge time and source resistance are assumptions
+.param vhi=4.0 vlo=0.2 tedge=50n rclk=100
+vp vp 0 15
+vn vn 0 -15
+vkcv kcv 0 {iexpo*200k}
+vclk clk0 0 pulse({vhi} {vlo} {0.5/freq} {tedge} {tedge} {0.5/freq-tedge} {1/freq})
+rclk clk0 clk {rclk}
+x1 kcv clk sj saw b5 vp vn wavegen
+.ic v(saw)=-6
+.end

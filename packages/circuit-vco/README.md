@@ -1,9 +1,12 @@
 # circuit-vco
 
-A real-time model of an analog oscillator built from its circuit: the
-sawtooth oscillator of the Minimoog Model D's early oscillator board (serial
-numbers below 10175, Fig. 9-3 of the service manual). Rust, no dependencies,
-native only for now.
+Real-time models of analog synthesizer oscillators built from their circuits
+and tested against ngspice. Rust, no dependencies, native only for now.
+
+- `minimoog`: the sawtooth oscillator of the Minimoog Model D's early
+  oscillator board (serial numbers below 10175, Fig. 9-3 of the service
+  manual), and a `Board` that couples several of them through their supply.
+- `juno`: the clocked ramp generator (DCO) of the Roland Juno-6 / Juno-60.
 
 ```bash
 cargo test
@@ -17,7 +20,7 @@ cargo run --release --example bench
 cargo run --release --example render -- some/directory
 ```
 
-## How it works
+## How it works (Minimoog)
 
 **Reference circuit.** `spice/` holds a transistor-level ngspice netlist of
 the oscillator: timing capacitor, reset transistor, Schmitt trigger, the
@@ -77,16 +80,75 @@ and levels.
   slow wander are settings with plausible defaults, not measurements.
 - **Timing capacitor tempco.** −120 ppm/K, typical for polystyrene.
 
-Not modelled yet: coupling between oscillators through the supply rails,
-audio-rate changes of the charging current within a sample, hard sync (the
-instrument has none).
+Not modelled yet: audio-rate changes of the charging current within a
+sample, hard sync (the instrument has none).
+
+## Coupling through the supply (`minimoog::Board`)
+
+Measured in ngspice (`spice/coupling.py`), then modelled:
+
+- The +10 V rail has no effect on pitch: the Schmitt trigger and the
+  sawtooth amplifier take the same fraction of it.
+- The -10 V rail moves the firing threshold by 0.32 V per volt, which is
+  0.14 cents per millivolt. Each oscillator returns a sawtooth-shaped current
+  of about 7 mA peak to peak to that rail.
+- With the supply assumed below, oscillators modulate each other by about
+  +/-0.04 cents, and a reset holds off a neighbour that was about to fire
+  within a few microseconds (by up to 0.7 us at 220 Hz, 0.12 us at 2.2 kHz).
+  That hold-off locks two oscillators tuned within about 0.3 to 0.5 cents.
+- Against a two-oscillator ngspice run: cycle lengths within 4.5 ns.
+
+The sensitivities are the circuit's. The size of the effect depends on the
+supply, which is assumed: 0.07 ohm regulator output resistance (mini-moop's
+ngspice figure for the drawn regulator), 1 uH of harness, 1.5 ohm series
+resistance in the board's 5.6 uF tantalum capacitors. `Supply::amount`
+scales the whole effect.
+
+## Juno-6 / Juno-60 ramp generator (`juno`)
+
+A counter divides a master clock; each clock edge resets an integrator
+through a transistor across its capacitor. Circuit values are from the JU-6
+service notes (`spice/juno/wavegen.lib`).
+
+- Reset: about 6.5 us long, and it leaves about 8 % of the ramp on the
+  capacitor. It is not proportional to the ramp's height, so it is measured
+  at seven heights and interpolated (`spice/juno/calibrate.py`).
+- Level is the charging rate times the period: it follows the key voltage,
+  and it moves when the master clock is bent without the key voltage.
+- Pitch is a whole-number division of the master clock: up to 1.5 cents off
+  between C3 and C8 with the assumed clock.
+- The clock's other edge leaves a brief 60 mV spike in the middle of the ramp.
+
+Against ngspice, sample for sample: -55 dB or better at four pitches and two
+ramp heights, one of them never calibrated. Aliasing more than 110 dB down.
+Cost: 0.1 to 2 % of one core per voice.
+
+Assumed, not known:
+
+- **How long the reset transistor stays on.** It depends on the transistor's
+  charge storage, which no data sheet gives. The device card's storage figure
+  is a fit that makes the reset leave 8 to 9 % of the ramp, in line with
+  Thea Flowers' calculation; other plausible cards give 4 to 34 %.
+- **The clock's high level** (4.0 V) and the supply rails (+/-15 V).
+- **The master clock's rest frequency** (1.87 MHz, the middle of the 1 to
+  3.5 MHz range the article gives).
+- **Device models.** Both are ours, from data-sheet figures, so no vendor
+  model files are in this folder.
+
+Not modelled: the pulse comparator, the key-voltage hold capacitor's droop,
+what a saturated integrator really does (the model holds the ramp at the
+op-amp's limit).
 
 ## Regenerating the reference data
 
 Needs ngspice and Python with numpy.
 
 ```bash
-cd spice && python3 calibrate.py && python3 reference_waves.py
+cd spice && python3 calibrate.py && python3 reference_waves.py && python3 coupling.py
+```
+
+```bash
+cd spice/juno && python3 calibrate.py
 ```
 
 ## Sources
@@ -97,6 +159,8 @@ cd spice && python3 calibrate.py && python3 reference_waves.py
   [mini-moop](https://github.com/tfraudet/mini-moop) (MIT, see
   `spice/mini-moop-LICENSE`). The sawtooth amplifier netlist is transcribed
   here from the figure.
+- Juno circuit: JU-6 Service Notes, first edition (reference only; copyright
+  Roland). Thea Flowers, "The Design of the Roland Juno oscillators".
 - Rendering: Brandt 2001 (minBLEP); Esqueda, Välimäki, Bilbao 2016 (BLAMP).
 - Event-located simulation of a relaxation oscillator: Olsen, Werner,
   Germain, DAFx-17.

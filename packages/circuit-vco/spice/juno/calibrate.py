@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Measures the Juno-6/60 ramp generator in ngspice and writes
+
+  ../../src/juno/calib.rs          what the real-time model replays
+  ../../tests/data/juno_*.json     waveforms the tests compare against
+
+During a reset the output is, to a good approximation, linear in two things:
+the ramp voltage when the clock edge arrives, and the charging rate. Two runs
+at different pitches separate the two responses.
+"""
+import json, os, sys
+import numpy as np
+import run_juno as j
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from calibrate import simplify
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+C7 = 1e-9
+END_US = 20.0     # from the clock's falling edge until the ramp runs free again
+STEP_US = 20.0    # length of the small step at the clock's rising edge
+
+EDGE_LEAD_US = 0.03   # the clock edge starts this long before its midpoint
+
+def reset_window(freq, iexpo=None, **kw):
+    """Output through one reset, timed from the start of the clock's falling
+    edge, and the voltage the straight ramp would have had at that moment."""
+    t, c = j.run(freq, iexpo, tmax=5e-9, cycles=1.3, **kw)
+    edge = j.clock_edges(t, c["v(clk)"])[-1] - EDGE_LEAD_US * 1e-6
+    grid = np.linspace(0.0, END_US, 4001)
+    saw = np.interp(edge + grid * 1e-6, t, c["v(saw)"])
+    slope = (iexpo or 12e-9 * freq) / C7
+    ramp_at_edge = np.interp(edge - 1e-6, t, c["v(saw)"]) - slope * 1e-6
+    return grid, saw, ramp_at_edge
+
+def arr(name, values, fmt="{:.6e}"):
+    return f"pub const {name}: [f64; {len(values)}] = [{', '.join(fmt.format(v) for v in values)}];\n"
+
+def main():
+    # The reset is not proportional to how far the ramp had got: a smaller
+    # ramp draws less current through the transistor, which then stays on
+    # longer. So it is measured at several ramp heights, at a low pitch, and
+    # the model interpolates between them. One more run at a high pitch gives
+    # the part that scales with the charging rate:
+    #     v(t) = V(t; where the ramp had got to) - rate * q(t)
+    heights = [2.5, 4.0, 6.0, 8.0, 10.0, 12.0, 13.2]
+    low = 55.0
+    cache = os.path.join(HERE, "reset_cache.npz")     # the ngspice runs take minutes; --reuse skips them
+    if "--reuse" in sys.argv and os.path.exists(cache):
+        z = np.load(cache)
+        g, levels, curves, rates, v_hi, b_hi = z["g"], z["levels"], z["curves"], z["rates"], z["v_hi"], float(z["b_hi"])
+    else:
+        levels, curves, rates = [], [], []
+        for h in heights:
+            g, v, b = reset_window(low, h * 1e-9 * low)
+            levels.append(b); curves.append(v); rates.append(h * 1e-9 * low / C7 * 1e-6)
+        levels = np.array(levels); curves = np.array(curves); rates = np.array(rates)
+        _, v_hi, b_hi = reset_window(4186.0, 12e-9 * 4186.0)
+        np.savez(cache, g=g, levels=levels, curves=curves, rates=rates, v_hi=v_hi, b_hi=b_hi)
+    rate_hi = 12e-9 * 4186.0 / C7 * 1e-6
+    def at_level(table, b):
+        order = np.argsort(levels)
+        return np.array([np.interp(b, levels[order], table[order, i]) for i in range(table.shape[1])])
+    q = np.zeros_like(g)
+    for _ in range(3):
+        base = curves + rates[:, None] * q[None, :]      # the low-pitch runs with their own rate term put back
+        q = (at_level(base, b_hi) - v_hi) / rate_hi
+    base = curves + rates[:, None] * q[None, :]
+    # One set of knot times for every level: close together early and around
+    # where the transistor lets go, sparse along the tail.
+    knots = np.unique(np.round(np.concatenate([
+        [0.0, 0.01, 0.02, 0.03, 0.045, 0.06, 0.08, 0.1, 0.13, 0.16, 0.2, 0.25, 0.3, 0.4, 0.5, 0.65, 0.8, 1.0, 1.25, 1.5, 1.8, 2.1, 2.5, 3.0, 3.5, 4.0, 4.5],
+        np.arange(5.0, 9.01, 0.25), [9.5, 10.0, 11.0, 12.0, 14.0, 17.0, END_US]]), 4))
+    worst = max(np.abs(np.interp(g, knots, np.interp(knots, g, row)) - row).max() for row in base)
+    print("straight pieces between knots stay within %.1f mV of ngspice" % (worst * 1e3))
+    order = np.argsort(levels)[::-1]                      # from the smallest ramp to the largest (most negative last)
+    LV = levels[order]
+    TABLE = np.array([np.interp(knots, g, base[i]) for i in order])
+    Q = np.interp(knots, g, q)
+    print(len(knots), "reset knots;", len(LV), "levels from %.2f to %.2f V; residue at the largest %.2f %%" % (LV[0], LV[-1], 100 * TABLE[-1, -1] / LV[-1]))
+
+    # The step at the clock's rising edge, as the departure from the straight ramp.
+    t, c = j.run(440.0, tmax=5e-9, cycles=1.3)
+    rise = j.clock_edges(t, c["v(clk)"], rising=True)[-1]
+    slope = 12e-9 * 440.0 / C7
+    gs = np.linspace(0.0, STEP_US, 4001)
+    saw = np.interp(rise + gs * 1e-6, t, c["v(saw)"])
+    before = np.interp(rise - 0.2e-6, t, c["v(saw)"]) - slope * 0.2e-6
+    step = saw - (before - slope * gs * 1e-6)
+    st, sv = simplify(gs, step, 2e-3)
+    sv[0] = 0.0
+    print(len(st), "step knots; settles at %.2f mV" % (sv[-1] * 1e3))
+
+    out = "//! Generated by spice/juno/calibrate.py from ngspice runs of the Juno-6/60\n//! ramp generator (spice/juno/dco.cir). Do not edit by hand.\n\n"
+    out += "/// From the clock's falling edge until the ramp runs free again, microseconds.\n"
+    out += f"pub const RESET_END_US: f64 = {END_US};\n"
+    out += "/// The replayed reset starts this long before the midpoint of the clock edge, microseconds.\n"
+    out += f"pub const EDGE_LEAD_US: f64 = {EDGE_LEAD_US};\n"
+    out += "/// During a reset: output = RESET_V interpolated at where the straight ramp had got to\n"
+    out += "/// (RESET_LEVELS, volts) minus the charging rate in V/us times RESET_Q.\n"
+    out += arr("RESET_T", knots, "{:.4f}") + arr("RESET_LEVELS", LV, "{:.5f}")
+    out += f"pub const RESET_V: [[f64; {len(knots)}]; {len(LV)}] = [\n"
+    for row in TABLE:
+        out += "    [" + ", ".join(f"{x:.5f}" for x in row) + "],\n"
+    out += "];\n"
+    out += arr("RESET_Q", Q, "{:.6f}")
+    out += "/// The clock's rising edge adds this to the ramp (volts against microseconds); the last value stays.\n"
+    out += arr("STEP_T", st, "{:.4f}") + arr("STEP_V", sv, "{:.6e}")
+    out += "/// Lowest voltage the integrator's op-amp reaches on +/-15 V rails.\n"
+    out += "pub const OUTPUT_FLOOR: f64 = -13.5;\n"
+    os.makedirs(os.path.join(HERE, "../../src/juno"), exist_ok=True)
+    open(os.path.join(HERE, "../../src/juno/calib.rs"), "w").write(out)
+
+    if "--profiles-only" in sys.argv:
+        return
+    # Reference waveforms. Only the first two pitches are calibration points;
+    # the third has a different amplitude as well.
+    cases = {"a55": (55.0, None), "c8": (4186.0, None), "a440": (440.0, None), "mid_low_level": (1318.5, 8e-9 * 1318.5), "high": (2793.8, 13e-9 * 2793.8)}
+    for name, (freq, iexpo) in cases.items():
+        span = max(1.6 / freq, 300 / 48000.0)
+        t, c = j.run(freq, iexpo, cycles=span * freq + 0.5, tmax=5e-9)
+        edges = j.clock_edges(t, c["v(clk)"])
+        first = edges[edges > t[0] + 0.1 / freq][0]
+        kt, kv = simplify(t - first, c["v(saw)"], 3e-4)
+        data = {"freq": freq, "iexpo": iexpo or 12e-9 * freq, "lead": float(first - t[0]), "span": float(t[-1] - first),
+                "saw": {"t": [float(f"{x:.12e}") for x in kt], "v": [float(f"{x:.6f}") for x in kv]}}
+        json.dump(data, open(os.path.join(HERE, f"../../tests/data/juno_{name}.json"), "w"))
+        print(name, len(kt), "knots")
+
+if __name__ == "__main__":
+    main()

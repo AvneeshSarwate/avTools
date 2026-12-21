@@ -1,3 +1,5 @@
 target/
 spice/*.txt
 spice/__pycache__/
+spice/juno/*.npz
+spice/juno/__pycache__/

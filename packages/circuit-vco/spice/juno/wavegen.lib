@@ -1,0 +1,20 @@
+* Roland Juno-6 / Juno-60 DCO, ramp generator of one voice, transcribed from
+* the JU-6 Service Notes (first edition, CPU board sheet of May 10, 1982).
+*
+* kcv:  the buffered key voltage. It is proportional to frequency; R36 turns
+*       it into the charging current.
+* clk:  the 8253 counter output for this voice. Its falling edge resets the ramp.
+* sj:   the integrator's summing junction.
+* saw:  TP3, the ramp output: near 0 V falling to about -12 V.
+.subckt wavegen kcv clk sj saw b5 vp vn
+r36 kcv sj 200k
+c7 sj saw 1n
+x16 0 sj vp vn saw TL082B
+* reset switch TR5: emitter on the summing junction, collector to the output through R35
+q5 c5 b5 sj Q2SA1015
+r35 c5 saw 2.2k
+* differentiator C6 / R34 on the clock, base resistor R33
+c6 clk d 270p
+r34 d 0 10k
+r33 d b5 1k
+.ends

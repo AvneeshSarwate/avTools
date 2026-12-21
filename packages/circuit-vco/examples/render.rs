@@ -1,5 +1,6 @@
 //! Renders demonstration WAV files: `cargo run --release --example render -- <directory>`.
 
+use circuit_vco::juno::{MasterClock, Voice};
 use circuit_vco::minimoog::{Board, Oscillator, Settings, Supply, Unit};
 use circuit_vco::noise::Rng;
 use std::io::Write;
@@ -103,4 +104,30 @@ fn main() {
         out.push((dc.run(y) * 0.16) as f32);
     }
     write_wav(&format!("{dir}/warm_up.wav"), &out);
+
+    // 4. Juno voices: a chord of four, sub-oscillator on the lowest, then the
+    //    same chord with the master clock bent up and down a semitone. The
+    //    key voltage does not follow the bend, so the level moves with it.
+    let mut clock = MasterClock::default();
+    let rest = clock.hz;
+    let notes = [65.41, 155.56, 196.0, 233.08]; // C2, E flat 3, G3, B flat 3
+    let mut voices: Vec<Voice> = notes.iter().map(|hz| Voice::new(FS, &clock, *hz)).collect();
+    let mut out = Vec::new();
+    let mut dc = DcBlock { x: 0.0, y: 0.0 };
+    let len = (FS * 8.0) as usize;
+    for i in 0..len {
+        let seconds = i as f64 / FS;
+        if seconds > 4.0 {
+            let bend = (2.0 * std::f64::consts::PI * 0.5 * (seconds - 4.0)).sin();
+            clock.hz = rest * 2f64.powf(bend / 12.0);
+        }
+        let mut sum = 0.0;
+        for (n, v) in voices.iter_mut().enumerate() {
+            let y = v.tick(&clock);
+            sum += y[0] / 12.0 + if n == 0 { 0.6 * y[1] } else { 0.0 };
+        }
+        let fade = (i as f64 / 400.0).min(1.0) * ((len - i) as f64 / 4000.0).min(1.0);
+        out.push((dc.run(sum) * fade * 0.28) as f32);
+    }
+    write_wav(&format!("{dir}/juno_voices.wav"), &out);
 }

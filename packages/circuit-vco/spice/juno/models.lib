@@ -1,0 +1,28 @@
+* Device models for the Juno-6/60 ramp generator. Both are ours, written from
+* data-sheet figures, so that this folder carries no vendor model files.
+*
+* Reset transistor TR5, 2SA1015-GR. Gain is the middle of the GR rank (200 to
+* 400), transit time from the 80 MHz transition frequency, junction
+* capacitances from the 4 pF output capacitance. TR, the reverse transit time,
+* sets how long the transistor stays on after its short base pulse and is not
+* on any data sheet: 1 us is a fit, chosen so that the reset leaves about 9 %
+* of the ramp (see README.md).
+.model Q2SA1015 PNP (IS=1e-14 BF=250 VAF=100 IKF=0.2 BR=5 RB=30 RE=0.5 RC=2
++ CJE=10p CJC=6p TF=2n TR=1u EG=1.11 XTI=3 XTB=1.5)
+
+* Integrator op-amp, half a TL082, as a behavioural amplifier with the data
+* sheet's typical figures: 3 MHz gain-bandwidth, 13 V/us slew rate, output
+* swing to 1.5 V inside the rails, 150 ohm output resistance.
+* Pins: non-inverting, inverting, positive supply, negative supply, output.
+.subckt TL082B inp inn vp vn out
+b1 0 n1 I = 130u*tanh(188.5u*(v(inp)-v(inn))/130u)
+r1 n1 0 1.06G
+c1 n1 0 10p
+dh n1 hi dclamp
+vh vp hi 1.5
+dl lo n1 dclamp
+vl lo vn 1.5
+e1 o1 0 n1 0 1
+ro o1 out 150
+.model dclamp D(IS=1e-12 N=0.2)
+.ends
