@@ -1,0 +1,34 @@
+* Roland TB-303 oscillator core and square shaper. Values and connections are
+* those of the x0xb0x clone's published netlist (Limor Fried / Adafruit,
+* permissive licence), which follows the TB-303 schematic; reference
+* designators are the TB-303's.
+*
+* ramp: C33's top plate. The exponential converter sinks its current from here.
+* saw:  Q28's source, the sawtooth output.
+* gate: Q25's base, the latch's gate.
+.subckt core303 ramp saw gate vcc vref
+c33 ramp 0 0.01u
+* two-transistor latch Q27 (PNP) / Q25 (NPN) from +12 V to C33
+q27 pc pb vcc Q2SA733
+q25 pb gate ramp Q2SC536
+d25 pc gate DSWITCH
+* gate clamp: diode-connected Q24 and R101 to the 5.333 V reference
+q24 gate gate e24 Q2SC536
+r101 e24 vref 10k
+* source follower Q28 and its load R105
+j28 vcc ramp saw J2SK30A
+r105 saw 0 10k
+.ends
+
+* Square shaper: Q8 driven hard from the sawtooth, its emitter on a slowly
+* charged capacitor.
+* sq: Q8's collector, the square sent to the waveform switch.
+.subckt shaper303 saw sq vcc vref
+r35 saw b8 100k
+c10 saw x10 0.01u
+r34 x10 b8 10k
+q8 sq b8 e8 Q2SA733
+r36 sq vref 10k
+r45 vcc e8 22k
+c11 e8 0 1u
+.ends

@@ -1,0 +1,19 @@
+* Device cards for the TB-303 oscillator. All are ours, written from typical
+* data-sheet figures, so that this folder carries no vendor model files.
+* What no data sheet gives is the charge-storage figure TR, which decides how
+* long the reset latch stays on; 50 ns is a plain small-signal value.
+*
+* 2SA733 (P rank): hFE 200 to 400, transition frequency about 180 MHz,
+* output capacitance about 4.5 pF.
+.model Q2SA733 PNP (IS=5e-14 BF=250 VAF=80 IKF=0.3 BR=4 RB=25 RE=0.3 RC=1.5
++ CJE=12p CJC=7p TF=0.9n TR=50n EG=1.11 XTI=3 XTB=1.5)
+* 2SC536 (F rank): hFE 160 to 320, transition frequency about 150 MHz,
+* output capacitance about 3 pF.
+.model Q2SC536 NPN (IS=3e-14 BF=230 VAF=100 IKF=0.3 BR=6 RB=30 RE=0.5 RC=1.5
++ CJE=14p CJC=5p TF=1.1n TR=50n EG=1.11 XTI=3 XTB=1.5)
+* Small-signal switching diode (the instrument uses 1S2473): about 0.6 V at
+* 1 mA, 0.72 V at 10 mA, 2 pF, a few nanoseconds of recovery.
+.model DSWITCH D (IS=3n N=1.8 RS=0.7 CJO=2p M=0.4 TT=6n)
+* 2SK30A, O rank: IDSS 0.6 to 1.4 mA, pinch-off about -1 V. Square law at
+* the middle of the rank.
+.model J2SK30A NJF (VTO=-1.0 BETA=1m LAMBDA=0.01 CGS=3p CGD=3p IS=1e-14)

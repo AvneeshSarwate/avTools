@@ -1,0 +1,12 @@
+tb-303 oscillator core and square shaper, driven by a current source
+.include models.lib
+.include core.lib
+.options temp=25 tnom=25 reltol=1e-5 abstol=1e-13 vntol=1e-7
+.param iexpo=24u
+vcc vcc 0 12
+vref vref 0 5.333
+iexp ramp 0 {iexpo}
+x1 ramp saw gate vcc vref core303
+x2 saw sq vcc vref shaper303
+.ic v(ramp)=9 v(x2.e8)=7
+.end
