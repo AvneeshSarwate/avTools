@@ -16,6 +16,7 @@ use crate::expo::{pair_current, thermal_voltage};
 use crate::kernel::{self, Kernel};
 use crate::noise::{Flicker, Rng};
 use crate::render::{Channel, LATENCY};
+use crate::source::Events;
 
 /// Samples between updates of temperature, drift and derived constants.
 const CONTROL_INTERVAL: u32 = 64;
@@ -196,6 +197,9 @@ pub struct Oscillator {
     cycles: u64,
     last_fire: f64,
     first_fire: f64,
+    /// Cycle starts in the sample just done, and sync pulses for the next.
+    starts: Events,
+    pending_sync: Events,
 
     saw: Channel,
     tri: Channel,
@@ -317,6 +321,8 @@ impl Oscillator {
             cycles: 0,
             last_fire: 0.0,
             first_fire: 0.0,
+            starts: Events::default(),
+            pending_sync: Events::default(),
             saw: Channel::new(0.0),
             tri: Channel::new(0.0),
             rect: Channel::new(calib::RECT_HI),
@@ -566,6 +572,7 @@ impl Oscillator {
 
     fn begin_reset(&mut self) {
         let t = self.t;
+        self.starts.push(t - (self.n as f64 - 1.0));
         self.cycles += 1;
         if self.cycles == 1 {
             self.first_fire = t;
@@ -682,6 +689,28 @@ impl Oscillator {
             None => self.converter(cv + self.wander_cv, self.current / self.current_scale) * self.current_scale,
         };
         self.n += 1;
+        self.starts.clear();
+    }
+
+    /// When the Schmitt trigger fired during the last sample, as fractions
+    /// of that sample.
+    pub fn cycle_starts(&self) -> &[f64] {
+        self.starts.as_slice()
+    }
+
+    /// Asks for a sync pulse at fraction `at` of the next sample: the reset
+    /// transistor is fired there, wherever the ramp has got to. The
+    /// instrument has no sync; this is what a pulse into its Schmitt
+    /// trigger does.
+    pub fn sync(&mut self, at: f64) {
+        self.pending_sync.push(at);
+    }
+
+    /// Fires the reset now, if the ramp is running.
+    pub(super) fn force_reset(&mut self) {
+        if self.phase == Phase::Ramp {
+            self.begin_reset();
+        }
     }
 
     /// Second half: the outputs, once the circuit has been advanced to the
@@ -703,6 +732,11 @@ impl Oscillator {
     /// the board's outputs unloaded. They come `latency()` samples late.
     pub fn tick(&mut self, cv: f64) -> [f64; 3] {
         self.begin_sample(cv);
+        let start = self.n as f64 - 1.0;
+        for &at in self.pending_sync.take().as_slice() {
+            self.advance(start + at);
+            self.force_reset();
+        }
         self.advance(self.n as f64);
         self.end_sample()
     }

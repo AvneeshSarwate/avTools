@@ -172,3 +172,107 @@ fn aliasing() {
         assert!(margin > 80.0);
     }
 }
+
+/// Soft sync as the module does it, against ngspice with the module's sync
+/// parts in place: both settle into a repeating pattern, which is compared.
+fn compare_synced(name: &str, limits_db: [f64; 2]) {
+    let path = format!("{}/tests/data/msk013_{name}.json", env!("CARGO_MANIFEST_DIR"));
+    let data = common::parse(&std::fs::read_to_string(path).unwrap());
+    let (master, current) = (data.get("master").num(), data.get("iexpo").num());
+    let (lead, span) = (data.get("lead").num(), data.get("span").num());
+    let mut osc = Oscillator::new(FS, Settings::ideal(), 1);
+    osc.set_current(Some(current));
+    let delay = osc.latency();
+    let settle = (0.25 * FS) as usize;
+    let total = settle + ((lead + span) * FS) as usize + 8 * LATENCY;
+    let (mut phase, step) = (0.37f64, master / FS);
+    let mut ours: [Vec<f64>; 2] = [Vec::new(), Vec::new()];
+    let mut pulses = Vec::new();
+    for n in 0..total {
+        let before = phase;
+        phase += step;
+        if phase >= 1.0 {
+            phase -= 1.0;
+            let at = (1.0 - before) / step;
+            osc.sync(at);
+            pulses.push(n as f64 + at);
+        }
+        let y = osc.tick(0.0);
+        ours[0].push(y[0]);
+        ours[1].push(y[1]);
+    }
+    let first = pulses.iter().position(|&p| p > settle as f64 + lead * FS + 3.0 * LATENCY as f64).unwrap();
+    for (c, key) in ["tri", "square"].iter().enumerate() {
+        let times = common::numbers(&data, &[key, "t"]);
+        let volts = common::numbers(&data, &[key, "v"]);
+        // Some patterns take two of the master's cycles to repeat, and
+        // either pulse may be the one the reference starts from.
+        let mut best = (f64::INFINITY, 0.0, 0.0);
+        for anchor in [pulses[first], pulses[first + 1]] {
+            let from = (anchor - lead * FS).ceil() as usize + 2 * LATENCY;
+            let to = ((anchor + span * FS).floor() as usize - 2 * LATENCY).min(total - 2 * LATENCY);
+            let spice = common::render_knots(&times, &volts, anchor, to + 1, FS);
+            let mine: Vec<f64> = (from..to).map(|n| ours[c][n + delay]).collect();
+            let theirs = &spice[from..to];
+            let mean = theirs.iter().sum::<f64>() / theirs.len() as f64;
+            let ac: Vec<f64> = theirs.iter().map(|x| x - mean).collect();
+            let err: Vec<f64> = mine.iter().zip(theirs).map(|(a, b)| a - b).collect();
+            let db = 20.0 * (common::rms(&err) / common::rms(&ac)).log10();
+            let peak = |x: &[f64]| x.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+            if db < best.0 {
+                best = (db, peak(theirs), peak(&mine));
+            }
+        }
+        println!("{name} {key:6}: error {:6.1} dB of the signal; highest point ngspice {:.2} V, model {:.2} V", best.0, best.1, best.2);
+        assert!(best.0 < limits_db[c]);
+    }
+}
+
+#[test]
+fn soft_sync_against_spice() {
+    // Slave near 2 kHz. Masters at 1.7 and 1.9 kHz pull it into step; at
+    // 700 Hz it runs three cycles to the master's one; at 1.3 kHz the
+    // pattern takes two of the master's cycles to repeat.
+    compare_synced("sync_1700", [-38.0, -30.0]);
+    compare_synced("sync_1900", [-36.0, -30.0]);
+    compare_synced("sync_700", [-30.0, -24.0]);
+    compare_synced("sync_1300", [-25.0, -19.0]);
+}
+
+#[test]
+#[ignore]
+fn sync_probe() {
+    // Prints the trigger's output and the triangle around one sync pulse,
+    // at 1 MHz, to set beside `spice/msk013/sync.py look`.
+    let fs = 1e6;
+    let master: f64 = std::env::var("MASTER").ok().and_then(|s| s.parse().ok()).unwrap_or(1700.0);
+    let mut osc = Oscillator::new(fs, Settings::ideal(), 1);
+    osc.set_current(Some(54.795e-6));
+    let (mut phase, step) = (0.37f64, master / fs);
+    let mut log: Vec<(f64, f64)> = Vec::new();
+    let mut pulses = Vec::new();
+    let total = (0.03 * fs) as usize;
+    for n in 0..total {
+        let before = phase;
+        phase += step;
+        if phase >= 1.0 {
+            phase -= 1.0;
+            osc.sync((1.0 - before) / step);
+            pulses.push(n as f64 + (1.0 - before) / step);
+        }
+        let y = osc.tick(0.0);
+        log.push((osc.trigger_output().unwrap_or(0.0), y[0]));
+    }
+    let a = pulses[pulses.len() - 3];
+    let delay = osc.latency() as f64;
+    println!("    us    schm     tri");
+    let mut us = -4.0;
+    while us < 1500.0 {
+        // `trigger_output` is read at the end of sample n, time n + 1.
+        let at = a + us;
+        let s = log[(at - 1.0).round() as usize].0;
+        let tri = log[(at + delay).round() as usize].1;
+        println!("{us:6.0} {s:8.3} {tri:8.3}");
+        us += if us < 4.0 { 1.0 } else if us < 130.0 { 2.0 } else { 25.0 };
+    }
+}

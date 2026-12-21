@@ -6,7 +6,7 @@ use crate::curve::Curve;
 use crate::kernel;
 use crate::noise::{Flicker, Rng};
 use crate::render::{Channel, LATENCY};
-use crate::source::MIDDLE_C_HZ;
+use crate::source::{Events, MIDDLE_C_HZ};
 
 /// Timing capacitor C33.
 pub const C33: f64 = 0.01e-6;
@@ -127,6 +127,8 @@ pub struct Oscillator {
     cycles: u64,
     first_fire: f64,
     last_fire: f64,
+    starts: Events,
+    pending_sync: Events,
 
     saw: Channel,
     sq: Channel,
@@ -182,6 +184,8 @@ impl Oscillator {
             cycles: 0,
             first_fire: 0.0,
             last_fire: 0.0,
+            starts: Events::default(),
+            pending_sync: Events::default(),
             saw: saw_channel,
             sq,
             shaper,
@@ -374,6 +378,42 @@ impl Oscillator {
         false
     }
 
+    /// The latch fires now: the capacitor is recharged from wherever the
+    /// ramp has got to.
+    fn fire(&mut self) {
+        let t_fire = self.t;
+        self.starts.push(t_fire - (self.n as f64 - 1.0));
+        self.cycles += 1;
+        if self.cycles == 1 {
+            self.first_fire = t_fire;
+        }
+        self.last_fire = t_fire;
+        let v_end = self.end_level(self.current);
+        self.phase = Phase::Reset {
+            t0: t_fire,
+            ramp_from: self.v,
+            saw_from: self.follower.eval(self.v),
+            saw_to: self.follower.eval(v_end),
+            next: 0,
+        };
+        self.v = v_end;
+        self.sq_fall = Some((t_fire, self.sq.value()));
+        let noise = self.settings.threshold_noise;
+        self.fire_jitter = if noise > 0.0 { noise * self.rng.normal() } else { 0.0 };
+    }
+
+    /// When the latch fired during the last sample, as fractions of it.
+    pub fn cycle_starts(&self) -> &[f64] {
+        self.starts.as_slice()
+    }
+
+    /// Asks for a sync pulse at fraction `at` of the next sample: the latch
+    /// is fired there, wherever the ramp has got to. The instrument has no
+    /// sync; this is what a pulse on the latch's gate does.
+    pub fn sync(&mut self, at: f64) {
+        self.pending_sync.push(at);
+    }
+
     fn advance(&mut self, t_end: f64) {
         loop {
             match self.phase {
@@ -391,23 +431,7 @@ impl Oscillator {
                     if t_fire > self.t {
                         self.ramp_to(t_fire, v1);
                     }
-                    self.cycles += 1;
-                    if self.cycles == 1 {
-                        self.first_fire = t_fire;
-                    }
-                    self.last_fire = t_fire;
-                    let v_end = self.end_level(self.current);
-                    self.phase = Phase::Reset {
-                        t0: t_fire,
-                        ramp_from: self.v,
-                        saw_from: self.follower.eval(self.v),
-                        saw_to: self.follower.eval(v_end),
-                        next: 0,
-                    };
-                    self.v = v_end;
-                    self.sq_fall = Some((t_fire, self.sq.value()));
-                    let noise = self.settings.threshold_noise;
-                    self.fire_jitter = if noise > 0.0 { noise * self.rng.normal() } else { 0.0 };
+                    self.fire();
                 }
                 Phase::Reset { t0, .. } => {
                     let done = t0 + calib::RESET_END_US * self.us;
@@ -437,6 +461,14 @@ impl Oscillator {
             None => self.current_at_middle_c * 2f64.powf(pitch + self.wander_octaves),
         };
         self.n += 1;
+        self.starts.clear();
+        let start = self.n as f64 - 1.0;
+        for &at in self.pending_sync.take().as_slice() {
+            self.advance(start + at);
+            if self.phase == Phase::Ramp {
+                self.fire();
+            }
+        }
         self.advance(self.n as f64);
         if self.n as usize > LATENCY {
             [self.saw.pop(), self.sq.pop()]
@@ -456,5 +488,13 @@ impl crate::source::Source for Oscillator {
 
     fn tick(&mut self, pitch: f64, out: &mut [f64]) {
         out[..2].copy_from_slice(&Oscillator::tick(self, pitch));
+    }
+
+    fn cycle_starts(&self) -> &[f64] {
+        Oscillator::cycle_starts(self)
+    }
+
+    fn sync(&mut self, at: f64) {
+        Oscillator::sync(self, at);
     }
 }

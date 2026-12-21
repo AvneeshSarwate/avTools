@@ -3,6 +3,7 @@
 use super::calib;
 use crate::kernel;
 use crate::render::{Channel, LATENCY};
+use crate::source::Events;
 
 /// Integrator capacitor C7 and charging resistor R36.
 pub const C7: f64 = 1e-9;
@@ -67,6 +68,8 @@ pub struct Voice {
     cycles: u64,
     last_reset: f64,
     first_reset: f64,
+    starts: Events,
+    pending_sync: Events,
 
     saw: Channel,
     sub: Channel,
@@ -93,6 +96,8 @@ impl Voice {
             cycles: 0,
             last_reset: 0.0,
             first_reset: 0.0,
+            starts: Events::default(),
+            pending_sync: Events::default(),
             saw: Channel::new(-1.0),
             sub: Channel::new(0.0),
         }
@@ -225,18 +230,70 @@ impl Voice {
         }
     }
 
+    /// The clock's falling edge at time `te`: reset the ramp, load the
+    /// counter, clock the sub-oscillator's flip-flop.
+    fn falling_edge(&mut self, te: f64, sample_start: f64) {
+        let k = kernel::shared();
+        self.starts.push(te - sample_start);
+        self.cycles += 1;
+        if self.cycles == 1 {
+            self.first_reset = te;
+        }
+        self.last_reset = te;
+        self.phase = Phase::Reset { t0: te, from: self.saw.value(), rate: self.rate() * 1e-6, next: 0 };
+        self.step = None;
+        self.step_applied = 0.0;
+        self.divisor = self.pending_divisor;
+        self.to_fall = self.divisor as f64;
+        // An 8253 in square-wave mode is low for the shorter half.
+        self.to_rise = (self.divisor / 2) as f64;
+        self.sub_to(te);
+        self.sub_high = !self.sub_high;
+        // A CMOS flip-flop edge: 100 ns.
+        self.sub.line_to(k, te + 0.1 * self.us, if self.sub_high { 1.0 } else { 0.0 });
+    }
+
+    /// When the clock reset the ramp during the last sample, as fractions
+    /// of it.
+    pub fn cycle_starts(&self) -> &[f64] {
+        self.starts.as_slice()
+    }
+
+    /// Asks for a sync pulse at fraction `at` of the next sample: the
+    /// counter is restarted there, with a reset of the ramp. The instrument
+    /// has no such input.
+    pub fn sync(&mut self, at: f64) {
+        self.pending_sync.push(at);
+    }
+
     /// Advances one sample and returns the ramp at TP3 in volts and the
     /// sub-oscillator's square as 0 or 1 (both `latency()` samples late).
     pub fn tick(&mut self, clock: &MasterClock) -> [f64; 2] {
-        let k = kernel::shared();
         let t_start = self.n as f64;
         self.n += 1;
         let t_end = self.n as f64;
         // Master clock counts in this sample.
         let counts = clock.hz / self.sample_rate;
         let mut used = 0.0;
+        self.starts.clear();
+        let sync = self.pending_sync.take();
+        let mut sync_next = 0;
         loop {
             let next = self.to_fall.min(self.to_rise);
+            // A sync pulse that comes before the clock's next edge restarts
+            // the count there.
+            if let Some(&at) = sync.as_slice().get(sync_next) {
+                let at_counts = at * counts;
+                if at_counts <= used + next {
+                    sync_next += 1;
+                    let wait = (at_counts - used).max(0.0);
+                    used += wait;
+                    let te = (t_start + used / counts).min(t_end);
+                    self.advance(te);
+                    self.falling_edge(te, t_start);
+                    continue;
+                }
+            }
             if used + next > counts {
                 break;
             }
@@ -244,25 +301,8 @@ impl Voice {
             let te = (t_start + used / counts).min(t_end);
             self.advance(te);
             if self.to_fall <= self.to_rise {
-                // Falling edge: reset the ramp, load the counter, clock the
-                // sub-oscillator's flip-flop.
                 self.to_rise -= self.to_fall;
-                self.cycles += 1;
-                if self.cycles == 1 {
-                    self.first_reset = te;
-                }
-                self.last_reset = te;
-                self.phase = Phase::Reset { t0: te, from: self.saw.value(), rate: self.rate() * 1e-6, next: 0 };
-                self.step = None;
-                self.step_applied = 0.0;
-                self.divisor = self.pending_divisor;
-                self.to_fall = self.divisor as f64;
-                // An 8253 in square-wave mode is low for the shorter half.
-                self.to_rise = (self.divisor / 2) as f64;
-                self.sub_to(te);
-                self.sub_high = !self.sub_high;
-                // A CMOS flip-flop edge: 100 ns.
-                self.sub.line_to(k, te + 0.1 * self.us, if self.sub_high { 1.0 } else { 0.0 });
+                self.falling_edge(te, t_start);
             } else {
                 // Rising edge: a small step couples into the ramp.
                 self.to_fall -= self.to_rise;

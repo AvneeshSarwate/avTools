@@ -18,7 +18,9 @@
 //! at, which leaves about 1.8 % of distortion however the level is set; the
 //! cleanest level is a narrow optimum; and the shaper's output follows
 //! temperature.
-
+//!
+//! `Oscillator::sync` connects the module's "soft" sync, solved from its
+//! parts (see `sync.rs`).
 //!
 //! The MSK 013 design is released under the GNU GPL version 3; see the
 //! package README about what that may mean for this module.
@@ -26,6 +28,7 @@
 pub mod calib;
 pub mod osc;
 pub mod shaper;
+mod sync;
 
 pub use osc::{Oscillator, Settings};
 pub use shaper::Shaper;

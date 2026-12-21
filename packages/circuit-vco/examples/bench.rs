@@ -108,4 +108,37 @@ fn main() {
             seconds / took
         );
     }
+    println!("Sync and sub: a slave oscillator synced from a master 0.6 of its pitch, plus a sub-oscillator, {fs} Hz");
+    use circuit_vco::source::{pitch_of, JunoSource, Source, SubOscillator};
+    for hz in [220.0, 880.0, 2000.0] {
+        let models: Vec<(&str, Box<dyn Source>)> = vec![
+            ("Minimoog", Box::new(Oscillator::new(fs, Unit::nominal(), Settings::default(), 1))),
+            ("Juno", Box::new(JunoSource::new(fs))),
+            ("TB-303", Box::new(circuit_vco::tb303::Oscillator::new(fs, Default::default(), 1))),
+            ("MSK 013", Box::new(circuit_vco::msk013::Oscillator::new(fs, Default::default(), 1))),
+            ("Wavefolder", Box::new(circuit_vco::westcoast::Oscillator::new(fs, Default::default(), 1))),
+        ];
+        for (name, mut slave) in models {
+            let mut sub = SubOscillator::new(fs, 1, slave.latency());
+            let (mut phase, step) = (0.0f64, 0.6 * hz / fs);
+            let pitch = pitch_of(hz);
+            let mut out = [0.0; 8];
+            let seconds = 5.0;
+            let n = (fs * seconds) as usize;
+            let mut sum = 0.0;
+            let start = Instant::now();
+            for _ in 0..n {
+                let before = phase;
+                phase += step;
+                if phase >= 1.0 {
+                    phase -= 1.0;
+                    slave.sync((1.0 - before) / step);
+                }
+                slave.tick(pitch, &mut out);
+                sum += out[0] + sub.tick(slave.cycle_starts());
+            }
+            let took = start.elapsed().as_secs_f64();
+            println!("{hz:7.0} Hz {name:10}: {:5.2} % of one core  [{sum:.1}]", 100.0 * took / seconds);
+        }
+    }
 }

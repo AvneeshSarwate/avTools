@@ -203,4 +203,80 @@ fn main() {
         }
     }
     write_wav(&format!("{dir}/msk013_sine.wav"), &out);
+
+    // 8. Sync and sub-oscillator, through the shared interface.
+    use circuit_vco::source::{JunoSource, Source, SubOscillator};
+    let mut out = Vec::new();
+    let fade_of = |i: usize, len: usize| (i as f64 / 400.0).min(1.0) * ((len - i) as f64 / 4000.0).min(1.0);
+    {
+        // Two Minimoog oscillators on one board, the second hard-synced to
+        // the first (110 Hz) and swept up three octaves and back.
+        let make = |seed| Oscillator::new(FS, Unit::nominal(), Settings::default(), seed);
+        let mut board = Board::new(FS, vec![make(21), make(22)], Supply::default());
+        board.sync_to[1] = Some(0);
+        let mut dc = DcBlock { x: 0.0, y: 0.0 };
+        let mut y = [[0.0; 3]; 2];
+        let len = (FS * 8.0) as usize;
+        for i in 0..len {
+            let u = i as f64 / len as f64;
+            let sweep = 3.0 * (std::f64::consts::PI * u).sin().powi(2);
+            board.tick(&[note(110.0), note(110.0) + 0.05 + sweep], &mut y);
+            out.push((dc.run(y[1][0]) * fade_of(i, len) * 0.2) as f32);
+        }
+    }
+    {
+        // Across models: a TB-303 sawtooth synced to a Juno ramp at 82.4 Hz.
+        let mut master: Box<dyn Source> = Box::new(JunoSource::new(FS));
+        let mut slave: Box<dyn Source> = Box::new(circuit_vco::tb303::Oscillator::new(FS, Default::default(), 23));
+        let (mut a, mut b) = ([0.0; 8], [0.0; 8]);
+        // The sawtooth sits several volts above ground: start the coupling
+        // capacitor charged.
+        slave.tick(note(82.41), &mut b);
+        let mut dc = DcBlock { x: b[0], y: 0.0 };
+        let len = (FS * 8.0) as usize;
+        for i in 0..len {
+            let u = i as f64 / len as f64;
+            let sweep = 2.5 * (std::f64::consts::PI * u).sin().powi(2);
+            master.tick(note(82.41), &mut a);
+            for &at in master.cycle_starts() {
+                slave.sync(at);
+            }
+            slave.tick(note(82.41) + 0.1 + sweep, &mut b);
+            out.push((dc.run(b[0]) * fade_of(i, len) * 0.12) as f32);
+        }
+    }
+    {
+        // The MSK 013's soft sync: one oscillator's square into the other's
+        // sync, the second swept slowly from a fifth below the first to a
+        // fifth above. It pulls into step over part of the sweep and
+        // wanders through longer patterns elsewhere. The second's sine.
+        let mut master = circuit_vco::msk013::Oscillator::new(FS, Default::default(), 24);
+        let mut slave = circuit_vco::msk013::Oscillator::new(FS, Default::default(), 25);
+        let len = (FS * 12.0) as usize;
+        for i in 0..len {
+            let u = i as f64 / len as f64;
+            master.tick(note(880.0));
+            for &at in master.cycle_starts() {
+                slave.sync(at);
+            }
+            let y = slave.tick(note(880.0) - 0.585 + 1.17 * u)[2];
+            out.push((y * fade_of(i, len) * 0.1) as f32);
+        }
+    }
+    {
+        // A Minimoog sawtooth with a sub-oscillator one octave down, then two.
+        for octaves in [1, 2] {
+            let mut osc: Box<dyn Source> = Box::new(Oscillator::new(FS, Unit::nominal(), Settings::default(), 26));
+            let mut sub = SubOscillator::new(FS, octaves, osc.latency());
+            let mut dc = DcBlock { x: 0.0, y: 0.0 };
+            let mut y = [0.0; 8];
+            let len = (FS * 3.0) as usize;
+            for i in 0..len {
+                osc.tick(note(220.0), &mut y);
+                let low = sub.tick(osc.cycle_starts()) - 0.5;
+                out.push(((dc.run(y[0]) * 0.15 + low * 0.25) * fade_of(i, len)) as f32);
+            }
+        }
+    }
+    write_wav(&format!("{dir}/sync_and_sub.wav"), &out);
 }

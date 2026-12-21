@@ -43,6 +43,9 @@ impl Default for Supply {
 pub struct Board {
     pub oscillators: Vec<Oscillator>,
     pub supply: Supply,
+    /// For each oscillator, the one it is hard-synced to, if any: when that
+    /// one resets, this one is reset with it. (The instrument has no sync.)
+    pub sync_to: Vec<Option<usize>>,
     /// The "-4 V" line: the rail's deviation through R166 / R174 and C14.
     line: f64,
     line_coeff: f64,
@@ -52,7 +55,8 @@ impl Board {
     pub fn new(sample_rate: f64, oscillators: Vec<Oscillator>, supply: Supply) -> Self {
         // R166 6.2K parallel R174 3.9K with C14 0.12 uF.
         let tau = (6.2e3 * 3.9e3 / 10.1e3) * 0.12e-6;
-        Board { oscillators, supply, line: 0.0, line_coeff: 1.0 - (-1.0 / (tau * sample_rate)).exp() }
+        let sync_to = vec![None; oscillators.len()];
+        Board { oscillators, supply, sync_to, line: 0.0, line_coeff: 1.0 - (-1.0 / (tau * sample_rate)).exp() }
     }
 
     /// Deviation of the -10 V rail from -10 V at time `t`, volts.
@@ -102,6 +106,15 @@ impl Board {
             }
             for o in self.oscillators.iter_mut() {
                 o.advance(first);
+            }
+            // Oscillators synced to one that has just reset are reset with it.
+            let fired: Vec<bool> = self.oscillators.iter().map(|o| o.fired_at(first)).collect();
+            for (i, o) in self.oscillators.iter_mut().enumerate() {
+                if let Some(master) = self.sync_to[i] {
+                    if fired[master] && !fired[i] {
+                        o.force_reset();
+                    }
+                }
             }
             for o in self.oscillators.iter_mut() {
                 if !o.fired_at(first) {

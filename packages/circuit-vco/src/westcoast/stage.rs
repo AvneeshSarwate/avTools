@@ -158,6 +158,15 @@ impl FolderStage {
         self.x = x1;
     }
 
+    /// The input jumps to `x` at the time it has been drawn to (a sync
+    /// resetting the wave that feeds the folder).
+    pub fn jump_to(&mut self, x: f64) {
+        let y = self.fold(x);
+        let t = self.t;
+        self.channel.line_to(kernel::shared(), t, y);
+        self.x = x;
+    }
+
     /// Where the input has been drawn to: time in samples, and voltage.
     pub fn drawn(&self) -> (f64, f64) {
         (self.t, self.x)

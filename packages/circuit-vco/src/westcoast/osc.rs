@@ -5,7 +5,7 @@ use super::stage::{FolderStage, CORRECTION_DELAY};
 use crate::kernel;
 use crate::noise::{Flicker, Rng};
 use crate::render::{Channel, LATENCY};
-use crate::source::MIDDLE_C_HZ;
+use crate::source::{Events, MIDDLE_C_HZ};
 
 /// The input wave is drawn as straight pieces between fixed points of its
 /// cycle: a power of two of them, as many as keeps the rate near this many
@@ -75,6 +75,8 @@ pub struct Oscillator {
     level_now: f64,
     plain: Channel,
     plain_delay: [f64; CORRECTION_DELAY + 1],
+    starts: Events,
+    pending_sync: Events,
 }
 
 impl Oscillator {
@@ -95,12 +97,26 @@ impl Oscillator {
             phase: 0.0,
             plain: Channel::new(0.0),
             plain_delay: [0.0; CORRECTION_DELAY + 1],
+            starts: Events::default(),
+            pending_sync: Events::default(),
         }
     }
 
     /// Samples by which the outputs trail the circuit's own time.
     pub fn latency(&self) -> usize {
         LATENCY + CORRECTION_DELAY
+    }
+
+    /// When the wave began a new cycle during the last sample, as fractions
+    /// of it.
+    pub fn cycle_starts(&self) -> &[f64] {
+        self.starts.as_slice()
+    }
+
+    /// Asks for a sync pulse at fraction `at` of the next sample: the wave
+    /// starts again from the beginning of its cycle.
+    pub fn sync(&mut self, at: f64) {
+        self.pending_sync.push(at);
     }
 
     /// Advances one sample. `pitch` is in octaves from middle C. Returns the
@@ -118,34 +134,57 @@ impl Oscillator {
         let (level0, level1) = (self.level_now, self.settings.level);
         let t0 = self.n as f64;
         self.n += 1;
-        let phase0 = self.phase;
         let shape = self.settings.shape;
-        // Input voltage at a point `u` of this sample (0 to 1, or a little
-        // beyond): phase and level both move in a straight line across it.
-        let input = |u: f64| (level0 + (level1 - level0) * u.min(1.0)) * wave(shape, phase0 + step * u);
         let pieces = (PIECES_PER_SAMPLE / step).log2().floor().exp2().clamp(MIN_PIECES, MAX_PIECES);
-
-        // The fixed points of the cycle that fall inside this sample.
-        let mut j = (phase0 * pieces).floor() + 1.0;
-        loop {
-            let u = (j / pieces - phase0) / step;
-            let x = input(u);
-            if u > 1.0 {
-                // The next point lies beyond this sample: draw towards it
-                // as far as the sample's end.
-                let (ta, xa) = self.stage.drawn();
-                let t_end = t0 + 1.0;
-                let x_end = xa + (x - xa) * (t_end - ta) / (t0 + u - ta);
-                self.stage.line_to(t_end, x_end);
-                self.plain.line_to(k, t_end, x_end);
-                break;
+        self.starts.clear();
+        let sync = self.pending_sync.take();
+        // The sample is taken in spans: up to each sync pulse, then on to its end.
+        let mut span_start = 0.0;
+        let mut ends = [1.0f64; Events::CAPACITY + 1];
+        let count = sync.as_slice().len();
+        ends[..count].copy_from_slice(sync.as_slice());
+        for (i, &span_end) in ends[..=count].iter().enumerate() {
+            let phase0 = self.phase;
+            // Input voltage at point `u` of this sample (or a little beyond
+            // its end): phase and level both move in a straight line.
+            let input = |u: f64| (level0 + (level1 - level0) * u.min(1.0)) * wave(shape, phase0 + step * (u - span_start));
+            // The fixed points of the cycle that fall inside this span.
+            let mut j = (phase0 * pieces).floor() + 1.0;
+            loop {
+                let u = span_start + (j / pieces - phase0) / step;
+                let x = input(u);
+                if u > span_end {
+                    // The next point lies beyond this span: draw towards it
+                    // as far as the span's end.
+                    let (ta, xa) = self.stage.drawn();
+                    let t_end = t0 + span_end;
+                    if t_end > ta {
+                        let x_end = xa + (x - xa) * (t_end - ta) / (t0 + u - ta);
+                        self.stage.line_to(t_end, x_end);
+                        self.plain.line_to(k, t_end, x_end);
+                    }
+                    break;
+                }
+                if j / pieces >= 1.0 && (j - 1.0) / pieces < 1.0 {
+                    self.starts.push(u);
+                }
+                self.stage.line_to(t0 + u, x);
+                self.plain.line_to(k, t0 + u, x);
+                j += 1.0;
             }
-            self.stage.line_to(t0 + u, x);
-            self.plain.line_to(k, t0 + u, x);
-            j += 1.0;
+            self.phase = phase0 + step * (span_end - span_start);
+            self.phase -= self.phase.floor();
+            span_start = span_end;
+            if i < count {
+                // The sync pulse: the wave starts again from the beginning
+                // of its cycle, with a jump.
+                self.phase = 0.0;
+                self.starts.push(span_end);
+                self.stage.jump_to(0.0);
+                let t = self.plain.time();
+                self.plain.line_to(k, t, 0.0);
+            }
         }
-        self.phase = phase0 + step;
-        self.phase -= self.phase.floor();
         self.level_now = level1;
 
         if self.n as usize > LATENCY {
@@ -170,6 +209,14 @@ impl crate::source::Source for Oscillator {
 
     fn tick(&mut self, pitch: f64, out: &mut [f64]) {
         out[..2].copy_from_slice(&Oscillator::tick(self, pitch));
+    }
+
+    fn cycle_starts(&self) -> &[f64] {
+        Oscillator::cycle_starts(self)
+    }
+
+    fn sync(&mut self, at: f64) {
+        Oscillator::sync(self, at);
     }
 
     fn latency(&self) -> usize {

@@ -64,7 +64,7 @@ for the 259's own.
 
 | Source | What was taken | How it was read |
 |---|---|---|
-| Matthew Skala, North Coast Synthesis MSK 013 "Middle Path VCO" design files, GNU GPL version 3. https://files.northcoastsynthesis.com/msk-013.zip | From `complexvco.kicad_sch`, checked net by net against `complexvco.kicad_pcb`: the triangle core (C19 1200 pF, R52 8.2K, R53 2.7K, R54 39K, R55 2.7K, R56 2.7K, LM13700 U12, LF353 U9) and the sine shaper (base chain R93 to R105 680 ohm, R106 to R115 100K, twelve 2N3904s in four collector groups with 18K loads, TL074 followers, 6 V across R122 22K for the shared current, output mixers 39K / 18K with 100 pF, zeners D9 / D10). The transcriptions in `spice/msk013/` carry that licence. | Files read directly |
+| Matthew Skala, North Coast Synthesis MSK 013 "Middle Path VCO" design files, GNU GPL version 3. https://files.northcoastsynthesis.com/msk-013.zip | From `complexvco.kicad_sch`, checked net by net against `complexvco.kicad_pcb`: the triangle core (C19 1200 pF, R52 8.2K, R53 2.7K, R54 39K, R55 2.7K, R56 2.7K, LM13700 U12, LF353 U9) and the sine shaper (base chain R93 to R105 680 ohm, R106 to R115 100K, twelve 2N3904s in four collector groups with 18K loads, TL074 followers, 6 V across R122 22K for the shared current, output mixers 39K / 18K with 100 pF, zeners D9 / D10), and the soft-sync parts between the two oscillators (C16 6800 pF, R51 10K, D3). The transcriptions in `spice/msk013/` carry that licence. | Files read directly |
 | The same author's manual for the module (in the same archive, `docs/`). | The circuit explanation, and the reference to the shaper's origin. | Read directly |
 | Barrie Gilbert, US patent 4,475,169 (expired, per the manual). | The shaper's principle. | Cited through the manual; not opened |
 | Texas Instruments data sheets for the LM13700, LF353 and TL07x; onsemi for the 2N3904 and 1N5231B. | Figures the device cards and stand-ins in `spice/msk013/models.lib` are set to (each is listed there). | Read directly |
@@ -72,7 +72,12 @@ for the 259's own.
 Ours: every device card and IC stand-in; in particular how the TL074
 followers behave at their limit and how fast the LM13700 acts as a
 comparator, neither of which is on a data sheet. The exponential converter
-is transcribed (`spice/msk013/expo.lib`) but not used by the model.
+is transcribed (`spice/msk013/expo.lib`) but not used by the model. For
+sync, the other oscillator's square is stood in for by a +/-5.4 V source
+slewing at 5 V/us (what this core's own square does), D3 is given our
+1N4148 card, and two constants in `src/msk013/sync.rs` are fitted to the
+ngspice runs; the rule for when the trigger lets go with the diode
+conducting (its loop gain passing one) is our reading of the circuit.
 
 ## Methods
 

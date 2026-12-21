@@ -3,10 +3,11 @@
 
 use super::calib;
 use super::shaper::Shaper;
+use super::sync::{self, SyncNet};
 use crate::kernel;
 use crate::noise::{Flicker, Rng};
 use crate::render::{Channel, LATENCY};
-use crate::source::MIDDLE_C_HZ;
+use crate::source::{Events, MIDDLE_C_HZ};
 use crate::westcoast::stage::{FolderStage, CORRECTION_DELAY};
 use crate::westcoast::Folder;
 
@@ -17,6 +18,19 @@ const SQUARE_LEAD_US: f64 = 0.31;
 const SQUARE_TAIL_US: f64 = 1.84;
 /// Triangle peak the shaper's level setting is referred to, volts.
 const NOMINAL_PEAK: f64 = 5.589;
+/// The triangle turns when 1/4.04 of it (R52 with R53) comes within a
+/// little of the Schmitt trigger's output, and the square is that output
+/// times 3.52.
+const SCHMITT_RATIO: f64 = (8.2 + 2.7) / 2.7;
+const SQUARE_GAIN: f64 = 3.52;
+/// Where the square amplifier's output stops.
+const SQUARE_CEILING: f64 = 10.43;
+/// After the trigger has changed over it is not asked again for this long
+/// (microseconds): with the sync diode holding its output the two states
+/// overlap for a moment, where the real trigger is part-way between them.
+const TRIGGER_REST_US: f64 = 3.0;
+/// Longest step while the sync network is moving, microseconds.
+const SYNC_STEP_US: f64 = 1.5;
 
 #[derive(Clone, Debug)]
 pub struct Settings {
@@ -49,6 +63,20 @@ impl Settings {
     pub fn ideal() -> Self {
         Settings { celsius: 25.0, pitch_wander_cents: 0.0, ..Settings::default() }
     }
+}
+
+/// How close the triangle (divided down) comes to the Schmitt trigger's
+/// output before the trigger lets go, for a resistance `r` at that output:
+/// the trigger is an amplifier of current `drive` and input scale `two_vt`
+/// feeding back on itself, and snaps where its loop gain passes one. Below
+/// that it does not snap at all and simply follows.
+fn snap(r: f64, two_vt: f64, drive: f64) -> f64 {
+    let gain = drive * r / two_vt;
+    if gain <= 1.0 {
+        return drive * r;
+    }
+    let x = gain.sqrt().acosh();
+    two_vt * x + drive * r * (1.0 - x.tanh())
 }
 
 /// Interpolates a calibration table against the logarithm of the current.
@@ -187,6 +215,16 @@ pub struct Oscillator {
     cycles: u64,
     first_top: f64,
     last_top: f64,
+    starts: Events,
+    pending_sync: Events,
+    late_sync: Events,
+    /// The sync parts, once a sync pulse has been asked for, and which way
+    /// the triangle is going (with them it can differ from the trigger's
+    /// state for a while).
+    net: Option<SyncNet>,
+    up: bool,
+    /// When the trigger last changed over (synced running only).
+    flipped: f64,
 
     triangle: Channel,
     square: Channel,
@@ -230,6 +268,12 @@ impl Oscillator {
             cycles: 0,
             first_top: 0.0,
             last_top: 0.0,
+            starts: Events::default(),
+            pending_sync: Events::default(),
+            late_sync: Events::default(),
+            net: None,
+            up: true,
+            flipped: f64::NEG_INFINITY,
             triangle: Channel::new(0.0),
             square: Channel::new(calib::SQUARE_HIGH),
             sine: Channel::new(sine0),
@@ -295,7 +339,7 @@ impl Oscillator {
             return;
         }
         self.triangle.line_to(k, t1, v1);
-        if t1 > self.square.time() {
+        if self.net.is_none() && t1 > self.square.time() {
             let level = self.square.value();
             self.square.line_to(k, t1, level);
         }
@@ -336,12 +380,21 @@ impl Oscillator {
     fn reverse(&mut self, t: f64) {
         let k = kernel::shared();
         self.rising = !self.rising;
+        self.up = self.rising;
         let to = if self.rising { calib::SQUARE_HIGH } else { calib::SQUARE_LOW };
         let start = (t - SQUARE_LEAD_US * self.us).max(self.square.time());
         let level = self.square.value();
         self.square.line_to(k, start, level);
         self.square.line_to(k, t + SQUARE_TAIL_US * self.us, to);
-        if !self.rising {
+        self.count_turn(t);
+    }
+
+    fn count_turn(&mut self, t: f64) {
+        if self.up {
+            // A cycle is counted from where the triangle starts to rise,
+            // which is the square's rising edge.
+            self.starts.push(t - (self.n as f64 - 1.0));
+        } else {
             self.cycles += 1;
             if self.cycles == 1 {
                 self.first_top = t;
@@ -350,14 +403,55 @@ impl Oscillator {
         }
     }
 
-    fn advance(&mut self, t_end: f64) {
+    /// When the triangle began to rise during the last sample, as fractions
+    /// of it.
+    pub fn cycle_starts(&self) -> &[f64] {
+        self.starts.as_slice()
+    }
+
+    /// Connects the module's "soft" sync and delivers a rising edge of the
+    /// other oscillator's square at fraction `at` of the next sample. The
+    /// edge lifts the Schmitt trigger's output for some tens of
+    /// microseconds: a falling triangle turns and rises from where it is, a
+    /// rising one carries on and cannot turn at its top until the pulse has
+    /// gone, so it may run past its usual peak. The integrator is not reset
+    /// and the wave stays continuous; whether the oscillator locks depends
+    /// on the two pitches. The pulse shows in the square output, as on the
+    /// module.
+    ///
+    /// From the first call on, the sync parts also load the oscillator
+    /// between pulses, as they do on the module with sync switched on: it
+    /// runs about 7 % sharp, with its lower turning point raised. The other
+    /// square is taken to fall half a period after it rises.
+    pub fn sync(&mut self, at: f64) {
+        if self.net.is_none() {
+            self.net = Some(SyncNet::new());
+            self.up = self.rising;
+        }
+        self.pending_sync.push(at);
+    }
+
+    /// The Schmitt trigger's output voltage now, once sync is connected.
+    #[doc(hidden)]
+    pub fn trigger_output(&self) -> Option<f64> {
+        self.net.as_ref().map(|net| net.solve(self.trigger_level()).s)
+    }
+
+    /// Turning points and slopes (volts per sample) at the present current.
+    fn limits(&self) -> (f64, f64, f64, f64) {
         let dt = self.settings.celsius - 25.0;
         let top = table(&calib::TOP, self.current) + calib::PEAK_TEMPCO * dt;
         let bottom = table(&calib::BOTTOM, self.current) - calib::PEAK_TEMPCO * dt;
         let period = self.sample_rate / self.frequency_for_current(self.current); // samples
         let fall = table(&calib::FALL_SHARE, self.current);
-        let rise_slope = (top - bottom) / ((1.0 - fall) * period);
-        let fall_slope = (top - bottom) / (fall * period);
+        (top, bottom, (top - bottom) / ((1.0 - fall) * period), (top - bottom) / (fall * period))
+    }
+
+    fn advance(&mut self, t_end: f64) {
+        if self.net.is_some() {
+            return self.advance_synced(t_end);
+        }
+        let (top, bottom, rise_slope, fall_slope) = self.limits();
         while self.t < t_end {
             let (target, slope) = if self.rising { (top, rise_slope) } else { (bottom, -fall_slope) };
             let t_turn = self.t + ((target - self.v) / slope).max(0.0);
@@ -371,6 +465,167 @@ impl Oscillator {
             self.v = target;
             self.reverse(t_turn);
         }
+    }
+
+    /// The trigger's own output level, sync diode aside.
+    fn trigger_level(&self) -> f64 {
+        (if self.rising { calib::SQUARE_HIGH } else { calib::SQUARE_LOW }) / SQUARE_GAIN
+    }
+
+    /// Draws the square to the trigger output `s` at time `t`.
+    fn square_knot(&mut self, t: f64, s: f64) {
+        if t > self.square.time() {
+            self.square.line_to(kernel::shared(), t, (SQUARE_GAIN * s).min(SQUARE_CEILING));
+        }
+    }
+
+    /// Draws a quick change of the square, from `lead` microseconds before
+    /// `t` to `tail` after, ending at trigger output `s`.
+    fn square_edge(&mut self, t: f64, lead: f64, tail: f64, s: f64) {
+        let k = kernel::shared();
+        let start = (t - lead * self.us).max(self.square.time());
+        let level = self.square.value();
+        self.square.line_to(k, start, level);
+        self.square.line_to(k, (t + tail * self.us).max(start + 0.1 * self.us), (SQUARE_GAIN * s).min(SQUARE_CEILING));
+    }
+
+    /// As `advance`, with the sync parts connected: the trigger's output is
+    /// no longer one of two levels, the triangle's direction follows its
+    /// sign, and the trigger gives way where the triangle meets it.
+    fn advance_synced(&mut self, t_end: f64) {
+        let (top, bottom, rise_slope, fall_slope) = self.limits();
+        let us = self.us;
+        // Where the loop has got to; `self.t`, `self.v` are where the
+        // outputs have been drawn to.
+        let (mut t, mut v) = (self.t, self.v);
+        let mut steps = 0u32;
+        let mut turns_left = 100_000u32;
+        let two_vt = 2.0 * crate::expo::thermal_voltage(self.settings.celsius + 273.15);
+        let drive = calib::SQUARE_HIGH / SQUARE_GAIN / sync::R55;
+        let snap_free = snap(sync::R55, two_vt, drive);
+        loop {
+            let level = self.trigger_level();
+            let p = self.net.as_ref().unwrap().solve(level);
+            if (p.s > 0.0) != self.up {
+                self.draw_to(t, v);
+                self.up = p.s > 0.0;
+                self.count_turn(t);
+            }
+            let rising = self.rising;
+            // The trigger gives way when the triangle, divided down, comes
+            // within a margin of its output. Running free that margin is
+            // what puts the turning points where the calibration has them.
+            // With the diode conducting, the output node is stiffer and the
+            // margin smaller, in the proportion the trigger's loop gain
+            // gives.
+            let free = if rising { level - top / SCHMITT_RATIO } else { bottom / SCHMITT_RATIO - level };
+            let margin = free * snap(p.node_resistance(), two_vt, drive) / snap_free;
+            // How far the triangle is past that point, for trigger output `s`.
+            let past = |v: f64, s: f64| {
+                if rising {
+                    v - SCHMITT_RATIO * (s - margin)
+                } else {
+                    SCHMITT_RATIO * (s + margin) - v
+                }
+            };
+            let rest = (self.flipped - t) / us + TRIGGER_REST_US;
+            let can_flip = rest < 1e-6;
+            if past(v, p.s) >= 0.0 && can_flip {
+                // The trigger changes over.
+                self.flipped = t;
+                self.rising = !self.rising;
+                let after = self.net.as_ref().unwrap().solve(self.trigger_level());
+                self.square_edge(t, SQUARE_LEAD_US, SQUARE_TAIL_US, after.s_after(SQUARE_TAIL_US));
+                continue;
+            }
+            // The count is a backstop: nothing here should come near it.
+            turns_left -= 1;
+            if t >= t_end || turns_left == 0 {
+                debug_assert!(turns_left > 0, "sync network made no progress");
+                break;
+            }
+            let slope = if self.up { rise_slope } else { -fall_slope };
+            let settled = p.on && (p.u_eq - p.u_after(0.0)).abs() < 2e-5;
+            let still = !p.on || settled;
+            // How long this description of the network holds, microseconds.
+            let hold = if settled {
+                f64::INFINITY
+            } else if p.on {
+                SYNC_STEP_US
+            } else {
+                // Diode off: the junction drifts to ground and may switch
+                // the diode on on the way.
+                p.time_to(level + sync::D_OFF).map_or(f64::INFINITY, |x| x.max(1e-3))
+            };
+            let mut span = hold.min((t_end - t) / us);
+            if rest >= 1e-6 {
+                span = span.min(rest);
+            }
+            let mut event = false;
+            if still {
+                // The trigger's output is steady: the triangle meets it on
+                // a straight line.
+                let gap = -past(v, p.s);
+                let approaching = if rising { slope > 0.0 } else { slope < 0.0 };
+                if approaching && can_flip {
+                    let wait = (gap / slope.abs() / us).max(0.0);
+                    if wait <= span {
+                        span = wait;
+                        event = true;
+                    }
+                }
+            } else {
+                let at = |x: f64| (v + slope * x * us, p.s_after(x));
+                let crossed = |x: f64| {
+                    let (v1, s1) = at(x);
+                    (can_flip && past(v1, s1) >= 0.0) || (s1 > 0.0) != (p.s > 0.0)
+                };
+                if crossed(span) {
+                    let (mut lo, mut hi) = (0.0, span);
+                    for _ in 0..40 {
+                        let mid = 0.5 * (lo + hi);
+                        if crossed(mid) {
+                            hi = mid;
+                        } else {
+                            lo = mid;
+                        }
+                    }
+                    span = hi;
+                    event = true;
+                }
+            }
+            let s0 = p.s;
+            let s1 = p.s_after(span);
+            let t1 = t + span * us;
+            if !settled {
+                self.net.as_mut().unwrap().u = p.u_after(span);
+            }
+            if p.on && !settled {
+                // The square follows the trigger's output down from where
+                // its amplifier stops.
+                let ceiling = SQUARE_CEILING / SQUARE_GAIN;
+                if s0 > ceiling && s1 < ceiling {
+                    self.square_knot(t + span * us * (s0 - ceiling) / (s0 - s1), ceiling);
+                }
+                steps += 1;
+                if event || steps % 2 == 0 {
+                    self.square_knot(t1, s1);
+                }
+            } else {
+                self.square_knot(t1, s1);
+            }
+            v += slope * span * us;
+            t = t1;
+            if event && still {
+                // Make sure of the trigger: rounding must not leave the
+                // triangle a hair short.
+                v += if rising { 1e-12 } else { -1e-12 };
+            }
+        }
+        self.draw_to(t_end, v);
+        let level = self.trigger_level();
+        let s = self.net.as_ref().unwrap().solve(level).s;
+        self.square_knot(t_end, s);
     }
 
     /// Advances one sample. `pitch` is in octaves from middle C. Returns the
@@ -391,7 +646,47 @@ impl Oscillator {
             None => self.current_at_middle_c * 2f64.powf(pitch + self.wander_octaves),
         };
         self.n += 1;
-        self.advance(self.n as f64);
+        self.starts.clear();
+        let end = self.n as f64;
+        // The other square's rising edges. The pulse reaches the trigger a
+        // little after the middle of the edge, which can carry it into the
+        // next sample.
+        let lag = sync::PULSE_LAG_US * self.us;
+        let mut due = self.late_sync.take();
+        for &at in self.pending_sync.take().as_slice() {
+            if at + lag <= 1.0 {
+                due.push(at + lag);
+            } else {
+                self.late_sync.push(at + lag - 1.0);
+            }
+        }
+        let start = end - 1.0;
+        let mut rises = due.as_slice().iter().map(|at| start + at).peekable();
+        while let Some(net) = self.net.as_ref() {
+            // Its edges within this sample, rising and falling, in order.
+            let fall = net.next_fall;
+            let rise = rises.peek().copied().unwrap_or(f64::INFINITY);
+            if fall.min(rise) > end {
+                break;
+            }
+            let (te, rising_edge) = if rise <= fall { (rise.max(self.t), true) } else { (fall.max(self.t), false) };
+            self.advance(te);
+            let level = self.trigger_level();
+            let before = self.net.as_ref().unwrap().solve(level).s;
+            let net = self.net.as_mut().unwrap();
+            self.flipped = f64::NEG_INFINITY;
+            if rising_edge {
+                rises.next();
+                net.rise(te);
+            } else {
+                net.fall();
+            }
+            let after = self.net.as_ref().unwrap().solve(level).s;
+            if (after - before).abs() > 1e-3 {
+                self.square_edge(te, 1.0, 0.5, after);
+            }
+        }
+        self.advance(end);
         if self.n as usize <= LATENCY {
             return [0.0, 0.0, 0.0, 0.0];
         }
@@ -429,6 +724,14 @@ impl crate::source::Source for Oscillator {
 
     fn tick(&mut self, pitch: f64, out: &mut [f64]) {
         out[..4].copy_from_slice(&Oscillator::tick(self, pitch));
+    }
+
+    fn cycle_starts(&self) -> &[f64] {
+        Oscillator::cycle_starts(self)
+    }
+
+    fn sync(&mut self, at: f64) {
+        Oscillator::sync(self, at);
     }
 
     fn latency(&self) -> usize {

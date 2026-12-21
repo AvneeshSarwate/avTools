@@ -14,7 +14,9 @@ and tested against ngspice. Rust, no dependencies, native only for now.
   ideal sine.
 
 Every model implements `source::Source` (pitch in octaves from middle C in,
-named outputs in volts out), so any of them can sit in the same voice.
+named outputs in volts out), so any of them can sit in the same voice. The
+same interface carries sync (`cycle_starts` out of one, `sync` into another)
+and feeds `source::SubOscillator`; see "Sync and sub-oscillator" below.
 Where each circuit and value came from is in [CITATIONS.md](CITATIONS.md).
 
 ```bash
@@ -231,8 +233,9 @@ Assumed, not known:
   `Settings::offset` are there to spoil it.
 
 Not modelled: the exponential converter (the current doubles per octave
-exactly), the module's second oscillator, sync and other outputs. Away from
-25 C the shaper's level is about 0.4 % off ngspice's.
+exactly), the module's second oscillator and its other outputs. Away from
+25 C the shaper's level is about 0.4 % off ngspice's. The module's sync is
+modelled: see the next section.
 
 **Licence.** The MSK 013 design is released under the GNU GPL version 3.
 The netlists in `spice/msk013/` are transcriptions of its design files and
@@ -240,6 +243,81 @@ are under that licence (see the note there). The Rust model in
 `src/msk013/` was written from the circuit's values and behaviour; whether
 that makes it a derived work is a question to settle before distributing
 it under other terms.
+
+## Sync and sub-oscillator
+
+Every model reports when it began a cycle (`Source::cycle_starts`, as
+fractions of the last sample) and takes sync pulses the same way
+(`Source::sync`). Wire one's starts into another's `sync` for oscillator
+sync; `minimoog::Board::sync_to` does it between oscillators on a board,
+keeping their supply coupling.
+
+```rust
+master.tick(pitch_a, &mut a);
+for &at in master.cycle_starts() {
+    slave.sync(at);
+}
+slave.tick(pitch_b, &mut b);
+let sub = sub_oscillator.tick(slave.cycle_starts());
+```
+
+What a pulse does depends on the circuit:
+
+| Model | A sync pulse | Is it in the instrument? |
+|---|---|---|
+| `minimoog` | fires the reset transistor wherever the ramp has got to | No; it is what a pulse into the Schmitt trigger would do |
+| `tb303` | fires the latch, recharging the capacitor from wherever the ramp is | No |
+| `juno` | restarts the counter and resets the ramp | No |
+| `westcoast` | restarts the ideal sine or triangle at the start of its cycle | The source is ideal anyway |
+| `msk013` | the module's own "soft" sync, solved from its parts | Yes |
+
+The first four are hard sync: the slave's waveform restarts with each pulse
+and its pitch is the master's. The forced resets reuse each circuit's own
+reset transient, scaled to the height the ramp had reached. Only the Juno's
+was measured in ngspice at several heights; the Minimoog's and TB-303's
+resets from part-way up are not checked against ngspice.
+
+**MSK 013 soft sync** is different, and it is a circuit: the other
+oscillator's square reaches this one's Schmitt trigger through a 6800 pF
+capacitor and a diode (C16, D3, R51). `src/msk013/sync.rs` carries the
+voltage at their junction through time and solves the diode from it.
+
+- A rising edge lifts the trigger's output to about 9 V for some tens of
+  microseconds. A falling triangle turns upward at once. A rising one
+  cannot turn at its top until the pulse has gone, so it overshoots (to
+  7.6 V in place of 5.6 V in one ngspice case). Nothing is reset; the
+  triangle stays continuous.
+- Tuned below the master, the triangle is still falling when each pulse
+  comes and is turned by it: the oscillator runs at the master's rate
+  whatever its own pitch, often alternating between two cycle shapes.
+- Tuned above the master, a pulse finds it rising and can only hold its
+  top for those tens of microseconds. That is enough to pull it into step
+  when the pitches are close and high (near 2 kHz, a master a little
+  below it); elsewhere it settles into patterns two or three cycles long,
+  or runs free.
+- From the first `sync` call the sync parts load the oscillator all the
+  time, as on the module with sync switched on: it runs about 7 % sharp
+  and its lower turning point rises from -5.63 V to -4.86 V.
+- The pulse shows in the square output (up to 10.4 V).
+
+Against ngspice with the module's sync parts in place, slave near 2 kHz and
+masters at 700, 1300, 1700 and 1900 Hz: the same pattern in every case,
+triangle error -30 to -43 dB, square -23 to -34 dB. Assumed: the other
+square falls half a period after it rises (the model is only told about
+rising edges), and two constants are fitted to those runs (0.55 us of
+delay on the pulse, and how stiffly the capacitor holds the trigger's
+output). A fifth case (master above the slave, 3.1 kHz) alternates between
+two cycle lengths whose split nothing in the circuit pins down firmly; the
+model alternates too, with a different split, and is not compared there.
+
+Under sync every output stays free of aliasing: more than 95 dB below the
+master's fundamental for the hard-synced models, 86 dB for the MSK 013.
+
+**Sub-oscillator.** `source::SubOscillator` is a flip-flop clocked by any
+model's cycle starts: a square one or two octaves down, between 0 and 1,
+with a logic gate's fast edges, delayed to line up with the oscillator it
+follows. Only the Juno has one in its circuit (and `juno` already renders
+it); for the others it is an addition. Aliasing more than 115 dB down.
 
 ## Regenerating the reference data
 
@@ -262,7 +340,7 @@ cd spice/buchla259 && python3 reference.py
 ```
 
 ```bash
-cd spice/msk013 && python3 calibrate.py
+cd spice/msk013 && python3 calibrate.py && python3 sync.py
 ```
 
 ## Sources

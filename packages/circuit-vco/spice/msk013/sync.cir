@@ -1,0 +1,21 @@
+msk 013: oscillator b's core with the "soft" sync network, driven by a square standing for oscillator a's
+.include models.lib
+.include core.lib
+.options temp=25 tnom=25 reltol=1e-5 abstol=1e-13 vntol=1e-7
+.param iexpo=54.795u
+.param fm=1100
+vp vp 0 12
+vn vn 0 -12
+iexp 0 cc {iexpo}
+x1 cc integ schm tri sqr vp vn core013
+* the master's square (net SQRA): +/-5.4 V, slewing at about 5 V/us
+vsq sqra 0 pulse(-5.41 5.39 {0.3/fm} 2.1u 2.1u {0.5/fm-2.1u} {1/fm})
+* soft sync: C16 from the master's square, R51 to ground to recharge it,
+* D3 passing only the rising edge on to the slave's Schmitt trigger output
+c16 sqra n16 6800p
+r51 n16 0 10k
+d3 n16 schm DSWITCH
+* small-signal switching diode (1N4148): ours, as in ../tb303/models.lib
+.model DSWITCH D (IS=3n N=1.8 RS=0.7 CJO=2p M=0.4 TT=6n)
+.ic v(schm)=1.5 v(integ)=0
+.end
