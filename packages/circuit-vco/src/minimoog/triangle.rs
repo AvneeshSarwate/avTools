@@ -154,13 +154,38 @@ pub struct Curve {
     pub tri: Vec<f64>,
 }
 
+/// Working space for rebuilding a curve without allocating: the oscillator
+/// does it on the audio thread whenever its board's temperature moves.
+pub struct Scratch {
+    grid: Vec<f64>,
+    keep: Vec<bool>,
+    stack: Vec<(usize, usize)>,
+}
+
+impl Default for Scratch {
+    fn default() -> Self {
+        Scratch { grid: Vec::with_capacity(GRID), keep: Vec::with_capacity(GRID), stack: Vec::with_capacity(2 * GRID) }
+    }
+}
+
 impl Curve {
     pub fn from_grid(grid: &[f64], tolerance: f64) -> Self {
+        let mut curve = Curve::default();
+        let mut scratch = Scratch::default();
+        curve.fill_from_grid(grid, tolerance, &mut scratch.keep, &mut scratch.stack);
+        curve
+    }
+
+    /// As `from_grid`, into this curve, reusing its storage and the
+    /// caller's working space.
+    fn fill_from_grid(&mut self, grid: &[f64], tolerance: f64, keep: &mut Vec<bool>, stack: &mut Vec<(usize, usize)>) {
         let n = grid.len();
-        let mut keep = vec![false; n];
+        keep.clear();
+        keep.resize(n, false);
         keep[0] = true;
         keep[n - 1] = true;
-        let mut stack = vec![(0usize, n - 1)];
+        stack.clear();
+        stack.push((0usize, n - 1));
         while let Some((a, b)) = stack.pop() {
             if b <= a + 1 {
                 continue;
@@ -181,14 +206,16 @@ impl Curve {
                 stack.push((at, b));
             }
         }
-        let mut curve = Curve::default();
+        self.saw.clear();
+        self.tri.clear();
+        self.saw.reserve(n);
+        self.tri.reserve(n);
         for i in 0..n {
             if keep[i] {
-                curve.saw.push(grid_saw(i));
-                curve.tri.push(grid[i]);
+                self.saw.push(grid_saw(i));
+                self.tri.push(grid[i]);
             }
         }
-        curve
     }
 
     /// Index of the first breakpoint strictly below `saw`.
@@ -232,11 +259,19 @@ impl Shaper {
     }
 
     pub fn curve(&self, celsius: f64, tolerance: f64) -> Curve {
+        let mut curve = Curve::default();
+        self.curve_into(celsius, tolerance, &mut curve, &mut Scratch::default());
+        curve
+    }
+
+    /// As `curve`, into an existing curve, without allocating once the
+    /// curve and working space have been used once.
+    pub fn curve_into(&self, celsius: f64, tolerance: f64, curve: &mut Curve, scratch: &mut Scratch) {
         let pos = ((celsius - self.first) / self.step).clamp(0.0, (self.grids.len() - 1) as f64 - 1e-9);
         let i = pos as usize;
         let u = pos - i as f64;
-        let grid: Vec<f64> =
-            self.grids[i].iter().zip(&self.grids[i + 1]).map(|(a, b)| a + (b - a) * u).collect();
-        Curve::from_grid(&grid, tolerance)
+        scratch.grid.clear();
+        scratch.grid.extend(self.grids[i].iter().zip(&self.grids[i + 1]).map(|(a, b)| a + (b - a) * u));
+        curve.fill_from_grid(&scratch.grid, tolerance, &mut scratch.keep, &mut scratch.stack);
     }
 }

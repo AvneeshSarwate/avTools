@@ -105,6 +105,10 @@ impl Voice {
 
     /// Plays a note: counter setting for the pitch, key voltage for the level.
     /// The counter takes its new setting at the next reset, as an 8253 does.
+    pub fn sample_rate(&self) -> f64 {
+        self.sample_rate
+    }
+
     pub fn set_note(&mut self, clock: &MasterClock, note_hz: f64) {
         self.pending_divisor = clock.divisor_for(note_hz);
         self.key_volts = KEY_VOLTS_PER_HZ * note_hz;

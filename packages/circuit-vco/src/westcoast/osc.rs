@@ -129,7 +129,7 @@ impl Oscillator {
             self.wander_octaves = if cents > 0.0 { cents / 1200.0 * self.wander.step(&mut self.rng) } else { 0.0 };
         }
         self.control_countdown -= 1;
-        let hz = MIDDLE_C_HZ * 2f64.powf(pitch + self.wander_octaves);
+        let hz = MIDDLE_C_HZ * 2f64.powf(crate::source::playable(pitch, self.sample_rate) + self.wander_octaves);
         let step = hz / self.sample_rate; // cycles per sample
         let (level0, level1) = (self.level_now, self.settings.level);
         let t0 = self.n as f64;

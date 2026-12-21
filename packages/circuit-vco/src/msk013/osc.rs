@@ -643,7 +643,7 @@ impl Oscillator {
         self.control_countdown -= 1;
         self.current = match self.current_override {
             Some(i) => i,
-            None => self.current_at_middle_c * 2f64.powf(pitch + self.wander_octaves),
+            None => self.current_at_middle_c * 2f64.powf(crate::source::playable(pitch, self.sample_rate) + self.wander_octaves),
         };
         self.n += 1;
         self.starts.clear();

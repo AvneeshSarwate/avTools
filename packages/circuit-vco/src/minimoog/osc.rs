@@ -10,7 +10,7 @@
 //! at their true times and `render::Channel` turns them into samples.
 
 use super::calib;
-use super::triangle::{Curve, Shaper};
+use super::triangle::{Curve, Scratch, Shaper};
 use super::unit::Unit;
 use crate::expo::{pair_current, thermal_voltage};
 use crate::kernel::{self, Kernel};
@@ -180,6 +180,7 @@ pub struct Oscillator {
     d: Derived,
     shaper: Shaper,
     curve: Curve,
+    scratch: Scratch,
 
     // Core state. Time is in samples since the start.
     n: u64,
@@ -313,6 +314,7 @@ impl Oscillator {
             },
             shaper,
             curve: Curve::default(),
+            scratch: Scratch::default(),
             n: 0,
             t: 0.0,
             v: 0.0,
@@ -381,7 +383,7 @@ impl Oscillator {
             vt: thermal_voltage(self.board_temp + 273.15),
         };
         if !(self.board_temp - self.curve_temp).abs().lt(&0.1) {
-            self.curve = self.shaper.curve(self.board_temp, 1.5e-3);
+            self.shaper.curve_into(self.board_temp, 1.5e-3, &mut self.curve, &mut self.scratch);
             self.curve_temp = self.board_temp;
             let saw = self.d.gain * self.v + self.d.offset;
             self.tri_index = self.curve.below(saw);
@@ -711,7 +713,10 @@ impl Oscillator {
         self.current = match self.current_override {
             // A forced current stands for an ideal source: the supply does not reach it.
             Some(i) => i,
-            None => self.converter(cv + self.wander_cv, self.current / self.current_scale) * self.current_scale,
+            None => {
+                let cv = crate::source::playable(cv, self.sample_rate);
+                self.converter(cv + self.wander_cv, self.current / self.current_scale) * self.current_scale
+            }
         };
         self.n += 1;
         self.starts.clear();

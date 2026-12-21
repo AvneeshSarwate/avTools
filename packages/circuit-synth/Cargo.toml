@@ -1,0 +1,25 @@
+[package]
+name = "circuit_synth"
+version = "0.1.0"
+edition = "2021"
+# MIT, but with the default `gpl` feature it links circuit_vco's GPL-3.0
+# Juno filter. See the README.
+license = "MIT AND GPL-3.0-only"
+description = "A polyphonic synthesizer engine built from circuit_vco's oscillators and filters: no I/O, no threads, no allocation while it runs"
+publish = false
+
+[features]
+default = ["gpl"]
+# Includes circuit_vco's code ported from GPL-3.0 sources (the Juno filter).
+gpl = ["circuit_vco/gpl"]
+
+[dependencies]
+circuit_vco = { path = "../circuit-vco", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+
+[profile.test]
+opt-level = 2

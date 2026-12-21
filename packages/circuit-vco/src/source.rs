@@ -72,6 +72,19 @@ pub trait Source {
     }
 }
 
+/// Holds a pitch (octaves from middle C) to what an oscillator at
+/// `sample_rate` can play: from 1 Hz up to 20 kHz or four tenths of the
+/// sample rate, whichever is lower. Every model applies it, so that no
+/// control voltage, however wild, can ask for a frequency its arithmetic
+/// cannot follow. Not-a-number becomes middle C.
+pub fn playable(pitch: f64, sample_rate: f64) -> f64 {
+    if pitch.is_nan() {
+        return 0.0;
+    }
+    let top = (20000f64.min(0.4 * sample_rate) / MIDDLE_C_HZ).log2();
+    pitch.clamp((1.0 / MIDDLE_C_HZ).log2(), top)
+}
+
 /// Octaves from middle C for a frequency in Hz.
 pub fn pitch_of(hz: f64) -> f64 {
     (hz / MIDDLE_C_HZ).log2()
@@ -122,6 +135,7 @@ impl Source for JunoSource {
     }
 
     fn tick(&mut self, pitch: f64, out: &mut [f64]) {
+        let pitch = playable(pitch, self.voice.sample_rate());
         self.voice.set_note(&self.clock, MIDDLE_C_HZ * 2f64.powf(pitch));
         out[..2].copy_from_slice(&self.voice.tick(&self.clock));
     }
