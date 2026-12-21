@@ -420,8 +420,6 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
               <button className="composite__link" onClick={() => void toggleFullscreen({ landscape: shown.rotates })}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
             ) : null}
             <a className="composite__link" href={`../${shown.slug}/?view=edit`} target="_blank" rel="noreferrer" title={`Open ${shown.title}'s editor in a new tab`}>edit</a>
-          </div>
-          <div className="composite__links">
             <button className={`composite__link${recording ? " is-recording" : ""}`} onClick={toggleRecording}
               title={recording ? "Stop recording the take" : "Record a take: every sketch goes all off, then your input is recorded"}>
               {recording ? <>■ stop <span ref={recClock}>0:00</span></> : "● record"}
