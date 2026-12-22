@@ -1,12 +1,46 @@
 # circuit-synth-clap
 
 [circuit-synth](../circuit-synth) as a CLAP instrument plugin, for trying
-it in a host such as Bitwig. No interface of its own: the host shows the 53
-parameters, grouped (Osc A, Filter 1, Amp Env and so on).
+it in a host such as Bitwig, with an editor of its own.
+
+![The editor](editor.png)
+
+## The editor
+
+One fixed window, drawn with [iced](https://iced.rs) through
+`iced_baseview`, which lets it sit inside the host's window.
+
+- **Knobs**: drag up and down; hold shift for fine steps; double-click for
+  the default; or scroll. Each drag reaches the host as one gesture, so it
+  can be recorded as automation.
+- **Drop-downs** for oscillator models, waves, filter types and responses.
+  The wave and response lists follow the model or filter chosen.
+- **Preset bar**: the factory presets and your own in one list, with
+  previous and next, and "Save as..." which writes a `.cspreset` file to
+  the user folder below.
+- It reads the plugin's values only when something has changed (host
+  automation, a preset, the count of sounding voices), so an idle editor
+  costs nothing.
+
+```bash
+cargo run --release --example preview
+```
+
+shows the editor in a window of its own, without a host or sound, for
+working on its looks. `cargo build --release --no-default-features
+--features gpl` builds the plugin without the editor; the host then shows
+its own list of the 53 parameters.
+
+If the knobs and envelope curves do not appear (seen here only with a
+software OpenGL driver, not with Vulkan), set `ICED_BACKEND=tiny-skia` in
+the host's environment to draw without the graphics card.
 
 ## Build and install
 
-Needs a Rust toolchain (https://rustup.rs).
+Needs a Rust toolchain (https://rustup.rs). On Linux the editor also needs
+the X11 development packages (on Debian or Ubuntu: `libx11-dev
+libx11-xcb-dev libxcb1-dev libxcursor-dev libxkbcommon-dev
+libxkbcommon-x11-dev`). macOS needs nothing more.
 
 ```bash
 ./build.sh --install
@@ -60,13 +94,23 @@ The Windows branch has not been tried at all.
   found one real fault on the way, an oscillator asked for an impossible
   pitch, since fixed in circuit-vco.
 - `examples/smoke.rs`, a minimal host: loads the built plugin, plays a
-  chord through each factory preset, saves and reloads the state.
+  chord through each factory preset, saves and reloads the state. With
+  `SMOKE_GUI` set to an X11 window's id it also opens the editor inside
+  that window while audio runs.
+- The editor, on a virtual X11 display: looked at in screenshots, both
+  standalone and embedded through the plugin's window interface; a knob
+  dragged and a button clicked with simulated input, which arrived at the
+  test host as one gesture with its values and changed the preset.
 
   ```bash
   cargo run --release --example smoke -- "target/bundle/Circuit Synth.clap"
   ```
 
-Not checked: any real host, including Bitwig; macOS; Windows.
+Not checked: any real host, including Bitwig; macOS; Windows. In
+particular the editor has only ever run on X11: on macOS it uses a
+different window backend and draws through Metal, neither of which could
+be run here. Typing a preset name relies on the host passing key presses
+to the plugin's window.
 
 ## If the audio breaks up
 

@@ -1,18 +1,24 @@
 //! `circuit_synth` as a CLAP instrument.
 //!
-//! No interface of its own: the host shows the parameters. Presets reach
-//! the host's browser through CLAP's preset discovery (the factory set,
-//! and `.cspreset` files in the user's preset folder), and the host's own
+//! It has an editor of its own (`ui`, drawn with iced, behind the `gui`
+//! feature); without it the host shows the parameters. Presets reach the
+//! host's browser through CLAP's preset discovery (the factory set, and
+//! `.cspreset` files in the user's preset folder), and the host's own
 //! presets and projects go through the state extension, in the same text
 //! format.
 //!
 //! Threads. The engine belongs to the audio thread. Parameter values also
-//! live in a table of atomics that either thread may read or write; when
-//! the main thread changes them (loading state or a preset, or a flush
-//! while the plugin is not processing) it raises a flag, and the audio
-//! thread copies the table into the engine at the start of its next block.
+//! live in a table of atomics that any thread may read or write (`shared`);
+//! when anything but the audio thread changes them it raises a flag, and
+//! the audio thread copies the table into the engine at the start of its
+//! next block.
 
 mod presets;
+pub mod shared;
+#[cfg(feature = "gui")]
+pub mod gui;
+#[cfg(feature = "gui")]
+pub mod ui;
 
 use circuit_synth::params::{self, Unit, PARAMS};
 use circuit_synth::presets::Preset;
@@ -34,7 +40,9 @@ use clap_sys::process::*;
 use clap_sys::stream::*;
 use clap_sys::version::CLAP_VERSION;
 use std::ffi::{c_char, c_void, CStr};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use shared::{Edit, Shared};
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
 
 pub(crate) const PLUGIN_ID: &CStr = c"org.avtools.circuit-synth";
 /// Voices built when the host activates the plugin; the Voices parameter
@@ -65,17 +73,16 @@ static DESCRIPTOR: clap_plugin_descriptor = clap_plugin_descriptor {
     features: FEATURES.0.as_ptr(),
 };
 
-pub(crate) struct Plugin {
+pub struct Plugin {
     clap: clap_plugin,
     host: *const clap_host,
-    /// Parameter values, as the bits of an f64 each.
-    values: [AtomicU64; params::COUNT],
-    /// Raised when `values` was changed off the audio thread.
-    changed: AtomicBool,
+    pub(crate) shared: Arc<Shared>,
     /// Built on activation, when the sample rate is known.
     engine: Option<Engine>,
     /// Set if the engine ever panicked: the plugin then stays silent.
     broken: bool,
+    #[cfg(feature = "gui")]
+    pub(crate) gui: gui::Gui,
 }
 
 impl Plugin {
@@ -84,40 +91,58 @@ impl Plugin {
     }
 
     fn value(&self, id: usize) -> f64 {
-        f64::from_bits(self.values[id].load(Ordering::Relaxed))
+        self.shared.value(id)
     }
 
-    /// Stores a value, held to its parameter's range. Returns what was stored.
     fn store(&self, id: usize, value: f64) -> f64 {
-        let p = &PARAMS[id];
-        let mut v = if value.is_finite() { value.clamp(p.min, p.max) } else { p.default };
-        if p.stepped() {
-            v = v.round();
-        }
-        self.values[id].store(v.to_bits(), Ordering::Relaxed);
-        v
+        self.shared.store(id, value)
     }
 
-    fn preset(&self, name: &str) -> Preset {
-        let mut preset = Preset::init(name);
-        for id in 0..params::COUNT {
-            preset.values[id] = self.value(id);
-        }
-        preset
-    }
-
-    /// Takes on a preset's values, from the main thread, and tells the host.
-    pub(crate) unsafe fn apply(&self, preset: &Preset) {
-        for id in 0..params::COUNT {
-            self.store(id, preset.values[id]);
-        }
-        self.changed.store(true, Ordering::Release);
+    /// Tells the host that every parameter may have changed. Main thread only.
+    unsafe fn rescan(&self) {
         let host = self.host;
         if let Some(get) = (*host).get_extension {
             let ext = get(host, CLAP_EXT_PARAMS.as_ptr()) as *const clap_host_params;
             if !ext.is_null() {
                 if let Some(rescan) = (*ext).rescan {
                     rescan(host, CLAP_PARAM_RESCAN_VALUES);
+                }
+            }
+        }
+    }
+
+    /// Takes on a preset's values, from the main thread, and tells the host.
+    pub(crate) unsafe fn apply(&self, preset: &Preset) {
+        self.shared.load(preset);
+        self.rescan();
+    }
+
+    /// Passes the editor's edits on to the host as events.
+    unsafe fn report_edits(&self, out: *const clap_output_events) {
+        while let Some(edit) = self.shared.pop() {
+            if out.is_null() {
+                continue;
+            }
+            let Some(push) = (*out).try_push else { continue };
+            let header = |kind: u16, size: usize| clap_event_header { size: size as u32, time: 0, space_id: CLAP_CORE_EVENT_SPACE_ID, type_: kind, flags: 0 };
+            match edit {
+                Edit::Begin(id) | Edit::End(id) => {
+                    let kind = if matches!(edit, Edit::Begin(_)) { CLAP_EVENT_PARAM_GESTURE_BEGIN } else { CLAP_EVENT_PARAM_GESTURE_END };
+                    let ev = clap_event_param_gesture { header: header(kind, std::mem::size_of::<clap_event_param_gesture>()), param_id: id };
+                    push(out, &ev.header);
+                }
+                Edit::Value(id, value) => {
+                    let ev = clap_event_param_value {
+                        header: header(CLAP_EVENT_PARAM_VALUE, std::mem::size_of::<clap_event_param_value>()),
+                        param_id: id,
+                        cookie: std::ptr::null_mut(),
+                        note_id: -1,
+                        port_index: -1,
+                        channel: -1,
+                        key: -1,
+                        value,
+                    };
+                    push(out, &ev.header);
                 }
             }
         }
@@ -135,6 +160,7 @@ impl Plugin {
                 let id = ev.param_id as usize;
                 if id < params::COUNT {
                     let v = self.store(id, ev.value);
+                    self.shared.touched();
                     if let Some(engine) = self.engine.as_mut() {
                         engine.set_param(id as u32, v);
                     }
@@ -192,10 +218,10 @@ impl Plugin {
 
     /// Copies the shared table into the engine if the main thread changed it.
     fn catch_up(&mut self) {
-        if self.changed.swap(false, Ordering::AcqRel) {
+        if self.shared.changed.swap(false, Ordering::AcqRel) {
             if let Some(engine) = self.engine.as_mut() {
                 for id in 0..params::COUNT {
-                    engine.set_param(id as u32, f64::from_bits(self.values[id].load(Ordering::Relaxed)));
+                    engine.set_param(id as u32, self.shared.value(id));
                 }
             }
         }
@@ -204,6 +230,7 @@ impl Plugin {
     unsafe fn process(&mut self, process: *const clap_process) -> clap_process_status {
         let p = &*process;
         let frames = p.frames_count as usize;
+        self.report_edits(p.out_events);
         if p.audio_outputs_count < 1 || p.audio_outputs.is_null() {
             self.handle_all(p.in_events);
             return CLAP_PROCESS_CONTINUE;
@@ -269,7 +296,9 @@ impl Plugin {
             }
             next += 1;
         }
-        if self.engine.as_ref().unwrap().active_voices() == 0 {
+        let sounding = self.engine.as_ref().unwrap().active_voices();
+        self.shared.set_sounding(sounding as u32);
+        if sounding == 0 {
             CLAP_PROCESS_SLEEP
         } else {
             CLAP_PROCESS_CONTINUE
@@ -294,7 +323,7 @@ unsafe extern "C" fn plugin_activate(plugin: *const clap_plugin, sample_rate: f6
         Ok(engine) => {
             this.engine = Some(engine);
             this.broken = false;
-            this.changed.store(true, Ordering::Release);
+            this.shared.changed.store(true, Ordering::Release);
             true
         }
         Err(_) => false,
@@ -347,12 +376,36 @@ unsafe extern "C" fn plugin_get_extension(_plugin: *const clap_plugin, id: *cons
         &LATENCY as *const _ as *const c_void
     } else if id == CLAP_EXT_PRESET_LOAD || id == CLAP_EXT_PRESET_LOAD_COMPAT {
         &presets::PRESET_LOAD as *const _ as *const c_void
+    } else if cfg!(feature = "gui") && id == clap_sys::ext::gui::CLAP_EXT_GUI {
+        #[cfg(feature = "gui")]
+        return &gui::GUI as *const _ as *const c_void;
+        #[cfg(not(feature = "gui"))]
+        std::ptr::null()
     } else {
         std::ptr::null()
     }
 }
 
-unsafe extern "C" fn plugin_on_main_thread(_plugin: *const clap_plugin) {}
+unsafe extern "C" fn plugin_on_main_thread(plugin: *const clap_plugin) {
+    // The editor asked for something only the main thread may do.
+    let this = Plugin::from(plugin);
+    #[cfg(feature = "gui")]
+    this.gui.on_main_thread();
+    if this.shared.want_rescan.swap(false, Ordering::AcqRel) {
+        this.rescan();
+    }
+    if this.shared.want_flush.swap(false, Ordering::AcqRel) {
+        let host = this.host;
+        if let Some(get) = (*host).get_extension {
+            let ext = get(host, CLAP_EXT_PARAMS.as_ptr()) as *const clap_host_params;
+            if !ext.is_null() {
+                if let Some(request) = (*ext).request_flush {
+                    request(host);
+                }
+            }
+        }
+    }
+}
 
 // ----------------------------------------------------------------- ports
 
@@ -506,10 +559,11 @@ unsafe extern "C" fn params_text_to_value(plugin: *const clap_plugin, id: u32, t
     }
 }
 
-unsafe extern "C" fn params_flush(plugin: *const clap_plugin, events: *const clap_input_events, _out: *const clap_output_events) {
+unsafe extern "C" fn params_flush(plugin: *const clap_plugin, events: *const clap_input_events, out: *const clap_output_events) {
     // May come from either thread, so it touches only the shared table;
     // the audio thread picks the values up at its next block.
     let this = Plugin::from(plugin);
+    this.report_edits(out);
     if events.is_null() {
         return;
     }
@@ -522,7 +576,8 @@ unsafe extern "C" fn params_flush(plugin: *const clap_plugin, events: *const cla
         let ev = &*(header as *const clap_event_param_value);
         if (ev.param_id as usize) < params::COUNT {
             this.store(ev.param_id as usize, ev.value);
-            this.changed.store(true, Ordering::Release);
+            this.shared.changed.store(true, Ordering::Release);
+            this.shared.touched();
         }
     }
 }
@@ -539,7 +594,9 @@ static PARAMS_EXT: clap_plugin_params = clap_plugin_params {
 // ----------------------------------------------------------------- state
 
 unsafe extern "C" fn state_save(plugin: *const clap_plugin, stream: *const clap_ostream) -> bool {
-    let text = Plugin::from(plugin).preset("state").to_text();
+    let this = Plugin::from(plugin);
+    let name = this.shared.preset_name.lock().unwrap().clone();
+    let text = this.shared.preset(&name).to_text();
     let Some(write) = (*stream).write else { return false };
     let bytes = text.as_bytes();
     let mut done = 0;
@@ -607,6 +664,10 @@ unsafe extern "C" fn factory_create(_factory: *const clap_plugin_factory, host: 
     if host.is_null() || id.is_null() || CStr::from_ptr(id) != PLUGIN_ID {
         return std::ptr::null();
     }
+    #[cfg(feature = "gui")]
+    let (gui, wake) = gui::Gui::new();
+    #[cfg(not(feature = "gui"))]
+    let wake: Box<dyn Fn() + Send + Sync> = Box::new(|| {});
     let plugin = Box::new(Plugin {
         clap: clap_plugin {
             desc: &DESCRIPTOR,
@@ -623,10 +684,11 @@ unsafe extern "C" fn factory_create(_factory: *const clap_plugin_factory, host: 
             on_main_thread: Some(plugin_on_main_thread),
         },
         host,
-        values: std::array::from_fn(|id| AtomicU64::new(PARAMS[id].default.to_bits())),
-        changed: AtomicBool::new(false),
+        shared: Arc::new(Shared::new(host, wake)),
         engine: None,
         broken: false,
+        #[cfg(feature = "gui")]
+        gui,
     });
     let raw = Box::into_raw(plugin);
     (*raw).clap.plugin_data = raw as *mut c_void;

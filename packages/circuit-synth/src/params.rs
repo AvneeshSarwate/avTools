@@ -135,17 +135,22 @@ pub fn wave_name(model: usize, wave: usize) -> &'static str {
     waves[wave.min(waves.len() - 1)]
 }
 
-/// Name of response `mode` of filter type `kind` (as `FILTER_TYPES` counts
-/// them, 0 being off).
-pub fn filter_mode_name(kind: usize, mode: usize) -> &'static str {
+/// The responses of filter type `kind` (as `FILTER_TYPES` counts them, 0
+/// being off), in the order `Mode` counts them.
+pub fn filter_modes(kind: usize) -> &'static [&'static str] {
     if kind == 0 {
-        return "-";
+        return &["-"];
     }
     // The modes are a property of each filter; ask a small one of each.
     use std::sync::OnceLock;
     static MODES: OnceLock<Vec<&'static [&'static str]>> = OnceLock::new();
     let modes = MODES.get_or_init(|| filter::all(48000.0).iter().map(|(_, f)| f.modes()).collect());
-    let m = modes[(kind - 1).min(modes.len() - 1)];
+    modes[(kind - 1).min(modes.len() - 1)]
+}
+
+/// Name of response `mode` of filter type `kind`.
+pub fn filter_mode_name(kind: usize, mode: usize) -> &'static str {
+    let m = filter_modes(kind);
     m[mode.min(m.len() - 1)]
 }
 

@@ -9,15 +9,22 @@ description = "circuit_synth as a CLAP instrument plugin"
 publish = false
 
 [lib]
-crate-type = ["cdylib"]
+# The plugin itself, and a library so that examples can use the editor.
+crate-type = ["cdylib", "rlib"]
 
 [features]
-default = ["gpl"]
+default = ["gpl", "gui"]
 gpl = ["circuit_synth/gpl"]
+# The plugin's own window, drawn with iced. Without it the host's generic
+# parameter list is the interface.
+gui = ["dep:iced_baseview", "dep:raw-window-handle"]
 
 [dependencies]
 circuit_synth = { path = "../circuit-synth", default-features = false }
 clap-sys = "0.6"
+# iced, in a window the host owns.
+iced_baseview = { version = "0.6", optional = true, features = ["canvas", "fira-sans"] }
+raw-window-handle = { version = "0.6", optional = true }
 
 [dev-dependencies]
 libloading = "0.9"

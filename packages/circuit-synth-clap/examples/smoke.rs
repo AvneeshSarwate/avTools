@@ -38,7 +38,17 @@ unsafe extern "C" fn events_get(list: *const clap_input_events, index: u32) -> *
     let list = &*((*list).ctx as *const EventList);
     &list.0[index as usize].header
 }
-unsafe extern "C" fn events_push(_list: *const clap_output_events, _event: *const clap_event_header) -> bool {
+/// Counts what the plugin sends back: gesture begins, values, gesture ends.
+static SENT: [std::sync::atomic::AtomicU32; 3] = [const { std::sync::atomic::AtomicU32::new(0) }; 3];
+
+unsafe extern "C" fn events_push(_list: *const clap_output_events, event: *const clap_event_header) -> bool {
+    let slot = match (*event).type_ {
+        CLAP_EVENT_PARAM_GESTURE_BEGIN => 0,
+        CLAP_EVENT_PARAM_VALUE => 1,
+        CLAP_EVENT_PARAM_GESTURE_END => 2,
+        _ => return true,
+    };
+    SENT[slot].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     true
 }
 
@@ -194,6 +204,41 @@ fn main() {
         assert!(state.save.unwrap()(plugin, &ostream));
         assert_eq!(saved, again);
         println!("state: {} bytes of text, the same after a round trip", saved.len());
+
+        // With SMOKE_GUI set to an X11 window's id (the root window will do),
+        // the editor is opened inside it and left up for a few seconds
+        // while audio runs, to be looked at and prodded from outside.
+        #[cfg(target_os = "linux")]
+        if let Ok(parent) = std::env::var("SMOKE_GUI") {
+            use clap_sys::ext::gui::*;
+            let parent = u64::from_str_radix(parent.trim_start_matches("0x"), 16).expect("a window id in hex");
+            let gui = &*(p.get_extension.unwrap()(plugin, CLAP_EXT_GUI.as_ptr()) as *const clap_plugin_gui);
+            assert!(gui.is_api_supported.unwrap()(plugin, CLAP_WINDOW_API_X11.as_ptr(), false));
+            assert!(gui.create.unwrap()(plugin, CLAP_WINDOW_API_X11.as_ptr(), false));
+            let (mut w, mut h) = (0u32, 0u32);
+            assert!(gui.get_size.unwrap()(plugin, &mut w, &mut h));
+            println!("editor: {w} x {h}");
+            let window = clap_window { api: CLAP_WINDOW_API_X11.as_ptr(), specific: clap_window_handle { x11: parent as _ } };
+            assert!(gui.set_parent.unwrap()(plugin, &window));
+            assert!(gui.show.unwrap()(plugin));
+            let seconds: f64 = std::env::var("SMOKE_SECONDS").ok().and_then(|s| s.parse().ok()).unwrap_or(8.0);
+            let started = Instant::now();
+            let on: Vec<_> = chord.iter().map(|&k| note(CLAP_EVENT_NOTE_ON, k, 0)).collect();
+            run(on, 1);
+            while started.elapsed().as_secs_f64() < seconds {
+                run(Vec::new(), 1);
+                p.on_main_thread.unwrap()(plugin);
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            let sent: Vec<u32> = SENT.iter().map(|n| n.load(std::sync::atomic::Ordering::Relaxed)).collect();
+            println!("from the editor: {} gestures begun, {} values, {} gestures ended", sent[0], sent[1], sent[2]);
+            let mut value = 0.0;
+            params.get_value.unwrap()(plugin, 25, &mut value);
+            println!("Filter 1 Cutoff is now {value:.3}");
+            assert!(gui.hide.unwrap()(plugin));
+            gui.destroy.unwrap()(plugin);
+            println!("editor closed");
+        }
 
         p.stop_processing.unwrap()(plugin);
         p.deactivate.unwrap()(plugin);
