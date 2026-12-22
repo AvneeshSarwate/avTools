@@ -58,11 +58,24 @@ pub struct Shaper {
     i_cap: f64,
     /// Junction voltage above which Newton steps are limited.
     vcrit: f64,
+    /// How fast the unknowns moved over the last step, volts per second.
+    trend: [f64; 3],
+}
+
+/// exp, held to a range no circuit leaves, and nothing at all for a junction
+/// so far off that the 1 taken from it swallows it.
+#[inline]
+fn junction(x: f64) -> f64 {
+    if x < -40.0 {
+        0.0
+    } else {
+        x.min(60.0).exp()
+    }
 }
 
 impl Shaper {
     pub fn new(celsius: f64, saw: f64) -> Self {
-        let mut s = Shaper { vt: 0.0, is: 0.0, bf: 0.0, br: 0.0, vx: 0.0, ve: 8.5, veb: -3.0, vcb: -6.0, dvx: 0.0, dve: 0.0, load: 0.0, i_cap: 0.0, vcrit: 0.6 };
+        let mut s = Shaper { vt: 0.0, is: 0.0, bf: 0.0, br: 0.0, vx: 0.0, ve: 8.5, veb: -3.0, vcb: -6.0, dvx: 0.0, dve: 0.0, load: 0.0, i_cap: 0.0, vcrit: 0.6, trend: [0.0; 3] };
         s.set_temperature(celsius);
         // Start with the base resting on the sawtooth and the transistor off.
         s.vx = 0.0;
@@ -122,7 +135,11 @@ impl Shaper {
         let (vcb_old, i_cap_old) = (self.vcb, self.i_cap);
         let cap_current = move |vcb: f64| g_cap * (vcb - vcb_old) - (1.0 - theta) / theta * i_cap_old;
         // Unknowns: emitter-base and collector-base voltages, emitter voltage.
-        let (mut veb, mut vcb, mut ve) = (self.veb, self.vcb, self.ve);
+        // They start where the last step's movement would take them, unless
+        // that would turn a junction on harder.
+        let ahead = |v: f64, trend: f64| if v < vcrit { (v + h * trend).min(vcrit) } else { v };
+        let before = [self.veb, self.vcb, self.ve];
+        let (mut veb, mut vcb, mut ve) = (ahead(self.veb, self.trend[0]), ahead(self.vcb, self.trend[1]), self.ve + h * self.trend[2]);
         let limit = |new: f64, old: f64| -> f64 {
             // Junction-voltage limiting as circuit simulators do it.
             if new > vcrit && (new - old).abs() > 2.0 * vt {
@@ -137,8 +154,7 @@ impl Shaper {
             }
         };
         for _ in 0..60 {
-            let ef = (veb / vt).min(60.0).exp();
-            let er = (vcb / vt).min(60.0).exp();
+            let (ef, er) = (junction(veb / vt), junction(vcb / vt));
             let (i_f, i_r) = (is * (ef - 1.0), is * (er - 1.0));
             let (gf, gr) = (is * ef / vt, is * er / vt);
             let ic = i_f - i_r * (1.0 + 1.0 / self.br);
@@ -152,60 +168,40 @@ impl Shaper {
             let f1 = (saw - vb) / R35 + (saw - vx - vb) / R34 + ib + i_cap;
             let f2 = (sq - VREF) / R36 - ic + i_cap;
             let f3 = ve - ve_fixed - k * ((VCC - ve) / R45 - ie);
-            // Partial derivatives with respect to (veb, vcb, ve).
-            let dvb = [-1.0, 0.0, 1.0];
-            let dvx_dvb = -a / (1.0 + a);
-            let g_b = -1.0 / R35 - (1.0 + dvx_dvb) / R34; // d f1 / d vb through the resistors
-            let dib = [gf / self.bf, gr / self.br, 0.0];
-            let dic = [gf, -gr * (1.0 + 1.0 / self.br), 0.0];
-            let mut j = [[0.0f64; 3]; 3];
-            for c in 0..3 {
-                let dsq = dvb[c] + if c == 1 { 1.0 } else { 0.0 };
-                let dcap = if c == 1 { g_cap } else { 0.0 };
-                j[0][c] = g_b * dvb[c] + dib[c] + dcap;
-                j[1][c] = dsq / R36 - dic[c] + dcap;
-                j[2][c] = (if c == 2 { 1.0 + k / R45 } else { 0.0 }) + k * (dic[c] + dib[c]);
-            }
-            // Solve the 3x3 system by elimination.
-            let mut r = [-f1, -f2, -f3];
-            for col in 0..3 {
-                let mut p = col;
-                for row in col + 1..3 {
-                    if j[row][col].abs() > j[p][col].abs() {
-                        p = row;
-                    }
-                }
-                j.swap(col, p);
-                r.swap(col, p);
-                for row in col + 1..3 {
-                    let m = j[row][col] / j[col][col];
-                    for c in col..3 {
-                        j[row][c] -= m * j[col][c];
-                    }
-                    r[row] -= m * r[col];
-                }
-            }
-            let mut d = [0.0f64; 3];
-            for row in (0..3).rev() {
-                let mut s = r[row];
-                for c in row + 1..3 {
-                    s -= j[row][c] * d[c];
-                }
-                d[row] = s / j[row][row];
-            }
+            // Partial derivatives with respect to (veb, vcb, ve). The third
+            // equation gives ve from the other two; what is left is two by two.
+            let g_b = -1.0 / R35 - (1.0 - a / (1.0 + a)) / R34; // d f1 / d vb through the resistors
+            let (dic0, dic1) = (gf, -gr * (1.0 + 1.0 / self.br));
+            let (dib0, dib1) = (gf / self.bf, gr / self.br);
+            let pivot = 1.0 / (1.0 + k / R45);
+            let (e0, e1, e2) = (k * (dic0 + dib0) * pivot, k * (dic1 + dib1) * pivot, -f3 * pivot);
+            let j00 = -g_b + dib0 - g_b * e0;
+            let j01 = dib1 + g_cap - g_b * e1;
+            let r0 = -f1 - g_b * e2;
+            let j10 = -1.0 / R36 - dic0 - e0 / R36;
+            let j11 = 1.0 / R36 - dic1 + g_cap - e1 / R36;
+            let r1 = -f2 - e2 / R36;
+            let det = 1.0 / (j00 * j11 - j01 * j10);
+            let d0 = (r0 * j11 - r1 * j01) * det;
+            let d1 = (j00 * r1 - j10 * r0) * det;
+            let d = [d0, d1, e2 - e0 * d0 - e1 * d1];
             let new_veb = limit(veb + d[0], veb);
             let new_vcb = limit(vcb + d[1], vcb);
             let moved = (new_veb - veb).abs().max((new_vcb - vcb).abs()).max(d[2].abs());
             veb = new_veb;
             vcb = new_vcb;
             ve += d[2];
-            if moved < 1e-9 {
+            // Each round squares the error (over twice the thermal voltage):
+            // after a move this small what is left is some 1e-11 V.
+            // With both junctions off the equations are linear, and one
+            // round solves them outright.
+            let linear = ef == 0.0 && er == 0.0 && veb < -40.0 * vt && vcb < -40.0 * vt;
+            if moved < 1e-6 || linear {
                 break;
             }
         }
         // Accept the step.
-        let ef = (veb / vt).min(60.0).exp();
-        let er = (vcb / vt).min(60.0).exp();
+        let (ef, er) = (junction(veb / vt), junction(vcb / vt));
         let (i_f, i_r) = (is * (ef - 1.0), is * (er - 1.0));
         let ie = i_f * (1.0 + 1.0 / self.bf) - i_r;
         let vb = ve - veb;
@@ -218,6 +214,8 @@ impl Shaper {
         self.ve = ve;
         self.veb = veb;
         self.vcb = vcb;
+        let per_h = 1.0 / h;
+        self.trend = [(veb - before[0]) * per_h, (vcb - before[1]) * per_h, (ve - before[2]) * per_h];
         self.output()
     }
 }

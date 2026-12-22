@@ -3,18 +3,63 @@
 
 use super::{Build, Filter};
 
-/// A half-band low-pass: every other tap is zero, bar the middle one.
-struct Halfband {
-    /// Non-zero taps: position and weight.
-    taps: Vec<(usize, f64)>,
-    history: Vec<f64>,
-    len: usize,
+/// The last `M` samples, newest first, always in one straight piece of
+/// memory: each is written twice, `M` apart, and the window slides over them.
+struct History<const M: usize> {
+    twice: [[f64; M]; 2],
+    at: usize,
 }
 
-impl Halfband {
-    /// `len` taps (one less than a multiple of four), Kaiser parameter `beta`.
-    fn new(len: usize, beta: f64) -> Self {
-        assert!(len % 4 == 3);
+impl<const M: usize> History<M> {
+    fn new() -> Self {
+        History { twice: [[0.0; M]; 2], at: 0 }
+    }
+
+    #[inline(always)]
+    fn push(&mut self, x: f64) {
+        self.at = if self.at == 0 { M - 1 } else { self.at - 1 };
+        self.twice[0][self.at] = x;
+        self.twice[1][self.at] = x;
+    }
+
+    #[inline(always)]
+    fn window(&self) -> &[f64; M] {
+        self.twice.as_flattened()[self.at..self.at + M].try_into().unwrap()
+    }
+}
+
+/// Sum of products, in four running sums so that it can be done with
+/// vector instructions.
+#[inline(always)]
+fn dot<const M: usize>(a: &[f64; M], b: &[f64; M]) -> f64 {
+    let mut s = [0.0; 4];
+    let mut i = 0;
+    while i + 4 <= M {
+        for l in 0..4 {
+            s[l] += a[i + l] * b[i + l];
+        }
+        i += 4;
+    }
+    (s[0] + s[1]) + (s[2] + s[3])
+}
+
+/// A pair of half-band low-passes, up and down, each of `2 M - 1` taps.
+/// Every other tap is zero bar the middle one, and going up every other
+/// input is zero too, so each side needs only the `M` outer taps, and the
+/// middle one as a plain delay.
+struct Halfband<const M: usize> {
+    taps: [f64; M],
+    middle: f64,
+    up: History<M>,
+    down: History<M>,
+    down_middle: History<M>,
+}
+
+impl<const M: usize> Halfband<M> {
+    /// Kaiser parameter `beta`. `M` is a multiple of four.
+    fn new(beta: f64) -> Self {
+        assert!(M % 4 == 0);
+        let len = 2 * M - 1;
         let centre = (len - 1) as f64 / 2.0;
         let bessel = |x: f64| {
             // Modified Bessel function of the first kind, order zero.
@@ -25,7 +70,7 @@ impl Halfband {
             }
             sum
         };
-        let mut h: Vec<f64> = (0..len)
+        let h: Vec<f64> = (0..len)
             .map(|j| {
                 let d = j as f64 - centre;
                 let sinc = if d == 0.0 { 1.0 } else { (0.5 * std::f64::consts::PI * d).sin() / (0.5 * std::f64::consts::PI * d) };
@@ -34,45 +79,51 @@ impl Halfband {
             })
             .collect();
         let sum: f64 = h.iter().sum();
-        h.iter_mut().for_each(|x| *x /= sum);
-        let taps = h.iter().cloned().enumerate().filter(|(_, w)| w.abs() > 1e-14).collect();
-        Halfband { taps, history: vec![0.0; len], len }
-    }
-
-    fn push(&mut self, x: f64) {
-        self.history.copy_within(0..self.len - 1, 1);
-        self.history[0] = x;
-    }
-
-    fn output(&self) -> f64 {
-        self.taps.iter().map(|&(j, w)| w * self.history[j]).sum()
+        Halfband {
+            taps: std::array::from_fn(|m| h[2 * m] / sum),
+            middle: h[M - 1] / sum,
+            up: History::new(),
+            down: History::new(),
+            down_middle: History::new(),
+        }
     }
 
     /// One sample in, two out at twice the rate.
+    #[inline(always)]
     fn up(&mut self, x: f64) -> [f64; 2] {
-        self.push(2.0 * x);
-        let a = self.output();
-        self.push(0.0);
-        [a, self.output()]
+        self.up.push(2.0 * x);
+        let w = self.up.window();
+        [dot(&self.taps, w), self.middle * w[M / 2 - 1]]
     }
 
     /// Two samples in, one out at half the rate.
+    #[inline(always)]
     fn down(&mut self, x: [f64; 2]) -> f64 {
-        self.push(x[0]);
-        self.push(x[1]);
-        self.output()
+        self.down_middle.push(x[0]);
+        self.down.push(x[1]);
+        dot(&self.taps, self.down.window()) + self.middle * self.down_middle.window()[M / 2 - 1]
     }
 
-    /// Delay in samples at the higher rate.
+    /// Delay of either side, in samples at the higher rate.
     fn delay(&self) -> f64 {
-        (self.len - 1) as f64 / 2.0
+        (M - 1) as f64
+    }
+
+    fn reset(&mut self) {
+        self.up = History::new();
+        self.down = History::new();
+        self.down_middle = History::new();
     }
 }
 
 pub struct Oversampled<F> {
     pub inner: F,
-    /// From the sample rate outward: filters up and down for each doubling.
-    stages: Vec<(Halfband, Halfband)>,
+    factor: usize,
+    /// The first doubling. Steep: its transition band is all that separates
+    /// the audio band from its first image.
+    first: Halfband<24>,
+    /// The second has an octave of room.
+    second: Halfband<8>,
 }
 
 impl<F: Build> Oversampled<F> {
@@ -84,17 +135,7 @@ impl<F: Build> Oversampled<F> {
     /// `factor`: 1, 2 or 4.
     pub fn with_factor(sample_rate: f64, factor: usize) -> Self {
         assert!(matches!(factor, 1 | 2 | 4));
-        let mut stages = Vec::new();
-        if factor >= 2 {
-            // Steep: its transition band is all that separates the audio
-            // band from its first image.
-            stages.push((Halfband::new(47, 9.0), Halfband::new(47, 9.0)));
-        }
-        if factor >= 4 {
-            // The second doubling has an octave of room.
-            stages.push((Halfband::new(15, 7.0), Halfband::new(15, 7.0)));
-        }
-        Oversampled { inner: F::at_rate(sample_rate * factor as f64), stages }
+        Oversampled { inner: F::at_rate(sample_rate * factor as f64), factor, first: Halfband::new(9.0), second: Halfband::new(7.0) }
     }
 }
 
@@ -102,10 +143,11 @@ impl<F> Oversampled<F> {
     /// Samples by which the output trails the input.
     pub fn latency(&self) -> f64 {
         let mut total = 0.0;
-        let mut rate = 1.0;
-        for (up, down) in &self.stages {
-            rate *= 2.0;
-            total += (up.delay() + down.delay()) / rate;
+        if self.factor >= 2 {
+            total += self.first.delay();
+        }
+        if self.factor >= 4 {
+            total += self.second.delay() / 2.0;
         }
         total
     }
@@ -125,31 +167,29 @@ impl<F: Filter> Filter for Oversampled<F> {
     }
 
     fn tick(&mut self, x: f64) -> f64 {
-        match self.stages.len() {
-            0 => self.inner.tick(x),
-            1 => {
-                let [a, b] = self.stages[0].0.up(x);
+        match self.factor {
+            1 => self.inner.tick(x),
+            2 => {
+                let [a, b] = self.first.up(x);
                 let y = [self.inner.tick(a), self.inner.tick(b)];
-                self.stages[0].1.down(y)
+                self.first.down(y)
             }
             _ => {
-                let twice = self.stages[0].0.up(x);
+                let twice = self.first.up(x);
                 let mut back = [0.0; 2];
                 for (i, &s) in twice.iter().enumerate() {
-                    let [a, b] = self.stages[1].0.up(s);
+                    let [a, b] = self.second.up(s);
                     let y = [self.inner.tick(a), self.inner.tick(b)];
-                    back[i] = self.stages[1].1.down(y);
+                    back[i] = self.second.down(y);
                 }
-                self.stages[0].1.down(back)
+                self.first.down(back)
             }
         }
     }
 
     fn reset(&mut self) {
         self.inner.reset();
-        for (up, down) in &mut self.stages {
-            up.history.iter_mut().for_each(|x| *x = 0.0);
-            down.history.iter_mut().for_each(|x| *x = 0.0);
-        }
+        self.first.reset();
+        self.second.reset();
     }
 }

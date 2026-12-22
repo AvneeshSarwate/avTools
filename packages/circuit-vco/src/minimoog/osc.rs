@@ -141,6 +141,16 @@ enum Phase {
     Reset { t0: f64 },
 }
 
+/// How the rectangle falls at one steepness of the ramp: kept from sample to
+/// sample, as it takes a few logarithms to work out.
+#[derive(Clone, Copy, Default)]
+struct RectEdge {
+    ramp_slope: f64,
+    pre: f64,
+    post: f64,
+    lag: f64,
+}
+
 /// Values the circuit settles to at the present temperature.
 struct Derived {
     gain: f64,
@@ -212,6 +222,14 @@ pub struct Oscillator {
     /// Cycle starts in the sample just done, and sync pulses for the next.
     starts: Events,
     pending_sync: Events,
+
+    /// The one output wanted (0 to 2), or all of them.
+    wanted: Option<usize>,
+    /// The control voltage `current` was worked out for, and whether it has
+    /// settled there.
+    current_for: f64,
+    settled: bool,
+    rect_edge: RectEdge,
 
     saw: Channel,
     tri: Channel,
@@ -337,6 +355,10 @@ impl Oscillator {
             first_fire: 0.0,
             starts: Events::default(),
             pending_sync: Events::default(),
+            wanted: None,
+            current_for: f64::NAN,
+            settled: false,
+            rect_edge: RectEdge::default(),
             saw: Channel::new(0.0),
             tri: Channel::new(0.0),
             rect: Channel::new(calib::RECT_HI),
@@ -369,6 +391,7 @@ impl Oscillator {
     }
 
     fn update_derived(&mut self) {
+        self.settled = false;
         let u = &self.unit;
         let (gain, offset) = u.amp();
         let r20 = u.r20 * (1.0 + u.r20_tempco * (self.r20_temp - 25.0));
@@ -417,6 +440,28 @@ impl Oscillator {
         for _ in 0..3 {
             let cv_eff = cv + self.cv_offset + hf * (u.i_ref + i);
             i = pair_current(self.d.summer_gain * cv_eff, u.i_ref, self.d.vt, u.r_e);
+        }
+        i
+    }
+
+    /// As `converter`, from a guess `i` that is usually close (the current
+    /// one sample ago): each round corrects for the little that the loop
+    /// gives back, so one is enough unless the pitch has jumped.
+    fn follow(&self, cv: f64, mut i: f64) -> f64 {
+        let u = &self.unit;
+        let hf = u.r79 * u.r27 / u.r42;
+        let per_vt = 1.0 / self.d.vt;
+        // What an ampere of output does to the junction's voltage.
+        let back = self.d.summer_gain * hf - u.r_e;
+        let fixed = self.d.summer_gain * (cv + self.cv_offset + 2.0 * hf * u.i_ref);
+        for _ in 0..6 {
+            let next = u.i_ref * ((fixed + back * (i - u.i_ref)) * per_vt).exp();
+            let k = (next * back * per_vt).clamp(-0.5, 0.5);
+            let moved = next - i;
+            i = next + moved * k / (1.0 - k);
+            if moved.abs() <= 1e-3 * next {
+                break;
+            }
         }
         i
     }
@@ -474,15 +519,55 @@ impl Oscillator {
         self.d.gain * v + self.d.offset
     }
 
+    fn wants(&self, output: usize) -> bool {
+        self.wanted.is_none_or(|w| w == output)
+    }
+
+    /// Asks for only one of the outputs (0 to 2) from now on, which saves
+    /// the work of drawing the others, or for all of them with `None`.
+    /// Outputs not asked for read as anything. One that is asked for again
+    /// stands still for `latency()` samples before it moves.
+    pub fn listen(&mut self, wanted: Option<usize>) {
+        if wanted == self.wanted {
+            return;
+        }
+        let had = [self.wants(0), self.wants(1), self.wants(2)];
+        self.wanted = wanted;
+        let saw = self.saw_of(self.v);
+        if self.wants(0) && !had[0] {
+            self.saw.restart(self.n, self.d.saw_ratio * saw);
+        }
+        if self.wants(1) && !had[1] {
+            self.tri_index = self.curve.below(saw);
+            self.tri.restart(self.n, self.curve.eval(saw));
+        }
+        if self.wants(2) && !had[2] {
+            self.rect_player.active = false;
+            self.rect_high = true;
+            self.rect.restart(self.n, calib::RECT_HI);
+        }
+    }
+
     /// Draws the three outputs along a free-running piece of the ramp, from
     /// the present state to voltage `v1` at time `t1`.
     fn draw_ramp(&mut self, t1: f64, v1: f64) {
         let k = kernel::shared();
         let (t0, s0) = (self.t, self.saw_of(self.v));
         let s1 = self.saw_of(v1);
-        self.saw.line_to(k, t1, self.d.saw_ratio * s1);
+        if self.wants(0) {
+            self.saw.line_to(k, t1, self.d.saw_ratio * s1);
+        }
+        if self.wants(1) {
+            self.draw_triangle(t0, s0, t1, s1);
+        }
+        if self.wants(2) {
+            self.draw_rect(t0, s0, t1, s1);
+        }
+    }
 
-        // Triangle: a knot at every breakpoint of its transfer curve.
+    /// Triangle: a knot at every breakpoint of its transfer curve.
+    fn draw_triangle(&mut self, t0: f64, s0: f64, t1: f64, s1: f64) {
+        let k = kernel::shared();
         if s1 < s0 {
             while self.tri_index < self.curve.saw.len() && self.curve.saw[self.tri_index] >= s1 {
                 let sb = self.curve.saw[self.tri_index];
@@ -495,8 +580,6 @@ impl Oscillator {
         }
         let tri1 = self.curve.eval_at(s1, self.tri_index);
         self.tri.line_to(k, t1, tri1);
-
-        self.draw_rect(t0, s0, t1, s1);
     }
 
     /// Rectangle: its comparator switches on the sawtooth, and each edge is
@@ -507,11 +590,26 @@ impl Oscillator {
             // so it is started that much earlier on the sawtooth.
             let slope = (s0 - s1) / (t1 - t0); // volts per sample, falling
             let ramp_slope = slope * self.sample_rate / self.d.gain;
+            // It cannot start above this (the lag only lowers it, and the
+            // rest of `level` below grows with the slope): most samples
+            // need look no further.
+            let reference = calib::RECT_FALL_REF_SLOPE * self.d.gain / self.sample_rate;
+            if s1 > self.d.rect_fall + slope.max(reference) * calib::RECT_FALL_LEAD_US * self.us {
+                self.advance_rect(t1);
+                return;
+            }
             // How long the edge takes depends on how steep the sawtooth is.
-            let steepness = (ramp_slope / calib::RECT_FALL_REF_SLOPE).max(1e-6);
-            let pre = steepness.powf(calib::RECT_FALL_PRE_EXP);
-            let post = steepness.powf(calib::RECT_FALL_POST_EXP);
-            let level = self.d.rect_fall - lag(&calib::RECT_LAG_VOLTS, ramp_slope)
+            if self.rect_edge.ramp_slope != ramp_slope {
+                let steepness = (ramp_slope / calib::RECT_FALL_REF_SLOPE).max(1e-6);
+                self.rect_edge = RectEdge {
+                    ramp_slope,
+                    pre: steepness.powf(calib::RECT_FALL_PRE_EXP),
+                    post: steepness.powf(calib::RECT_FALL_POST_EXP),
+                    lag: lag(&calib::RECT_LAG_VOLTS, ramp_slope),
+                };
+            }
+            let RectEdge { pre, post, lag, .. } = self.rect_edge;
+            let level = self.d.rect_fall - lag
                 + slope * calib::RECT_FALL_LEAD_US * pre * self.us;
             if s1 <= level && slope > 0.0 {
                 let tx = if s0 > level { t0 + (s0 - level) / slope } else { t0 };
@@ -574,14 +672,20 @@ impl Oscillator {
     fn draw_reset(&mut self, t: f64) {
         let k = kernel::shared();
         let (pre, end, ratio) = (self.saw_pre, self.saw_end, self.d.saw_ratio);
-        self.saw_player.play_to(&mut self.saw, k, t, self.us, calib::SAW_T.len(), |i| calib::SAW_T[i], |i| {
-            ratio * (pre + calib::SAW_A[i] * (end - pre))
-        });
+        if self.wants(0) {
+            self.saw_player.play_to(&mut self.saw, k, t, self.us, calib::SAW_T.len(), |i| calib::SAW_T[i], |i| {
+                ratio * (pre + calib::SAW_A[i] * (end - pre))
+            });
+        }
         let (pre, end) = (self.tri_pre, self.tri_end);
-        self.tri_player.play_to(&mut self.tri, k, t, self.us, calib::TRI_T.len(), |i| calib::TRI_T[i], |i| {
-            pre + calib::TRI_A[i] * (end - pre) + calib::TRI_G[i]
-        });
-        self.advance_rect(t);
+        if self.wants(1) {
+            self.tri_player.play_to(&mut self.tri, k, t, self.us, calib::TRI_T.len(), |i| calib::TRI_T[i], |i| {
+                pre + calib::TRI_A[i] * (end - pre) + calib::TRI_G[i]
+            });
+        }
+        if self.wants(2) {
+            self.advance_rect(t);
+        }
     }
 
     fn begin_reset(&mut self) {
@@ -600,7 +704,7 @@ impl Oscillator {
         self.saw_player.start(t);
         self.tri_player.start(t);
         // The rectangle goes back high once the sawtooth is back up.
-        if !self.rect_high || self.rect_player.active {
+        if self.wants(2) && (!self.rect_high || self.rect_player.active) {
             self.advance_rect(t);
             self.rect_from = self.rect.value();
             self.rect_player.start(t);
@@ -648,6 +752,16 @@ impl Oscillator {
         loop {
             match self.phase {
                 Phase::Ramp => {
+                    // Well above the firing level (the lag and the hold-off
+                    // only put firing later), there is nothing to work out.
+                    let slope = self.ramp_slope() / self.sample_rate;
+                    let v1 = self.v - slope * (t_end - self.t);
+                    if slope > 0.0 && v1 > self.d.fire + self.fire_jitter + self.threshold_offset {
+                        self.draw_ramp(t_end, v1);
+                        self.t = t_end;
+                        self.v = v1;
+                        return;
+                    }
                     let Some((t_fire, v_fire)) = self.next_fire() else {
                         // No charging current: the ramp holds.
                         let v = self.v;
@@ -655,7 +769,6 @@ impl Oscillator {
                         self.t = t_end;
                         return;
                     };
-                    let slope = self.ramp_slope() / self.sample_rate; // volts per sample, downward
                     if t_fire > t_end {
                         let v1 = self.v - slope * (t_end - self.t);
                         self.draw_ramp(t_end, v1);
@@ -688,10 +801,10 @@ impl Oscillator {
                     if self.forced {
                         // The outputs wait at their levels until the ramp sets off.
                         let k = kernel::shared();
-                        if t_done > self.saw.time() {
+                        if self.wants(0) && t_done > self.saw.time() {
                             self.saw.line_to(k, t_done, self.d.saw_ratio * self.saw_end);
                         }
-                        if t_done > self.tri.time() {
+                        if self.wants(1) && t_done > self.tri.time() {
                             self.tri.line_to(k, t_done, self.tri_end);
                         }
                         self.forced = false;
@@ -710,12 +823,23 @@ impl Oscillator {
             self.control_tick();
         }
         self.control_countdown -= 1;
+        if self.current_override.is_some() {
+            self.settled = false;
+        }
         self.current = match self.current_override {
             // A forced current stands for an ideal source: the supply does not reach it.
             Some(i) => i,
             None => {
-                let cv = crate::source::playable(cv, self.sample_rate);
-                self.converter(cv + self.wander_cv, self.current / self.current_scale) * self.current_scale
+                let cv = crate::source::playable(cv, self.sample_rate) + self.wander_cv;
+                let same = cv == self.current_for;
+                if same && self.settled {
+                    self.current
+                } else {
+                    // Once more after the voltage last moved, then it stays.
+                    self.settled = same;
+                    self.current_for = cv;
+                    self.follow(cv, self.current / self.current_scale) * self.current_scale
+                }
             }
         };
         self.n += 1;
@@ -751,7 +875,13 @@ impl Oscillator {
     /// end of the sample.
     pub(super) fn end_sample(&mut self) -> [f64; 3] {
         if self.n as usize > LATENCY {
-            [self.saw.pop(), self.tri.pop(), self.rect.pop()]
+            let mut out = [0.0; 3];
+            for (i, channel) in [&mut self.saw, &mut self.tri, &mut self.rect].into_iter().enumerate() {
+                if self.wanted.is_none_or(|w| w == i) {
+                    out[i] = channel.pop();
+                }
+            }
+            out
         } else {
             [self.saw.value_at_start(), self.tri.value_at_start(), self.rect.value_at_start()]
         }
@@ -805,6 +935,7 @@ impl Oscillator {
 
     pub(super) fn set_supply(&mut self, threshold_offset: f64, current_scale: f64, kick_scale: f64) {
         self.threshold_offset = threshold_offset;
+        self.settled &= self.current_scale == current_scale;
         self.current_scale = current_scale;
         self.kick_scale = kick_scale;
     }

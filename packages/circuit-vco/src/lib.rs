@@ -3,6 +3,7 @@ pub mod expo;
 pub mod filter;
 pub mod juno;
 pub mod kernel;
+pub mod math;
 pub mod minimoog;
 pub mod msk013;
 pub mod noise;

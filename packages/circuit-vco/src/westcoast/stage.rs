@@ -167,6 +167,18 @@ impl FolderStage {
         self.x = x;
     }
 
+    /// Starts afresh after a stretch in which nothing was drawn; see
+    /// `Channel::restart`.
+    pub fn restart(&mut self, ticks: u64, x: f64) {
+        let y = self.fold(x);
+        self.channel.restart(ticks, y);
+        self.t = ticks as f64;
+        self.x = x;
+        self.lp_state = y;
+        self.lp_input = y;
+        self.fir_history = [y; 9];
+    }
+
     /// Where the input has been drawn to: time in samples, and voltage.
     pub fn drawn(&self) -> (f64, f64) {
         (self.t, self.x)

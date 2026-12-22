@@ -9,12 +9,14 @@ use crate::source::{Events, MIDDLE_C_HZ};
 
 /// The input wave is drawn as straight pieces between fixed points of its
 /// cycle: a power of two of them, as many as keeps the rate near this many
-/// pieces per output sample, within these bounds. Tying the points to the
+/// pieces per output sample, within these bounds. (With `N` pieces the
+/// drawing's own harmonics start at the `N`th and are `N^2` times smaller
+/// than the wave.) Tying the points to the
 /// cycle, not to the sample grid, keeps the small error of that drawing
 /// harmonic, where it is harmless.
-const PIECES_PER_SAMPLE: f64 = 4.0;
+const PIECES_PER_SAMPLE: f64 = 2.0;
 const MIN_PIECES: f64 = 64.0;
-const MAX_PIECES: f64 = 4096.0;
+const MAX_PIECES: f64 = 512.0;
 const CONTROL_INTERVAL: u32 = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -73,6 +75,8 @@ pub struct Oscillator {
     /// Phase in cycles at the start of the present sample.
     phase: f64,
     level_now: f64,
+    /// Whether the unfolded wave is drawn.
+    plain_wanted: bool,
     plain: Channel,
     plain_delay: [f64; CORRECTION_DELAY + 1],
     starts: Events,
@@ -95,11 +99,22 @@ impl Oscillator {
             control_countdown: 0,
             n: 0,
             phase: 0.0,
+            plain_wanted: true,
             plain: Channel::new(0.0),
             plain_delay: [0.0; CORRECTION_DELAY + 1],
             starts: Events::default(),
             pending_sync: Events::default(),
         }
+    }
+
+    /// Whether to draw the unfolded wave too; it reads as nothing otherwise.
+    pub fn listen_plain(&mut self, wanted: bool) {
+        if wanted && !self.plain_wanted {
+            let x = self.level_now * wave(self.settings.shape, self.phase);
+            self.plain.restart(self.n, x);
+            self.plain_delay = [x; CORRECTION_DELAY + 1];
+        }
+        self.plain_wanted = wanted;
     }
 
     /// Samples by which the outputs trail the circuit's own time.
@@ -136,6 +151,13 @@ impl Oscillator {
         self.n += 1;
         let shape = self.settings.shape;
         let pieces = (PIECES_PER_SAMPLE / step).log2().floor().exp2().clamp(MIN_PIECES, MAX_PIECES);
+        // Straight pieces between points of a sine all lie inside it, which
+        // makes its fundamental smaller by sinc^2(1 / pieces); the points
+        // are moved out to make up for that.
+        let outward = match shape {
+            Shape::Sine => 1.0 + (std::f64::consts::PI / pieces).powi(2) / 3.0,
+            Shape::Triangle => 1.0,
+        };
         self.starts.clear();
         let sync = self.pending_sync.take();
         // The sample is taken in spans: up to each sync pulse, then on to its end.
@@ -145,9 +167,9 @@ impl Oscillator {
         ends[..count].copy_from_slice(sync.as_slice());
         for (i, &span_end) in ends[..=count].iter().enumerate() {
             let phase0 = self.phase;
-            // Input voltage at point `u` of this sample (or a little beyond
+            // Input voltage at point `u` of this sample (or some way beyond
             // its end): phase and level both move in a straight line.
-            let input = |u: f64| (level0 + (level1 - level0) * u.min(1.0)) * wave(shape, phase0 + step * (u - span_start));
+            let input = |u: f64| (level0 + (level1 - level0) * u) * outward * wave(shape, phase0 + step * (u - span_start));
             // The fixed points of the cycle that fall inside this span.
             let mut j = (phase0 * pieces).floor() + 1.0;
             loop {
@@ -161,7 +183,9 @@ impl Oscillator {
                     if t_end > ta {
                         let x_end = xa + (x - xa) * (t_end - ta) / (t0 + u - ta);
                         self.stage.line_to(t_end, x_end);
-                        self.plain.line_to(k, t_end, x_end);
+                        if self.plain_wanted {
+                            self.plain.line_to(k, t_end, x_end);
+                        }
                     }
                     break;
                 }
@@ -169,7 +193,9 @@ impl Oscillator {
                     self.starts.push(u);
                 }
                 self.stage.line_to(t0 + u, x);
-                self.plain.line_to(k, t0 + u, x);
+                if self.plain_wanted {
+                    self.plain.line_to(k, t0 + u, x);
+                }
                 j += 1.0;
             }
             self.phase = phase0 + step * (span_end - span_start);
@@ -181,8 +207,10 @@ impl Oscillator {
                 self.phase = 0.0;
                 self.starts.push(span_end);
                 self.stage.jump_to(0.0);
-                let t = self.plain.time();
-                self.plain.line_to(k, t, 0.0);
+                if self.plain_wanted {
+                    let t = self.plain.time();
+                    self.plain.line_to(k, t, 0.0);
+                }
             }
         }
         self.level_now = level1;
@@ -191,7 +219,7 @@ impl Oscillator {
             let folded = self.stage.pop();
             // Keep the plain wave in step with the folder's extra delay.
             self.plain_delay.rotate_right(1);
-            self.plain_delay[0] = self.plain.pop();
+            self.plain_delay[0] = if self.plain_wanted { self.plain.pop() } else { 0.0 };
             [folded, self.plain_delay[CORRECTION_DELAY]]
         } else {
             [0.0, 0.0]

@@ -226,6 +226,12 @@ pub struct Oscillator {
     /// When the trigger last changed over (synced running only).
     flipped: f64,
 
+    /// The one output wanted (0 to 3), or all of them.
+    wanted: Option<usize>,
+    /// `limits`, and the current and temperature it was worked out for.
+    limits: (f64, f64, f64, f64),
+    limits_for: (f64, f64),
+
     triangle: Channel,
     square: Channel,
     sine: Channel,
@@ -233,6 +239,8 @@ pub struct Oscillator {
     delay: [[f64; 3]; CORRECTION_DELAY + 1],
     /// Last three sine samples, for the output mixers' gentle roll-off.
     sine_history: [f64; 3],
+    /// Outer taps of the filter for that roll-off.
+    sine_loss: f64,
 }
 
 impl Oscillator {
@@ -274,12 +282,20 @@ impl Oscillator {
             net: None,
             up: true,
             flipped: f64::NEG_INFINITY,
+            wanted: None,
+            limits: (0.0, 0.0, 0.0, 0.0),
+            limits_for: (f64::NAN, 0.0),
             triangle: Channel::new(0.0),
             square: Channel::new(calib::SQUARE_HIGH),
             sine: Channel::new(sine0),
             folder,
             delay: [[0.0; 3]; CORRECTION_DELAY + 1],
             sine_history: [sine0; 3],
+            sine_loss: {
+                let nyquist_ratio = 20e3 / (0.5 * sample_rate);
+                let loss_at_20k = 1.0 - 1.0 / (1.0f64 + (20e3f64 / 40.8e3).powi(2)).sqrt();
+                loss_at_20k / (4.0 * (0.5 * std::f64::consts::PI * nyquist_ratio.min(1.0)).sin().powi(2))
+            },
         };
         osc.tune(MIDDLE_C_HZ);
         osc
@@ -323,6 +339,40 @@ impl Oscillator {
         LATENCY + CORRECTION_DELAY
     }
 
+    fn wants(&self, output: usize) -> bool {
+        self.wanted.is_none_or(|w| w == output)
+    }
+
+    /// Asks for only one of the outputs (0 to 3) from now on, or all of them
+    /// with `None`; see `minimoog::Oscillator::listen`.
+    pub fn listen(&mut self, wanted: Option<usize>) {
+        if wanted == self.wanted {
+            return;
+        }
+        let had = [self.wants(0), self.wants(1), self.wants(2), self.wants(3)];
+        self.wanted = wanted;
+        let x = self.mix_of(self.v);
+        if !had[2] && !had[3] {
+            self.curve_index = self.curve.below(x);
+        }
+        let sine = self.curve.eval_at(x, self.curve_index);
+        if self.wants(0) && !had[0] {
+            self.triangle.restart(self.n, self.v);
+        }
+        if self.wants(1) && !had[1] {
+            self.square.restart(self.n, if self.rising { calib::SQUARE_HIGH } else { calib::SQUARE_LOW });
+        }
+        if self.wants(2) && !had[2] {
+            self.sine.restart(self.n, sine);
+            self.sine_history = [sine; 3];
+        }
+        if self.wants(3) && !had[3] {
+            if let (Some(stage), Some(gain)) = (self.folder.as_mut(), self.settings.fold_gain) {
+                stage.restart(self.n, gain * sine);
+            }
+        }
+    }
+
     /// Voltage at the shaper's input mixer for a triangle voltage. The mixer
     /// inverts.
     fn mix_of(&self, v: f64) -> f64 {
@@ -338,10 +388,17 @@ impl Oscillator {
             self.v = v1;
             return;
         }
-        self.triangle.line_to(k, t1, v1);
-        if self.net.is_none() && t1 > self.square.time() {
+        if self.wants(0) {
+            self.triangle.line_to(k, t1, v1);
+        }
+        if self.wants(1) && self.net.is_none() && t1 > self.square.time() {
             let level = self.square.value();
             self.square.line_to(k, t1, level);
+        }
+        self.t = t1;
+        self.v = v1;
+        if !self.wants(2) && !self.wants(3) {
+            return;
         }
         // The sine comes out of the shaper's mixers a few microseconds late.
         let lag = calib::SINE_LAG * self.sample_rate;
@@ -362,15 +419,15 @@ impl Oscillator {
         }
         let y1 = self.curve.eval_at(x1, self.curve_index);
         self.sine_to(t1 + lag, y1);
-        self.t = t1;
-        self.v = v1;
     }
 
     fn sine_to(&mut self, t: f64, y: f64) {
-        if t <= self.sine.time() {
+        if self.wants(2) && t > self.sine.time() {
+            self.sine.line_to(kernel::shared(), t, y);
+        }
+        if !self.wants(3) {
             return;
         }
-        self.sine.line_to(kernel::shared(), t, y);
         if let (Some(stage), Some(gain)) = (self.folder.as_mut(), self.settings.fold_gain) {
             stage.line_to(t, gain * y);
         }
@@ -382,10 +439,12 @@ impl Oscillator {
         self.rising = !self.rising;
         self.up = self.rising;
         let to = if self.rising { calib::SQUARE_HIGH } else { calib::SQUARE_LOW };
-        let start = (t - SQUARE_LEAD_US * self.us).max(self.square.time());
-        let level = self.square.value();
-        self.square.line_to(k, start, level);
-        self.square.line_to(k, t + SQUARE_TAIL_US * self.us, to);
+        if self.wants(1) {
+            let start = (t - SQUARE_LEAD_US * self.us).max(self.square.time());
+            let level = self.square.value();
+            self.square.line_to(k, start, level);
+            self.square.line_to(k, t + SQUARE_TAIL_US * self.us, to);
+        }
         self.count_turn(t);
     }
 
@@ -438,7 +497,16 @@ impl Oscillator {
     }
 
     /// Turning points and slopes (volts per sample) at the present current.
-    fn limits(&self) -> (f64, f64, f64, f64) {
+    fn limits(&mut self) -> (f64, f64, f64, f64) {
+        let key = (self.current, self.settings.celsius);
+        if self.limits_for != key {
+            self.limits_for = key;
+            self.limits = self.work_out_limits();
+        }
+        self.limits
+    }
+
+    fn work_out_limits(&self) -> (f64, f64, f64, f64) {
         let dt = self.settings.celsius - 25.0;
         let top = table(&calib::TOP, self.current) + calib::PEAK_TEMPCO * dt;
         let bottom = table(&calib::BOTTOM, self.current) - calib::PEAK_TEMPCO * dt;
@@ -474,7 +542,7 @@ impl Oscillator {
 
     /// Draws the square to the trigger output `s` at time `t`.
     fn square_knot(&mut self, t: f64, s: f64) {
-        if t > self.square.time() {
+        if self.wants(1) && t > self.square.time() {
             self.square.line_to(kernel::shared(), t, (SQUARE_GAIN * s).min(SQUARE_CEILING));
         }
     }
@@ -482,6 +550,9 @@ impl Oscillator {
     /// Draws a quick change of the square, from `lead` microseconds before
     /// `t` to `tail` after, ending at trigger output `s`.
     fn square_edge(&mut self, t: f64, lead: f64, tail: f64, s: f64) {
+        if !self.wants(1) {
+            return;
+        }
         let k = kernel::shared();
         let start = (t - lead * self.us).max(self.square.time());
         let level = self.square.value();
@@ -697,17 +768,20 @@ impl Oscillator {
         // already in how late the sine is drawn; this three-tap filter adds
         // the loss, and costs the sine one sample, made up below.
         self.sine_history.rotate_right(1);
-        self.sine_history[0] = self.sine.pop();
-        let nyquist_ratio = 20e3 / (0.5 * self.sample_rate);
-        let loss_at_20k = 1.0 - 1.0 / (1.0f64 + (20e3f64 / 40.8e3).powi(2)).sqrt();
-        let a = loss_at_20k / (4.0 * (0.5 * std::f64::consts::PI * nyquist_ratio.min(1.0)).sin().powi(2));
+        self.sine_history[0] = if self.wants(2) { self.sine.pop() } else { 0.0 };
+        let a = self.sine_loss;
         let h = &self.sine_history;
         let sine = a * (h[0] + h[2]) + (1.0 - 2.0 * a) * h[1];
-        let now = [self.triangle.pop(), self.square.pop(), sine];
+        let triangle = if self.wants(0) { self.triangle.pop() } else { 0.0 };
+        let square = if self.wants(1) { self.square.pop() } else { 0.0 };
+        let now = [triangle, square, sine];
         self.delay.rotate_right(1);
         self.delay[0] = now;
         let held = self.delay[CORRECTION_DELAY];
-        let folded = self.folder.as_mut().map_or(0.0, |stage| stage.pop());
+        let folded = match &mut self.folder {
+            Some(stage) if self.wanted.is_none_or(|w| w == 3) => stage.pop(),
+            _ => 0.0,
+        };
         [held[0], held[1], self.delay[CORRECTION_DELAY - 1][2], folded]
     }
 }

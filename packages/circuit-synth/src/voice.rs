@@ -225,6 +225,17 @@ impl OscBank {
     /// One sample of output `p.wave` of model `p.model`, at `pitch` octaves
     /// from middle C, brought to about +/-1.
     fn tick(&mut self, p: &OscPatch, pitch: f64) -> f64 {
+        let wave = p.wave.min(crate::params::OSC_WAVES[p.model].len() - 1);
+        if self.last != (p.model, wave) {
+            // Only the output that is heard is drawn.
+            match p.model {
+                0 => self.minimoog.listen(Some(wave)),
+                2 => self.tb303.listen(Some(wave)),
+                3 => self.westcoast.listen_plain(wave == 1),
+                4 => self.msk013.listen(Some(wave)),
+                _ => {}
+            }
+        }
         let mut out = [0.0; 4];
         match p.model {
             0 => out[..3].copy_from_slice(&self.minimoog.tick(pitch)),
@@ -233,7 +244,6 @@ impl OscBank {
             3 => out[..2].copy_from_slice(&self.westcoast.tick(pitch)),
             _ => out = self.msk013.tick(pitch),
         }
-        let wave = p.wave.min(crate::params::OSC_WAVES[p.model].len() - 1);
         let (middle, scale) = LEVELS[p.model][wave];
         let x = (out[wave] - middle) * scale;
         if self.last != (p.model, wave) {

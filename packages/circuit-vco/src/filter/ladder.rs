@@ -31,12 +31,15 @@
 //! on the cutoff and the feedback at which it just oscillates.
 
 use super::{Build, Filter};
+use crate::math::tanh;
 
 /// The model's thermal voltage, in its own units.
 const VT: f64 = 0.312;
 
 pub struct Ladder {
     rate: f64,
+    /// Half the time between samples.
+    half: f64,
     v: [f64; 4],
     dv: [f64; 4],
     tv: [f64; 4],
@@ -50,7 +53,7 @@ impl Build for Ladder {
     const OVERSAMPLING: usize = 4;
 
     fn at_rate(rate: f64) -> Self {
-        let mut f = Ladder { rate, v: [0.0; 4], dv: [0.0; 4], tv: [0.0; 4], g: 0.0, resonance: 0.0, drive: 1.0 };
+        let mut f = Ladder { rate, half: 0.5 / rate, v: [0.0; 4], dv: [0.0; 4], tv: [0.0; 4], g: 0.0, resonance: 0.0, drive: 1.0 };
         f.set(1000.0, 0.0, 1.0);
         f
     }
@@ -83,19 +86,20 @@ impl Filter for Ladder {
 
     fn tick(&mut self, x: f64) -> f64 {
         let input = self.drive * VT * x;
-        let half = 1.0 / (2.0 * self.rate);
+        let half = self.half;
+        const TO_JUNCTION: f64 = 1.0 / (2.0 * VT);
         let (v, dv, tv, g) = (&mut self.v, &mut self.dv, &mut self.tv, self.g);
 
-        let dv0 = -g * (((input + self.resonance * v[3]) / (2.0 * VT)).tanh() + tv[0]);
+        let dv0 = -g * (tanh((input + self.resonance * v[3]) * TO_JUNCTION) + tv[0]);
         v[0] += (dv0 + dv[0]) * half;
         dv[0] = dv0;
-        tv[0] = (v[0] / (2.0 * VT)).tanh();
+        tv[0] = tanh(v[0] * TO_JUNCTION);
 
         for i in 1..4 {
             let d = g * (tv[i - 1] - tv[i]);
             v[i] += (d + dv[i]) * half;
             dv[i] = d;
-            tv[i] = (v[i] / (2.0 * VT)).tanh();
+            tv[i] = tanh(v[i] * TO_JUNCTION);
         }
         -v[3] / VT
     }

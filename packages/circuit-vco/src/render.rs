@@ -3,8 +3,8 @@
 
 use crate::kernel::{Kernel, HALF_WIDTH, PHASES, ROW};
 
+/// How far ahead of the read position the buffer reaches, in samples.
 const RING: usize = 128;
-const MASK: usize = RING - 1;
 const _: () = assert!(RING >= 2 * HALF_WIDTH + 4);
 
 /// Output delay of [`Channel`] in samples.
@@ -14,7 +14,11 @@ pub const LATENCY: usize = HALF_WIDTH;
 /// the stream; the caller draws the signal with [`Channel::line_to`] and
 /// collects one finished sample per unit of time with [`Channel::pop`].
 pub struct Channel {
-    ring: [f64; RING],
+    /// Samples from number `base` on. Kept as one straight run, moved down
+    /// now and then, so that a knot's correction can be added with vector
+    /// instructions.
+    ring: [f64; 2 * RING],
+    base: u64,
     initial: f64,
     /// End of the last segment.
     t: f64,
@@ -32,7 +36,8 @@ pub struct Channel {
 impl Channel {
     pub fn new(initial: f64) -> Self {
         Channel {
-            ring: [0.0; RING],
+            ring: [0.0; 2 * RING],
+            base: 0,
             initial,
             t: 0.0,
             v: initial,
@@ -81,7 +86,7 @@ impl Channel {
         while (self.next_sample as f64) <= t1 {
             let n = self.next_sample;
             let value = self.v + slope * (n as f64 - self.t);
-            self.ring[(n as usize) & MASK] += value;
+            self.ring[(n - self.base) as usize] += value;
             self.next_sample += 1;
         }
         self.t = t1;
@@ -92,10 +97,13 @@ impl Channel {
     /// been drawn at least `LATENCY` samples past it.
     pub fn pop(&mut self) -> f64 {
         debug_assert!(self.t >= (self.read as usize + HALF_WIDTH) as f64);
-        let i = (self.read as usize) & MASK;
-        let out = self.ring[i];
-        self.ring[i] = 0.0;
+        let out = self.ring[(self.read - self.base) as usize];
         self.read += 1;
+        if self.read - self.base == RING as u64 {
+            self.ring.copy_within(RING.., 0);
+            self.ring[RING..].fill(0.0);
+            self.base = self.read;
+        }
         out
     }
 
@@ -124,39 +132,60 @@ impl Channel {
         // Right of the knot: samples k+1+j at distance j + (1 - frac).
         // Left of the knot (and on it): samples k-j at distance j + frac.
         // B2 is even and its derivative odd; B1 is odd and its derivative even.
-        let sides = [
-            (1.0 - frac, k + 1, 1i64, 1.0f64),
-            (frac, k, -1i64, if step { -1.0 } else { 1.0 }),
-        ];
-        for (dist, start, dir, sign) in sides {
-            let pos = dist * PHASES as f64;
-            let mut p = pos as usize;
-            let mut u = pos - p as f64;
-            if p >= PHASES {
-                p = PHASES - 1;
-                u = 1.0;
-            }
-            // Cubic Hermite weights on [p, p+1] with step 1/PHASES.
-            let u2 = u * u;
-            let u3 = u2 * u;
-            let w0 = 2.0 * u3 - 3.0 * u2 + 1.0;
-            let w1 = -2.0 * u3 + 3.0 * u2;
-            let step_len = 1.0 / PHASES as f64;
-            let d0 = (u3 - 2.0 * u2 + u) * step_len;
-            let d1 = (u3 - u2) * step_len;
-            let a = amount * sign;
-            let f0 = &f[p * ROW..p * ROW + ROW];
-            let f1 = &f[(p + 1) * ROW..(p + 1) * ROW + ROW];
-            let g0 = &df[p * ROW..p * ROW + ROW];
-            let g1 = &df[(p + 1) * ROW..(p + 1) * ROW + ROW];
-            for j in 0..ROW {
-                let n = start + dir * j as i64;
-                if n < self.read as i64 {
-                    continue;
-                }
-                let value = w0 * f0[j] + w1 * f1[j] + d0 * g0[j] + d1 * g1[j];
-                self.ring[(n as usize) & MASK] += a * value;
-            }
+        let mut row = [0.0; ROW];
+        interpolate(&mut row, f, df, 1.0 - frac, amount);
+        let start = k + 1 - self.base as i64;
+        // Samples already handed out are past changing.
+        let skip = (self.read as i64 - (k + 1)).clamp(0, ROW as i64) as usize;
+        let at = (start + skip as i64) as usize;
+        for (r, v) in self.ring[at..at + ROW - skip].iter_mut().zip(&row[skip..]) {
+            *r += v;
         }
+        interpolate(&mut row, f, df, frac, if step { -amount } else { amount });
+        let count = (k + 1 - self.read as i64).clamp(0, ROW as i64) as usize;
+        let end = (k + 1 - self.base as i64).max(0) as usize;
+        for (r, v) in self.ring[end - count..end].iter_mut().zip(row[..count].iter().rev()) {
+            *r += v;
+        }
+    }
+
+    /// Starts the signal afresh after a stretch in which it was not drawn:
+    /// `ticks` samples have been asked for so far, and it stands at `v` from
+    /// the oldest one not yet handed out up to now, time `ticks`.
+    pub fn restart(&mut self, ticks: u64, v: f64) {
+        self.read = ticks.saturating_sub(LATENCY as u64);
+        self.base = self.read;
+        self.next_sample = ticks + 1;
+        self.ring = [0.0; 2 * RING];
+        self.ring[..(self.next_sample - self.read) as usize].fill(v);
+        self.initial = v;
+        self.t = ticks as f64;
+        self.v = v;
+        self.slope = 0.0;
+    }
+}
+
+/// `amount` times a residual at distances `dist + j`, from its table `f`
+/// and its derivative's `df`.
+#[inline(always)]
+fn interpolate(out: &mut [f64; ROW], f: &[f64], df: &[f64], dist: f64, amount: f64) {
+    let pos = dist * PHASES as f64;
+    let p = (pos as usize).min(PHASES - 1);
+    // Cubic Hermite weights on [p, p+1] with step 1/PHASES.
+    let u = pos - p as f64;
+    let u2 = u * u;
+    let u3 = u2 * u;
+    let step_len = 1.0 / PHASES as f64;
+    let w0 = amount * (2.0 * u3 - 3.0 * u2 + 1.0);
+    let w1 = amount * (-2.0 * u3 + 3.0 * u2);
+    let d0 = amount * (u3 - 2.0 * u2 + u) * step_len;
+    let d1 = amount * (u3 - u2) * step_len;
+    fn row(t: &[f64], p: usize) -> &[f64; ROW] {
+        t[p * ROW..(p + 1) * ROW].try_into().unwrap()
+    }
+    let (f0, f1) = (row(f, p), row(f, p + 1));
+    let (g0, g1) = (row(df, p), row(df, p + 1));
+    for j in 0..ROW {
+        out[j] = w0 * f0[j] + w1 * f1[j] + d0 * g0[j] + d1 * g1[j];
     }
 }

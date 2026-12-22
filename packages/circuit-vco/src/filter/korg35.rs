@@ -54,7 +54,7 @@ impl Filter for Korg35 {
         let alpha0 = 1.0 / (1.0 - k * alpha + k * alpha * alpha);
         // What the loop's amplifier does to its input: clips it.
         let a = 0.5 * self.drive;
-        let clip = |u: f64| (a * u).tanh() / a;
+        let clip = |u: f64| crate::math::tanh(a * u) / a;
         let s = &mut self.s;
         if !self.highpass {
             let (b3, b2) = ((k - k * alpha) / (1.0 + g), -1.0 / (1.0 + g));

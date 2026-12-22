@@ -14,7 +14,7 @@ pub const C33: f64 = 0.01e-6;
 /// Follower load R105.
 const R105: f64 = 10e3;
 /// Longest step of the square shaper's circuit solve, in samples.
-const SHAPER_STEP: f64 = 0.5;
+const SHAPER_STEP: f64 = 1.0;
 /// A span is split when the square departs from a straight line by more
 /// than this, volts.
 const SHAPER_BEND: f64 = 1e-3;
@@ -131,6 +131,14 @@ pub struct Oscillator {
     starts: Events,
     pending_sync: Events,
 
+    /// The one output wanted (0 or 1), or both.
+    wanted: Option<usize>,
+    /// The pitch `current` was worked out for, and the slope for a current.
+    current_for: f64,
+    slope_for: (f64, f64),
+    /// The highest level the latch can fire at, bar its noise.
+    fire_ceiling: f64,
+
     saw: Channel,
     sq: Channel,
     shaper: Shaper,
@@ -187,6 +195,10 @@ impl Oscillator {
             last_fire: 0.0,
             starts: Events::default(),
             pending_sync: Events::default(),
+            wanted: None,
+            current_for: f64::NAN,
+            slope_for: (f64::NAN, 0.0),
+            fire_ceiling: calib::FIRE_VOLTS.iter().cloned().fold(0.0, f64::max) + calib::FIRE_TEMPCO * (settings.celsius - 25.0),
             saw: saw_channel,
             sq,
             shaper,
@@ -265,6 +277,28 @@ impl Oscillator {
         (self.cycles, self.first_fire, self.last_fire)
     }
 
+    fn wants(&self, output: usize) -> bool {
+        self.wanted.is_none_or(|w| w == output)
+    }
+
+    /// Asks for only one of the outputs (0 or 1) from now on, or both with
+    /// `None`; see `minimoog::Oscillator::listen`. The square's circuit runs
+    /// regardless, as it loads the sawtooth.
+    pub fn listen(&mut self, wanted: Option<usize>) {
+        if wanted == self.wanted {
+            return;
+        }
+        let had = [self.wants(0), self.wants(1)];
+        self.wanted = wanted;
+        if self.wants(0) && !had[0] {
+            self.saw.restart(self.n, self.shaper_saw);
+        }
+        if self.wants(1) && !had[1] {
+            self.sq.restart(self.n, self.shaper.output());
+            self.sq_fall = None;
+        }
+    }
+
     /// Extends the unloaded sawtooth with a straight piece to `s1` at `t1`
     /// and runs the square shaper along it. The shaper pushes a few
     /// microamperes back into the follower, which moves the sawtooth by some
@@ -280,7 +314,7 @@ impl Oscillator {
             let ta = t0 + h * (i - 1) as f64;
             let tb = if i == steps as usize { t1 } else { t0 + h * i as f64 };
             let saw_at = |t: f64| s0 + (s1 - s0) * (t - t0) / (t1 - t0);
-            self.shaper_span(ta, tb, &saw_at, theta, 0);
+            self.shaper_span(ta, tb, &saw_at, theta, 0, None);
         }
         self.shaper_t = t1;
         self.shaper_saw = s1;
@@ -289,7 +323,8 @@ impl Oscillator {
     /// Runs the shaper from `ta` to `tb`. Where the square bends sharply (Q8
     /// turning on, or reaching saturation) the span is halved and retried,
     /// so that the corner is drawn where it really is.
-    fn shaper_span(&mut self, ta: f64, tb: f64, saw_at: &dyn Fn(f64) -> f64, theta: f64, depth: u32) {
+    /// `ready`: the shaper already taken to `tb`, if it has been.
+    fn shaper_span(&mut self, ta: f64, tb: f64, saw_at: &impl Fn(f64) -> f64, theta: f64, depth: u32, ready: Option<Shaper>) {
         let k = kernel::shared();
         let h = tb - ta;
         let before = self.shaper.clone();
@@ -299,7 +334,13 @@ impl Oscillator {
         let r_out = self.resistance.eval(ramp);
         let loaded = |shaper: &Shaper, t: f64| saw_at(t) + r_out * shaper.load_current();
         let s_end = loaded(&before, tb);
-        let y1 = self.shaper.step(h / self.sample_rate, s_end, theta);
+        let y1 = match ready {
+            Some(shaper) => {
+                self.shaper = shaper;
+                self.shaper.output()
+            }
+            None => self.shaper.step(h / self.sample_rate, s_end, theta),
+        };
         // Worth checking for a bend only where the square is moving, and not
         // inside a reset, whose knots are already close together.
         if depth < 7 && theta < 1.0 && (y1 - y0).abs() > 2e-4 {
@@ -310,12 +351,17 @@ impl Oscillator {
             if (ym - 0.5 * (y0 + y1)).abs() > SHAPER_BEND {
                 self.shaper = before;
                 let tm = ta + 0.5 * h;
-                self.shaper_span(ta, tm, saw_at, theta, depth + 1);
-                self.shaper_span(tm, tb, saw_at, theta, depth + 1);
+                self.shaper_span(ta, tm, saw_at, theta, depth + 1, Some(half));
+                self.shaper_span(tm, tb, saw_at, theta, depth + 1, None);
                 return;
             }
         }
-        self.saw.line_to(k, tb, s_end);
+        if self.wants(0) {
+            self.saw.line_to(k, tb, s_end);
+        }
+        if !self.wants(1) {
+            return;
+        }
         // During a reset the square's fall is the one measured in ngspice:
         // the transistor takes a few tenths of a microsecond to let go,
         // which this solve, having no charge storage, does not know.
@@ -434,8 +480,16 @@ impl Oscillator {
         loop {
             match self.phase {
                 Phase::Ramp => {
-                    let per_second = self.slope(self.current);
+                    if self.slope_for.0 != self.current {
+                        self.slope_for = (self.current, self.slope(self.current));
+                    }
+                    let per_second = self.slope_for.1;
                     let slope = per_second / self.sample_rate;
+                    let v1 = self.v - slope * (t_end - self.t);
+                    if v1 > self.fire_ceiling + self.fire_jitter {
+                        self.ramp_to(t_end, v1);
+                        return;
+                    }
                     let v_fire = self.fire_level(per_second) + self.fire_jitter;
                     let t_fire = self.t + ((self.v - v_fire) / slope).max(0.0);
                     if t_fire > t_end {
@@ -473,8 +527,19 @@ impl Oscillator {
         }
         self.control_countdown -= 1;
         self.current = match self.current_override {
-            Some(i) => i,
-            None => self.current_at_middle_c * 2f64.powf(crate::source::playable(pitch, self.sample_rate) + self.wander_octaves),
+            Some(i) => {
+                self.current_for = f64::NAN;
+                i
+            }
+            None => {
+                let pitch = crate::source::playable(pitch, self.sample_rate) + self.wander_octaves;
+                if pitch == self.current_for {
+                    self.current
+                } else {
+                    self.current_for = pitch;
+                    self.current_at_middle_c * pitch.exp2()
+                }
+            }
         };
         self.n += 1;
         self.starts.clear();
@@ -487,7 +552,8 @@ impl Oscillator {
         }
         self.advance(self.n as f64);
         if self.n as usize > LATENCY {
-            [self.saw.pop(), self.sq.pop()]
+            let saw = if self.wants(0) { self.saw.pop() } else { 0.0 };
+            [saw, if self.wants(1) { self.sq.pop() } else { 0.0 }]
         } else {
             [self.saw.value_at_start(), self.sq.value_at_start()]
         }
