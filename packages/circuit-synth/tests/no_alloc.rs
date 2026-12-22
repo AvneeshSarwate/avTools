@@ -49,6 +49,10 @@ fn processing_never_allocates() {
             e.set_param(params::cell(params::source::LFO2, params::target::F1_CUTOFF), 0.3);
             e.set_param(params::cell(params::source::ENV3, params::target::AMP1_PAN), 0.5);
             e.set_param(params::B_ROUTE, 0.6);
+            e.modulate(params::F1_CUTOFF, 0.1, circuit_synth::Note::ANY);
+            e.modulate(params::F1_RESONANCE, 0.2, circuit_synth::Note { id: -1, channel: -1, key: 60 });
+            e.express(circuit_synth::Expression::Tuning, 0.5, circuit_synth::Note::ANY);
+            e.take_ended(|_| {});
             e.set_param(params::F1_TO_F2, 0.5);
             e.set_param(params::F2_TYPE, 5.0);
             for key in [40u8, 52, 59, 64, 71] {

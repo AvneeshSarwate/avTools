@@ -359,3 +359,138 @@ fn filter_2_follows_filter_1() {
     println!("brightness: on its own {alone:.3}; following filter 1 low {low:.3}, high {high:.3}");
     assert!(low < 0.8 * alone && high > 1.5 * alone);
 }
+
+// ------------------------------------------- what a host does to one note
+
+use circuit_synth::{Expression, Note};
+
+fn render(e: &mut Engine, seconds: f64) -> (Vec<f32>, Vec<f32>) {
+    let n = (seconds * FS) as usize;
+    let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
+    e.process(&mut l, &mut r);
+    (l, r)
+}
+
+#[test]
+fn a_host_can_modulate_one_note_and_leave_the_others() {
+    // One note alone, and the same note with a second beside it that the
+    // host has modulated down to nothing: the same sound, to the sample.
+    let mut alone = plain();
+    alone.set_param(params::SPREAD, 0.0);
+    alone.note_on_as(57, 1.0, 1, 0);
+    let (want, _) = render(&mut alone, 0.3);
+
+    let mut both = plain();
+    both.set_param(params::SPREAD, 0.0);
+    both.note_on_as(57, 1.0, 1, 0);
+    both.note_on_as(64, 1.0, 2, 0);
+    both.modulate(params::AMP1_LEVEL, -1.0, Note::with_id(2));
+    let (got, _) = render(&mut both, 0.3);
+    let worst = want.iter().zip(&got).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+    println!("one note silenced by its own modulation: worst difference {worst:e}");
+    assert!(worst == 0.0 && rms(&want) > 0.05);
+    // The value itself was never changed.
+    assert_eq!(both.param(params::AMP1_LEVEL), 1.0);
+
+    // A modulation of all notes halves the level; one note's own stands in
+    // its place for that note.
+    let mut e = plain();
+    e.set_param(params::SPREAD, 0.0);
+    e.note_on_as(57, 1.0, 1, 0);
+    let (full, _) = render(&mut e, 0.3);
+    e.reset();
+    e.modulate(params::AMP1_LEVEL, -0.5, Note::ANY);
+    e.note_on_as(57, 1.0, 1, 0);
+    let (half, _) = render(&mut e, 0.3);
+    e.reset();
+    e.note_on_as(57, 1.0, 1, 0);
+    e.modulate(params::AMP1_LEVEL, -0.25, Note::with_id(1));
+    let (own, _) = render(&mut e, 0.3);
+    println!("level: {:.4} plain, {:.4} with all notes at -50 %, {:.4} with this note at -25 %", rms(&full), rms(&half), rms(&own));
+    // (Each note starts wherever the oscillator happens to be, so the
+    // three are not quite the same stretch of sound.)
+    assert!((rms(&half) / rms(&full) - 0.5).abs() < 0.04);
+    assert!((rms(&own) / rms(&full) - 0.75).abs() < 0.04);
+}
+
+#[test]
+fn a_host_can_modulate_cutoff_and_pitch_of_a_note() {
+    let mut e = plain();
+    e.set_param(params::F1_TYPE, 5.0);
+    e.set_param(params::F1_CUTOFF, 0.35);
+    let bright = |x: &[f32]| rms(&x.windows(2).map(|w| w[1] - w[0]).collect::<Vec<f32>>()) / rms(x);
+    e.note_on_as(57, 1.0, 5, 0);
+    render(&mut e, 0.3);
+    let dull = bright(&render(&mut e, 0.4).0);
+    e.modulate(params::F1_CUTOFF, 0.4, Note::with_id(5));
+    render(&mut e, 0.1);
+    let open = bright(&render(&mut e, 0.4).0);
+    println!("cutoff modulated for the note: brightness {dull:.3} to {open:.3}");
+    assert!(open > 2.0 * dull);
+
+    // Semitones, cents, and the tuning expression all move the pitch.
+    let mut e = plain();
+    let hz = |e: &mut Engine| {
+        render(e, 0.2);
+        let (lo, hi) = pitch_range(&render(e, 0.4).0);
+        (lo * hi).sqrt()
+    };
+    e.note_on_as(57, 1.0, 9, 0);
+    let base = hz(&mut e);
+    e.modulate(params::A_SEMI, 7.0, Note::with_id(9));
+    let fifth = hz(&mut e);
+    e.modulate(params::A_SEMI, 0.0, Note::with_id(9));
+    e.express(Expression::Tuning, 12.0, Note::with_id(9));
+    let octave = hz(&mut e);
+    println!("pitch: {base:.1} Hz, {fifth:.1} Hz with +7 semitones, {octave:.1} Hz tuned up 12");
+    assert!((1200.0 * (fifth / base).log2() - 700.0).abs() < 8.0);
+    assert!((1200.0 * (octave / base).log2() - 1200.0).abs() < 8.0);
+}
+
+#[test]
+fn ended_notes_are_reported_once() {
+    let mut e = plain();
+    e.set_param(params::VOICES, 2.0);
+    let mut ended = Vec::new();
+    e.note_on_as(57, 1.0, 11, 3);
+    e.note_on_as(60, 1.0, 12, 3);
+    render(&mut e, 0.1);
+    e.take_ended(|n| ended.push(n));
+    assert!(ended.is_empty());
+    // A third note takes a voice: the note that had it is over.
+    e.note_on_as(64, 1.0, 13, 3);
+    e.take_ended(|n| ended.push(n));
+    assert_eq!(ended.len(), 1);
+    let taken = ended[0].id;
+    assert!(taken == 11 || taken == 12);
+    // The rest are let go by name and run out.
+    ended.clear();
+    e.note_off_for(Note::with_id(13));
+    e.note_off_for(Note { id: -1, channel: 3, key: if taken == 11 { 60 } else { 57 } });
+    render(&mut e, 3.0);
+    e.take_ended(|n| ended.push(n));
+    let mut ids: Vec<i32> = ended.iter().map(|n| n.id).collect();
+    ids.sort();
+    println!("ended: {ended:?}");
+    assert_eq!(ids, vec![if taken == 11 { 12 } else { 11 }, 13]);
+    assert!(ended.iter().all(|n| n.channel == 3));
+    e.take_ended(|_| panic!("reported twice"));
+    assert_eq!(e.active_voices(), 0);
+}
+
+#[test]
+fn slide_and_pressure_are_a_note_s_own() {
+    // Two notes; the matrix sends Slide to Amp 1 Pan; only one is slid.
+    let mut e = plain();
+    e.set_param(params::SPREAD, 0.0);
+    e.set_param(cell(source::SLIDE, target::AMP1_PAN), 1.0);
+    e.note_on_as(57, 1.0, 1, 0);
+    e.express(Expression::Brightness, 1.0, Note::with_id(1));
+    let (l, r) = render(&mut e, 0.3);
+    println!("slid fully: left {:.4}, right {:.4}", rms(&l), rms(&r));
+    assert!(rms(&r) > 0.05 && rms(&l) < 1e-6);
+    e.reset();
+    e.note_on_as(57, 1.0, 2, 0);
+    let (l, r) = render(&mut e, 0.3);
+    assert!((rms(&l) / rms(&r) - 1.0).abs() < 0.01);
+}

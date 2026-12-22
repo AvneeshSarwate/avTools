@@ -34,4 +34,4 @@ pub mod params;
 pub mod presets;
 mod voice;
 
-pub use engine::Engine;
+pub use engine::{Engine, Expression, Note};

@@ -2,7 +2,18 @@
 //! of filters, two envelopes.
 
 use crate::envelope::{Envelope, Rates, Stage};
-use crate::params::{source, target};
+use crate::params::{self, source, target, PER_NOTE};
+
+/// A per-note parameter's place in a voice's own modulations.
+const fn slot(id: u32) -> usize {
+    match params::per_note_slot(id) {
+        Some(slot) => slot,
+        None => panic!("not a per-note parameter"),
+    }
+}
+
+/// Octaves in the whole of a cutoff parameter's range, 20 Hz to 20 kHz.
+const CUTOFF_OCTAVES: f64 = 9.965784284662087;
 use circuit_vco::filter::{self, Filter};
 use circuit_vco::noise::Rng;
 use circuit_vco::source::{JunoSource, Source, SubOscillator};
@@ -67,6 +78,10 @@ pub(crate) struct Patch {
     pub env2: Rates,
     pub env3: Rates,
     pub lfo: [LfoPatch; 2],
+    /// What a host's modulation of all notes together adds to each of the
+    /// `PER_NOTE` parameters (already counted in the values above), for a
+    /// voice with a modulation of its own to take back out.
+    pub mono: [f64; PER_NOTE.len()],
     /// The matrix cells that are not zero: source, target, amount.
     pub cells: [(u8, u8, f64); source::COUNT * target::COUNT],
     pub cell_count: usize,
@@ -76,7 +91,7 @@ pub(crate) struct Patch {
 /// that run from 0 to 1 pull the level down from their top, so that, say,
 /// velocity at 50 % halves the difference a soft note makes; sources that
 /// swing both ways push it either side of where it was.
-const REST: [f64; source::COUNT] = [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+const REST: [f64; source::COUNT] = [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0];
 
 impl Patch {
     /// What the matrix adds to each target, for these source values.
@@ -107,6 +122,24 @@ pub(crate) struct Controls {
     /// Share of the remaining distance to a note's pitch covered each sample.
     pub glide: f64,
     pub sample_rate: f64,
+}
+
+/// What a host can say about one note while it sounds, with the values
+/// CLAP gives them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Expression {
+    /// Semitones from the key's own pitch.
+    Tuning,
+    /// A gain, 0 to 4; 1 leaves the note as it is.
+    Volume,
+    /// A second gain, 0 to 1.
+    Expression,
+    /// 0 for left to 1 for right.
+    Pan,
+    /// 0 to 1: the Pressure source, for this note.
+    Pressure,
+    /// 0 to 1 with 0.5 at rest: the Slide source.
+    Brightness,
 }
 
 /// One cycle of an LFO shape, -1 to 1.
@@ -271,6 +304,22 @@ pub(crate) struct Voice {
     random: f64,
     /// The noise's colouring filter.
     noise_low: f64,
+    /// The host's name for the note, or -1, and its channel.
+    pub note_id: i32,
+    pub channel: i16,
+    /// What the host's modulation of this note alone adds to each of the
+    /// `PER_NOTE` parameters, and which of them it has set: for those, it
+    /// stands in place of the modulation of all notes together.
+    host: [f64; PER_NOTE.len()],
+    host_set: u64,
+    /// The note's own expressions: tuning in semitones, two gains, pan
+    /// (-1 to 1), pressure (below 0 until one arrives) and slide (-1 to 1).
+    tuning: f64,
+    volume: f64,
+    expression: f64,
+    own_pan: f64,
+    own_pressure: f64,
+    slide: f64,
     /// What the matrix added to each oscillator's pitch at the end of the
     /// last chunk, octaves: the next chunk glides on from there.
     pitch_mod: [f64; 2],
@@ -304,6 +353,16 @@ impl Voice {
             lfo_out: [0.0; 2],
             random: 0.0,
             noise_low: 0.0,
+            note_id: -1,
+            channel: 0,
+            host: [0.0; PER_NOTE.len()],
+            host_set: 0,
+            tuning: 0.0,
+            volume: 1.0,
+            expression: 1.0,
+            own_pan: 0.0,
+            own_pressure: -1.0,
+            slide: 0.0,
             pitch_mod: [0.0; 2],
             key: 0,
             velocity: 0.0,
@@ -322,7 +381,17 @@ impl Voice {
 
     /// Starts a note. `from`: the pitch to glide from, or `None` to start
     /// on the note.
-    pub fn start(&mut self, key: u8, velocity: f64, age: u64, from: Option<f64>) {
+    pub fn start(&mut self, key: u8, velocity: f64, age: u64, from: Option<f64>, note_id: i32, channel: i16) {
+        self.note_id = note_id;
+        self.channel = channel;
+        // A new note: the last one's modulations and expressions are not its.
+        self.host_set = 0;
+        self.tuning = 0.0;
+        self.volume = 1.0;
+        self.expression = 1.0;
+        self.own_pan = 0.0;
+        self.own_pressure = -1.0;
+        self.slide = 0.0;
         if !self.active() {
             // Taken from rest: whatever its filters were ringing with is stale.
             self.filter[0].reset();
@@ -355,6 +424,23 @@ impl Voice {
         self.env3.gate_off();
     }
 
+    /// The host's modulation of this note alone, in the parameter's own units.
+    pub fn modulate(&mut self, slot: usize, amount: f64) {
+        self.host[slot] = amount;
+        self.host_set |= 1 << slot;
+    }
+
+    pub fn express(&mut self, what: Expression, value: f64) {
+        match what {
+            Expression::Tuning => self.tuning = value.clamp(-120.0, 120.0),
+            Expression::Volume => self.volume = value.clamp(0.0, 4.0),
+            Expression::Expression => self.expression = value.clamp(0.0, 1.0),
+            Expression::Pan => self.own_pan = (2.0 * value - 1.0).clamp(-1.0, 1.0),
+            Expression::Pressure => self.own_pressure = value.clamp(0.0, 1.0),
+            Expression::Brightness => self.slide = (2.0 * value - 1.0).clamp(-1.0, 1.0),
+        }
+    }
+
     /// Stops at once.
     pub fn kill(&mut self) {
         self.gate = false;
@@ -370,6 +456,18 @@ impl Voice {
     pub fn render(&mut self, p: &Patch, c: &Controls, left: &mut [f64], right: &mut [f64]) {
         let n = left.len();
 
+        // What the host's modulation of this note alone changes, over what
+        // the patch already holds for all notes.
+        let (host, set, mono) = (&self.host, self.host_set, &p.mono);
+        let h = |slot: usize| if set >> slot & 1 == 1 { host[slot] - mono[slot] } else { 0.0 };
+        const A: usize = slot(params::A_SEMI);
+        const B: usize = slot(params::B_SEMI);
+        const SUB: usize = slot(params::SUB_LEVEL);
+        const F1: usize = slot(params::F1_CUTOFF);
+        const F2: usize = slot(params::F2_CUTOFF);
+        const AMP: usize = slot(params::AMP1_LEVEL);
+        const LFO: usize = slot(params::LFO1_RATE);
+
         // Where every source stands.
         let mut src = [0.0; source::COUNT];
         src[source::AMP_ENV] = self.amp_env.level;
@@ -382,7 +480,8 @@ impl Voice {
         // cutoff (which moves 5 octaves) tracks the keyboard exactly.
         src[source::KEY] = (self.key as f64 - 60.0) / 60.0;
         src[source::BEND] = c.bend;
-        src[source::PRESSURE] = c.pressure;
+        src[source::PRESSURE] = c.pressure.max(self.own_pressure);
+        src[source::SLIDE] = self.slide;
         src[source::WHEEL] = c.wheel;
         src[source::RANDOM] = self.random;
 
@@ -391,9 +490,9 @@ impl Voice {
         let mods = p.modulate(&src);
         for l in 0..2 {
             let lp = &p.lfo[l];
-            let amount = (lp.amount + mods[target::LFO1_AMOUNT + 2 * l]).clamp(0.0, 1.0);
+            let amount = (lp.amount + h(LFO + 1 + 2 * l) + mods[target::LFO1_AMOUNT + 2 * l]).clamp(0.0, 1.0);
             let (phase, hold) = if lp.retrigger {
-                let rate = lp.rate_hz * 2f64.powf(4.0 * mods[target::LFO1_RATE + 2 * l]);
+                let rate = lp.rate_hz * 600f64.powf(h(LFO + 2 * l)) * 2f64.powf(4.0 * mods[target::LFO1_RATE + 2 * l]);
                 self.lfo_phase[l] += rate * n as f64 / c.sample_rate;
                 if self.lfo_phase[l] >= 1.0 {
                     self.lfo_phase[l] -= self.lfo_phase[l].floor();
@@ -414,24 +513,26 @@ impl Voice {
         let level = |base: f64, t: usize| (base + mods[t]).clamp(0.0, 1.0);
         let mut pa = p.osc[0];
         let mut pb = p.osc[1];
-        pa.level = level(pa.level, target::A_LEVEL);
-        pa.shape = level(pa.shape, target::A_SHAPE);
-        pa.route = level(pa.route, target::A_ROUTE);
-        pb.level = level(pb.level, target::B_LEVEL);
-        pb.shape = level(pb.shape, target::B_SHAPE);
-        pb.route = level(pb.route, target::B_ROUTE);
-        let sub_level = level(p.sub_level, target::SUB);
-        let noise = level(p.noise, target::NOISE);
-        let noise_route = level(p.noise_route, target::NOISE_ROUTE);
+        pa.shape = level(pa.shape + h(A + 2), target::A_SHAPE);
+        pa.level = level(pa.level + h(A + 3), target::A_LEVEL);
+        pa.route = level(pa.route + h(A + 4), target::A_ROUTE);
+        pb.shape = level(pb.shape + h(B + 2), target::B_SHAPE);
+        pb.level = level(pb.level + h(B + 3), target::B_LEVEL);
+        pb.route = level(pb.route + h(B + 4), target::B_ROUTE);
+        let sub_level = level(p.sub_level + h(SUB), target::SUB);
+        let noise = level(p.noise + h(SUB + 1), target::NOISE);
+        let noise_route = level(p.noise_route + h(SUB + 3), target::NOISE_ROUTE);
         // The noise's colour: a low-pass from 100 Hz (dark) to 20 kHz.
-        let noise_hz = 100.0 * 200f64.powf(level(p.noise_color, target::NOISE_COLOR));
+        let noise_hz = 100.0 * 200f64.powf(level(p.noise_color + h(SUB + 2), target::NOISE_COLOR));
         let noise_pole = 1.0 - (-2.0 * std::f64::consts::PI * noise_hz / c.sample_rate).exp();
-        let to_f2 = level(p.to_f2, target::F1_TO_F2);
+        let to_f2 = level(p.to_f2 + h(F1 + 3), target::F1_TO_F2);
         // Pitch: four octaves at full, but squared, so that the small
         // amounts a vibrato needs are easy to set.
         let pitch = |m: f64| 4.0 * m * m.abs();
         let both = pitch(mods[target::PITCH]);
-        let pitch_now = [both + pitch(mods[target::A_PITCH]), both + pitch(mods[target::B_PITCH])];
+        // The note's own tuning, and the host's modulation of semitones and cents.
+        let own = |o: usize| self.tuning / 12.0 + h(o) / 12.0 + h(o + 1) / 1200.0;
+        let pitch_now = [both + pitch(mods[target::A_PITCH]) + own(A), both + pitch(mods[target::B_PITCH]) + own(B)];
         let pitch_was = self.pitch_mod;
         self.pitch_mod = pitch_now;
 
@@ -450,7 +551,8 @@ impl Voice {
         let mut first_cutoff = 0.0;
         for (i, (bank, fp)) in self.filter.iter_mut().zip(&p.filter).enumerate() {
             let t = if i == 0 { target::F1_CUTOFF } else { target::F2_CUTOFF };
-            let mut octaves = fp.cutoff + 5.0 * mods[t];
+            let own = if i == 0 { F1 } else { F2 };
+            let mut octaves = fp.cutoff + CUTOFF_OCTAVES * h(own) + 5.0 * mods[t];
             if i == 0 {
                 first_cutoff = octaves;
             } else if p.follow {
@@ -465,8 +567,8 @@ impl Voice {
                 f.reset();
                 bank.last = fp.kind;
             }
-            let resonance = (fp.resonance + mods[t + 1]).clamp(0.0, 1.0);
-            let drive_db = (fp.drive_db + 24.0 * mods[t + 2]).clamp(-24.0, 36.0);
+            let resonance = (fp.resonance + h(own + 1) + mods[t + 1]).clamp(0.0, 1.0);
+            let drive_db = (fp.drive_db + h(own + 2) + 24.0 * mods[t + 2]).clamp(-24.0, 36.0);
             // Half of what the drive adds is taken back after the filter,
             // so that driving it colours more than it deafens.
             make_up[i] = 10f64.powf(-0.5 * drive_db / 20.0);
@@ -484,10 +586,10 @@ impl Voice {
         let feed_2 = a2 + s2 + b2 + n2 > 0.0 || (feed_1 && to_f2 > 0.0);
 
         // The amplifiers, one after each filter, and the voice's own level and place.
-        let gain = (1.0 + mods[target::VOICE_LEVEL]).clamp(0.0, 2.0);
+        let gain = (1.0 + mods[target::VOICE_LEVEL]).clamp(0.0, 2.0) * self.volume * self.expression;
         let amp = |i: usize, pan: f64| {
-            let level = (p.amp[i].0 + mods[target::AMP1_LEVEL + 2 * i]).clamp(0.0, 1.0) * gain;
-            let pan = (pan + p.amp[i].1 + mods[target::AMP1_PAN + 2 * i]).clamp(-1.0, 1.0);
+            let level = (p.amp[i].0 + h(AMP + 2 * i) + mods[target::AMP1_LEVEL + 2 * i]).clamp(0.0, 1.0) * gain;
+            let pan = (pan + self.own_pan + p.amp[i].1 + h(AMP + 1 + 2 * i) + mods[target::AMP1_PAN + 2 * i]).clamp(-1.0, 1.0);
             (level * 0.5 * (1.0 - pan), level * 0.5 * (1.0 + pan))
         };
         let (l1, r1) = amp(0, self.pan);

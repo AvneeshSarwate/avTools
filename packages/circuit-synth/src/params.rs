@@ -316,7 +316,7 @@ params! {
 // ------------------------------------------------------ modulation matrix
 
 /// What can modulate, in the order the matrix's columns run.
-pub const SOURCES: &[&str] = &["Amp Env", "Env 2", "Env 3", "LFO 1", "LFO 2", "Velocity", "Key", "Bend", "Pressure", "Mod Wheel", "Random"];
+pub const SOURCES: &[&str] = &["Amp Env", "Env 2", "Env 3", "LFO 1", "LFO 2", "Velocity", "Key", "Bend", "Pressure", "Mod Wheel", "Random", "Slide"];
 pub mod source {
     pub const AMP_ENV: usize = 0;
     pub const ENV2: usize = 1;
@@ -329,7 +329,10 @@ pub mod source {
     pub const PRESSURE: usize = 8;
     pub const WHEEL: usize = 9;
     pub const RANDOM: usize = 10;
-    pub const COUNT: usize = 11;
+    /// A note's own timbre control (MPE slide, CLAP's brightness
+    /// expression): -1 to 1, nothing at rest.
+    pub const SLIDE: usize = 11;
+    pub const COUNT: usize = 12;
 }
 
 /// What can be modulated, in the order the matrix's rows run, and what a
@@ -396,6 +399,36 @@ pub mod target {
     pub const LFO2_RATE: usize = 27;
     pub const LFO2_AMOUNT: usize = 28;
     pub const COUNT: usize = 29;
+}
+
+/// The parameters a host can modulate one note at a time: those that each
+/// voice works out for itself. (Any parameter that is not stepped can be
+/// modulated for all notes together.)
+pub const PER_NOTE: [u32; 29] = [
+    A_SEMI, A_FINE, A_SHAPE, A_LEVEL, A_ROUTE,
+    B_SEMI, B_FINE, B_SHAPE, B_LEVEL, B_ROUTE,
+    SUB_LEVEL, NOISE_LEVEL, NOISE_COLOR, NOISE_ROUTE,
+    F1_CUTOFF, F1_RESONANCE, F1_DRIVE, F1_TO_F2,
+    F2_CUTOFF, F2_RESONANCE, F2_DRIVE,
+    AMP1_LEVEL, AMP1_PAN, AMP2_LEVEL, AMP2_PAN,
+    LFO1_RATE, LFO1_AMOUNT, LFO2_RATE, LFO2_AMOUNT,
+];
+
+/// A parameter's place in `PER_NOTE`, if it is there.
+pub const fn per_note_slot(id: u32) -> Option<usize> {
+    let mut i = 0;
+    while i < PER_NOTE.len() {
+        if PER_NOTE[i] == id {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Whether a host may modulate this parameter at all.
+pub fn modulatable(id: u32) -> bool {
+    PARAMS.get(id as usize).is_some_and(|p| !p.stepped()) || per_note_slot(id).is_some()
 }
 
 /// The matrix target that a parameter is the resting value of, if any:

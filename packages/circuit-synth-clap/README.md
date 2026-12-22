@@ -32,7 +32,7 @@ passes through, blue for what modulates it.
   whichever control you touched last. That last row goes again when you
   touch another control, unless you set a cell in it. Two pages of
   sources: Matrix (envelopes and LFOs) and MIDI (velocity, note, pitch
-  bend, pressure, mod wheel, random). Drag a cell up or down to set it,
+  bend, pressure, slide, mod wheel, random). Drag a cell up or down to set it,
   shift for fine steps, double-click to clear; scroll when there are more
   rows than fit. A source's name above the grid brings up its settings.
 - A control the matrix is moving has a blue dot.
@@ -57,7 +57,7 @@ cargo run --release --example preview
 shows the editor in a window of its own, without a host or sound, for
 working on its looks. `cargo build --release --no-default-features
 --features gpl` builds the plugin without the editor; the host then shows
-its own list of the 384 parameters (319 of them matrix cells, grouped
+its own list of the 413 parameters (348 of them matrix cells, grouped
 by source).
 
 If the knobs and envelope curves do not appear (seen here only with a
@@ -96,8 +96,24 @@ The Windows branch has not been tried at all.
 ## What the host gets
 
 - **Notes** as CLAP note events or MIDI; pitch bend, mod wheel, channel
-  pressure (or CLAP's pressure note expression, taken as one value for all
-  notes), sustain pedal.
+  pressure, sustain pedal.
+- **Note expressions**, each for the note it names: tuning, volume, pan
+  and expression act directly; pressure and brightness feed the matrix's
+  Pressure and Slide sources for that note. This is how a host passes MPE
+  on.
+- **Modulation**, which unlike automation leaves a parameter's value where
+  it is. Every parameter that is not stepped can be modulated for all
+  notes together. Twenty-nine can also be modulated one note at a time
+  (by note id, key or channel), which is what Bitwig's per-voice
+  modulators send: both oscillators' semitones, fine tuning, shape, level
+  and F1/F2; sub and noise levels, noise color and F1/F2; both filters'
+  cutoff, resonance and drive, and To F2; both amps' level and pan; both
+  LFOs' rate and amount. The plugin tells the host when each note is over
+  (after its release has died away) and declares its 16 voices, so that
+  per-voice modulation keeps running through a release.
+  Not modulatable: choices and switches, octaves, voice count, sub
+  octave. The matrix's cells, envelope times, glide and the rest take
+  modulation for all notes only. Modulation is taken up every 16 samples.
 - **Parameters**: all automatable. The wave and filter-mode parameters show
   the names that belong to the model or filter currently chosen.
 - **Presets** through CLAP's preset discovery, so they appear in the host's
@@ -124,7 +140,10 @@ The Windows branch has not been tried at all.
   found one real fault on the way, an oscillator asked for an impossible
   pitch, since fixed in circuit-vco.
 - `examples/smoke.rs`, a minimal host: loads the built plugin, plays a
-  chord through each factory preset, saves and reloads the state. With
+  chord through each factory preset, saves and reloads the state. It also
+  plays two named notes, pans them apart and silences one with per-note
+  modulation events, checks that the parameter values did not move, and
+  checks that the plugin reports both notes as over. With
   `SMOKE_GUI` set to an X11 window's id it also opens the editor inside
   that window while audio runs.
 - The editor, on a virtual X11 display: looked at in screenshots, both
@@ -140,7 +159,9 @@ Not checked: any real host, including Bitwig; macOS; Windows. In
 particular the editor has only ever run on X11: on macOS it uses a
 different window backend and draws through Metal, neither of which could
 be run here. Typing a preset name relies on the host passing key presses
-to the plugin's window.
+to the plugin's window. Per-note modulation was checked only against this
+repository's own test host and the validator's fuzzing, not with Bitwig's
+modulators or an MPE controller.
 
 ## If the audio breaks up
 

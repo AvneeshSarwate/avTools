@@ -61,7 +61,9 @@ const FAINT: Color = rgb(0x6A6A6A);
 const ACCENT: Color = rgb(0xFFA53A);
 /// What modulates it.
 const MOD: Color = rgb(0x45BEF2);
-const SOURCE_SHORT: [&str; source::COUNT] = ["Amp", "Env 2", "Env 3", "LFO 1", "LFO 2", "Vel", "Note", "PB", "Press", "Wheel", "Rand"];
+const SOURCE_SHORT: [&str; source::COUNT] = ["Amp", "Env 2", "Env 3", "LFO 1", "LFO 2", "Vel", "Note", "PB", "Press", "Wheel", "Rand", "Slide"];
+/// The sources on the matrix's second page, in the order shown.
+const MIDI_COLUMNS: [usize; 7] = [source::VELOCITY, source::KEY, source::BEND, source::PRESSURE, source::SLIDE, source::WHEEL, source::RANDOM];
 const BOLD: Font = Font { weight: iced_baseview::font::Weight::Bold, ..Font::with_name("Fira Sans") };
 
 #[derive(Debug, Clone)]
@@ -541,7 +543,7 @@ impl Editor {
         .spacing(3)
         .height(18)
         .align_y(alignment::Vertical::Center);
-        let columns: &'static [usize] = if self.columns_tab == 0 { &[0, 1, 2, 3, 4] } else { &[5, 6, 7, 8, 9, 10] };
+        let columns: &'static [usize] = if self.columns_tab == 0 { &[0, 1, 2, 3, 4] } else { &MIDI_COLUMNS };
         let all = self.rows();
         let scroll = self.scroll.min(all.len().saturating_sub(VISIBLE_ROWS));
         let rows = all[scroll..(scroll + VISIBLE_ROWS).min(all.len())]

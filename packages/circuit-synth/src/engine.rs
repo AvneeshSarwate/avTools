@@ -3,13 +3,53 @@
 use crate::envelope::Rates;
 use crate::params::{self, PARAMS};
 use crate::params::{source, target};
+use crate::params::PER_NOTE;
+pub use crate::voice::Expression;
 use crate::voice::{Controls, FilterPatch, LfoPatch, OscPatch, Patch, Voice, CHUNK};
+
+/// Which notes something is meant for: the host's name for a note, its
+/// channel and its key, each of which may be left open with -1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Note {
+    pub id: i32,
+    pub channel: i16,
+    pub key: i16,
+}
+
+impl Note {
+    /// Every note.
+    pub const ANY: Note = Note { id: -1, channel: -1, key: -1 };
+
+    /// The notes on a key, whatever their channel.
+    pub fn on_key(key: u8) -> Note {
+        Note { key: key as i16, ..Note::ANY }
+    }
+
+    /// The note the host gave this name.
+    pub fn with_id(id: i32) -> Note {
+        Note { id, ..Note::ANY }
+    }
+
+    fn fits(&self, voice: &Voice) -> bool {
+        (self.id < 0 || self.id == voice.note_id) && (self.channel < 0 || self.channel == voice.channel) && (self.key < 0 || self.key == voice.key as i16)
+    }
+}
+
+/// How many ended notes are remembered between calls to `take_ended`.
+const ENDED: usize = 64;
 use circuit_vco::noise::Rng;
 
 pub struct Engine {
     sample_rate: f64,
     values: [f64; params::COUNT],
+    /// What a host's modulation adds to each parameter, for all notes; and
+    /// the two together, held to each parameter's range.
+    mono: [f64; params::COUNT],
+    effective: [f64; params::COUNT],
     patch: Patch,
+    /// Notes that have ended since they were last asked for.
+    ended: [Note; ENDED],
+    ended_count: usize,
     /// Set when a parameter has changed since `patch` was worked out.
     stale: bool,
     voices: Vec<Voice>,
@@ -44,7 +84,11 @@ impl Engine {
         let mut engine = Engine {
             sample_rate,
             values,
-            patch: decode(&values, sample_rate),
+            mono: [0.0; params::COUNT],
+            effective: values,
+            patch: decode(&values, &[0.0; params::COUNT], sample_rate),
+            ended: [Note::ANY; ENDED],
+            ended_count: 0,
             stale: false,
             voices: (0..max_voices).map(|i| Voice::new(sample_rate, 0x5EED + 977 * i as u64)).collect(),
             clock: 0,
@@ -84,6 +128,56 @@ impl Engine {
         self.values.get(id as usize).copied().unwrap_or(0.0)
     }
 
+    /// A host's modulation of a parameter: `amount`, in the parameter's own
+    /// units, is added to its value without changing it. For `Note::ANY`
+    /// it applies to all notes, and any parameter that is not stepped
+    /// takes it. For particular notes only the `params::PER_NOTE`
+    /// parameters do, and there it stands in place of the modulation for
+    /// all notes, as CLAP has it. A note's modulations end with the note.
+    pub fn modulate(&mut self, id: u32, amount: f64, note: Note) {
+        if !params::modulatable(id) || !amount.is_finite() {
+            return;
+        }
+        if note == Note::ANY {
+            if self.mono[id as usize] != amount {
+                self.mono[id as usize] = amount;
+                self.stale = true;
+            }
+        } else if let Some(slot) = params::per_note_slot(id) {
+            for v in self.voices.iter_mut().filter(|v| v.active() && note.fits(v)) {
+                v.modulate(slot, amount);
+            }
+        }
+    }
+
+    /// A note expression, for the notes it fits.
+    pub fn express(&mut self, what: Expression, value: f64, note: Note) {
+        if !value.is_finite() {
+            return;
+        }
+        for v in self.voices.iter_mut().filter(|v| v.active() && note.fits(v)) {
+            v.express(what, value);
+        }
+    }
+
+    /// Hands over the notes that have ended since the last call (run out,
+    /// been choked, or had their voice taken for another note), for a
+    /// host that wants to be told.
+    pub fn take_ended(&mut self, mut each: impl FnMut(Note)) {
+        for note in &self.ended[..self.ended_count] {
+            each(*note);
+        }
+        self.ended_count = 0;
+    }
+
+    fn ended(&mut self, voice: usize) {
+        if self.ended_count < ENDED {
+            let v = &self.voices[voice];
+            self.ended[self.ended_count] = Note { id: v.note_id, channel: v.channel, key: v.key as i16 };
+            self.ended_count += 1;
+        }
+    }
+
     /// How many voices may sound at once: the Voices parameter, or as many
     /// as were built if that is fewer.
     fn polyphony(&self) -> usize {
@@ -91,7 +185,7 @@ impl Engine {
     }
 
     fn set_pans(&mut self) {
-        let spread = self.values[params::SPREAD as usize];
+        let spread = self.effective[params::SPREAD as usize];
         let n = self.polyphony();
         for (i, v) in self.voices.iter_mut().enumerate() {
             // Alternating sides, further out for later voices.
@@ -103,6 +197,12 @@ impl Engine {
 
     /// `key`: MIDI note number. `velocity`: 0 to 1.
     pub fn note_on(&mut self, key: u8, velocity: f64) {
+        self.note_on_as(key, velocity, -1, 0);
+    }
+
+    /// A note with the host's name for it (or -1) and its channel, so that
+    /// modulations and expressions can be meant for it alone.
+    pub fn note_on_as(&mut self, key: u8, velocity: f64, note_id: i32, channel: i16) {
         let n = self.polyphony();
         self.clock += 1;
         // The voice already on this key, else a resting one, else the
@@ -118,13 +218,22 @@ impl Engine {
             .unwrap_or_else(|| (0..n).min_by_key(|&i| voices[i].age).unwrap());
         let glide_on = self.values[params::GLIDE as usize] > 0.0;
         let from = if glide_on { self.last_pitch } else { None };
-        self.voices[pick].start(key, velocity.clamp(0.0, 1.0), self.clock, from);
+        if self.voices[pick].active() {
+            // Its voice is taken: the note that had it is over.
+            self.ended(pick);
+        }
+        self.voices[pick].start(key, velocity.clamp(0.0, 1.0), self.clock, from, note_id, channel);
         self.last_pitch = Some((key as f64 - 60.0) / 12.0);
     }
 
     pub fn note_off(&mut self, key: u8) {
+        self.note_off_for(Note::on_key(key));
+    }
+
+    /// Lets go the notes this fits.
+    pub fn note_off_for(&mut self, note: Note) {
         for v in &mut self.voices {
-            if v.gate && v.key == key && !v.sustained {
+            if v.gate && note.fits(v) && !v.sustained {
                 if self.pedal {
                     v.sustained = true;
                 } else {
@@ -156,6 +265,16 @@ impl Engine {
                 if v.sustained {
                     v.release();
                 }
+            }
+        }
+    }
+
+    /// Stops the notes this fits at once, without their release.
+    pub fn choke(&mut self, note: Note) {
+        for i in 0..self.voices.len() {
+            if self.voices[i].active() && note.fits(&self.voices[i]) {
+                self.ended(i);
+                self.voices[i].kill();
             }
         }
     }
@@ -194,7 +313,13 @@ impl Engine {
     pub fn process(&mut self, left: &mut [f32], right: &mut [f32]) {
         if self.stale {
             self.stale = false;
-            self.patch = decode(&self.values, self.sample_rate);
+            for p in PARAMS.iter() {
+                let i = p.id as usize;
+                // A stepped parameter keeps to its steps unless it is one
+                // that voices may bend (semitones).
+                self.effective[i] = if self.mono[i] == 0.0 { self.values[i] } else { (self.values[i] + self.mono[i]).clamp(p.min, p.max) };
+            }
+            self.patch = decode(&self.effective, &self.mono, self.sample_rate);
             self.set_pans();
             // Voices beyond a lowered voice count are let go.
             let n = self.polyphony();
@@ -204,7 +329,7 @@ impl Engine {
                 }
             }
         }
-        let v = &self.values;
+        let v = &self.effective;
         let volume = v[params::VOLUME as usize].powi(2);
         let glide_seconds = if v[params::GLIDE as usize] > 0.0 { params::seconds(v[params::GLIDE as usize]) } else { 0.0 };
         let glide = if glide_seconds > 0.0 { 1.0 - (-4.6 / (glide_seconds * self.sample_rate)).exp() } else { 1.0 };
@@ -235,9 +360,12 @@ impl Engine {
             self.last_bend = bend;
 
             let (mut l, mut r) = ([0.0f64; CHUNK], [0.0f64; CHUNK]);
-            for voice in &mut self.voices {
-                if voice.active() {
-                    voice.render(&self.patch, &controls, &mut l[..n], &mut r[..n]);
+            for i in 0..self.voices.len() {
+                if self.voices[i].active() {
+                    self.voices[i].render(&self.patch, &controls, &mut l[..n], &mut r[..n]);
+                    if !self.voices[i].active() {
+                        self.ended(i);
+                    }
                 }
             }
             // Held to 12 dB over full scale, whatever the patch does; and
@@ -254,7 +382,7 @@ impl Engine {
 }
 
 /// Works the patch out from the parameter values.
-fn decode(v: &[f64; params::COUNT], sample_rate: f64) -> Patch {
+fn decode(v: &[f64; params::COUNT], mono: &[f64; params::COUNT], sample_rate: f64) -> Patch {
     let get = |id: u32| v[id as usize];
     let osc = |base: u32| {
         let model = get(base) as usize;
@@ -311,6 +439,7 @@ fn decode(v: &[f64; params::COUNT], sample_rate: f64) -> Patch {
         env2: env(params::ENV2_ATTACK),
         env3: env(params::ENV3_ATTACK),
         lfo: [lfo(params::LFO1_SHAPE), lfo(params::LFO2_SHAPE)],
+        mono: std::array::from_fn(|slot| mono[PER_NOTE[slot] as usize]),
         cells,
         cell_count,
     }

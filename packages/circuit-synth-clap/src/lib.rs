@@ -22,7 +22,7 @@ pub mod ui;
 
 use circuit_synth::params::{self, Unit, PARAMS};
 use circuit_synth::presets::Preset;
-use circuit_synth::Engine;
+use circuit_synth::{Engine, Expression, Note};
 use clap_sys::entry::clap_plugin_entry;
 use clap_sys::events::*;
 use clap_sys::ext::audio_ports::*;
@@ -166,36 +166,48 @@ impl Plugin {
                     }
                 }
             }
+            CLAP_EVENT_PARAM_MOD => {
+                // Modulation is added to a parameter without changing its
+                // value: for all notes, or for the notes the event names.
+                let ev = &*(header as *const clap_event_param_mod);
+                if let Some(engine) = self.engine.as_mut() {
+                    engine.modulate(ev.param_id, ev.amount, Note { id: ev.note_id, channel: ev.channel, key: ev.key });
+                }
+            }
             CLAP_EVENT_NOTE_ON | CLAP_EVENT_NOTE_OFF | CLAP_EVENT_NOTE_CHOKE => {
                 let ev = &*(header as *const clap_event_note);
                 let Some(engine) = self.engine.as_mut() else { return };
-                if ev.key < 0 || ev.key > 127 {
-                    if h.type_ != CLAP_EVENT_NOTE_ON {
-                        engine.all_notes_off();
-                    }
-                    return;
-                }
-                if h.type_ == CLAP_EVENT_NOTE_ON {
-                    engine.note_on(ev.key as u8, ev.velocity);
-                } else {
-                    engine.note_off(ev.key as u8);
+                let note = Note { id: ev.note_id, channel: ev.channel, key: ev.key };
+                match h.type_ {
+                    CLAP_EVENT_NOTE_ON if (0..=127).contains(&ev.key) => engine.note_on_as(ev.key as u8, ev.velocity, ev.note_id, ev.channel.max(0)),
+                    CLAP_EVENT_NOTE_ON => {}
+                    CLAP_EVENT_NOTE_OFF => engine.note_off_for(note),
+                    _ => engine.choke(note),
                 }
             }
             CLAP_EVENT_NOTE_EXPRESSION => {
                 let ev = &*(header as *const clap_event_note_expression);
-                if ev.expression_id == CLAP_NOTE_EXPRESSION_PRESSURE {
-                    if let Some(engine) = self.engine.as_mut() {
-                        engine.pressure(ev.value);
-                    }
+                let what = match ev.expression_id {
+                    CLAP_NOTE_EXPRESSION_TUNING => Expression::Tuning,
+                    CLAP_NOTE_EXPRESSION_VOLUME => Expression::Volume,
+                    CLAP_NOTE_EXPRESSION_EXPRESSION => Expression::Expression,
+                    CLAP_NOTE_EXPRESSION_PAN => Expression::Pan,
+                    CLAP_NOTE_EXPRESSION_PRESSURE => Expression::Pressure,
+                    CLAP_NOTE_EXPRESSION_BRIGHTNESS => Expression::Brightness,
+                    _ => return,
+                };
+                if let Some(engine) = self.engine.as_mut() {
+                    engine.express(what, ev.value, Note { id: ev.note_id, channel: ev.channel, key: ev.key });
                 }
             }
             CLAP_EVENT_MIDI => {
                 let ev = &*(header as *const clap_event_midi);
                 let Some(engine) = self.engine.as_mut() else { return };
                 let [status, a, b] = ev.data;
+                let channel = (status & 0x0F) as i16;
                 match status & 0xF0 {
-                    0x90 if b > 0 => engine.note_on(a & 0x7F, b as f64 / 127.0),
-                    0x90 | 0x80 => engine.note_off(a & 0x7F),
+                    0x90 if b > 0 => engine.note_on_as(a & 0x7F, b as f64 / 127.0, -1, channel),
+                    0x90 | 0x80 => engine.note_off_for(Note { id: -1, channel, key: (a & 0x7F) as i16 }),
                     0xE0 => engine.pitch_bend((((b as i32) << 7 | a as i32) - 8192) as f64 / 8192.0),
                     0xD0 => engine.pressure(a as f64 / 127.0),
                     0xB0 => match a {
@@ -305,6 +317,25 @@ impl Plugin {
             }
             next += 1;
         }
+        // Tell the host which notes are over, so that it can stop sending
+        // modulation for them.
+        let out_events = p.out_events;
+        let time = (frames as u32).saturating_sub(1);
+        self.engine.as_mut().unwrap().take_ended(|note| {
+            if out_events.is_null() {
+                return;
+            }
+            let Some(push) = (*out_events).try_push else { return };
+            let ev = clap_event_note {
+                header: clap_event_header { size: std::mem::size_of::<clap_event_note>() as u32, time, space_id: CLAP_CORE_EVENT_SPACE_ID, type_: CLAP_EVENT_NOTE_END, flags: 0 },
+                note_id: note.id,
+                port_index: 0,
+                channel: note.channel,
+                key: note.key,
+                velocity: 0.0,
+            };
+            push(out_events, &ev.header);
+        });
         let sounding = self.engine.as_ref().unwrap().active_voices();
         self.shared.set_sounding(sounding as u32);
         if sounding == 0 {
@@ -381,6 +412,8 @@ unsafe extern "C" fn plugin_get_extension(_plugin: *const clap_plugin, id: *cons
         &PARAMS_EXT as *const _ as *const c_void
     } else if id == CLAP_EXT_STATE {
         &STATE as *const _ as *const c_void
+    } else if id == clap_sys::ext::voice_info::CLAP_EXT_VOICE_INFO {
+        &VOICE_INFO as *const _ as *const c_void
     } else if id == CLAP_EXT_LATENCY {
         &LATENCY as *const _ as *const c_void
     } else if id == CLAP_EXT_PRESET_LOAD || id == CLAP_EXT_PRESET_LOAD_COMPAT {
@@ -486,6 +519,14 @@ unsafe extern "C" fn params_get_info(_plugin: *const clap_plugin, index: u32, in
     let info = &mut *info;
     info.id = p.id;
     info.flags = CLAP_PARAM_IS_AUTOMATABLE;
+    // Anything that is not stepped can be modulated for all notes; what
+    // each voice works out for itself, for one note at a time as well.
+    if params::modulatable(p.id) {
+        info.flags |= CLAP_PARAM_IS_MODULATABLE;
+    }
+    if params::per_note_slot(p.id).is_some() {
+        info.flags |= CLAP_PARAM_IS_MODULATABLE_PER_NOTE_ID | CLAP_PARAM_IS_MODULATABLE_PER_KEY | CLAP_PARAM_IS_MODULATABLE_PER_CHANNEL;
+    }
     if p.stepped() {
         info.flags |= CLAP_PARAM_IS_STEPPED;
     }
@@ -654,6 +695,20 @@ unsafe extern "C" fn latency_get(plugin: *const clap_plugin) -> u32 {
 }
 
 static LATENCY: clap_plugin_latency = clap_plugin_latency { get: Some(latency_get) };
+
+/// How many notes can sound at once, for a host that modulates each
+/// voice: it keeps a note's modulation going until told the note is over.
+/// A note played again on its key takes over the voice already there, so
+/// overlapping notes on one key are not claimed.
+unsafe extern "C" fn voice_info_get(_plugin: *const clap_plugin, info: *mut clap_sys::ext::voice_info::clap_voice_info) -> bool {
+    if info.is_null() {
+        return false;
+    }
+    *info = clap_sys::ext::voice_info::clap_voice_info { voice_count: MAX_VOICES as u32, voice_capacity: MAX_VOICES as u32, flags: 0 };
+    true
+}
+
+static VOICE_INFO: clap_sys::ext::voice_info::clap_plugin_voice_info = clap_sys::ext::voice_info::clap_plugin_voice_info { get: Some(voice_info_get) };
 
 // --------------------------------------------------------------- factory
 
