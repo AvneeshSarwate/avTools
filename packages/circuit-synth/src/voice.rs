@@ -28,6 +28,8 @@ pub(crate) struct OscPatch {
     pub wave: usize,
     /// Octaves above the played note.
     pub transpose: f64,
+    /// How far its pitch wanders, 0 to 1.
+    pub drift: f64,
     pub level: f64,
     pub shape: f64,
     /// Share of its output sent to Filter 2; the rest goes to Filter 1.
@@ -170,6 +172,42 @@ const LEVELS: [[(f64, f64); 4]; 5] = [
     [(0.0, 1.0 / 5.6), (0.0, 1.0 / 5.4), (0.0, 1.0 / 3.7), (0.0, 1.0 / 3.0)],
 ];
 
+/// The slow wander of an oscillator's pitch: random movement at a few rates,
+/// from most of a minute down to a second, smoothed so that it only ever
+/// bends the pitch and adds no roughness to the tone.
+struct Drift {
+    rng: Rng,
+    parts: [f64; Drift::HZ.len()],
+    smooth: f64,
+}
+
+impl Drift {
+    const HZ: [f64; 3] = [0.02, 0.15, 1.0];
+    /// Cents RMS at full. The control is squared, for fine steps low down.
+    const CENTS: f64 = 12.0;
+
+    fn new(seed: u64) -> Self {
+        let mut rng = Rng::new(seed);
+        // As if it had long been running.
+        let parts = [rng.normal(), rng.normal(), rng.normal()];
+        Drift { rng, parts, smooth: parts.iter().sum() }
+    }
+
+    /// Moves on by `n` samples; gives the pitch offset in octaves.
+    fn step(&mut self, n: usize, sample_rate: f64, amount: f64) -> f64 {
+        let turn = 2.0 * std::f64::consts::PI * n as f64 / sample_rate;
+        for (part, hz) in self.parts.iter_mut().zip(Self::HZ) {
+            // exp(-x) to second order: x is never above 0.02.
+            let x = turn * hz;
+            let keep = 1.0 - x + 0.5 * x * x;
+            *part = keep * *part + (1.0 - keep * keep).sqrt() * self.rng.normal();
+        }
+        self.smooth += (self.parts.iter().sum::<f64>() - self.smooth) * (turn * 4.0).min(1.0);
+        let amount = amount.clamp(0.0, 1.0);
+        amount * amount * Self::CENTS / 1200.0 / (Self::HZ.len() as f64).sqrt() * self.smooth
+    }
+}
+
 /// Every oscillator model, built once; one is ticked at a time.
 struct OscBank {
     minimoog: minimoog::Oscillator,
@@ -191,12 +229,13 @@ impl OscBank {
         // Each voice gets a board of its own, its parts a little off their
         // marked values, as no two voices of a real instrument match.
         let unit = minimoog::Unit::drawn(rng, 0.3);
+        // The models' own wander is off: `Drift` does it for all of them alike.
         OscBank {
-            minimoog: minimoog::Oscillator::new(sample_rate, unit, minimoog::Settings::default(), seed),
+            minimoog: minimoog::Oscillator::new(sample_rate, unit, minimoog::Settings { pitch_wander_cents: 0.0, temperature_wander: 0.0, ..Default::default() }, seed),
             juno: JunoSource::new(sample_rate),
-            tb303: tb303::Oscillator::new(sample_rate, tb303::Settings::default(), seed ^ 1),
-            westcoast: westcoast::Oscillator::new(sample_rate, westcoast::Settings::default(), seed ^ 2),
-            msk013: msk013::Oscillator::new(sample_rate, msk013::Settings { fold_gain: Some(0.08), ..Default::default() }, seed ^ 3),
+            tb303: tb303::Oscillator::new(sample_rate, tb303::Settings { pitch_wander_cents: 0.0, ..Default::default() }, seed ^ 1),
+            westcoast: westcoast::Oscillator::new(sample_rate, westcoast::Settings { pitch_wander_cents: 0.0, ..Default::default() }, seed ^ 2),
+            msk013: msk013::Oscillator::new(sample_rate, msk013::Settings { fold_gain: Some(0.08), pitch_wander_cents: 0.0, ..Default::default() }, seed ^ 3),
             dc_x: 0.0,
             dc_y: 0.0,
             dc_r: 1.0 - 2.0 * std::f64::consts::PI * 10.0 / sample_rate,
@@ -464,7 +503,9 @@ pub(crate) struct Voice {
     own_pan: f64,
     own_pressure: f64,
     slide: f64,
-    /// What the matrix added to each oscillator's pitch at the end of the
+    /// Each oscillator's slow wander in pitch.
+    drift: [Drift; 2],
+    /// What the matrix, tuning and drift added to each oscillator's pitch at the end of the
     /// last chunk, octaves: the next chunk glides on from there.
     pitch_mod: [f64; 2],
     pub key: u8,
@@ -508,6 +549,7 @@ impl Voice {
             own_pan: 0.0,
             own_pressure: -1.0,
             slide: 0.0,
+            drift: [Drift::new(seed ^ 0xD21F7A), Drift::new(seed ^ 0xD21F7B)],
             pitch_mod: [0.0; 2],
             key: 0,
             velocity: 0.0,
@@ -672,12 +714,12 @@ impl Voice {
         let level = |base: f64, t: usize| (base + mods[t]).clamp(0.0, 1.0);
         let mut pa = p.osc[0];
         let mut pb = p.osc[1];
-        pa.shape = level(pa.shape + h(A + 2), target::A_SHAPE);
-        pa.level = level(pa.level + h(A + 3), target::A_LEVEL);
-        pa.route = level(pa.route + h(A + 4), target::A_ROUTE);
-        pb.shape = level(pb.shape + h(B + 2), target::B_SHAPE);
-        pb.level = level(pb.level + h(B + 3), target::B_LEVEL);
-        pb.route = level(pb.route + h(B + 4), target::B_ROUTE);
+        pa.shape = level(pa.shape + h(A + 3), target::A_SHAPE);
+        pa.level = level(pa.level + h(A + 4), target::A_LEVEL);
+        pa.route = level(pa.route + h(A + 5), target::A_ROUTE);
+        pb.shape = level(pb.shape + h(B + 3), target::B_SHAPE);
+        pb.level = level(pb.level + h(B + 4), target::B_LEVEL);
+        pb.route = level(pb.route + h(B + 5), target::B_ROUTE);
         let sub_level = level(p.sub_level + h(SUB), target::SUB);
         let noise = level(p.noise + h(SUB + 1), target::NOISE);
         let noise_route = level(p.noise_route + h(SUB + 3), target::NOISE_ROUTE);
@@ -691,7 +733,11 @@ impl Voice {
         let both = pitch(mods[target::PITCH]);
         // The note's own tuning, and the host's modulation of semitones and cents.
         let own = |o: usize| self.tuning / 12.0 + h(o) / 12.0 + h(o + 1) / 1200.0;
-        let pitch_now = [both + pitch(mods[target::A_PITCH]) + own(A), both + pitch(mods[target::B_PITCH]) + own(B)];
+        let wander = [
+            self.drift[0].step(n, c.sample_rate, p.osc[0].drift + h(A + 2)),
+            self.drift[1].step(n, c.sample_rate, p.osc[1].drift + h(B + 2)),
+        ];
+        let pitch_now = [both + pitch(mods[target::A_PITCH]) + own(A) + wander[0], both + pitch(mods[target::B_PITCH]) + own(B) + wander[1]];
         let pitch_was = self.pitch_mod;
         self.pitch_mod = pitch_now;
 

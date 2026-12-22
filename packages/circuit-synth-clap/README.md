@@ -62,7 +62,7 @@ cargo run --release --example preview
 shows the editor in a window of its own, without a host or sound, for
 working on its looks. `cargo build --release --no-default-features
 --features gpl` builds the plugin without the editor; the host then shows
-its own list of the 416 parameters (348 of them matrix cells, grouped
+its own list of the 418 parameters (348 of them matrix cells, grouped
 by source).
 
 If the knobs and envelope curves do not appear (seen here only with a

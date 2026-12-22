@@ -539,7 +539,8 @@ class CircuitSynthEditor extends HTMLElement {
         line(heading(osc.toUpperCase()), this.#choice(`${osc} Model`, () => PARAMS[model].choices, 104), this.#choice(`${osc} Wave`, waves, 92), space(), ...(sync ? [this.#switch(sync, "Sync to A")] : [])),
         line(scope.node,
           el("div.numbers", {}, this.#number(`${osc} Octave`, "Octave"), this.#number(`${osc} Semitone`, "Semi"), this.#number(`${osc} Fine`, "Fine")),
-          this.#knob(`${osc} Shape`, "Shape"), this.#knob(`${osc} Level`, "Level"), space(), this.#balance(`${osc} F1/F2`)));
+          this.#knob(`${osc} Shape`, "Shape"), this.#knob(`${osc} Level`, "Level"), space(),
+          el("div.beside", {}, this.#number(`${osc} Drift`, "Drift"), this.#balance(`${osc} F1/F2`))));
     };
 
     const filter = (n, side) => {
@@ -896,6 +897,8 @@ select:hover { background: var(--hover); }
 .number .label { width: 38px; flex: none; }
 .global .label { width: 44px; }
 .global .knob .label { width: auto; }
+.beside { display: flex; flex-direction: column; gap: 12px; width: 72px; flex: none; }
+.beside .number .label { width: 24px; }
 .octaves { width: 56px; }
 .octaves .label { width: 20px; }
 .box { position: relative; flex: 1; width: 100%; height: 16px; border-radius: 2px; overflow: hidden; background: var(--control); text-align: center; line-height: 16px; cursor: ns-resize; touch-action: none; }

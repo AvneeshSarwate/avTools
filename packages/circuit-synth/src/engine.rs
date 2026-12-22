@@ -402,9 +402,10 @@ fn decode(v: &[f64; params::COUNT], mono: &[f64; params::COUNT], sample_rate: f6
             model,
             wave: (get(base + 1) as usize).min(params::OSC_WAVES[model].len() - 1),
             transpose: get(base + 2) + get(base + 3) / 12.0 + get(base + 4) / 1200.0,
-            level: get(base + 5),
-            shape: get(base + 6),
-            route: get(base + 7),
+            drift: get(base + 5),
+            level: get(base + 6),
+            shape: get(base + 7),
+            route: get(base + 8),
         }
     };
     let filter = |base: u32| FilterPatch {

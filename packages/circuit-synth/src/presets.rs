@@ -159,6 +159,8 @@ pub static FACTORY: &[Factory] = &[
         settings: &[
             (VOLUME, 0.58),
             (A_MODEL, 1.0), (A_LEVEL, 0.7), (B_MODEL, 1.0), (B_FINE, 9.0), (B_LEVEL, 0.6), (SUB_LEVEL, 0.25),
+            // Its oscillators run from a digital clock.
+            (A_DRIFT, 0.0), (B_DRIFT, 0.0),
             (F1_TYPE, JUNO_FILTER), (F1_CUTOFF, 0.6), (F1_RESONANCE, 0.15),
             (cell(ENV2, to::F1_CUTOFF), 0.15), (cell(LFO2, to::F1_CUTOFF), 0.05),
             (ENV2_ATTACK, 0.5), (ENV2_DECAY, 0.7), (ENV2_SUSTAIN, 0.7), (ENV2_RELEASE, 0.7),

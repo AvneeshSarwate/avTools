@@ -1,7 +1,7 @@
 {
   "kind": "plaits-preview",
   "name": "default",
-  "savedAt": 1796751813045,
+  "savedAt": 1797918356499,
   "data": {
     "sequence": [
       "b1 x_1 t_0\nb3 x_2 t_0\nb2 x_2 t_0\nb3 x_3 t_0"
@@ -9,7 +9,7 @@
     "version": 2,
     "tempo": 112,
     "quantize": "1bar",
-    "focused": "inst-hat",
+    "focused": "inst-kick",
     "scenes": [
       {
         "id": "smx9jyhg3a",
@@ -49,19 +49,8 @@
         "id": "inst-kick",
         "name": "Kick",
         "color": "#4fb3ff",
-        "values": {
-          "0": 21,
-          "1": 0.8007812499999998,
-          "2": 0.69162109375,
-          "3": 0.45,
-          "4": -12,
-          "9": 2,
-          "12": 0.6116210937499997,
-          "19": 112,
-          "2340": 1.911917852713317,
-          "2344": 556.0669305672434
-        },
-        "patchName": "Kick",
+        "values": {},
+        "patchName": "Init",
         "mute": false,
         "solo": false,
         "clips": [
@@ -93,7 +82,7 @@
               },
               {
                 "id": "note_1796677905027_7cu5b89wd",
-                "pitch": 48,
+                "pitch": 52,
                 "position": 1.75,
                 "duration": 0.25,
                 "velocity": 100
@@ -193,7 +182,24 @@
           null,
           null
         ],
-        "synth": "plaits"
+        "synth": "circuit",
+        "stash": {
+          "plaits": {
+            "values": {
+              "0": 21,
+              "1": 0.8007812499999998,
+              "2": 0.69162109375,
+              "3": 0.45,
+              "4": -12,
+              "9": 2,
+              "12": 0.6116210937499997,
+              "19": 112,
+              "2340": 1.911917852713317,
+              "2344": 556.0669305672434
+            },
+            "patchName": "Kick"
+          }
+        }
       },
       {
         "id": "inst-hat",

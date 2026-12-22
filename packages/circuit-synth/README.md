@@ -82,7 +82,7 @@ out once every 16 samples for each voice, with pitch carried smoothly in
 between.
 
 Each cell is an ordinary parameter (`params::cell(source, target)`), so a
-host can automate it; 416 parameters in all, 348 of them cells.
+host can automate it; 418 parameters in all, 348 of them cells.
 
 ## Modulation and expression from a host
 
@@ -93,9 +93,9 @@ the way CLAP hosts such as Bitwig do, without changing their values:
   parameter's own units, for all notes. Any parameter that is not stepped
   takes it.
 - `Engine::modulate(id, amount, note)` does so for particular notes: by
-  the host's name for the note, its channel, its key, or any mix. The 29
+  the host's name for the note, its channel, its key, or any mix. The 31
   parameters in `params::PER_NOTE` take it: both oscillators' semitones,
-  fine tuning, shape, level and F1/F2; sub and noise levels, noise color
+  fine tuning, drift, shape, level and F1/F2; sub and noise levels, noise color
   and F1/F2; both filters' cutoff, resonance and drive, and To F2; both
   amps' level and pan; both LFOs' rate and amount. For a note that has
   one, it stands in place of the modulation for all notes (CLAP's rule),

@@ -479,10 +479,11 @@ impl Editor {
         if let Some(id) = sync {
             head = head.push(self.switch(id, "Sync to A"));
         }
-        let picture = Canvas::new(Scope { model, wave, shape: self.v(base + 6) }).width(84).height(60);
+        let picture = Canvas::new(Scope { model, wave, shape: self.v(base + 7) }).width(84).height(60);
         let tuning = column![self.number(base + 2, "Octave", 38.0), self.number(base + 3, "Semi", 38.0), self.number(base + 4, "Fine", 38.0)].spacing(6).width(96);
-        let knobs = row![self.knob(base + 6, "Shape"), self.knob(base + 5, "Level")];
-        let body = row![picture, tuning, knobs, Space::new().width(Length::Fill), self.balance(base + 7)].spacing(8).align_y(alignment::Vertical::Center);
+        let knobs = row![self.knob(base + 7, "Shape"), self.knob(base + 6, "Level")];
+        let side = column![self.number(base + 5, "Drift", 26.0), self.balance(base + 8)].spacing(12).width(72);
+        let body = row![picture, tuning, knobs, Space::new().width(Length::Fill), side].spacing(8).align_y(alignment::Vertical::Center);
         panel(column![head, body].spacing(6).into(), 388.0)
     }
 

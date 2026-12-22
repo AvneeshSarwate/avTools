@@ -265,6 +265,7 @@ params! {
     A_OCTAVE = ("Osc A Octave", "Osc A", -3.0, 3.0, 0.0, Unit::Octaves);
     A_SEMI = ("Osc A Semitone", "Osc A", -12.0, 12.0, 0.0, Unit::Semitones);
     A_FINE = ("Osc A Fine", "Osc A", -100.0, 100.0, 0.0, Unit::Cents);
+    A_DRIFT = ("Osc A Drift", "Osc A", 0.0, 1.0, 0.2, Unit::Percent);
     A_LEVEL = ("Osc A Level", "Osc A", 0.0, 1.0, 0.8, Unit::Percent);
     A_SHAPE = ("Osc A Shape", "Osc A", 0.0, 1.0, 0.0, Unit::Percent);
     A_ROUTE = ("Osc A F1/F2", "Osc A", 0.0, 1.0, 0.0, Unit::Balance);
@@ -274,6 +275,7 @@ params! {
     B_OCTAVE = ("Osc B Octave", "Osc B", -3.0, 3.0, 0.0, Unit::Octaves);
     B_SEMI = ("Osc B Semitone", "Osc B", -12.0, 12.0, 0.0, Unit::Semitones);
     B_FINE = ("Osc B Fine", "Osc B", -100.0, 100.0, 7.0, Unit::Cents);
+    B_DRIFT = ("Osc B Drift", "Osc B", 0.0, 1.0, 0.2, Unit::Percent);
     B_LEVEL = ("Osc B Level", "Osc B", 0.0, 1.0, 0.6, Unit::Percent);
     B_SHAPE = ("Osc B Shape", "Osc B", 0.0, 1.0, 0.0, Unit::Percent);
     B_ROUTE = ("Osc B F1/F2", "Osc B", 0.0, 1.0, 0.0, Unit::Balance);
@@ -426,9 +428,9 @@ pub mod target {
 /// The parameters a host can modulate one note at a time: those that each
 /// voice works out for itself. (Any parameter that is not stepped can be
 /// modulated for all notes together.)
-pub const PER_NOTE: [u32; 29] = [
-    A_SEMI, A_FINE, A_SHAPE, A_LEVEL, A_ROUTE,
-    B_SEMI, B_FINE, B_SHAPE, B_LEVEL, B_ROUTE,
+pub const PER_NOTE: [u32; 31] = [
+    A_SEMI, A_FINE, A_DRIFT, A_SHAPE, A_LEVEL, A_ROUTE,
+    B_SEMI, B_FINE, B_DRIFT, B_SHAPE, B_LEVEL, B_ROUTE,
     SUB_LEVEL, NOISE_LEVEL, NOISE_COLOR, NOISE_ROUTE,
     F1_CUTOFF, F1_RESONANCE, F1_DRIVE, F1_TO_F2,
     F2_CUTOFF, F2_RESONANCE, F2_DRIVE,

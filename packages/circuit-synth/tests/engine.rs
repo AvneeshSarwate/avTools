@@ -19,9 +19,9 @@ fn peak(x: &[f32]) -> f32 {
     x.iter().fold(0.0, |m, v| m.max(v.abs()))
 }
 
-/// Fundamental from zero crossings, after the signal has been smoothed
-/// enough that harmonics add none.
-fn pitch_hz(x: &[f32], near: f64) -> f64 {
+/// Where each cycle starts, in samples: upward zero crossings, after the
+/// signal has been smoothed enough that harmonics add none.
+fn cycles(x: &[f32], near: f64) -> Vec<f64> {
     let a = (-2.0 * std::f64::consts::PI * near / FS).exp();
     let (mut y1, mut y2) = (0.0f64, 0.0f64);
     let mut last = 0.0f64;
@@ -34,6 +34,11 @@ fn pitch_hz(x: &[f32], near: f64) -> f64 {
         }
         last = y2;
     }
+    crossings
+}
+
+fn pitch_hz(x: &[f32], near: f64) -> f64 {
+    let crossings = cycles(x, near);
     (crossings.len() - 1) as f64 * FS / (crossings[crossings.len() - 1] - crossings[0])
 }
 
@@ -520,4 +525,38 @@ fn slide_and_pressure_are_a_note_s_own() {
     e.note_on_as(57, 1.0, 2, 0);
     let (l, r) = render(&mut e, 0.3);
     assert!((rms(&l) / rms(&r) - 1.0).abs() < 0.01);
+}
+
+/// Pitch of a steady note over every 64 cycles, in cents about its average.
+fn wander(e: &mut Engine) -> Vec<f64> {
+    e.note_on(60, 0.8);
+    let starts = cycles(&run(e, 10.0), 261.63);
+    // Past the attack, and the smoothing's own settling.
+    let hz: Vec<f64> = starts[128..].windows(65).step_by(64).map(|w| 64.0 * FS / (w[64] - w[0])).collect();
+    e.note_off(60);
+    run(e, 2.0);
+    let mean = hz.iter().sum::<f64>() / hz.len() as f64;
+    hz.iter().map(|f| 1200.0 * (f / mean).log2()).collect()
+}
+
+#[test]
+fn each_oscillator_drifts_as_far_as_it_is_told() {
+    let widest = |x: &[f64]| x.iter().fold(0.0f64, |m, c| m.max(c.abs()));
+    for model in 0..params::OSC_MODELS.len() {
+        for (drift, other, level, silent) in [(params::A_DRIFT, params::B_DRIFT, params::A_LEVEL, params::B_LEVEL), (params::B_DRIFT, params::A_DRIFT, params::B_LEVEL, params::A_LEVEL)] {
+            let mut e = plain();
+            e.set_param(params::A_MODEL, model as f64);
+            e.set_param(params::B_MODEL, model as f64);
+            e.set_param(level, 0.8);
+            e.set_param(silent, 0.0);
+            // The other's drift is not its.
+            e.set_param(other, 1.0);
+            e.set_param(drift, 0.0);
+            let still = widest(&wander(&mut e));
+            e.set_param(drift, 1.0);
+            let loose = widest(&wander(&mut e));
+            assert!(still < 0.3, "model {model}: {still} cents with no drift");
+            assert!(loose > 5.0 && loose < 60.0, "model {model}: {loose} cents at full drift");
+        }
+    }
 }
