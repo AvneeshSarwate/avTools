@@ -415,7 +415,8 @@ fn decode(v: &[f64; params::COUNT], mono: &[f64; params::COUNT], sample_rate: f6
         drive_db: get(base + 4),
     };
     let env = |base: u32| {
-        Rates::new(sample_rate, params::seconds(get(base)), params::seconds(get(base + 1)), get(base + 2), params::seconds(get(base + 3)))
+        let new = if get(base + 4) >= 0.5 { Rates::linear } else { Rates::new };
+        new(sample_rate, params::seconds(get(base)), params::seconds(get(base + 1)), get(base + 2), params::seconds(get(base + 3)))
     };
     let lfo = |base: u32| LfoPatch {
         shape: get(base) as usize,

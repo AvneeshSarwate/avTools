@@ -38,7 +38,8 @@ Osc B ─────────┘ F1/F2          └→ Filter 2 ←┘ ─�
 
   Unlike Analog, the two amplifiers share one amp envelope: for a contour
   of its own, send Env 2 or Env 3 to an amp's level in the matrix.
-- **Three envelopes** (the amp envelope and two free ones) and **two
+- **Three envelopes** (the amp envelope and two free ones), each with
+  exponential or linear segments, and **two
   LFOs** (six shapes, fade-in, one per voice or one shared by all).
 - Glide, pitch bend, sustain pedal, up to 16 voices spread across the
   stereo field.
@@ -81,7 +82,7 @@ out once every 16 samples for each voice, with pitch carried smoothly in
 between.
 
 Each cell is an ordinary parameter (`params::cell(source, target)`), so a
-host can automate it; 413 parameters in all, 348 of them cells.
+host can automate it; 416 parameters in all, 348 of them cells.
 
 ## Modulation and expression from a host
 

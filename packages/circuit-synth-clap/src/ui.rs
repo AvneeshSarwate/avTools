@@ -593,9 +593,15 @@ impl Editor {
         }
         let body: Element<'_> = if self.source_tab < 3 {
             let base = [params::AENV_ATTACK, params::ENV2_ATTACK, params::ENV3_ATTACK][self.source_tab];
-            let shape = Canvas::new(Curve { a: self.v(base), d: self.v(base + 1), s: self.v(base + 2), r: self.v(base + 3) }).width(Length::Fill).height(Length::Fill);
+            let linear = self.v(base + 4) >= 0.5;
+            let slope = column![
+                container(lamp("Exp", MOD, !linear, Message::Put(base + 4, 0.0))).width(38),
+                container(lamp("Lin", MOD, linear, Message::Put(base + 4, 1.0))).width(38),
+            ]
+            .spacing(4);
+            let shape = Canvas::new(Curve { a: self.v(base), d: self.v(base + 1), s: self.v(base + 2), r: self.v(base + 3), linear }).width(Length::Fill).height(Length::Fill);
             let knobs = row![self.knob(base, "Attack"), self.knob(base + 1, "Decay"), self.knob(base + 2, "Sustain"), self.knob(base + 3, "Release")];
-            row![shape, knobs].spacing(10).align_y(alignment::Vertical::Center).into()
+            row![shape, slope, knobs].spacing(10).align_y(alignment::Vertical::Center).into()
         } else {
             let base = [params::LFO1_SHAPE, params::LFO2_SHAPE][self.source_tab - 3];
             let shape = Canvas::new(Wave { shape: self.v(base) as usize, amount: self.v(base + 2) }).width(Length::Fill).height(Length::Fill);
@@ -1246,6 +1252,8 @@ struct Curve {
     d: f64,
     s: f64,
     r: f64,
+    /// Straight segments, not curved ones.
+    linear: bool,
 }
 
 impl canvas::Program<Message> for Curve {
@@ -1264,22 +1272,24 @@ impl canvas::Program<Message> for Curve {
         let steps = 18;
         let mut points = vec![Point::new(8.0, y(0.0))];
         let mut x = 8.0;
-        // Curved like a capacitor charging and discharging.
+        // Curved like a capacitor charging and discharging, or straight.
+        let fall = |t: f32| if self.linear { 1.0 - t } else { (-4.0 * t).exp() };
+        let rise = |t: f32| if self.linear { t } else { (1.0 - (-3.0 * t).exp()) / (1.0 - (-3.0f32).exp()) };
         for i in 1..=steps {
             let t = i as f32 / steps as f32;
-            points.push(Point::new(x + widths[0] * t, y((1.0 - (-3.0 * t).exp()) / (1.0 - (-3.0f32).exp()))));
+            points.push(Point::new(x + widths[0] * t, y(rise(t))));
         }
         x += widths[0];
         for i in 1..=steps {
             let t = i as f32 / steps as f32;
-            points.push(Point::new(x + widths[1] * t, y(s + (1.0 - s) * (-4.0 * t).exp())));
+            points.push(Point::new(x + widths[1] * t, y(s + (1.0 - s) * fall(t))));
         }
         x += widths[1];
         points.push(Point::new(x + widths[2], y(s)));
         x += widths[2];
         for i in 1..=steps {
             let t = i as f32 / steps as f32;
-            points.push(Point::new(x + widths[3] * t, y(s * (-4.0 * t).exp())));
+            points.push(Point::new(x + widths[3] * t, y(s * fall(t))));
         }
         let end = points[points.len() - 1].x;
         let line = Path::new(|b| {
@@ -1680,6 +1690,21 @@ mod tests {
             b.key(keyboard::Key::Named(key::Named::Enter));
             assert!(b.editor.typing.is_none());
             assert_eq!(b.shown(id), want);
+        }
+    }
+
+    #[test]
+    fn an_envelope_can_be_made_linear() {
+        let mut b = Bench::new();
+        // Env 2 is on show; its Lin button is somewhere left of the knobs.
+        let attack = b.find(params::ENV2_ATTACK);
+        for y in (330..HEIGHT as usize).step_by(8) {
+            b.click(attack.x - 34.0, y as f32);
+        }
+        assert_eq!(b.shown(params::ENV2_SLOPE), "linear");
+        assert_eq!(b.shown(params::AENV_SLOPE), "exponential");
+        if let Ok(folder) = std::env::var("PICTURES") {
+            b.picture(&format!("{folder}/linear.ppm"));
         }
     }
 

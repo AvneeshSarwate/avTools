@@ -249,6 +249,8 @@ macro_rules! params {
     };
 }
 
+/// How an envelope's segments run.
+pub const SLOPES: &[&str] = &["exponential", "linear"];
 pub const LFO_SHAPES: &[&str] = &["sine", "triangle", "saw up", "saw down", "square", "random"];
 
 params! {
@@ -306,16 +308,19 @@ params! {
     AENV_DECAY = ("Amp Env Decay", "Amp Env", 0.0, 1.0, 0.6, Unit::Time);
     AENV_SUSTAIN = ("Amp Env Sustain", "Amp Env", 0.0, 1.0, 0.8, Unit::Percent);
     AENV_RELEASE = ("Amp Env Release", "Amp Env", 0.0, 1.0, 0.55, Unit::Time);
+    AENV_SLOPE = ("Amp Env Slope", "Amp Env", 0.0, 1.0, 0.0, Unit::Choice(SLOPES));
 
     ENV2_ATTACK = ("Env 2 Attack", "Env 2", 0.0, 1.0, 0.05, Unit::Time);
     ENV2_DECAY = ("Env 2 Decay", "Env 2", 0.0, 1.0, 0.6, Unit::Time);
     ENV2_SUSTAIN = ("Env 2 Sustain", "Env 2", 0.0, 1.0, 0.3, Unit::Percent);
     ENV2_RELEASE = ("Env 2 Release", "Env 2", 0.0, 1.0, 0.6, Unit::Time);
+    ENV2_SLOPE = ("Env 2 Slope", "Env 2", 0.0, 1.0, 0.0, Unit::Choice(SLOPES));
 
     ENV3_ATTACK = ("Env 3 Attack", "Env 3", 0.0, 1.0, 0.05, Unit::Time);
     ENV3_DECAY = ("Env 3 Decay", "Env 3", 0.0, 1.0, 0.6, Unit::Time);
     ENV3_SUSTAIN = ("Env 3 Sustain", "Env 3", 0.0, 1.0, 0.0, Unit::Percent);
     ENV3_RELEASE = ("Env 3 Release", "Env 3", 0.0, 1.0, 0.6, Unit::Time);
+    ENV3_SLOPE = ("Env 3 Slope", "Env 3", 0.0, 1.0, 0.0, Unit::Choice(SLOPES));
 
     LFO1_SHAPE = ("LFO 1 Shape", "LFO 1", 0.0, 5.0, 0.0, Unit::Choice(LFO_SHAPES));
     LFO1_RATE = ("LFO 1 Rate", "LFO 1", 0.0, 1.0, 0.75, Unit::Rate);
