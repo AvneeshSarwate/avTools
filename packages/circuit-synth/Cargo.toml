@@ -15,6 +15,7 @@ gpl = ["circuit_vco/gpl"]
 
 [dependencies]
 circuit_vco = { path = "../circuit-vco", default-features = false }
+wide = "1.8.0"
 
 [profile.release]
 opt-level = 3

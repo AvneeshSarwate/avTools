@@ -38,83 +38,86 @@
 //! high-pass, at 150 Hz) and the filter does not oscillate by itself at any
 //! setting, both of which are true of a TB-303.
 
-use super::{Build, Filter};
+use super::{Bank, Build};
+use crate::lane::Lane;
 
 /// Corner of the high-pass in the feedback path, hertz.
 const FEEDBACK_HIGHPASS_HZ: f64 = 150.0;
 
-pub struct DiodeLadder {
+pub struct DiodeLadder<T: Lane = f64> {
     rate: f64,
-    y: [f64; 5],
-    b0: f64,
-    k: f64,
-    g: f64,
-    drive: f64,
+    y: [T; 5],
+    b0: T,
+    k: T,
+    g: T,
+    drive: T,
     /// The feedback high-pass: coefficient and memory.
     hp_a: f64,
-    hp_x: f64,
-    hp_y: f64,
+    hp_x: T,
+    hp_y: T,
 }
 
 /// The original's clipper between stages: a cubic, flat beyond +/-sqrt(2).
-fn shape(x: f64) -> f64 {
-    let x = x.clamp(-std::f64::consts::SQRT_2, std::f64::consts::SQRT_2);
-    x - x * x * x / 6.0
+fn shape<T: Lane>(x: T) -> T {
+    let x = x.min(T::same(std::f64::consts::SQRT_2)).max(T::same(-std::f64::consts::SQRT_2));
+    x - x * x * x * T::same(1.0 / 6.0)
 }
 
-impl Build for DiodeLadder {
+impl<T: Lane> Build for DiodeLadder<T> {
     const OVERSAMPLING: usize = 4;
 
     fn at_rate(rate: f64) -> Self {
         let hp_a = (-2.0 * std::f64::consts::PI * FEEDBACK_HIGHPASS_HZ / rate).exp();
-        let mut f = DiodeLadder { rate, y: [0.0; 5], b0: 0.0, k: 0.0, g: 1.0, drive: 1.0, hp_a, hp_x: 0.0, hp_y: 0.0 };
-        f.set(1000.0, 0.0, 1.0);
+        let mut f = DiodeLadder { rate, y: [T::default(); 5], b0: T::default(), k: T::default(), g: T::default(), drive: T::default(), hp_a, hp_x: T::default(), hp_y: T::default() };
+        for voice in 0..T::N {
+            f.tune(voice, 1000.0, 0.0, 1.0);
+        }
         f
     }
 }
 
-impl Filter for DiodeLadder {
-    fn modes(&self) -> &'static [&'static str] {
+impl<T: Lane> Bank<T> for DiodeLadder<T> {
+    fn responses(&self) -> &'static [&'static str] {
         &["lp"]
     }
 
-    fn set_mode(&mut self, _mode: usize) {}
+    fn choose(&mut self, _mode: usize) {}
 
-    fn set(&mut self, cutoff_hz: f64, resonance: f64, drive: f64) {
+    fn tune(&mut self, voice: usize, cutoff_hz: f64, resonance: f64, drive: f64) {
         let cutoff = cutoff_hz.clamp(30.0, 20000.0f64.min(0.2 * self.rate));
         let raw = resonance.clamp(0.0, 1.1);
         // The original's mapping, "to make it behave more musical".
         let r = (1.0 - (-3.0 * raw).exp()) / (1.0 - (-3.0f64).exp());
         let wc = 2.0 * std::f64::consts::PI * cutoff / self.rate;
         let fx = wc * std::f64::consts::FRAC_1_SQRT_2 / (2.0 * std::f64::consts::PI);
-        self.b0 = (0.00045522346 + 6.1922189 * fx) / (1.0 + 12.358354 * fx + 4.4156345 * (fx * fx));
+        self.b0.put(voice, (0.00045522346 + 6.1922189 * fx) / (1.0 + 12.358354 * fx + 4.4156345 * (fx * fx)));
         let k = fx * (fx * (fx * (fx * (fx * (fx + 7198.6997) - 5837.7917) - 476.47308) + 614.95611) + 213.87126) + 16.998792;
         let mut g = k / 17.0;
         g = (g - 1.0) * r + 1.0;
-        self.g = g * (1.0 + r);
-        self.k = k * r;
-        self.drive = drive.max(0.0);
+        self.g.put(voice, g * (1.0 + r));
+        self.k.put(voice, k * r);
+        self.drive.put(voice, drive.max(0.0));
     }
 
-    fn tick(&mut self, x: f64) -> f64 {
+    fn step(&mut self, x: T) -> T {
         // One-pole high-pass on the feedback.
         let fed = self.k * shape(self.y[4]);
-        let b = 0.5 * (1.0 + self.hp_a);
-        self.hp_y = b * (fed - self.hp_x) + self.hp_a * self.hp_y;
+        let b = T::same(0.5 * (1.0 + self.hp_a));
+        self.hp_y = b * (fed - self.hp_x) + T::same(self.hp_a) * self.hp_y;
         self.hp_x = fed;
 
-        let (y, b0) = (&mut self.y, self.b0);
+        let (y, b0, two) = (&mut self.y, self.b0, T::same(2.0));
         y[0] = self.drive * x - self.hp_y;
-        y[1] += 2.0 * b0 * (y[0] - y[1] + y[2]);
-        y[2] += b0 * (y[1] - 2.0 * y[2] + y[3]);
-        y[3] += b0 * (y[2] - 2.0 * y[3] + y[4]);
-        y[4] += b0 * (y[3] - 2.0 * y[4]);
+        y[1] += two * b0 * (y[0] - y[1] + y[2]);
+        y[2] += b0 * (y[1] - two * y[2] + y[3]);
+        y[3] += b0 * (y[2] - two * y[3] + y[4]);
+        y[4] += b0 * (y[3] - two * y[4]);
         self.g * y[4]
     }
 
-    fn reset(&mut self) {
-        self.y = [0.0; 5];
-        self.hp_x = 0.0;
-        self.hp_y = 0.0;
+    fn clear(&mut self, voice: usize) {
+        for x in self.y.iter_mut().chain([&mut self.hp_x, &mut self.hp_y]) {
+            x.put(voice, 0.0);
+        }
     }
 }

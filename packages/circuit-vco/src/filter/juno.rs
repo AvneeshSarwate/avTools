@@ -27,9 +27,11 @@
 //! the noise it adds to start its oscillation can be switched off
 //! (`thermal_noise`, on by default as in the original); and everything that
 //! follows from the settings alone is worked out when they change, not at
-//! every sample.
+//! every sample. It is also written over a `Lane`, so that it can run
+//! several voices at once.
 
-use super::{Build, Filter};
+use super::{Bank, Build, Filter};
+use crate::lane::Lane;
 
 const RESAMPLER_COEFS: [f64; 12] = [
     0.036681502163648017,
@@ -48,27 +50,25 @@ const RESAMPLER_COEFS: [f64; 12] = [
 
 /// Half-band polyphase all-pass network, used both up and down.
 #[derive(Clone)]
-struct Halfband {
-    coef: [f32; 12],
-    x: [f32; 12],
-    y: [f32; 12],
+struct Halfband<T> {
+    coef: [T; 12],
+    x: [T; 12],
+    y: [T; 12],
 }
 
-impl Halfband {
+impl<T: Lane> Halfband<T> {
     fn new() -> Self {
-        let mut coef = [0.0f32; 12];
-        for i in 0..12 {
-            coef[i] = RESAMPLER_COEFS[i] as f32;
+        Halfband { coef: RESAMPLER_COEFS.map(T::same), x: [T::default(); 12], y: [T::default(); 12] }
+    }
+
+    fn clear(&mut self, voice: usize) {
+        for v in self.x.iter_mut().chain(&mut self.y) {
+            v.put(voice, 0.0);
         }
-        Halfband { coef, x: [0.0; 12], y: [0.0; 12] }
     }
 
-    fn clear(&mut self) {
-        self.x = [0.0; 12];
-        self.y = [0.0; 12];
-    }
-
-    fn pair(&mut self, mut a: f32, mut b: f32) -> (f32, f32) {
+    #[inline(always)]
+    fn pair(&mut self, mut a: T, mut b: T) -> (T, T) {
         let mut i = 0;
         while i < 12 {
             let t0 = (a - self.y[i]) * self.coef[i] + self.x[i];
@@ -84,27 +84,23 @@ impl Halfband {
         (a, b)
     }
 
-    fn up(&mut self, input: f32) -> [f32; 2] {
+    fn up(&mut self, input: T) -> [T; 2] {
         let (even, odd) = self.pair(input, input);
         [even, odd]
     }
 
-    fn down(&mut self, input: [f32; 2]) -> f32 {
+    fn down(&mut self, input: [T; 2]) -> T {
         let (a, b) = self.pair(input[1], input[0]);
-        0.5 * (a + b)
+        T::same(0.5) * (a + b)
     }
 }
 
 /// OTA differential pair: a Padé approximant of tanh.
-fn ota_sat(x: f32) -> f32 {
-    if x > 3.0 {
-        return 1.0;
-    }
-    if x < -3.0 {
-        return -1.0;
-    }
+fn ota_sat<T: Lane>(x: T) -> T {
+    // It reaches 1 at 3 and is held there.
+    let x = x.min(T::same(3.0)).max(T::same(-3.0));
     let x2 = x * x;
-    x * (27.0 + x2) / (27.0 + 9.0 * x2)
+    x * (T::same(27.0) + x2) / (T::same(27.0) + T::same(9.0) * x2)
 }
 
 /// Resonance slider to feedback gain, Juno-6.
@@ -158,19 +154,17 @@ fn ota_scale_for_freq(frq: f32) -> f32 {
 
 /// What `process_sample` needs that follows from the settings alone.
 #[derive(Clone, Copy, Default)]
-struct Coefs {
-    /// The settings it was worked out for.
-    key: Option<(f32, f32, bool)>,
-    k: f32,
-    comp: f32,
-    fb_scale: f32,
-    fb_unscale: f32,
-    g1: f32,
-    big_g_inv: f32,
-    hf_fade: f32,
-    ota: f32,
-    ota_inv: f32,
-    output: f32,
+struct Coefs<T> {
+    k: T,
+    comp: T,
+    fb_scale: T,
+    fb_unscale: T,
+    g1: T,
+    big_g_inv: T,
+    hf_fade: T,
+    ota: T,
+    ota_inv: T,
+    output: T,
 }
 
 /// One OTA-C stage: solves y = s + g tanh(x - y) with one Newton step from
@@ -179,25 +173,25 @@ struct Coefs {
 /// Written out with the Pade approximant of tanh and its derivative put
 /// over one denominator, so that the whole step takes a single division.
 #[inline(always)]
-fn nl_stage(s: &mut f32, x: f32, g: f32, g1: f32, ota_scale: f32, ota_inv: f32) -> f32 {
+fn nl_stage<T: Lane>(s: &mut T, x: T, g: T, g1: T, ota_scale: T, ota_inv: T) -> T {
+    let c = T::same;
     let across = x - *s;
     let step = g1 * across;
-    let mut y = *s + step;
     // x - y, scaled; worked out so as not to wait for y.
-    let sd = across * ((1.0 - g1) * ota_scale);
-    if sd > 3.0 || sd < -3.0 {
-        y -= step - (g * ota_inv).copysign(sd);
-    } else {
-        let x2 = sd * sd;
-        let d = 27.0 + 9.0 * x2;
-        let f = step * d - g * ota_inv * sd * (27.0 + x2);
-        y -= f * d / (d * d + 27.0 * g * (27.0 - 3.0 * x2));
-    }
-    *s = 2.0 * y - *s;
+    let sd = across * ((c(1.0) - g1) * ota_scale);
+    // Beyond 3 the approximant stands still at 1: the result is y less
+    // (step - g / ota_scale).
+    let held = sd.min(c(3.0)).max(c(-3.0));
+    let x2 = held * held;
+    let d = c(27.0) + c(9.0) * x2;
+    let f = step * d - g * ota_inv * held * (c(27.0) + x2);
+    let slope = sd.abs().above(c(3.0), T::default(), c(27.0) * g * (c(27.0) - c(3.0) * x2));
+    let y = *s + step - f * d / (d * d + slope);
+    *s = c(2.0) * y - *s;
     y
 }
 
-pub struct JunoVcf {
+pub struct JunoVcf<T: Lane = f32> {
     /// Per-stage OTA saturation.
     pub ota_saturation: bool,
     /// The Juno-106's resonance law in place of the Juno-6's.
@@ -206,49 +200,61 @@ pub struct JunoVcf {
     /// signal rises; with no input it comes out about 70 dB below nominal
     /// level.
     pub thermal_noise: bool,
-    s: [f32; 4],
+    s: [T; 4],
     oversample: usize,
-    noise_seed: u32,
-    input_env: f32,
+    seeds: T::Seeds,
+    input_env: T,
     env_decay: f32,
-    coefs: Coefs,
+    coefs: Coefs<T>,
+    /// The resonance law `coefs` was worked out with.
+    coefs_j106: bool,
     sample_rate: f32,
-    up1: Halfband,
-    up2: Halfband,
-    down1: Halfband,
-    down2: Halfband,
+    up1: Halfband<T>,
+    up2: Halfband<T>,
+    down1: Halfband<T>,
+    down2: Halfband<T>,
     /// Settings: cutoff as a fraction of half the sample rate, resonance,
     /// drive.
-    frq: f32,
-    res: f32,
-    drive: f64,
+    frq: T,
+    res: T,
+    drive: T,
 }
 
 impl JunoVcf {
-    /// `oversample`: 1, 2 or 4 (the original's default).
+    /// For one voice. `oversample`: 1, 2 or 4 (the original's default).
     pub fn new(sample_rate: f64, oversample: usize) -> Self {
+        Self::with_lanes(sample_rate, oversample)
+    }
+}
+
+impl<T: Lane> JunoVcf<T> {
+    /// For `T::N` voices.
+    pub fn with_lanes(sample_rate: f64, oversample: usize) -> Self {
         let oversample = if oversample <= 1 { 1 } else if oversample == 2 { 2 } else { 4 };
         let fs = sample_rate as f32;
         let mut f = JunoVcf {
             ota_saturation: true,
             j106_resonance: false,
             thermal_noise: true,
-            s: [0.0; 4],
+            s: [T::default(); 4],
             oversample,
-            noise_seed: 123456789,
-            input_env: 0.0,
+            seeds: T::seeds(123456789),
+            input_env: T::default(),
             env_decay: (-1.0 / (0.022 * fs * oversample as f32)).exp(),
             coefs: Coefs::default(),
+            coefs_j106: false,
             sample_rate: fs,
             up1: Halfband::new(),
             up2: Halfband::new(),
             down1: Halfband::new(),
             down2: Halfband::new(),
-            frq: 0.0,
-            res: 0.0,
-            drive: 1.0,
+            frq: T::default(),
+            res: T::default(),
+            drive: T::default(),
         };
-        f.set(1000.0, 0.0, 1.0);
+        for voice in 0..T::N {
+            f.tune(voice, 1000.0, 0.0, 1.0);
+        }
         f
     }
 
@@ -265,7 +271,8 @@ impl JunoVcf {
 
     /// `frq`: cutoff, 1 being half the sample rate; `over`: how many times
     /// that rate the filter runs at.
-    fn work_out(&self, frq: f32, res: f32, over: f32) -> Coefs {
+    fn work_out(&self, frq: f32, res: f32, over: f32) -> Coefs<f32> {
+        let frq = frq.min(0.95);
         // The cutoff correction is worked out as at four times the rate
         // whatever the oversampling.
         let freq_comp = freq_compensation_clamped(self.feedback_gain(frq, res), frq * 0.25);
@@ -281,7 +288,6 @@ impl JunoVcf {
         let frq_factor = ((frq_unclamped - 0.02) * 20.0).clamp(0.0, 1.0);
         let res_factor = ((k - 2.0) * 0.5).clamp(0.0, 1.0);
         Coefs {
-            key: None,
             k,
             comp: input_comp(k, frq),
             fb_scale,
@@ -295,18 +301,38 @@ impl JunoVcf {
         }
     }
 
-    /// The original's `Process`. `frq`: cutoff, 1 being half the sample
-    /// rate. `res`: 0 to 1.
-    fn process(&mut self, input: f32, frq: f32, res: f32) -> f32 {
-        let frq = frq.min(0.95);
-        let key = Some((frq, res, self.j106_resonance));
-        if self.coefs.key != key {
-            self.coefs = Coefs { key, ..self.work_out(frq, res, self.oversample as f32) };
+    /// Works out one voice's `coefs` from its settings.
+    fn update(&mut self, voice: usize) {
+        let c = self.work_out(self.frq.get(voice) as f32, self.res.get(voice) as f32, self.oversample as f32);
+        let to = &mut self.coefs;
+        for (field, value) in [
+            (&mut to.k, c.k),
+            (&mut to.comp, c.comp),
+            (&mut to.fb_scale, c.fb_scale),
+            (&mut to.fb_unscale, c.fb_unscale),
+            (&mut to.g1, c.g1),
+            (&mut to.big_g_inv, c.big_g_inv),
+            (&mut to.hf_fade, c.hf_fade),
+            (&mut to.ota, c.ota),
+            (&mut to.ota_inv, c.ota_inv),
+            (&mut to.output, c.output),
+        ] {
+            field.put(voice, value as f64);
+        }
+    }
+
+    /// The original's `Process`.
+    fn process(&mut self, input: T) -> T {
+        if self.coefs_j106 != self.j106_resonance {
+            self.coefs_j106 = self.j106_resonance;
+            for voice in 0..T::N {
+                self.update(voice);
+            }
         }
         match self.oversample {
             4 => {
                 let up2x = self.up1.up(input);
-                let mut down2x = [0.0f32; 2];
+                let mut down2x = [T::default(); 2];
                 for i in 0..2 {
                     let up4x = self.up2.up(up2x[i]);
                     let down4x = [self.process_sample(up4x[0]), self.process_sample(up4x[1])];
@@ -324,18 +350,19 @@ impl JunoVcf {
     }
 
     /// One sample at the oversampled rate.
-    fn process_sample(&mut self, mut input: f32) -> f32 {
-        let Coefs { k, comp, fb_scale, fb_unscale, g1, big_g_inv, hf_fade, ota, ota_inv, output, .. } = self.coefs;
+    #[inline(always)]
+    fn process_sample(&mut self, mut input: T) -> T {
+        let c = T::same;
+        let one = c(1.0);
+        let Coefs { k, comp, fb_scale, fb_unscale, g1, big_g_inv, hf_fade, ota, ota_inv, output } = self.coefs;
         // Noise, loud while the filter is quiet so that it can start to
         // oscillate, fading once there is signal.
-        self.noise_seed = self.noise_seed.wrapping_mul(196314165).wrapping_add(907633515);
-        let white = self.noise_seed as f32 / 0xFFFF_FFFFu32 as f32 * 2.0 - 1.0;
-        self.input_env = input.abs().max(self.input_env * self.env_decay);
+        let white = T::white(&mut self.seeds);
+        self.input_env = input.abs().max(self.input_env * c(self.env_decay as f64));
         let state_energy = self.s[0].abs() + self.s[1].abs() + self.s[2].abs() + self.s[3].abs();
         let energy = self.input_env.max(state_energy);
-        let noise_level = 1e-2 / (self.oversample as f32 * (1.0 + energy * 1000.0));
         if self.thermal_noise {
-            input += white * noise_level;
+            input += white * c(1e-2 / self.oversample as f64) / (one + energy * c(1000.0));
         }
 
         let big_s = self.s[0] * g1 * g1 * g1 + self.s[1] * g1 * g1 + self.s[2] * g1 + self.s[3];
@@ -347,13 +374,13 @@ impl JunoVcf {
         let lp4;
         if self.ota_saturation {
             // Makes up for the pitch the saturating stages would lose.
-            let state_amp = self.s[3].abs();
-            let mut df_gain = 1.0 / (1.0 + 0.6 * state_amp * state_amp).sqrt();
-            df_gain = df_gain.max(0.65);
-            df_gain = 1.0 - hf_fade * (1.0 - df_gain);
+            let state_amp = self.s[3];
+            let mut df_gain = one / (one + c(0.6) * state_amp * state_amp).sqrt();
+            df_gain = df_gain.max(c(0.65));
+            df_gain = one - hf_fade * (one - df_gain);
             // g1_nl = g1 / df_gain, kept below 0.98, and
             // g_nl = g1_nl / (1 - g1_nl), side by side.
-            let df_gain = df_gain.max(g1 * (1.0 / 0.98));
+            let df_gain = df_gain.max(g1 * c(1.0 / 0.98));
             let g1_nl = g1 / df_gain;
             let g_nl = g1 / (df_gain - g1);
 
@@ -362,61 +389,83 @@ impl JunoVcf {
             let lp3 = nl_stage(&mut self.s[2], lp2, g_nl, g1_nl, ota, ota_inv);
             lp4 = nl_stage(&mut self.s[3], lp3, g_nl, g1_nl, ota, ota_inv);
         } else {
-            let g1l = g1 * (1.0 + k * 0.0003);
+            let g1l = g1 * (one + k * c(0.0003));
             let mut x = u;
             for i in 0..4 {
                 let s = self.s[i];
                 let v = g1l * (x - s);
-                self.s[i] = s + 2.0 * v;
+                self.s[i] = s + c(2.0) * v;
                 x = s + v;
             }
             lp4 = x;
         }
 
         for st in &mut self.s {
-            if st.abs() < 1e-15 {
-                *st = 0.0;
-            }
+            *st = st.abs().above(c(1e-15), *st, T::default());
         }
 
         lp4 * output
     }
 }
 
-impl Build for JunoVcf {
+impl<T: Lane> Build for JunoVcf<T> {
     // It oversamples by itself, four times.
     const OVERSAMPLING: usize = 1;
 
     fn at_rate(rate: f64) -> Self {
-        JunoVcf::new(rate, 4)
+        Self::with_lanes(rate, 4)
     }
 }
 
-impl Filter for JunoVcf {
-    fn modes(&self) -> &'static [&'static str] {
+impl<T: Lane> Bank<T> for JunoVcf<T> {
+    fn responses(&self) -> &'static [&'static str] {
         &["lp24"]
     }
 
-    fn set_mode(&mut self, _mode: usize) {}
+    fn choose(&mut self, _mode: usize) {}
 
     /// `resonance` is the Juno's slider, 0 to 1: its law is exponential,
     /// and the filter oscillates from about 0.9 up.
+    fn tune(&mut self, voice: usize, cutoff_hz: f64, resonance: f64, drive: f64) {
+        self.frq.put(voice, cutoff_hz.max(1.0) / (0.5 * self.sample_rate as f64));
+        self.res.put(voice, resonance.clamp(0.0, 1.0));
+        self.drive.put(voice, drive.max(0.0));
+        self.update(voice);
+    }
+
+    fn step(&mut self, x: T) -> T {
+        T::same(2.0) * self.process(T::same(0.5) * self.drive * x)
+    }
+
+    fn clear(&mut self, voice: usize) {
+        for s in &mut self.s {
+            s.put(voice, 0.0);
+        }
+        for h in [&mut self.up1, &mut self.up2, &mut self.down1, &mut self.down2] {
+            h.clear(voice);
+        }
+    }
+}
+
+/// One voice. The arithmetic is single-precision, as in the original.
+impl Filter for JunoVcf<f32> {
+    fn modes(&self) -> &'static [&'static str] {
+        self.responses()
+    }
+
+    fn set_mode(&mut self, mode: usize) {
+        self.choose(mode);
+    }
+
     fn set(&mut self, cutoff_hz: f64, resonance: f64, drive: f64) {
-        self.frq = (cutoff_hz.max(1.0) / (0.5 * self.sample_rate as f64)) as f32;
-        self.res = resonance.clamp(0.0, 1.0) as f32;
-        self.drive = drive.max(0.0);
+        self.tune(0, cutoff_hz, resonance, drive);
     }
 
     fn tick(&mut self, x: f64) -> f64 {
-        let (frq, res) = (self.frq, self.res);
-        2.0 * self.process((0.5 * self.drive * x) as f32, frq, res) as f64
+        self.step(x as f32) as f64
     }
 
     fn reset(&mut self) {
-        self.s = [0.0; 4];
-        self.up1.clear();
-        self.up2.clear();
-        self.down1.clear();
-        self.down2.clear();
+        self.clear(0);
     }
 }

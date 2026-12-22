@@ -40,6 +40,8 @@ pub use ota::OtaCascade;
 pub use oversample::Oversampled;
 pub use svf::StateVariable;
 
+use crate::lane::Lane;
+
 pub trait Filter {
     /// Names of the responses `set_mode` chooses between.
     fn modes(&self) -> &'static [&'static str];
@@ -57,9 +59,56 @@ pub trait Filter {
     fn reset(&mut self);
 }
 
+/// A filter over a `Lane`: the same circuit for one voice, or for several at
+/// once, each with its own settings and memory. Over an `f64` it is a
+/// `Filter`.
+pub trait Bank<T: Lane>: Send {
+    fn responses(&self) -> &'static [&'static str];
+
+    /// For every voice.
+    fn choose(&mut self, mode: usize);
+
+    /// `Filter::set` for one voice.
+    fn tune(&mut self, voice: usize, cutoff_hz: f64, resonance: f64, drive: f64);
+
+    fn step(&mut self, x: T) -> T;
+
+    /// `step` for each sample in turn, in place.
+    fn run(&mut self, samples: &mut [T]) {
+        for x in samples {
+            *x = self.step(*x);
+        }
+    }
+
+    /// Clears one voice's memory.
+    fn clear(&mut self, voice: usize);
+}
+
+impl<F: Bank<f64>> Filter for F {
+    fn modes(&self) -> &'static [&'static str] {
+        self.responses()
+    }
+
+    fn set_mode(&mut self, mode: usize) {
+        self.choose(mode);
+    }
+
+    fn set(&mut self, cutoff_hz: f64, resonance: f64, drive: f64) {
+        self.tune(0, cutoff_hz, resonance, drive);
+    }
+
+    fn tick(&mut self, x: f64) -> f64 {
+        self.step(x)
+    }
+
+    fn reset(&mut self) {
+        self.clear(0);
+    }
+}
+
 /// A filter that can be built for a rate, and how many times the sample
 /// rate it wants to run at.
-pub trait Build: Filter + Sized {
+pub trait Build: Sized {
     const OVERSAMPLING: usize;
     fn at_rate(rate: f64) -> Self;
 }
@@ -76,5 +125,20 @@ pub fn all(sample_rate: f64) -> Vec<(&'static str, Box<dyn Filter>)> {
     ];
     #[cfg(feature = "gpl")]
     filters.push(("juno", Box::new(JunoVcf::new(sample_rate, 4))));
+    filters
+}
+
+/// The same filters in the same order, each for `T::N` voices.
+pub fn banks<T: Lane>(sample_rate: f64) -> Vec<Box<dyn Bank<T>>> {
+    #[allow(unused_mut)]
+    let mut filters: Vec<Box<dyn Bank<T>>> = vec![
+        Box::new(Oversampled::<Ladder<T>, T>::new(sample_rate)),
+        Box::new(Oversampled::<DiodeLadder<T>, T>::new(sample_rate)),
+        Box::new(Oversampled::<Korg35<T>, T>::new(sample_rate)),
+        Box::new(Oversampled::<OtaCascade<T>, T>::new(sample_rate)),
+        Box::new(Oversampled::<StateVariable<T>, T>::new(sample_rate)),
+    ];
+    #[cfg(feature = "gpl")]
+    filters.push(Box::new(JunoVcf::<T>::with_lanes(sample_rate, 4)));
     filters
 }

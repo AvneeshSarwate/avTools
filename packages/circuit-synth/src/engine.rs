@@ -5,7 +5,7 @@ use crate::params::{self, PARAMS};
 use crate::params::{source, target};
 use crate::params::PER_NOTE;
 pub use crate::voice::Expression;
-use crate::voice::{Controls, FilterPatch, LfoPatch, OscPatch, Patch, Voice, CHUNK};
+use crate::voice::{Controls, FilterGroup, FilterPatch, LfoPatch, OscPatch, Patch, Voice, CHUNK, GROUP};
 
 /// Which notes something is meant for: the host's name for a note, its
 /// channel and its key, each of which may be left open with -1.
@@ -53,6 +53,8 @@ pub struct Engine {
     /// Set when a parameter has changed since `patch` was worked out.
     stale: bool,
     voices: Vec<Voice>,
+    /// The filters of each four voices in turn.
+    filters: Vec<FilterGroup>,
     /// Counts note starts.
     clock: u64,
     /// Pitch of the last note started, for glide.
@@ -91,6 +93,7 @@ impl Engine {
             ended_count: 0,
             stale: false,
             voices: (0..max_voices).map(|i| Voice::new(sample_rate, 0x5EED + 977 * i as u64)).collect(),
+            filters: (0..max_voices.div_ceil(GROUP)).map(|_| FilterGroup::new(sample_rate)).collect(),
             clock: 0,
             last_pitch: None,
             bend: 0.0,
@@ -360,12 +363,21 @@ impl Engine {
             self.last_bend = bend;
 
             let (mut l, mut r) = ([0.0f64; CHUNK], [0.0f64; CHUNK]);
+            for (g, filters) in self.filters.iter_mut().enumerate() {
+                let voices = &mut self.voices[g * GROUP..];
+                let count = voices.len().min(GROUP);
+                let voices = &mut voices[..count];
+                if !voices.iter().any(|v| v.active()) {
+                    continue;
+                }
+                for v in voices.iter_mut() {
+                    v.prepare(&self.patch, &controls, n);
+                }
+                filters.render(&self.patch, voices, &mut l[..n], &mut r[..n]);
+            }
             for i in 0..self.voices.len() {
-                if self.voices[i].active() {
-                    self.voices[i].render(&self.patch, &controls, &mut l[..n], &mut r[..n]);
-                    if !self.voices[i].active() {
-                        self.ended(i);
-                    }
+                if self.voices[i].take_finished() {
+                    self.ended(i);
                 }
             }
             // Held to 12 dB over full scale, whatever the patch does; and

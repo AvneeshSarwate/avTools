@@ -24,3 +24,6 @@ panic = "abort"
 
 [profile.test]
 opt-level = 2
+
+[dependencies]
+wide = "1.8.0"

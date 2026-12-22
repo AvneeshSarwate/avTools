@@ -18,8 +18,8 @@
 //! The 24 dB responses put a second, unresonant two-pole section of the
 //! same kind after the first.
 
-use super::{Build, Filter};
-use crate::math::tanh_ratio;
+use super::{Bank, Build};
+use crate::lane::Lane;
 
 /// How much of a nominal-level signal reaches the first integrator's
 /// input, in units of its tanh.
@@ -29,98 +29,110 @@ const LEVEL: f64 = 0.2;
 const RESONANCE_LEVEL: f64 = 0.6;
 
 #[derive(Clone, Copy)]
-struct Section {
-    s1: f64,
-    s2: f64,
+struct Section<T> {
+    s1: T,
+    s2: T,
     /// tanh(x)/x of the integrator's input and of the resonance limiter,
     /// as last found.
-    t: f64,
-    tq: f64,
+    t: T,
+    tq: T,
 }
 
-impl Section {
+impl<T: Lane> Section<T> {
+    fn blank() -> Self {
+        Section { s1: T::default(), s2: T::default(), t: T::same(1.0), tq: T::same(1.0) }
+    }
+
     /// Returns the low-pass, band-pass and high-pass outputs. `q` is the
     /// resonance fed back against a damping of 2; `a` and `aq` scale the
     /// two limiters.
-    fn tick(&mut self, x: f64, g: f64, q: f64, a: f64, aq: f64) -> [f64; 3] {
-        let mut out = [0.0; 3];
-        for _ in 0..2 {
-            let k = 2.0 - q * self.tq;
+    fn tick(&mut self, x: T, g: T, q: T, a: T, aq: T) -> [T; 3] {
+        let (one, two) = (T::same(1.0), T::same(2.0));
+        let mut solve = || {
+            let k = two - q * self.tq;
             let g1 = g * self.t;
-            let high = (x - (k + g) * self.s1 - self.s2) / (1.0 + k * g1 + g1 * g);
+            let high = (x - (k + g) * self.s1 - self.s2) / (one + k * g1 + g1 * g);
             let band = self.s1 + g1 * high;
             let low = self.s2 + g * band;
-            self.t = tanh_ratio(a * high);
-            self.tq = tanh_ratio(aq * band);
-            out = [low, band, high];
-        }
-        self.s1 = 2.0 * out[1] - self.s1;
-        self.s2 = 2.0 * out[0] - self.s2;
+            self.t = (a * high).tanh_ratio();
+            self.tq = (aq * band).tanh_ratio();
+            [low, band, high]
+        };
+        solve();
+        let out = solve();
+        self.s1 = two * out[1] - self.s1;
+        self.s2 = two * out[0] - self.s2;
         out
     }
 }
 
-pub struct StateVariable {
+pub struct StateVariable<T: Lane = f64> {
     rate: f64,
-    sections: [Section; 2],
-    g: f64,
+    sections: [Section<T>; 2],
+    g: T,
     /// Resonance fed back against the loop's damping of 2.
-    q: f64,
-    drive: f64,
+    q: T,
+    drive: T,
     mode: usize,
 }
 
-impl Build for StateVariable {
+impl<T: Lane> Build for StateVariable<T> {
     const OVERSAMPLING: usize = 2;
 
     fn at_rate(rate: f64) -> Self {
-        let blank = Section { s1: 0.0, s2: 0.0, t: 1.0, tq: 1.0 };
-        let mut f = StateVariable { rate, sections: [blank; 2], g: 0.0, q: 0.0, drive: 1.0, mode: 0 };
-        f.set(1000.0, 0.0, 1.0);
+        let mut f = StateVariable { rate, sections: [Section::blank(); 2], g: T::default(), q: T::default(), drive: T::default(), mode: 0 };
+        for voice in 0..T::N {
+            f.tune(voice, 1000.0, 0.0, 1.0);
+        }
         f
     }
 }
 
-impl Filter for StateVariable {
-    fn modes(&self) -> &'static [&'static str] {
+impl<T: Lane> Bank<T> for StateVariable<T> {
+    fn responses(&self) -> &'static [&'static str] {
         &["lp12", "bp12", "hp12", "notch12", "lp24", "bp24", "hp24", "notch24"]
     }
 
-    fn set_mode(&mut self, mode: usize) {
+    fn choose(&mut self, mode: usize) {
         self.mode = mode.min(7);
     }
 
-    fn set(&mut self, cutoff_hz: f64, resonance: f64, drive: f64) {
+    fn tune(&mut self, voice: usize, cutoff_hz: f64, resonance: f64, drive: f64) {
         let cutoff = cutoff_hz.clamp(5.0, 0.45 * self.rate);
-        self.g = (std::f64::consts::PI * cutoff / self.rate).tan();
+        self.g.put(voice, (std::f64::consts::PI * cutoff / self.rate).tan());
         // Cancels the damping at 1 and overcomes it a little beyond.
-        self.q = 2.0 * resonance.clamp(0.0, 1.1);
-        self.drive = drive.max(1e-3);
+        self.q.put(voice, 2.0 * resonance.clamp(0.0, 1.1));
+        self.drive.put(voice, drive.max(1e-3));
     }
 
-    fn tick(&mut self, x: f64) -> f64 {
-        let a = LEVEL * self.drive;
-        let aq = RESONANCE_LEVEL * self.drive;
+    fn step(&mut self, x: T) -> T {
+        let a = T::same(LEVEL) * self.drive;
+        let aq = T::same(RESONANCE_LEVEL) * self.drive;
         // Band-pass at unity at its peak, until the damping is small.
-        let pick = |o: [f64; 3], damping: f64, kind: usize| match kind {
+        let pick = |o: [T; 3], damping: T, kind: usize| match kind {
             0 => o[0],
-            1 => damping.max(0.3) * o[1],
+            1 => damping.max(T::same(0.3)) * o[1],
             2 => o[2],
             _ => o[0] + o[2],
         };
         let kind = self.mode % 4;
         let first = self.sections[0].tick(x, self.g, self.q, a, aq);
-        let y = pick(first, 2.0 - self.q, kind);
+        let y = pick(first, T::same(2.0) - self.q, kind);
         if self.mode < 4 {
             return y;
         }
         // An unresonant second section: damping of sqrt(2).
-        let q2 = 2.0 - std::f64::consts::SQRT_2;
+        let q2 = T::same(2.0 - std::f64::consts::SQRT_2);
         let second = self.sections[1].tick(y, self.g, q2, a, aq);
-        pick(second, std::f64::consts::SQRT_2, kind)
+        pick(second, T::same(std::f64::consts::SQRT_2), kind)
     }
 
-    fn reset(&mut self) {
-        self.sections = [Section { s1: 0.0, s2: 0.0, t: 1.0, tq: 1.0 }; 2];
+    fn clear(&mut self, voice: usize) {
+        for s in &mut self.sections {
+            s.s1.put(voice, 0.0);
+            s.s2.put(voice, 0.0);
+            s.t.put(voice, 1.0);
+            s.tq.put(voice, 1.0);
+        }
     }
 }

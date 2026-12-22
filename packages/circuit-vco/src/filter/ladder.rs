@@ -30,43 +30,45 @@
 //! small-signal response, the stage coefficient that puts the resonance
 //! on the cutoff and the feedback at which it just oscillates.
 
-use super::{Build, Filter};
-use crate::math::tanh;
+use super::{Bank, Build};
+use crate::lane::Lane;
 
 /// The model's thermal voltage, in its own units.
 const VT: f64 = 0.312;
 
-pub struct Ladder {
+pub struct Ladder<T: Lane = f64> {
     rate: f64,
     /// Half the time between samples.
     half: f64,
-    v: [f64; 4],
-    dv: [f64; 4],
-    tv: [f64; 4],
-    g: f64,
-    resonance: f64,
-    drive: f64,
+    v: [T; 4],
+    dv: [T; 4],
+    tv: [T; 4],
+    g: T,
+    resonance: T,
+    drive: T,
 }
 
-impl Build for Ladder {
+impl<T: Lane> Build for Ladder<T> {
     // Its four saturating stages make more harmonics than the others.
     const OVERSAMPLING: usize = 4;
 
     fn at_rate(rate: f64) -> Self {
-        let mut f = Ladder { rate, half: 0.5 / rate, v: [0.0; 4], dv: [0.0; 4], tv: [0.0; 4], g: 0.0, resonance: 0.0, drive: 1.0 };
-        f.set(1000.0, 0.0, 1.0);
+        let mut f = Ladder { rate, half: 0.5 / rate, v: [T::default(); 4], dv: [T::default(); 4], tv: [T::default(); 4], g: T::default(), resonance: T::default(), drive: T::default() };
+        for voice in 0..T::N {
+            f.tune(voice, 1000.0, 0.0, 1.0);
+        }
         f
     }
 }
 
-impl Filter for Ladder {
-    fn modes(&self) -> &'static [&'static str] {
+impl<T: Lane> Bank<T> for Ladder<T> {
+    fn responses(&self) -> &'static [&'static str] {
         &["lp24"]
     }
 
-    fn set_mode(&mut self, _mode: usize) {}
+    fn choose(&mut self, _mode: usize) {}
 
-    fn set(&mut self, cutoff_hz: f64, resonance: f64, drive: f64) {
+    fn tune(&mut self, voice: usize, cutoff_hz: f64, resonance: f64, drive: f64) {
         let cutoff = cutoff_hz.clamp(5.0, 0.3 * self.rate);
         // For small signals each stage's update has the response
         //   H = a c / (a c cos w + j (s - a c sin w)),
@@ -77,36 +79,36 @@ impl Filter for Ladder {
         let (c, sn) = ((0.5 * w).cos(), (0.5 * w).sin());
         let turn = (0.25 * (std::f64::consts::PI - w)).tan();
         let a = sn / (c * (w.cos() * turn + w.sin()));
-        self.g = a * 4.0 * VT * self.rate;
+        self.g.put(voice, a * 4.0 * VT * self.rate);
         // Feedback at which the loop's gain there is one: 4 at low cutoffs.
         let magnitude = a * c / ((a * c * w.cos()).powi(2) + (sn - a * c * w.sin()).powi(2)).sqrt();
-        self.resonance = resonance.clamp(0.0, 1.2) / magnitude.powi(4);
-        self.drive = drive.max(0.0);
+        self.resonance.put(voice, resonance.clamp(0.0, 1.2) / magnitude.powi(4));
+        self.drive.put(voice, drive.max(0.0));
     }
 
-    fn tick(&mut self, x: f64) -> f64 {
-        let input = self.drive * VT * x;
-        let half = self.half;
-        const TO_JUNCTION: f64 = 1.0 / (2.0 * VT);
+    fn step(&mut self, x: T) -> T {
+        let input = self.drive * T::same(VT) * x;
+        let half = T::same(self.half);
+        let to_junction = T::same(1.0 / (2.0 * VT));
         let (v, dv, tv, g) = (&mut self.v, &mut self.dv, &mut self.tv, self.g);
 
-        let dv0 = -g * (tanh((input + self.resonance * v[3]) * TO_JUNCTION) + tv[0]);
+        let dv0 = -g * (((input + self.resonance * v[3]) * to_junction).tanh() + tv[0]);
         v[0] += (dv0 + dv[0]) * half;
         dv[0] = dv0;
-        tv[0] = tanh(v[0] * TO_JUNCTION);
+        tv[0] = (v[0] * to_junction).tanh();
 
         for i in 1..4 {
             let d = g * (tv[i - 1] - tv[i]);
             v[i] += (d + dv[i]) * half;
             dv[i] = d;
-            tv[i] = tanh(v[i] * TO_JUNCTION);
+            tv[i] = (v[i] * to_junction).tanh();
         }
-        -v[3] / VT
+        -v[3] * T::same(1.0 / VT)
     }
 
-    fn reset(&mut self) {
-        self.v = [0.0; 4];
-        self.dv = [0.0; 4];
-        self.tv = [0.0; 4];
+    fn clear(&mut self, voice: usize) {
+        for x in self.v.iter_mut().chain(&mut self.dv).chain(&mut self.tv) {
+            x.put(voice, 0.0);
+        }
     }
 }

@@ -14,7 +14,7 @@ const fn slot(id: u32) -> usize {
 
 /// Octaves in the whole of a cutoff parameter's range, 20 Hz to 20 kHz.
 const CUTOFF_OCTAVES: f64 = 9.965784284662087;
-use circuit_vco::filter::{self, Filter};
+use circuit_vco::filter::{self, Bank};
 use circuit_vco::noise::Rng;
 use circuit_vco::source::{JunoSource, Source, SubOscillator};
 use circuit_vco::{minimoog, msk013, tb303, westcoast};
@@ -278,21 +278,153 @@ impl OscBank {
     }
 }
 
-/// Every filter type, built once; one is run at a time.
+/// How the filters' arithmetic is done: four voices at a time.
+type Lanes = wide::f32x4;
+/// Voices to a `FilterGroup`.
+pub(crate) const GROUP: usize = 4;
+
+/// Every filter type, built once, for four voices; one is run at a time.
 struct FilterBank {
-    filters: Vec<Box<dyn Filter>>,
+    filters: Vec<Box<dyn Bank<Lanes>>>,
     /// The type last run, to clear a filter that is switched in.
     last: usize,
+    /// What each voice's filter is set to: cutoff in hertz, resonance, drive.
+    settings: [[f64; 3]; GROUP],
 }
 
 impl FilterBank {
     fn new(sample_rate: f64) -> Self {
-        FilterBank { filters: filter::all(sample_rate).into_iter().map(|(_, f)| f).collect(), last: 0 }
+        FilterBank { filters: filter::banks(sample_rate), last: 0, settings: [[f64::NAN; 3]; GROUP] }
     }
 
-    fn reset(&mut self) {
-        for f in &mut self.filters {
-            f.reset();
+    /// Runs filter `which` of every voice that feeds it, over the `n`
+    /// samples in `signal[which]`, in place.
+    fn run(&mut self, which: usize, fp: &FilterPatch, voices: &mut [Voice], n: usize) {
+        if fp.kind == 0 {
+            self.last = 0;
+            return;
+        }
+        let f = &mut self.filters[fp.kind - 1];
+        if self.last != fp.kind {
+            self.last = fp.kind;
+            self.settings = [[f64::NAN; 3]; GROUP];
+            for lane in 0..GROUP {
+                f.clear(lane);
+            }
+        }
+        for (lane, v) in voices.iter_mut().enumerate() {
+            if v.stale_filter[which] {
+                v.stale_filter[which] = false;
+                f.clear(lane);
+            }
+        }
+        if !voices.iter().any(|v| v.part.fed[which]) {
+            return;
+        }
+        f.choose(fp.mode);
+        let mut x = [Lanes::default(); CHUNK];
+        for (lane, v) in voices.iter().enumerate() {
+            if !v.part.fed[which] {
+                continue;
+            }
+            let settings = v.part.settings[which];
+            if self.settings[lane] != settings {
+                self.settings[lane] = settings;
+                f.tune(lane, settings[0], settings[1], settings[2]);
+            }
+        }
+        for (i, x) in x[..n].iter_mut().enumerate() {
+            let mut row = [0.0f32; GROUP];
+            for (r, v) in row.iter_mut().zip(voices.iter()) {
+                *r = v.part.signal[which][i] as f32;
+            }
+            *x = row.into();
+        }
+        f.run(&mut x[..n]);
+        for (i, x) in x[..n].iter().enumerate() {
+            let row = x.to_array();
+            for (r, v) in row.iter().zip(voices.iter_mut()) {
+                if v.part.fed[which] {
+                    v.part.signal[which][i] = v.part.make_up[which] * *r as f64;
+                }
+            }
+        }
+    }
+}
+
+/// The two filters of four voices.
+pub(crate) struct FilterGroup {
+    banks: [FilterBank; 2],
+}
+
+impl FilterGroup {
+    pub fn new(sample_rate: f64) -> Self {
+        FilterGroup { banks: [FilterBank::new(sample_rate), FilterBank::new(sample_rate)] }
+    }
+
+    /// Takes what these voices have `prepare`d through their filters and
+    /// amplifiers, and adds it to `left` and `right`.
+    pub fn render(&mut self, p: &Patch, voices: &mut [Voice], left: &mut [f64], right: &mut [f64]) {
+        let n = left.len();
+        self.banks[0].run(0, &p.filter[0], voices, n);
+        for v in voices.iter_mut().filter(|v| v.part.playing) {
+            let part = &mut v.part;
+            let [one, two] = &mut part.signal;
+            for (y1, x2) in one[..n].iter_mut().zip(&mut two[..n]) {
+                *x2 += part.to_f2 * *y1;
+                *y1 *= 1.0 - part.to_f2;
+            }
+        }
+        self.banks[1].run(1, &p.filter[1], voices, n);
+        for v in voices.iter_mut().filter(|v| v.part.playing) {
+            let part = &v.part;
+            let [one, two] = &part.signal;
+            if one[..n].iter().chain(&two[..n]).any(|y| !y.is_finite()) {
+                // A filter that has gone wrong is silenced, not passed on.
+                v.stale_filter = [true; 2];
+                continue;
+            }
+            let [(l1, r1), (l2, r2)] = part.gains;
+            for i in 0..n {
+                let (y1, y2) = (one[i] * part.env[i], two[i] * part.env[i]);
+                left[i] += l1 * y1 + l2 * y2;
+                right[i] += r1 * y1 + r2 * y2;
+            }
+        }
+    }
+}
+
+/// What a voice hands on to its filters for one chunk.
+struct Part {
+    /// Whether there is anything here: a resting voice has nothing.
+    playing: bool,
+    /// The signal going into each filter, and then what came out.
+    signal: [[f64; CHUNK]; 2],
+    /// Whether anything goes into each filter; one with nothing coming in
+    /// is left alone.
+    fed: [bool; 2],
+    /// Cutoff in hertz, resonance and drive of each.
+    settings: [[f64; 3]; 2],
+    /// Gain after each filter.
+    make_up: [f64; 2],
+    /// Share of the first filter's output that goes into the second.
+    to_f2: f64,
+    /// The amplifier's envelope, and each filter's gains to left and right.
+    env: [f64; CHUNK],
+    gains: [(f64, f64); 2],
+}
+
+impl Default for Part {
+    fn default() -> Self {
+        Part {
+            playing: false,
+            signal: [[0.0; CHUNK]; 2],
+            fed: [false; 2],
+            settings: [[0.0; 3]; 2],
+            make_up: [1.0; 2],
+            to_f2: 0.0,
+            env: [0.0; CHUNK],
+            gains: [(0.0, 0.0); 2],
         }
     }
 }
@@ -300,7 +432,9 @@ impl FilterBank {
 pub(crate) struct Voice {
     osc: [OscBank; 2],
     sub: [SubOscillator; 2],
-    filter: [FilterBank; 2],
+    part: Part,
+    /// Whether what its filters hold is from another note.
+    stale_filter: [bool; 2],
     rng: Rng,
     pub amp_env: Envelope,
     pub env2: Envelope,
@@ -352,7 +486,8 @@ impl Voice {
         Voice {
             osc: [OscBank::new(sample_rate, &mut rng), OscBank::new(sample_rate, &mut rng)],
             sub: [SubOscillator::new(sample_rate, 1, 32), SubOscillator::new(sample_rate, 2, 32)],
-            filter: [FilterBank::new(sample_rate), FilterBank::new(sample_rate)],
+            part: Part::default(),
+            stale_filter: [true; 2],
             rng,
             amp_env: Envelope::new(),
             env2: Envelope::new(),
@@ -404,8 +539,7 @@ impl Voice {
         self.slide = 0.0;
         if !self.active() {
             // Taken from rest: whatever its filters were ringing with is stale.
-            self.filter[0].reset();
-            self.filter[1].reset();
+            self.stale_filter = [true; 2];
             self.env2.level = 0.0;
             self.env3.level = 0.0;
             self.pitch_mod = [0.0; 2];
@@ -451,6 +585,14 @@ impl Voice {
         }
     }
 
+    /// Whether its note ran out during the last chunk it was `prepare`d for;
+    /// says so once.
+    pub fn take_finished(&mut self) -> bool {
+        let finished = self.part.playing && !self.active();
+        self.part.playing &= !finished;
+        finished
+    }
+
     /// Stops at once.
     pub fn kill(&mut self) {
         self.gate = false;
@@ -458,13 +600,20 @@ impl Voice {
         self.amp_env = Envelope::new();
         self.env2 = Envelope::new();
         self.env3 = Envelope::new();
+        self.part.playing = false;
     }
 
-    /// Adds `left.len()` samples (at most `CHUNK`) of this voice. The
-    /// matrix is worked out once for the chunk; pitch is carried smoothly
-    /// across it.
-    pub fn render(&mut self, p: &Patch, c: &Controls, left: &mut [f64], right: &mut [f64]) {
-        let n = left.len();
+    /// Works out the next `n` samples (at most `CHUNK`) of this voice as far
+    /// as its filters, for `FilterGroup::render` to take on. The matrix is
+    /// worked out once for the chunk; pitch is carried smoothly across it.
+    pub fn prepare(&mut self, p: &Patch, c: &Controls, n: usize) {
+        // So that a resting voice's place among four holds nothing.
+        self.part.fed = [false; 2];
+        self.part.playing = self.active();
+        if !self.part.playing {
+            self.part.signal = [[0.0; CHUNK]; 2];
+            return;
+        }
 
         // What the host's modulation of this note alone changes, over what
         // the patch already holds for all notes.
@@ -557,9 +706,9 @@ impl Voice {
         // (as modulated) moved by Filter 2's own knob, whose middle is no
         // move at all.
         let centre = crate::params::cutoff_hz(0.5).log2();
-        let mut make_up = [1.0; 2];
         let mut first_cutoff = 0.0;
-        for (i, (bank, fp)) in self.filter.iter_mut().zip(&p.filter).enumerate() {
+        for (i, fp) in p.filter.iter().enumerate() {
+            self.part.make_up[i] = 1.0;
             let t = if i == 0 { target::F1_CUTOFF } else { target::F2_CUTOFF };
             let own = if i == 0 { F1 } else { F2 };
             let mut octaves = fp.cutoff + CUTOFF_OCTAVES * h(own) + 5.0 * mods[t];
@@ -569,21 +718,14 @@ impl Voice {
                 octaves = first_cutoff + (octaves - centre);
             }
             if fp.kind == 0 {
-                bank.last = 0;
                 continue;
-            }
-            let f = &mut bank.filters[fp.kind - 1];
-            if bank.last != fp.kind {
-                f.reset();
-                bank.last = fp.kind;
             }
             let resonance = (fp.resonance + h(own + 1) + mods[t + 1]).clamp(0.0, 1.0);
             let drive_db = (fp.drive_db + h(own + 2) + 24.0 * mods[t + 2]).clamp(-24.0, 36.0);
             // Half of what the drive adds is taken back after the filter,
             // so that driving it colours more than it deafens.
-            make_up[i] = 10f64.powf(-0.5 * drive_db / 20.0);
-            f.set_mode(fp.mode);
-            f.set(2f64.powf(octaves).clamp(20.0, 20000.0), resonance, 10f64.powf(drive_db / 20.0));
+            self.part.make_up[i] = 10f64.powf(-0.5 * drive_db / 20.0);
+            self.part.settings[i] = [2f64.powf(octaves).clamp(20.0, 20000.0), resonance, 10f64.powf(drive_db / 20.0)];
         }
 
         // What each source sends to each filter.
@@ -591,9 +733,9 @@ impl Voice {
         let (s1, s2) = (sub_level * (1.0 - pa.route), sub_level * pa.route);
         let (b1, b2) = (pb.level * (1.0 - pb.route), pb.level * pb.route);
         let (n1, n2) = (noise * (1.0 - noise_route), noise * noise_route);
-        // A filter with nothing coming in is left alone.
         let feed_1 = a1 + s1 + b1 + n1 > 0.0;
-        let feed_2 = a2 + s2 + b2 + n2 > 0.0 || (feed_1 && to_f2 > 0.0);
+        self.part.fed = [feed_1, a2 + s2 + b2 + n2 > 0.0 || (feed_1 && to_f2 > 0.0)];
+        self.part.to_f2 = to_f2;
 
         // The amplifiers, one after each filter, and the voice's own level and place.
         let gain = (1.0 + mods[target::VOICE_LEVEL]).clamp(0.0, 2.0) * self.volume * self.expression;
@@ -602,10 +744,7 @@ impl Voice {
             let pan = (pan + self.own_pan + p.amp[i].1 + h(AMP + 1 + 2 * i) + mods[target::AMP1_PAN + 2 * i]).clamp(-1.0, 1.0);
             (level * 0.5 * (1.0 - pan), level * 0.5 * (1.0 + pan))
         };
-        let (l1, r1) = amp(0, self.pan);
-        let (l2, r2) = amp(1, self.pan);
-        let (m1, m2) = (make_up[0], make_up[1]);
-        let (k1, k2) = (p.filter[0].kind, p.filter[1].kind);
+        self.part.gains = [amp(0, self.pan), amp(1, self.pan)];
         for i in 0..n {
             let along = (i + 1) as f64 / n as f64;
             self.pitch += (self.target - self.pitch) * c.glide;
@@ -641,34 +780,11 @@ impl Voice {
                 x2 += n2 * self.noise_low;
             }
 
-            let [bank1, bank2] = &mut self.filter;
-            let y1 = match (feed_1, k1) {
-                (false, _) => 0.0,
-                (true, 0) => x1,
-                (true, _) => m1 * bank1.filters[k1 - 1].tick(x1),
-            };
-            let x2 = x2 + to_f2 * y1;
-            let y2 = match (feed_2, k2) {
-                (false, _) => 0.0,
-                (true, 0) => x2,
-                (true, _) => m2 * bank2.filters[k2 - 1].tick(x2),
-            };
-            let y1 = (1.0 - to_f2) * y1;
-
+            self.part.signal[0][i] = x1;
+            self.part.signal[1][i] = x2;
             self.env2.tick(&p.env2);
             self.env3.tick(&p.env3);
-            let env = self.amp_env.tick(&p.amp_env);
-            // A filter that has gone wrong is silenced, not passed on.
-            let y1 = if y1.is_finite() { y1 * env } else { 0.0 };
-            let y2 = if y2.is_finite() { y2 * env } else { 0.0 };
-            left[i] += l1 * y1 + l2 * y2;
-            right[i] += r1 * y1 + r2 * y2;
-        }
-        if !left[..n].iter().all(|v| v.is_finite()) {
-            left[..n].iter_mut().for_each(|v| *v = 0.0);
-            right[..n].iter_mut().for_each(|v| *v = 0.0);
-            self.filter[0].reset();
-            self.filter[1].reset();
+            self.part.env[i] = self.amp_env.tick(&p.amp_env);
         }
     }
 }
