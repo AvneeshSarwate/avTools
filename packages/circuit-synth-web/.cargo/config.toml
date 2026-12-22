@@ -1,0 +1,3 @@
+# The filters run four voices at a time.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

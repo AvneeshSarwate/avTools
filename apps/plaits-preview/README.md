@@ -1,9 +1,9 @@
 # Plaits Preview
 
 Up to four instrument instances, each playing the Plaits browser engine
-(`packages/plaits`), the LXR-02 drum voices (`packages/lxr`) or the Six Sines
-FM synth (`packages/six-sines`), with a patch
-editor, a session grid of clips and a piano roll. For trying patches and MPE
+(`packages/plaits`), the LXR-02 drum voices (`packages/lxr`), the Six Sines
+FM synth (`packages/six-sines`) or the circuit-modelled Circuit Synth
+(`packages/circuit-synth-web`), with a patch editor, a session grid of clips and a piano roll. For trying patches and MPE
 expression without external MIDI.
 
 ```sh
@@ -36,8 +36,9 @@ Use the ID from the first command. The last command changes that tab's selection
 - **⇄** on a tab swaps what that instance plays. Its clips stay; the patch it
   had is kept and comes back when you swap back (undoable).
 - **Editor**: the focused instance's instrument editor, `<plaits-editor>`
-  (`packages/plaits/ui`), `<lxr-editor>` (`packages/lxr/ui`) or
-  `<six-sines-editor>` (`packages/six-sines/ui`). It edits that instance's
+  (`packages/plaits/ui`), `<lxr-editor>` (`packages/lxr/ui`),
+  `<six-sines-editor>` (`packages/six-sines/ui`) or `<circuit-synth-editor>`
+  (`packages/circuit-synth-web/ui`). It edits that instance's
   patch, and switching tabs loads that instance's patch into it.
 - **Six Sines** patches are a native preset (`.sxsnp`, from its preset browser,
   Import, Init, or a wavetable or name edit) plus the parameters changed since,
@@ -47,8 +48,12 @@ Use the ID from the first command. The last command changes that tab's selection
   HiHat, picked in its editor, each keeping its settings). Notes transpose it
   around C4 (Key Track), so the roll repitches it; drums are one-shot, so note
   lengths do not matter.
+- **Circuit Synth** is the CLAP plugin's engine and editor in the browser. Its
+  Load file and Save file read and write the plugin's own `.cspreset` presets.
+  Raw MIDI input is read as standard MIDI, not MPE; the roll's per-note
+  curves work.
 - **Tempo** drives the transport and every Plaits and LXR instance's Tempo
-  parameter, which tempo-synced LFOs follow (Six Sines has none in this build).
+  parameter, which tempo-synced LFOs follow (Six Sines and Circuit Synth have none).
 
 The **session grid** (after Ableton Live's Session View) has a column per
 instance and a row per scene. Each slot holds one clip with its own loop
@@ -175,7 +180,8 @@ the project and saves to and loads from JSON files.
   sampled every 10 ms while a note is held.
 
 The engines' runtime files (worklet, Emscripten glue, Wasm) are served under
-`<base>plaits/`, `<base>lxr/` and `<base>six-sines/` by the plugin in
+`<base>plaits/`, `<base>lxr/`, `<base>six-sines/` and
+`<base>circuit-synth-web/` by the plugin in
 `vite.config.ts`, and copied into the build.
 
 ## Rendering

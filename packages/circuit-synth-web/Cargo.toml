@@ -1,0 +1,25 @@
+[package]
+name = "circuit_synth_web"
+version = "0.1.0"
+edition = "2021"
+# MIT, but with the default `gpl` feature it links circuit_vco's GPL-3.0
+# Juno filter, which makes the built Wasm GPL-3.0. See the README.
+license = "MIT AND GPL-3.0-only"
+description = "circuit_synth for the browser: a C-style interface for an AudioWorklet"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["gpl"]
+gpl = ["circuit_synth/gpl"]
+
+[dependencies]
+circuit_synth = { path = "../circuit-synth", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

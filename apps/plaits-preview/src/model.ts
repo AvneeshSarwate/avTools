@@ -25,14 +25,15 @@ export interface Clip {
 }
 
 /** The instrument an instance plays: its engine (engine.ts) and editor (EditorHost.tsx). */
-export type SynthKind = "plaits" | "lxr" | "sixsines";
+export type SynthKind = "plaits" | "lxr" | "sixsines" | "circuit";
 export const SYNTHS: { kind: SynthKind; label: string; prefix: string }[] = [
   { kind: "plaits", label: "Plaits", prefix: "Plaits" },
   { kind: "lxr", label: "LXR Drums", prefix: "LXR" },
   { kind: "sixsines", label: "Six Sines", prefix: "Sines" },
+  { kind: "circuit", label: "Circuit Synth", prefix: "Circuit" },
 ];
-/** Each instrument's Tempo parameter (tempo-synced LFOs follow the transport); Six Sines has none. */
-export const TEMPO_PARAM: Record<SynthKind, number | null> = { plaits: 19, lxr: 3, sixsines: null };
+/** Each instrument's Tempo parameter (tempo-synced LFOs follow the transport); Six Sines and Circuit Synth have none. */
+export const TEMPO_PARAM: Record<SynthKind, number | null> = { plaits: 19, lxr: 3, sixsines: null, circuit: null };
 /** `values` with the transport tempo written into the instrument's Tempo parameter, if it has one. */
 export function withTempo(synth: SynthKind, values: Record<string, number>, tempo: number): Record<string, number> {
   const param = TEMPO_PARAM[synth];

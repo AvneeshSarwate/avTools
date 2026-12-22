@@ -1,5 +1,5 @@
-// Audio: one instrument node per instance (PlaitsNode, LxrNode or a Six Sines
-// voice, by the instance's synth), each through its own gain (mute/solo) into
+// Audio: one instrument node per instance (PlaitsNode, LxrNode, a Six Sines
+// voice or CircuitSynthNode, by the instance's synth), each through its own gain (mute/solo) into
 // a shared master, and clip players on a shared transport. All take the same
 // event numbering; the LXR drums are one-shot and ignore note-offs and
 // expressions.
@@ -24,6 +24,7 @@ import {
   type PlaitsEvent,
 } from "../../../packages/plaits/plaits-node.js";
 import { LxrNode } from "../../../packages/lxr/lxr-node.js";
+import { CircuitSynthNode } from "../../../packages/circuit-synth-web/circuit-synth-web-node.js";
 import { SixSinesVoice } from "./sixSinesVoice";
 import { audible, doc, type Instance, type PreviewDoc, type SynthKind, ui } from "./model";
 import { pitchOffsetAt, pressureAt, timbreAt } from "./mpe";
@@ -34,7 +35,7 @@ import type { PianoRollNote } from "./pianoRoll/types";
 const CURVE_STEP_S = 0.01;
 
 /** Where each instrument's runtime is served (vite.config.ts instrumentRuntime). */
-const RUNTIME_DIR: Record<SynthKind, string> = { plaits: "plaits", lxr: "lxr", sixsines: "six-sines" };
+const RUNTIME_DIR: Record<SynthKind, string> = { plaits: "plaits", lxr: "lxr", sixsines: "six-sines", circuit: "circuit-synth-web" };
 const runtimeBase = (synth: SynthKind) => new URL(`${import.meta.env.BASE_URL}${RUNTIME_DIR[synth]}/`, location.origin);
 
 /** A patch as the engine loads it: values, and Six Sines' native preset. */
@@ -43,7 +44,7 @@ interface PatchState {
   preset?: string;
 }
 
-/** What the app uses of an instrument node; PlaitsNode, LxrNode and SixSinesVoice provide it. */
+/** What the app uses of an instrument node; PlaitsNode, LxrNode, SixSinesVoice and CircuitSynthNode provide it. */
 interface InstrumentNode {
   connect(destination: AudioNode): unknown;
   disconnect(): void;
@@ -167,6 +168,13 @@ function createVoice(instance: Instance) {
   const options = { state: { values: { ...instance.values } } };
   const created: Promise<InstrumentNode> = synth === "sixsines"
     ? SixSinesVoice.create(ctx, base, { values: { ...instance.values }, preset: instance.preset })
+    : synth === "circuit"
+    ? CircuitSynthNode.create(ctx, {
+      ...options,
+      workletUrl: new URL("circuit-synth-web-worklet.js", base),
+      prepareUrl: new URL("circuit-synth-web-prepare.js", base),
+      wasmUrl: new URL("circuit-synth-web.wasm", base),
+    })
     : synth === "lxr"
     ? LxrNode.create(ctx, { ...options, workletUrl: new URL("lxr-worklet.js", base), wasmUrl: new URL("lxr.wasm", base) })
     : PlaitsNode.create(ctx, { ...options, workletUrl: new URL("plaits-worklet.js", base), wasmUrl: new URL("plaits.wasm", base) });

@@ -1,5 +1,6 @@
 // The patch editors: <plaits-editor> (packages/plaits/ui), <lxr-editor>
-// (packages/lxr/ui) and <six-sines-editor> (packages/six-sines/ui), one
+// (packages/lxr/ui), <six-sines-editor> (packages/six-sines/ui) and
+// <circuit-synth-editor> (packages/circuit-synth-web/ui), one
 // element of each shared by every tab. The focused
 // instance's instrument decides which one shows; switching tabs, loading a
 // project and undo/redo hydrate it silently with that instance's patch. Their
@@ -16,6 +17,7 @@ import { subscribe } from "valtio";
 import { type PlaitsEditorElement, registerPlaitsEditor } from "../../../packages/plaits/ui/plaits-editor.js";
 import { type LxrEditorElement, registerLxrEditor } from "../../../packages/lxr/ui/lxr-editor.js";
 import { registerSixSinesEditor, type SixSinesEditorElement } from "../../../packages/six-sines/ui/six-sines-editor.js";
+import { type CircuitSynthEditorElement, registerCircuitSynthEditor } from "../../../packages/circuit-synth-web/ui/circuit-synth-editor.js";
 import { doc, type Instance, type SynthKind, ui } from "./model";
 import { changesFrom, initPreset, presetName, presetValues } from "./sixSines";
 import { editPatch, historyState, loadPreset, redo, undo } from "./store";
@@ -23,8 +25,9 @@ import { editPatch, historyState, loadPreset, redo, undo } from "./store";
 registerPlaitsEditor();
 registerLxrEditor();
 registerSixSinesEditor();
+registerCircuitSynthEditor();
 
-/** What both editor elements provide (their state formats differ only in `format`). */
+/** What the elements but Six Sines' provide (their state formats differ only in `format`). */
 interface PatchEditor extends HTMLElement {
   getState(): { name?: string; values: Record<string, number> };
   loadState(state: { format: string; version: 1; name?: string; values: Record<string, number> }): void;
@@ -32,7 +35,8 @@ interface PatchEditor extends HTMLElement {
   voiceActivity: number;
 }
 
-const STATE_FORMAT: Record<"plaits" | "lxr", string> = { plaits: "plaits-browser", lxr: "lxr-browser" };
+type ValuesSynth = Exclude<SynthKind, "sixsines">;
+const STATE_FORMAT: Record<ValuesSynth, string> = { plaits: "plaits-browser", lxr: "lxr-browser", circuit: "circuit-synth-browser" };
 
 const focusedPatchOf = (synth: SynthKind): Instance | null => {
   const patch = doc.instances.find((instance) => instance.id === doc.focused);
@@ -58,7 +62,7 @@ function sameValues(a: Readonly<Record<string, number>>, b: Readonly<Record<stri
 }
 
 /** Wires one editor element to the focused instance whenever that instance plays `synth`. */
-function connectEditor(editor: PatchEditor, synth: "plaits" | "lxr"): () => void {
+function connectEditor(editor: PatchEditor, synth: ValuesSynth): () => void {
   const focusedPatch = () => focusedPatchOf(synth);
 
   // Follow the document: tab switches, project loads, undo/redo, tempo (in
@@ -199,13 +203,15 @@ export function EditorHost() {
   const plaitsRef = useRef<PlaitsEditorElement>(null);
   const lxrRef = useRef<LxrEditorElement>(null);
   const sixSinesRef = useRef<SixSinesEditorElement>(null);
+  const circuitRef = useRef<CircuitSynthEditorElement>(null);
 
   useEffect(() => {
-    if (!plaitsRef.current || !lxrRef.current || !sixSinesRef.current) return;
+    if (!plaitsRef.current || !lxrRef.current || !sixSinesRef.current || !circuitRef.current) return;
     const disconnect = [
       connectEditor(plaitsRef.current as unknown as PatchEditor, "plaits"),
       connectEditor(lxrRef.current as unknown as PatchEditor, "lxr"),
       connectSixSines(sixSinesRef.current),
+      connectEditor(circuitRef.current as unknown as PatchEditor, "circuit"),
     ];
     return () => {
       for (const stop of disconnect) stop();
@@ -217,6 +223,7 @@ export function EditorHost() {
       <plaits-editor ref={plaitsRef} theme="dark" />
       <lxr-editor ref={lxrRef} theme="dark" />
       <six-sines-editor ref={sixSinesRef} />
+      <circuit-synth-editor ref={circuitRef} />
     </>
   );
 }

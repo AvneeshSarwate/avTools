@@ -7,9 +7,9 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin, searchForWorkspaceRoot } from "vite";
 import { projectFilesPlugin } from "./server/projectFiles";
 
-// The instrument runtimes (packages/plaits, packages/lxr): each worklet
-// imports the Emscripten glue beside itself and fetches the Wasm, so these
-// files are served as they are under <base><name>/ (dev middleware, copied
+// The instrument runtimes (packages/plaits, packages/lxr and so on): worklets
+// import files beside themselves and the Wasm is fetched, so these files are
+// served as they are under <base><name>/ (dev middleware, copied
 // into the build), not bundled.
 const MIME: Record<string, string> = { ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
 
@@ -60,6 +60,7 @@ export default defineConfig({
     instrumentRuntime("plaits", ["plaits-worklet.js", "plaits.js", "plaits.wasm", "plaits-build.json"]),
     instrumentRuntime("lxr", ["lxr-worklet.js", "lxr.js", "lxr.wasm", "lxr-build.json"]),
     instrumentRuntime("six-sines", ["six-sines-worklet.js", "six-sines.js", "six-sines.wasm", "six-sines-build.json", "ui/presets/"]),
+    instrumentRuntime("circuit-synth-web", ["circuit-synth-web-worklet.js", "circuit-synth-web-prepare.js", "circuit-synth-web.wasm"]),
   ],
   server: {
     host: "0.0.0.0",
