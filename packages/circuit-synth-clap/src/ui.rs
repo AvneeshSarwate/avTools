@@ -23,7 +23,8 @@ use crate::shared::{Edit, Shared};
 use circuit_synth::params::{self, source, target, PARAMS};
 use circuit_synth::presets::{Preset, EXTENSION, FACTORY};
 use iced_baseview::widget::canvas::{self, Canvas, Frame, Geometry, Path, Stroke};
-use iced_baseview::widget::{button, column, container, pick_list, row, text, text_input, Space};
+use iced_baseview::core::widget::Id;
+use iced_baseview::widget::{button, column, container, mouse_area, operation, pick_list, row, stack, text, text_input, Space};
 use iced_baseview::{alignment, mouse, Background, Border, Color, Font, Length, Point, Rectangle, Size, Subscription, Task, Theme};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -37,6 +38,10 @@ const KNOB: f32 = 48.0;
 const BOX: f32 = 16.0;
 /// Rows of the matrix that fit without scrolling.
 const VISIBLE_ROWS: usize = 9;
+/// Two presses within this, in one place, are a double-click.
+const DOUBLE_CLICK: Duration = Duration::from_millis(350);
+/// The field a value is typed into; there is one at most.
+const FIELD: Id = Id::new("value");
 /// The targets the matrix always shows.
 const CORE: [usize; 7] = [target::PITCH, target::A_SHAPE, target::B_SHAPE, target::F1_CUTOFF, target::F1_RESONANCE, target::F2_CUTOFF, target::VOICE_LEVEL];
 
@@ -75,6 +80,16 @@ pub enum Message {
     End(u32),
     /// A whole edit in one: taken hold of, set, let go.
     Put(u32, f64),
+    /// Open a field on this control to type its value into.
+    Type(u32),
+    Typed(String),
+    /// Take what was typed, or leave the value as it was.
+    TypeDone,
+    TypeCancel,
+    /// The mouse was pressed somewhere while a field was open, and whether
+    /// the field still has the keyboard after that.
+    Pressed,
+    Focused(bool),
     Load(PresetEntry),
     /// The preset before or after the present one.
     Step(i32),
@@ -130,6 +145,8 @@ pub struct Editor {
     selected: Option<usize>,
     /// The first row of the matrix on show.
     scroll: usize,
+    /// The parameter whose value is being typed, and the text so far.
+    typing: Option<(u32, String)>,
 }
 
 impl Editor {
@@ -147,6 +164,7 @@ impl Editor {
             columns_tab: 0,
             selected: None,
             scroll: 0,
+            typing: None,
             shared,
         };
         editor.list_presets();
@@ -220,8 +238,49 @@ impl Editor {
         }
     }
 
+    /// Sets the value that was typed, if it can be read as one.
+    fn finish_typing(&mut self) {
+        let Some((id, typed)) = self.typing.take() else { return };
+        let was = self.v(id);
+        let p = &PARAMS[id as usize];
+        // Left as it was offered, it changes nothing: the text is rounded.
+        if typed == p.text(was) {
+            return;
+        }
+        if let Some(value) = p.parse_typed(&typed, was) {
+            self.put(id, value);
+        }
+    }
+
+    /// A whole edit in one.
+    fn put(&mut self, id: u32, value: f64) {
+        self.shared.edit(Edit::Begin(id));
+        self.shared.edit(Edit::Value(id, value));
+        self.shared.edit(Edit::End(id));
+        self.values[id as usize] = self.shared.value(id as usize);
+    }
+
     pub fn update(&mut self, message: Message) -> Task<Message> {
+        // Doing anything else takes what was typed first.
+        if !matches!(message, Message::Poll | Message::Typed(_) | Message::TypeCancel | Message::Pressed | Message::Focused(true)) {
+            self.finish_typing();
+        }
         match message {
+            Message::Type(id) => {
+                if let Some(t) = params::target_of(id) {
+                    self.select(t);
+                }
+                self.typing = Some((id, PARAMS[id as usize].text(self.v(id))));
+                return Task::batch([operation::focus(FIELD), operation::select_all(FIELD)]);
+            }
+            Message::Typed(typed) => {
+                if let Some((_, text)) = &mut self.typing {
+                    *text = typed;
+                }
+            }
+            Message::TypeCancel => self.typing = None,
+            Message::Pressed if self.typing.is_some() => return operation::is_focused(FIELD).map(Message::Focused),
+            Message::TypeDone | Message::Pressed | Message::Focused(_) => {}
             Message::Poll => {
                 if self.shared.generation.load(Ordering::Acquire) != self.generation {
                     self.read();
@@ -239,12 +298,7 @@ impl Editor {
                 self.values[id as usize] = self.shared.value(id as usize);
             }
             Message::End(id) => self.shared.edit(Edit::End(id)),
-            Message::Put(id, value) => {
-                self.shared.edit(Edit::Begin(id));
-                self.shared.edit(Edit::Value(id, value));
-                self.shared.edit(Edit::End(id));
-                self.values[id as usize] = self.shared.value(id as usize);
-            }
+            Message::Put(id, value) => self.put(id, value),
             Message::Load(entry) => self.load(&entry),
             Message::Step(by) => {
                 if !self.presets.is_empty() {
@@ -272,10 +326,7 @@ impl Editor {
             }
             Message::Route(which) => {
                 for (id, value) in ROUTES[which.min(3)].1 {
-                    self.shared.edit(Edit::Begin(id));
-                    self.shared.edit(Edit::Value(id, value));
-                    self.shared.edit(Edit::End(id));
-                    self.values[id as usize] = self.shared.value(id as usize);
+                    self.put(id, value);
                 }
             }
         }
@@ -283,7 +334,12 @@ impl Editor {
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
-        iced_baseview::shell::poll_events().map(|_| Message::Poll)
+        let poll = iced_baseview::shell::poll_events().map(|_| Message::Poll);
+        if self.typing.is_some() {
+            Subscription::batch([poll, iced_baseview::event::listen_with(|event, _, _| while_typing(&event))])
+        } else {
+            poll
+        }
     }
 
     pub fn theme(&self) -> Option<Theme> {
@@ -336,22 +392,55 @@ impl Editor {
         self.selected.is_some() && params::target_of(id) == self.selected
     }
 
+    /// The field for typing this parameter's value, if it is open.
+    fn field(&self, id: u32, padding: [f32; 2]) -> Option<Element<'_>> {
+        let (_, typed) = self.typing.as_ref().filter(|(which, _)| *which == id)?;
+        let tint = if params::cell_of(id).is_some() { MOD } else { self.control(id, Look::Box).tint };
+        Some(
+            text_input("", typed)
+                .id(FIELD)
+                .on_input(Message::Typed)
+                .on_submit(Message::TypeDone)
+                .size(10)
+                .padding(padding)
+                .align_x(alignment::Horizontal::Center)
+                .style(move |_, _| text_input::Style {
+                    background: Background::Color(INSET),
+                    border: Border { radius: 2.0.into(), width: 1.0, color: tint },
+                    icon: DIM,
+                    placeholder: FAINT,
+                    value: TEXT,
+                    selection: Color { a: 0.4, ..tint },
+                })
+                .into(),
+        )
+    }
+
     /// A knob with its name above and its value below.
     fn knob(&self, id: u32, name: &'static str) -> Element<'_> {
         let p = &PARAMS[id as usize];
         let dial = Canvas::new(self.control(id, Look::Knob)).width(40).height(32);
-        column![text(name).size(10).color(if self.chosen(id) { MOD } else { DIM }), dial, text(p.text(self.v(id))).size(10).color(TEXT)]
+        let value = self.field(id, [0.0, 2.0]).unwrap_or_else(|| mouse_area(text(p.text(self.v(id))).size(10).color(TEXT)).on_double_click(Message::Type(id)).into());
+        column![text(name).size(10).color(if self.chosen(id) { MOD } else { DIM }), dial, value]
             .spacing(1)
             .width(KNOB)
             .align_x(alignment::Horizontal::Center)
             .into()
     }
 
+    /// A control in a box of its own, or the field while it is typed into.
+    fn boxed(&self, id: u32, look: Look, width: Length) -> Element<'_> {
+        match self.field(id, [1.5, 2.0]) {
+            Some(field) => container(field).width(width).height(BOX).into(),
+            None => Canvas::new(self.control(id, look)).width(width).height(BOX).into(),
+        }
+    }
+
     /// A number box with its name to the left: drag it up and down.
     fn number(&self, id: u32, name: &'static str, name_width: f32) -> Element<'_> {
         row![
             text(name).size(10).color(if self.chosen(id) { MOD } else { DIM }).width(name_width),
-            Canvas::new(self.control(id, Look::Box)).width(Length::Fill).height(BOX)
+            self.boxed(id, Look::Box, Length::Fill)
         ]
         .align_y(alignment::Vertical::Center)
         .into()
@@ -359,7 +448,7 @@ impl Editor {
 
     /// The slider that shares a source between the two filters.
     fn balance(&self, id: u32) -> Element<'_> {
-        Canvas::new(self.control(id, Look::Balance)).width(72).height(BOX).into()
+        self.boxed(id, Look::Balance, Length::Fixed(72.0))
     }
 
     /// A drop-down for a parameter that is one of a list of names.
@@ -405,7 +494,7 @@ impl Editor {
         let picture = Canvas::new(Response { on: kind != 0, mode, cutoff: self.v(base + 2), resonance: self.v(base + 3) }).width(Length::Fill).height(60);
         let knobs = row![self.knob(base + 2, "Cutoff"), self.knob(base + 3, "Reso"), self.knob(base + 4, "Drive")];
         let side: Element<'_> = if first {
-            column![text("To F2").size(10).color(if self.chosen(params::F1_TO_F2) { MOD } else { DIM }), Canvas::new(self.control(params::F1_TO_F2, Look::Box)).width(Length::Fill).height(BOX)]
+            column![text("To F2").size(10).color(if self.chosen(params::F1_TO_F2) { MOD } else { DIM }), self.boxed(params::F1_TO_F2, Look::Box, Length::Fill)]
                 .spacing(3)
                 .width(60)
                 .align_x(alignment::Horizontal::Center)
@@ -538,7 +627,7 @@ impl Editor {
             lamp("MATRIX", MOD, self.columns_tab == 0, Message::ShowColumns(0)),
             lamp("MIDI", MOD, self.columns_tab == 1, Message::ShowColumns(1)),
             Space::new().width(Length::Fill),
-            text("touch a control to add its row  ·  drag a cell up or down  ·  double-click clears").size(9).color(FAINT),
+            text("touch a control to add its row  ·  drag a cell, or double-click to type").size(9).color(FAINT),
         ]
         .spacing(3)
         .height(18)
@@ -546,7 +635,26 @@ impl Editor {
         let columns: &'static [usize] = if self.columns_tab == 0 { &[0, 1, 2, 3, 4] } else { &MIDI_COLUMNS };
         let all = self.rows();
         let scroll = self.scroll.min(all.len().saturating_sub(VISIBLE_ROWS));
-        let rows = all[scroll..(scroll + VISIBLE_ROWS).min(all.len())]
+        let shown = &all[scroll..(scroll + VISIBLE_ROWS).min(all.len())];
+        // Over the cell being typed into, the field. The grid stays the
+        // first of the two throughout, so that it keeps its state.
+        let mut over: Element<'_> = Space::new().into();
+        for (r, &t) in shown.iter().enumerate() {
+            for (c, &s) in columns.iter().enumerate() {
+                if let Some(field) = self.field(params::cell(s, t), [2.0, 2.0]) {
+                    let mut cells = row![];
+                    for _ in 0..c {
+                        cells = cells.push(Space::new().width(Length::Fill));
+                    }
+                    cells = cells.push(container(field).width(Length::Fill).padding([0.0, 1.5]));
+                    for _ in c + 1..columns.len() {
+                        cells = cells.push(Space::new().width(Length::Fill));
+                    }
+                    over = container(cells).padding(iced_baseview::Padding { top: HEAD + ROW * r as f32 + 1.5, right: GUTTER, bottom: 0.0, left: LABELS }).into();
+                }
+            }
+        }
+        let rows = shown
             .iter()
             .map(|&t| {
                 let mut amounts = [0.0f32; source::COUNT];
@@ -557,7 +665,7 @@ impl Editor {
             })
             .collect();
         let grid = Canvas::new(Matrix { columns, rows, selected: self.selected, total: all.len(), scroll, source_tab: self.source_tab }).width(Length::Fill).height(Length::Fill);
-        container(column![head, grid].spacing(6)).padding(8).width(Length::Fill).height(Length::Fill).style(panel_style).into()
+        container(column![head, stack![grid, over]].spacing(6)).padding(8).width(Length::Fill).height(Length::Fill).style(panel_style).into()
     }
 
     fn preset_bar(&self) -> Element<'_> {
@@ -597,6 +705,16 @@ impl Editor {
             .height(Length::Fill)
             .style(|_| container::Style { background: Some(Background::Color(BACKGROUND)), ..Default::default() })
             .into()
+    }
+}
+
+/// What matters of an event while a value is being typed.
+fn while_typing(event: &iced_baseview::Event) -> Option<Message> {
+    use iced_baseview::keyboard::{key::Named, Event, Key};
+    match event {
+        iced_baseview::Event::Mouse(mouse::Event::ButtonPressed(_)) => Some(Message::Pressed),
+        iced_baseview::Event::Keyboard(Event::KeyPressed { key: Key::Named(Named::Escape), .. }) => Some(Message::TypeCancel),
+        _ => None,
     }
 }
 
@@ -703,8 +821,9 @@ enum Look {
 }
 
 /// A parameter's control. Hold shift while dragging for fine steps,
-/// double-click for the default, or scroll. A blue dot marks one that the
-/// matrix is moving.
+/// double-click to type a value, click with command (control elsewhere than
+/// on a Mac) for the default, or scroll. A blue dot marks one that the matrix
+/// is moving.
 struct Control {
     id: u32,
     value: f64,
@@ -717,10 +836,12 @@ struct Control {
 #[derive(Default)]
 struct ControlState {
     /// Where a drag began: the pointer's place along the drag's axis, and
-    /// the value (0 to 1) then.
-    drag: Option<(f32, f64)>,
+    /// the value (0 to 1) then, read at the first movement: the press may
+    /// have finished a typed value.
+    drag: Option<(f32, Option<f64>)>,
     last_press: Option<Instant>,
     shift: bool,
+    command: bool,
 }
 
 impl Control {
@@ -763,23 +884,32 @@ impl canvas::Program<Message> for Control {
         match event {
             Event::Keyboard(keyboard::Event::ModifiersChanged(modifiers)) => {
                 state.shift = modifiers.shift();
+                state.command = modifiers.command();
                 None
             }
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
                 let position = cursor.position_over(bounds)?;
-                let now = Instant::now();
-                let double = state.last_press.is_some_and(|t| now.duration_since(t) < Duration::from_millis(350));
-                state.last_press = Some(now);
-                if double {
-                    state.drag = None;
+                if state.command {
+                    state.last_press = None;
                     return Some(canvas::Action::publish(Message::Put(self.id, self.param().default)).and_capture());
                 }
-                state.drag = Some((self.along(position), self.fraction()));
+                let now = Instant::now();
+                if state.last_press.replace(now).is_some_and(|t| now.duration_since(t) < DOUBLE_CLICK) {
+                    state.last_press = None;
+                    state.drag = None;
+                    return Some(canvas::Action::publish(Message::Type(self.id)).and_capture());
+                }
+                state.drag = Some((self.along(position), None));
                 Some(canvas::Action::publish(Message::Begin(self.id)).and_capture())
             }
             Event::Mouse(mouse::Event::CursorMoved { .. }) => {
-                let (from, at_start) = state.drag?;
+                let (from, at_start) = state.drag.as_mut()?;
+                let (from, at_start) = (*from, *at_start.get_or_insert(self.fraction()));
                 let at = self.along(cursor.position()?);
+                if at != from {
+                    // A press that moves is a drag, not half a double-click.
+                    state.last_press = None;
+                }
                 // The whole range in 150 points of travel (90 for the
                 // short slider), or ten times that with shift.
                 let travel = if self.look == Look::Balance { 90.0 } else { 150.0 } * if state.shift { 10.0 } else { 1.0 };
@@ -1217,7 +1347,8 @@ impl canvas::Program<Message> for Wave {
 
 /// The modulation matrix: a row for each target on show, a column for
 /// each source of the page, the amount in each cell. Drag a cell up or
-/// down to set it, with shift for fine steps; double-click to clear it.
+/// down to set it, with shift for fine steps; double-click to type an
+/// amount; click with command (or control) to clear it.
 /// A source's name at the top brings that source's settings up; a
 /// target's name keeps its row in view.
 struct Matrix {
@@ -1237,8 +1368,10 @@ struct Matrix {
 struct MatrixState {
     /// A drag: the cell's parameter, the pointer's height, the amount then.
     drag: Option<(u32, f32, f32)>,
-    last_press: Option<(Instant, u32)>,
+    /// When and where the last press was, and on which cell.
+    last_press: Option<(Instant, Point, u32)>,
     shift: bool,
+    command: bool,
 }
 
 const LABELS: f32 = 128.0;
@@ -1280,23 +1413,29 @@ impl canvas::Program<Message> for Matrix {
         match event {
             Event::Keyboard(keyboard::Event::ModifiersChanged(modifiers)) => {
                 state.shift = modifiers.shift();
+                state.command = modifiers.command();
                 None
             }
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
                 let at = cursor.position_in(bounds)?;
+                // The first press may have moved the rows (the last touched
+                // one goes), so the second is told by its place.
+                if let Some((when, place, id)) = state.last_press.take() {
+                    if when.elapsed() < DOUBLE_CLICK && place.distance(at) < 4.0 && !state.command {
+                        state.drag = None;
+                        return Some(canvas::Action::publish(Message::Type(id)).and_capture());
+                    }
+                }
                 match self.hit(at, bounds)? {
                     Hit::Head(s) if s < 5 => Some(canvas::Action::publish(Message::ShowSource(s)).and_capture()),
                     Hit::Head(_) => None,
                     Hit::Label(t) => Some(canvas::Action::publish(Message::Select(t)).and_capture()),
                     Hit::Cell(s, t) => {
                         let id = params::cell(s, t);
-                        let now = Instant::now();
-                        let double = state.last_press.is_some_and(|(when, which)| which == id && now.duration_since(when) < Duration::from_millis(350));
-                        state.last_press = Some((now, id));
-                        if double {
-                            state.drag = None;
+                        if state.command {
                             return Some(canvas::Action::publish(Message::Put(id, 0.0)).and_capture());
                         }
+                        state.last_press = Some((Instant::now(), at, id));
                         let amount = self.rows.iter().find(|r| r.0 == t).map_or(0.0, |r| r.1[s]);
                         state.drag = Some((id, at.y, amount));
                         Some(canvas::Action::publish(Message::Begin(id)).and_capture())
@@ -1306,6 +1445,9 @@ impl canvas::Program<Message> for Matrix {
             Event::Mouse(mouse::Event::CursorMoved { .. }) => {
                 let (id, from, at_start) = state.drag?;
                 let y = cursor.position()?.y - bounds.y;
+                if y != from {
+                    state.last_press = None;
+                }
                 // From nothing to everything in 120 points of travel, or
                 // ten times that with shift; whole per cents, or tenths.
                 let (travel, steps) = if state.shift { (1200.0, 1000.0) } else { (120.0, 100.0) };
@@ -1387,5 +1529,187 @@ impl canvas::Program<Message> for Matrix {
             Some(Hit::Label(_)) => mouse::Interaction::Pointer,
             _ => mouse::Interaction::default(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use iced_baseview::core::clipboard;
+    use iced_baseview::core::renderer::Headless;
+    use iced_baseview::futures::{executor::block_on, StreamExt};
+    use iced_baseview::keyboard::{self, key};
+    use iced_baseview::runtime::user_interface::{Cache, UserInterface};
+    use iced_baseview::runtime::{task, Action};
+    use iced_baseview::Event;
+
+    /// The editor with no window: events go through the real widgets, and
+    /// what they ask for is done as the window's loop does it.
+    struct Bench {
+        editor: Editor,
+        renderer: iced_baseview::widget::Renderer,
+        cache: Cache,
+        at: Point,
+    }
+
+    impl Bench {
+        fn new() -> Self {
+            let shared = Arc::new(Shared::new(std::ptr::null(), Box::new(|| ())));
+            let renderer = block_on(<iced_baseview::widget::Renderer as Headless>::new(Font::with_name("Fira Sans"), 16.0.into(), Some("tiny-skia"))).expect("a renderer");
+            Bench { editor: Editor::new(shared), renderer, cache: Cache::new(), at: Point::ORIGIN }
+        }
+
+        fn event(&mut self, event: Event) {
+            let size = Size::new(WIDTH, HEIGHT);
+            let listening = self.editor.typing.is_some();
+            let mut messages = Vec::new();
+            let mut ui = UserInterface::build(self.editor.view(), size, std::mem::take(&mut self.cache), &mut self.renderer);
+            let _ = ui.update(&[event.clone()], mouse::Cursor::Available(self.at), &mut self.renderer, &mut clipboard::Null, &mut messages);
+            self.cache = ui.into_cache();
+            self.handle(messages);
+            if let Some(message) = while_typing(&event).filter(|_| listening) {
+                self.handle(vec![message]);
+            }
+        }
+
+        fn handle(&mut self, mut messages: Vec<Message>) {
+            while !messages.is_empty() {
+                let tasks: Vec<_> = messages.drain(..).map(|m| self.editor.update(m)).collect();
+                let mut ui = UserInterface::build(self.editor.view(), Size::new(WIDTH, HEIGHT), std::mem::take(&mut self.cache), &mut self.renderer);
+                for mut stream in tasks.into_iter().filter_map(task::into_stream) {
+                    while let Some(action) = block_on(stream.next()) {
+                        match action {
+                            Action::Output(message) => messages.push(message),
+                            Action::Widget(operation) => {
+                                let mut next = Some(operation);
+                                while let Some(mut operation) = next.take() {
+                                    ui.operate(&self.renderer, operation.as_mut());
+                                    if let iced_baseview::core::widget::operation::Outcome::Chain(more) = operation.finish() {
+                                        next = Some(more);
+                                    }
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                self.cache = ui.into_cache();
+            }
+        }
+
+        fn click(&mut self, x: f32, y: f32) {
+            self.at = Point::new(x, y);
+            self.event(Event::Mouse(mouse::Event::CursorMoved { position: self.at }));
+            self.event(Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)));
+            self.event(Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)));
+        }
+
+        fn double_click(&mut self, x: f32, y: f32) {
+            self.click(x, y);
+            self.click(x, y);
+        }
+
+        fn key(&mut self, key: keyboard::Key) {
+            let text = if let keyboard::Key::Character(c) = &key { Some(c.clone()) } else { None };
+            self.event(Event::Keyboard(keyboard::Event::KeyPressed {
+                key: key.clone(),
+                modified_key: key,
+                physical_key: key::Physical::Unidentified(key::NativeCode::Unidentified),
+                location: keyboard::Location::Standard,
+                modifiers: keyboard::Modifiers::default(),
+                text,
+                repeat: false,
+            }));
+        }
+
+        fn write(&mut self, text: &str) {
+            for c in text.chars() {
+                self.key(keyboard::Key::Character(c.to_string().into()));
+            }
+        }
+
+        fn shown(&self, id: u32) -> String {
+            PARAMS[id as usize].text(self.editor.shared.value(id as usize))
+        }
+
+        /// Where the control that opens a field for `id` is, found by trying.
+        fn find(&mut self, id: u32) -> Point {
+            let mut ui = UserInterface::build(self.editor.view(), Size::new(WIDTH, HEIGHT), Cache::new(), &mut self.renderer);
+            for y in (30..HEIGHT as usize).step_by(8) {
+                for x in (6..WIDTH as usize).step_by(10) {
+                    let mut messages = Vec::new();
+                    let at = Point::new(x as f32, y as f32);
+                    let press = [Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left))];
+                    let _ = ui.update(&press, mouse::Cursor::Available(at), &mut self.renderer, &mut clipboard::Null, &mut messages);
+                    if messages.iter().any(|m| matches!(m, Message::Begin(which) | Message::Type(which) if *which == id)) {
+                        return at;
+                    }
+                }
+            }
+            panic!("no control for {}", PARAMS[id as usize].name);
+        }
+
+        /// A picture of the editor, for looking at.
+        fn picture(&mut self, path: &str) {
+            let mut ui = UserInterface::build(self.editor.view(), Size::new(WIDTH, HEIGHT), std::mem::take(&mut self.cache), &mut self.renderer);
+            let theme = self.editor.theme().unwrap();
+            ui.draw(&mut self.renderer, &theme, &iced_baseview::core::renderer::Style { text_color: TEXT }, mouse::Cursor::Available(self.at));
+            self.cache = ui.into_cache();
+            let size = Size::new(2 * WIDTH as u32, 2 * HEIGHT as u32);
+            let pixels = self.renderer.screenshot(size, 2.0, BACKGROUND);
+            let mut file = format!("P6 {} {} 255\n", size.width, size.height).into_bytes();
+            file.extend(pixels.chunks(4).flat_map(|p| [p[0], p[1], p[2]]));
+            std::fs::write(path, file).unwrap();
+        }
+    }
+
+    #[test]
+    fn values_can_be_typed() {
+        let mut b = Bench::new();
+        let cell = params::cell(source::LFO1, target::F1_CUTOFF);
+        // A knob, a number box, a balance slider and a matrix cell.
+        for (id, typed, want) in [(params::F1_CUTOFF, "800", "800 Hz"), (params::VOICES, "5", "5"), (params::A_ROUTE, "30", "70/30"), (cell, "-25", "-25.0 %")] {
+            let at = b.find(id);
+            b.double_click(at.x, at.y);
+            assert_eq!(b.editor.typing.as_ref().map(|t| t.0), Some(id), "{}", PARAMS[id as usize].name);
+            // All of the old text is selected, so typing replaces it.
+            b.write(typed);
+            if let Ok(folder) = std::env::var("PICTURES") {
+                b.picture(&format!("{folder}/typing-{id}.ppm"));
+            }
+            b.key(keyboard::Key::Named(key::Named::Enter));
+            assert!(b.editor.typing.is_none());
+            assert_eq!(b.shown(id), want);
+        }
+    }
+
+    #[test]
+    fn typing_ends_as_expected() {
+        let mut b = Bench::new();
+        let (cutoff, reso) = (b.find(params::F1_CUTOFF), b.find(params::F1_RESONANCE));
+        let before = b.shown(params::F1_CUTOFF);
+        // Escape leaves the value alone, as does what makes no sense.
+        b.double_click(cutoff.x, cutoff.y);
+        b.write("800");
+        b.key(keyboard::Key::Named(key::Named::Escape));
+        assert!(b.editor.typing.is_none());
+        b.double_click(cutoff.x, cutoff.y);
+        b.write("what");
+        b.key(keyboard::Key::Named(key::Named::Enter));
+        assert_eq!(b.shown(params::F1_CUTOFF), before);
+        // A press on another control takes what was typed, as does one on nothing.
+        b.double_click(cutoff.x, cutoff.y);
+        b.write("800");
+        b.click(reso.x, reso.y);
+        assert_eq!(b.shown(params::F1_CUTOFF), "800 Hz");
+        b.double_click(cutoff.x, cutoff.y);
+        b.write("1.5k");
+        b.click(2.0, 2.0);
+        assert!(b.editor.typing.is_none());
+        assert_eq!(b.shown(params::F1_CUTOFF), "1.50 kHz");
+        // With command held, a click goes back to the default.
+        b.event(Event::Keyboard(keyboard::Event::ModifiersChanged(keyboard::Modifiers::COMMAND)));
+        b.click(cutoff.x, cutoff.y);
+        assert_eq!(b.shown(params::F1_CUTOFF), before);
     }
 }

@@ -157,7 +157,24 @@ impl Param {
             Unit::Rate => (number / 0.05).ln() / 600f64.ln(),
             _ => number,
         };
-        Some(value.clamp(self.min, self.max))
+        // Zero or less has no logarithm: as low as it goes.
+        let value = if value.is_nan() { self.min } else { value.clamp(self.min, self.max) };
+        Some(if self.stepped() { value.round() } else { value })
+    }
+
+    /// As `parse`, for what a person types over a value of `was`: a bare
+    /// number is in the unit that makes sense of it, or else the one that
+    /// was on show.
+    pub fn parse_typed(&self, text: &str, was: f64) -> Option<f64> {
+        let t = text.trim().to_lowercase().replace(',', ".");
+        let bare = t.parse::<f64>().ok().filter(|n| n.is_finite());
+        match (self.unit, bare) {
+            // 20 Hz to 20 kHz: below 20 it can only be kilohertz.
+            (Unit::Cutoff, Some(n)) if n > 0.0 && n < 20.0 => self.parse(&format!("{t}k")),
+            // 1 ms to 10 s: below 1 it can only be seconds, above 10 only milliseconds.
+            (Unit::Time, Some(n)) if n > 10.0 || (n >= 1.0 && seconds(was) < 1.0) => self.parse(&format!("{t}ms")),
+            _ => self.parse(&t),
+        }
     }
 }
 

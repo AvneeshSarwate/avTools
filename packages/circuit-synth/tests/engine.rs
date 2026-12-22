@@ -53,6 +53,33 @@ fn the_table_is_in_order() {
 }
 
 #[test]
+fn typed_values_are_read_sensibly() {
+    let typed = |id: u32, was: &str, text: &str| {
+        let p = &PARAMS[id as usize];
+        p.parse_typed(text, p.parse(was).unwrap()).map(|v| p.text(v))
+    };
+    for (id, was, text, want) in [
+        (params::F1_CUTOFF, "800 Hz", "2.5", "2.50 kHz"),
+        (params::F1_CUTOFF, "2 kHz", "440", "440 Hz"),
+        (params::F1_CUTOFF, "2 kHz", "1,2 K", "1.20 kHz"),
+        (params::F1_CUTOFF, "2 kHz", "-5", "20 Hz"),
+        (params::AENV_ATTACK, "50 ms", "5", "5.0 ms"),
+        (params::AENV_ATTACK, "2 s", "5", "5.00 s"),
+        (params::AENV_ATTACK, "2 s", "250", "250.0 ms"),
+        (params::AENV_ATTACK, "50 ms", "0.5", "500.0 ms"),
+        (params::AENV_ATTACK, "50 ms", "3 S", "3.00 s"),
+        (params::VOICES, "4", "5.6", "6"),
+        (params::AMP1_PAN, "C", "30l", "30L"),
+        (params::AMP1_PAN, "C", "-30", "30L"),
+        (params::A_ROUTE, "F1", "f2", "F2"),
+    ] {
+        assert_eq!(typed(id, was, text).as_deref(), Some(want), "{text} over {was}");
+    }
+    assert_eq!(typed(params::F1_CUTOFF, "2 kHz", ""), None);
+    assert_eq!(typed(params::F1_CUTOFF, "2 kHz", "what"), None);
+}
+
+#[test]
 fn a_note_sounds_and_then_stops() {
     let mut e = Engine::new(FS, 4);
     assert_eq!(peak(&run(&mut e, 0.1)), 0.0);

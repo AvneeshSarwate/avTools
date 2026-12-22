@@ -33,14 +33,19 @@ passes through, blue for what modulates it.
   touch another control, unless you set a cell in it. Two pages of
   sources: Matrix (envelopes and LFOs) and MIDI (velocity, note, pitch
   bend, pressure, slide, mod wheel, random). Drag a cell up or down to set it,
-  shift for fine steps, double-click to clear; scroll when there are more
+  shift for fine steps, double-click to type an amount,
+  command-click to clear; scroll when there are more
   rows than fit. A source's name above the grid brings up its settings.
 - A control the matrix is moving has a blue dot.
 - **Number boxes** (octave, voices and so on) are dragged up and down
   like knobs.
-- **Knobs**: drag up and down; hold shift for fine steps; double-click for
-  the default; or scroll. Each drag reaches the host as one gesture, so it
+- **Knobs**: drag up and down; hold shift for fine steps; or scroll. Each drag reaches the host as one gesture, so it
   can be recorded as automation.
+- **Typing a value**: double-click any knob (or the value under it),
+  number box, balance slider or matrix cell. Enter or a click elsewhere
+  takes it, Escape leaves it as it was. Units are optional: `800`, `2.5k`,
+  `250 ms`, `30L`, `70/30`.
+- **Command-click** (control-click on Windows and Linux) for the default.
 - **Drop-downs** for oscillator models, waves, filter types and responses.
   The wave and response lists follow the model or filter chosen.
 - **Preset bar**: the factory presets and your own in one list, with
