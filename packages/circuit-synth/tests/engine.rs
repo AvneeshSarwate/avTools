@@ -71,6 +71,8 @@ fn every_oscillator_model_plays_in_tune() {
     let mut e = Engine::new(FS, 2);
     e.set_param(params::F1_TYPE, 0.0);
     e.set_param(params::B_LEVEL, 0.0);
+    // No vibrato, whatever the wheel does.
+    e.set_param(params::cell(params::source::LFO1, params::target::A_PITCH), 0.0);
     for (model, name) in params::OSC_MODELS.iter().enumerate() {
         e.set_param(params::A_MODEL, model as f64);
         let mut line = format!("{name:11}");
@@ -131,7 +133,7 @@ fn no_setting_breaks_it() {
     };
     let mut worst = 0.0f32;
     for round in 0..150 {
-        for p in PARAMS {
+        for p in PARAMS.iter() {
             if random() < 0.3 {
                 e.set_param(p.id, p.min + (p.max - p.min) * random());
             }
@@ -167,7 +169,7 @@ fn nor_do_the_extremes() {
         (seed >> 11) as f64 / (1u64 << 53) as f64
     };
     for round in 0..60 {
-        for p in PARAMS {
+        for p in PARAMS.iter() {
             e.set_param(p.id, if random() < 0.5 { p.min } else { p.max });
         }
         e.set_param(params::VOLUME, 0.5);
@@ -183,4 +185,110 @@ fn nor_do_the_extremes() {
         let x = run(&mut e, 0.04);
         assert!(x.iter().all(|v| v.is_finite()), "round {round}");
     }
+}
+
+// ------------------------------------------------------ modulation matrix
+
+use circuit_synth::params::{cell, source, target};
+
+fn rms(x: &[f32]) -> f64 {
+    (x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>() / x.len() as f64).sqrt()
+}
+
+/// A plain patch for measuring: one Juno ramp, no filter, no vibrato.
+fn plain() -> Engine {
+    let mut e = Engine::new(FS, 2);
+    e.set_param(params::A_MODEL, 1.0);
+    e.set_param(params::B_LEVEL, 0.0);
+    e.set_param(params::F1_TYPE, 0.0);
+    e.set_param(params::AENV_SUSTAIN, 1.0);
+    for id in params::MATRIX..params::COUNT as u32 {
+        e.set_param(id, 0.0);
+    }
+    e
+}
+
+fn held(e: &mut Engine, velocity: f64) -> Vec<f32> {
+    held_with(e, velocity, 0.0, 0.0)
+}
+
+/// A held note with the mod wheel and pressure where given.
+fn held_with(e: &mut Engine, velocity: f64, wheel: f64, pressure: f64) -> Vec<f32> {
+    e.reset();
+    e.mod_wheel(wheel);
+    e.pressure(pressure);
+    e.note_on(57, velocity);
+    run(e, 0.3);
+    run(e, 0.5)
+}
+
+#[test]
+fn velocity_reaches_the_level_only_through_its_cell() {
+    let mut e = plain();
+    let (soft, hard) = (rms(&held(&mut e, 0.2)), rms(&held(&mut e, 1.0)));
+    println!("no cell: soft {soft:.3}, hard {hard:.3}");
+    assert!((soft / hard - 1.0).abs() < 0.03);
+    // At 50 %, a note at velocity 0.2 loses half of the 0.8 it is short by.
+    e.set_param(cell(source::VELOCITY, target::AMP), 0.5);
+    let (soft, hard) = (rms(&held(&mut e, 0.2)), rms(&held(&mut e, 1.0)));
+    println!("cell at 50 %: soft {soft:.3}, hard {hard:.3}, ratio {:.3}", soft / hard);
+    assert!((soft / hard - 0.6).abs() < 0.03);
+}
+
+/// Highest and lowest pitch over a stretch, from the ramp's periods.
+fn pitch_range(x: &[f32]) -> (f64, f64) {
+    let mut crossings = Vec::new();
+    for i in 1..x.len() {
+        // The ramp's reset: a big jump.
+        if (x[i] - x[i - 1]).abs() > 0.5 * x.iter().fold(0.0f32, |m, v| m.max(v.abs())) {
+            if crossings.last().map_or(true, |&l| i - l > 8) {
+                crossings.push(i);
+            }
+        }
+    }
+    let periods: Vec<f64> = crossings.windows(2).map(|w| (w[1] - w[0]) as f64).collect();
+    let (lo, hi) = periods.iter().fold((f64::MAX, 0.0f64), |(lo, hi), &p| (lo.min(p), hi.max(p)));
+    (FS / hi, FS / lo)
+}
+
+#[test]
+fn the_wheel_brings_vibrato_through_the_matrix() {
+    let mut e = plain();
+    // LFO 1 to pitch at 25 %: a quarter squared times four octaves, a
+    // quarter of an octave each way at full amount. The wheel raises the amount.
+    e.set_param(cell(source::LFO1, target::A_PITCH), 0.25);
+    e.set_param(cell(source::WHEEL, target::LFO1_AMOUNT), 1.0);
+    e.set_param(params::LFO1_RATE, 0.75);
+    let still = pitch_range(&held(&mut e, 1.0));
+    let moving = pitch_range(&held_with(&mut e, 1.0, 1.0, 0.0));
+    println!("wheel down: {:.1} to {:.1} Hz; wheel up: {:.1} to {:.1} Hz", still.0, still.1, moving.0, moving.1);
+    assert!(still.1 / still.0 < 1.01);
+    let octaves = (moving.1 / moving.0).log2();
+    assert!((octaves - 0.5).abs() < 0.06, "{octaves} octaves");
+}
+
+#[test]
+fn an_envelope_can_move_the_pan_and_pressure_the_filter() {
+    let mut e = plain();
+    e.set_param(params::SPREAD, 0.0);
+    e.set_param(params::ENV3_SUSTAIN, 1.0);
+    e.set_param(cell(source::ENV3, target::PAN), 1.0);
+    e.reset();
+    e.note_on(57, 1.0);
+    let (mut l, mut r) = (vec![0.0f32; 24000], vec![0.0f32; 24000]);
+    e.process(&mut l, &mut r);
+    e.process(&mut l, &mut r);
+    println!("envelope to pan: left {:.4}, right {:.4}", rms(&l), rms(&r));
+    assert!(rms(&r) > 20.0 * rms(&l));
+
+    // Pressure to cutoff: the same note gets brighter as it is pressed.
+    let mut e = plain();
+    e.set_param(params::F1_TYPE, 5.0);
+    e.set_param(params::F1_CUTOFF, 0.35);
+    e.set_param(cell(source::PRESSURE, target::F1_CUTOFF), 0.6);
+    let bright = |x: &[f32]| rms(&x.windows(2).map(|w| w[1] - w[0]).collect::<Vec<f32>>()) / rms(x);
+    let dull = bright(&held(&mut e, 1.0));
+    let pressed = bright(&held_with(&mut e, 1.0, 0.0, 1.0));
+    println!("pressure to cutoff: brightness {dull:.3} unpressed, {pressed:.3} pressed");
+    assert!(pressed > 2.0 * dull);
 }

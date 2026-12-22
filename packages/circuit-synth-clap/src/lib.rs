@@ -181,6 +181,14 @@ impl Plugin {
                     engine.note_off(ev.key as u8);
                 }
             }
+            CLAP_EVENT_NOTE_EXPRESSION => {
+                let ev = &*(header as *const clap_event_note_expression);
+                if ev.expression_id == CLAP_NOTE_EXPRESSION_PRESSURE {
+                    if let Some(engine) = self.engine.as_mut() {
+                        engine.pressure(ev.value);
+                    }
+                }
+            }
             CLAP_EVENT_MIDI => {
                 let ev = &*(header as *const clap_event_midi);
                 let Some(engine) = self.engine.as_mut() else { return };
@@ -189,6 +197,7 @@ impl Plugin {
                     0x90 if b > 0 => engine.note_on(a & 0x7F, b as f64 / 127.0),
                     0x90 | 0x80 => engine.note_off(a & 0x7F),
                     0xE0 => engine.pitch_bend((((b as i32) << 7 | a as i32) - 8192) as f64 / 8192.0),
+                    0xD0 => engine.pressure(a as f64 / 127.0),
                     0xB0 => match a {
                         1 => engine.mod_wheel(b as f64 / 127.0),
                         64 => engine.sustain_pedal(b >= 64),

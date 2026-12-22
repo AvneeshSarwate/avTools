@@ -2,6 +2,7 @@
 //! of filters, two envelopes.
 
 use crate::envelope::{Envelope, Rates, Stage};
+use crate::params::{source, target};
 use circuit_vco::filter::{self, Filter};
 use circuit_vco::noise::Rng;
 use circuit_vco::source::{JunoSource, Source, SubOscillator};
@@ -28,14 +29,18 @@ pub(crate) struct FilterPatch {
     /// Base two logarithm of the cutoff in hertz.
     pub cutoff: f64,
     pub resonance: f64,
-    pub drive: f64,
-    /// Gain after the filter: takes back half (in decibels) of what the
-    /// drive added, so that driving a filter colours more than it deafens.
-    pub make_up: f64,
-    /// Octaves the envelope, at full, and the LFO, at its peak, move it.
-    pub envelope: f64,
-    pub lfo: f64,
-    pub key_track: f64,
+    pub drive_db: f64,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct LfoPatch {
+    pub shape: usize,
+    pub rate_hz: f64,
+    pub amount: f64,
+    /// How much of the fade-in is covered each sample.
+    pub fade: f64,
+    /// Each voice starts its own at the note; otherwise all share one.
+    pub retrigger: bool,
 }
 
 /// The patch, decoded from the parameters once per block.
@@ -48,9 +53,68 @@ pub(crate) struct Patch {
     pub noise: f64,
     pub filter: [FilterPatch; 2],
     pub parallel: bool,
-    pub filter_env: Rates,
     pub amp_env: Rates,
-    pub velocity: f64,
+    pub env2: Rates,
+    pub env3: Rates,
+    pub lfo: [LfoPatch; 2],
+    /// The matrix cells that are not zero: source, target, amount.
+    pub cells: [(u8, u8, f64); source::COUNT * target::COUNT],
+    pub cell_count: usize,
+}
+
+/// A source's value when it is doing nothing to the amp level: sources
+/// that run from 0 to 1 pull the level down from their top, so that, say,
+/// velocity at 50 % halves the difference a soft note makes; sources that
+/// swing both ways push it either side of where it was.
+const REST: [f64; source::COUNT] = [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+
+impl Patch {
+    /// What the matrix adds to each target, for these source values.
+    fn modulate(&self, src: &[f64; source::COUNT]) -> [f64; target::COUNT] {
+        let mut out = [0.0; target::COUNT];
+        for &(s, t, amount) in &self.cells[..self.cell_count] {
+            let (s, t) = (s as usize, t as usize);
+            let value = if t == target::AMP { src[s] - REST[s] } else { src[s] };
+            out[t] += amount * value;
+        }
+        out
+    }
+}
+
+/// What reaches every voice from the keyboard's controls, for one chunk.
+#[derive(Clone, Copy)]
+pub(crate) struct Controls {
+    /// Pitch offset from the bend wheel at the start and end of the chunk, octaves.
+    pub bend_pitch: (f64, f64),
+    /// Bend wheel (-1 to 1), mod wheel and pressure (0 to 1).
+    pub bend: f64,
+    pub wheel: f64,
+    pub pressure: f64,
+    /// The LFOs that are not started with each note: phase, and the value
+    /// the random shape is holding.
+    pub lfo_phase: [f64; 2],
+    pub lfo_hold: [f64; 2],
+    /// Share of the remaining distance to a note's pitch covered each sample.
+    pub glide: f64,
+    pub sample_rate: f64,
+}
+
+/// One cycle of an LFO shape, -1 to 1.
+pub(crate) fn lfo_wave(shape: usize, phase: f64, hold: f64) -> f64 {
+    match shape {
+        0 => (2.0 * std::f64::consts::PI * phase).sin(),
+        1 => 1.0 - 4.0 * (phase - 0.5).abs(),
+        2 => 2.0 * phase - 1.0,
+        3 => 1.0 - 2.0 * phase,
+        4 => {
+            if phase < 0.5 {
+                1.0
+            } else {
+                -1.0
+            }
+        }
+        _ => hold,
+    }
 }
 
 /// Middle of each output's swing and one over half of it, to bring every
@@ -186,7 +250,18 @@ pub(crate) struct Voice {
     filter: [FilterBank; 2],
     rng: Rng,
     pub amp_env: Envelope,
-    pub filter_env: Envelope,
+    pub env2: Envelope,
+    pub env3: Envelope,
+    /// Its own LFOs: phase, held random value, how far faded in, output.
+    lfo_phase: [f64; 2],
+    lfo_hold: [f64; 2],
+    lfo_fade: [f64; 2],
+    lfo_out: [f64; 2],
+    /// Drawn afresh for each note, 0 to 1.
+    random: f64,
+    /// What the matrix added to each oscillator's pitch at the end of the
+    /// last chunk, octaves: the next chunk glides on from there.
+    pitch_mod: [f64; 2],
     pub key: u8,
     pub velocity: f64,
     /// Held by a key (or by the sustain pedal after its key came up).
@@ -209,7 +284,14 @@ impl Voice {
             filter: [FilterBank::new(sample_rate), FilterBank::new(sample_rate)],
             rng,
             amp_env: Envelope::new(),
-            filter_env: Envelope::new(),
+            env2: Envelope::new(),
+            env3: Envelope::new(),
+            lfo_phase: [0.0; 2],
+            lfo_hold: [0.0; 2],
+            lfo_fade: [0.0; 2],
+            lfo_out: [0.0; 2],
+            random: 0.0,
+            pitch_mod: [0.0; 2],
             key: 0,
             velocity: 0.0,
             gate: false,
@@ -232,7 +314,9 @@ impl Voice {
             // Taken from rest: whatever its filters were ringing with is stale.
             self.filter[0].reset();
             self.filter[1].reset();
-            self.filter_env.level = 0.0;
+            self.env2.level = 0.0;
+            self.env3.level = 0.0;
+            self.pitch_mod = [0.0; 2];
         }
         self.key = key;
         self.velocity = velocity;
@@ -241,15 +325,21 @@ impl Voice {
         self.age = age;
         self.target = (key as f64 - 60.0) / 12.0;
         self.pitch = from.unwrap_or(self.target);
+        self.random = self.rng.uniform();
+        self.lfo_phase = [0.0; 2];
+        self.lfo_fade = [0.0; 2];
+        self.lfo_hold = [2.0 * self.rng.uniform() - 1.0, 2.0 * self.rng.uniform() - 1.0];
         self.amp_env.gate_on();
-        self.filter_env.gate_on();
+        self.env2.gate_on();
+        self.env3.gate_on();
     }
 
     pub fn release(&mut self) {
         self.gate = false;
         self.sustained = false;
         self.amp_env.gate_off();
-        self.filter_env.gate_off();
+        self.env2.gate_off();
+        self.env3.gate_off();
     }
 
     /// Stops at once.
@@ -257,27 +347,82 @@ impl Voice {
         self.gate = false;
         self.sustained = false;
         self.amp_env = Envelope::new();
-        self.filter_env = Envelope::new();
+        self.env2 = Envelope::new();
+        self.env3 = Envelope::new();
     }
 
-    /// Adds `left.len()` samples (at most `CHUNK`) of this voice.
-    /// `bend`: pitch offset in octaves at the start and end of the chunk
-    /// (bend wheel and vibrato). `lfo`: the LFO's value, -1 to 1.
-    /// `glide`: share of the remaining distance to the target pitch covered
-    /// each sample.
-    pub fn render(&mut self, p: &Patch, bend: (f64, f64), lfo: f64, glide: f64, left: &mut [f64], right: &mut [f64]) {
+    /// Adds `left.len()` samples (at most `CHUNK`) of this voice. The
+    /// matrix is worked out once for the chunk; pitch is carried smoothly
+    /// across it.
+    pub fn render(&mut self, p: &Patch, c: &Controls, left: &mut [f64], right: &mut [f64]) {
         let n = left.len();
+
+        // Where every source stands.
+        let mut src = [0.0; source::COUNT];
+        src[source::AMP_ENV] = self.amp_env.level;
+        src[source::ENV2] = self.env2.level;
+        src[source::ENV3] = self.env3.level;
+        src[source::LFO1] = self.lfo_out[0];
+        src[source::LFO2] = self.lfo_out[1];
+        src[source::VELOCITY] = self.velocity;
+        // One at five octaves above middle C, so that a cell at 100 % on a
+        // cutoff (which moves 5 octaves) tracks the keyboard exactly.
+        src[source::KEY] = (self.key as f64 - 60.0) / 60.0;
+        src[source::BEND] = c.bend;
+        src[source::PRESSURE] = c.pressure;
+        src[source::WHEEL] = c.wheel;
+        src[source::RANDOM] = self.random;
+
+        // The LFOs move on, their rate and amount as the matrix has them
+        // (seeing the LFOs as they were a chunk ago).
+        let mods = p.modulate(&src);
+        for l in 0..2 {
+            let lp = &p.lfo[l];
+            let amount = (lp.amount + mods[target::LFO1_AMOUNT + 2 * l]).clamp(0.0, 1.0);
+            let (phase, hold) = if lp.retrigger {
+                let rate = lp.rate_hz * 2f64.powf(4.0 * mods[target::LFO1_RATE + 2 * l]);
+                self.lfo_phase[l] += rate * n as f64 / c.sample_rate;
+                if self.lfo_phase[l] >= 1.0 {
+                    self.lfo_phase[l] -= self.lfo_phase[l].floor();
+                    self.lfo_hold[l] = 2.0 * self.rng.uniform() - 1.0;
+                }
+                (self.lfo_phase[l], self.lfo_hold[l])
+            } else {
+                (c.lfo_phase[l], c.lfo_hold[l])
+            };
+            self.lfo_fade[l] = (self.lfo_fade[l] + lp.fade * n as f64).min(1.0);
+            self.lfo_out[l] = lfo_wave(lp.shape, phase, hold) * amount * self.lfo_fade[l];
+        }
+        src[source::LFO1] = self.lfo_out[0];
+        src[source::LFO2] = self.lfo_out[1];
+        let mods = p.modulate(&src);
+
+        // The patch as the matrix leaves it, for this chunk.
+        let level = |base: f64, t: usize| (base + mods[t]).clamp(0.0, 1.0);
+        let mut pa = p.osc[0];
+        let mut pb = p.osc[1];
+        pa.level = level(pa.level, target::A_LEVEL);
+        pa.shape = level(pa.shape, target::A_SHAPE);
+        pb.level = level(pb.level, target::B_LEVEL);
+        pb.shape = level(pb.shape, target::B_SHAPE);
+        let sub_level = level(p.sub_level, target::SUB);
+        let noise = level(p.noise, target::NOISE);
+        // Pitch: four octaves at full, but squared, so that the small
+        // amounts a vibrato needs are easy to set.
+        let pitch = |m: f64| 4.0 * m * m.abs();
+        let pitch_now = [pitch(mods[target::A_PITCH]), pitch(mods[target::B_PITCH])];
+        let pitch_was = self.pitch_mod;
+        self.pitch_mod = pitch_now;
+
         let [osc_a, osc_b] = &mut self.osc;
-        let (pa, pb) = (&p.osc[0], &p.osc[1]);
-        osc_a.set_shape(pa);
-        osc_b.set_shape(pb);
+        osc_a.set_shape(&pa);
+        osc_b.set_shape(&pb);
         // Oscillator A also runs when only its sub-oscillator or B's sync needs it.
-        let run_a = pa.level > 0.0 || p.sub_level > 0.0 || (p.sync && pb.level > 0.0);
+        let run_a = pa.level > 0.0 || sub_level > 0.0 || (p.sync && pb.level > 0.0);
         let run_b = pb.level > 0.0;
 
-        // Filter settings for this chunk, from the envelope as it stands.
-        let key = (self.key as f64 - 60.0) / 12.0;
-        for (bank, fp) in self.filter.iter_mut().zip(&p.filter) {
+        let mut make_up = [1.0; 2];
+        for (i, (bank, fp)) in self.filter.iter_mut().zip(&p.filter).enumerate() {
             if fp.kind == 0 {
                 bank.last = 0;
                 continue;
@@ -287,24 +432,35 @@ impl Voice {
                 f.reset();
                 bank.last = fp.kind;
             }
-            let octaves = fp.cutoff + fp.envelope * self.filter_env.level + fp.lfo * lfo + fp.key_track * key;
+            let t = if i == 0 { target::F1_CUTOFF } else { target::F2_CUTOFF };
+            let octaves = fp.cutoff + 5.0 * mods[t];
+            let resonance = (fp.resonance + mods[t + 1]).clamp(0.0, 1.0);
+            let drive_db = (fp.drive_db + 24.0 * mods[t + 2]).clamp(-24.0, 36.0);
+            // Half of what the drive adds is taken back after the filter,
+            // so that driving it colours more than it deafens.
+            make_up[i] = 10f64.powf(-0.5 * drive_db / 20.0);
             f.set_mode(fp.mode);
-            f.set(2f64.powf(octaves).clamp(20.0, 20000.0), fp.resonance, fp.drive);
+            f.set(2f64.powf(octaves).clamp(20.0, 20000.0), resonance, 10f64.powf(drive_db / 20.0));
         }
 
-        let velocity_gain = 1.0 - p.velocity * (1.0 - self.velocity);
-        let (gain_l, gain_r) = (0.5 * (1.0 - self.pan), 0.5 * (1.0 + self.pan));
+        let gain = (1.0 + mods[target::AMP]).clamp(0.0, 2.0);
+        let pan = (self.pan + mods[target::PAN]).clamp(-1.0, 1.0);
+        let (gain_l, gain_r) = (0.5 * (1.0 - pan), 0.5 * (1.0 + pan));
+        let (m1, m2) = (make_up[0], make_up[1]);
         for i in 0..n {
-            self.pitch += (self.target - self.pitch) * glide;
-            let pitch = self.pitch + bend.0 + (bend.1 - bend.0) * i as f64 / n as f64;
+            let along = (i + 1) as f64 / n as f64;
+            self.pitch += (self.target - self.pitch) * c.glide;
+            let pitch = self.pitch + c.bend_pitch.0 + (c.bend_pitch.1 - c.bend_pitch.0) * along;
+            let pitch_a = pitch + pa.transpose + pitch_was[0] + (pitch_now[0] - pitch_was[0]) * along;
+            let pitch_b = pitch + pb.transpose + pitch_was[1] + (pitch_now[1] - pitch_was[1]) * along;
 
             let mut x = 0.0;
             if run_a {
-                let a = osc_a.tick(pa, pitch + pa.transpose);
+                let a = osc_a.tick(&pa, pitch_a);
                 x += pa.level * a;
-                if p.sub_level > 0.0 {
+                if sub_level > 0.0 {
                     let s = self.sub[p.sub_octave].tick(osc_a.cycle_starts(pa.model));
-                    x += p.sub_level * (2.0 * s - 1.0);
+                    x += sub_level * (2.0 * s - 1.0);
                 }
             }
             if run_b {
@@ -314,15 +470,14 @@ impl Voice {
                         osc_b.sync(pb.model, at);
                     }
                 }
-                x += pb.level * osc_b.tick(pb, pitch + pb.transpose);
+                x += pb.level * osc_b.tick(&pb, pitch_b);
             }
-            if p.noise > 0.0 {
-                x += p.noise * (2.0 * self.rng.uniform() - 1.0);
+            if noise > 0.0 {
+                x += noise * (2.0 * self.rng.uniform() - 1.0);
             }
 
             let [bank1, bank2] = &mut self.filter;
             let (k1, k2) = (p.filter[0].kind, p.filter[1].kind);
-            let (m1, m2) = (p.filter[0].make_up, p.filter[1].make_up);
             let y = match (k1 != 0, k2 != 0) {
                 (false, false) => x,
                 (true, false) => m1 * bank1.filters[k1 - 1].tick(x),
@@ -334,8 +489,9 @@ impl Voice {
                 }
             };
 
-            self.filter_env.tick(&p.filter_env);
-            let amp = self.amp_env.tick(&p.amp_env) * velocity_gain;
+            self.env2.tick(&p.env2);
+            self.env3.tick(&p.env3);
+            let amp = self.amp_env.tick(&p.amp_env) * gain;
             // A filter that has gone wrong is silenced, not passed on.
             let y = if y.is_finite() { y * amp } else { 0.0 };
             left[i] += gain_l * y;

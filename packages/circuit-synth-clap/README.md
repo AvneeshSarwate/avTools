@@ -7,9 +7,23 @@ it in a host such as Bitwig, with an editor of its own.
 
 ## The editor
 
-One fixed window, drawn with [iced](https://iced.rs) through
+One fixed window (1240 x 720), drawn with [iced](https://iced.rs) through
 `iced_baseview`, which lets it sit inside the host's window.
 
+- **Left, top to bottom**: the signal path. Oscillators and filters each
+  with a picture (a sketch of the wave, and of the filter's response: drawn
+  from the settings, not measured from the sound), then mix, voice and
+  output controls.
+- **Bottom left**: the modulation sources, one on show at a time: three
+  envelopes and two LFOs, each with its shape drawn large and a line saying
+  where the matrix sends it.
+- **Right**: the modulation matrix, a row for each of the 20 targets and a
+  column for each source, in two pages (envelopes and LFOs; the keyboard's
+  sources). Drag a cell sideways to set it, shift for fine steps,
+  double-click to clear.
+- **One colour per source**, on its tab, its matrix column and its cells;
+  a knob the matrix is moving has a dot under it in the colour of each
+  source doing so.
 - **Knobs**: drag up and down; hold shift for fine steps; double-click for
   the default; or scroll. Each drag reaches the host as one gesture, so it
   can be recorded as automation.
@@ -29,7 +43,8 @@ cargo run --release --example preview
 shows the editor in a window of its own, without a host or sound, for
 working on its looks. `cargo build --release --no-default-features
 --features gpl` builds the plugin without the editor; the host then shows
-its own list of the 53 parameters.
+its own list of the 276 parameters (220 of them matrix cells, grouped
+by source).
 
 If the knobs and envelope curves do not appear (seen here only with a
 software OpenGL driver, not with Vulkan), set `ICED_BACKEND=tiny-skia` in
@@ -66,8 +81,9 @@ The Windows branch has not been tried at all.
 
 ## What the host gets
 
-- **Notes** as CLAP note events or MIDI; pitch bend, mod wheel (vibrato),
-  sustain pedal.
+- **Notes** as CLAP note events or MIDI; pitch bend, mod wheel, channel
+  pressure (or CLAP's pressure note expression, taken as one value for all
+  notes), sustain pedal.
 - **Parameters**: all automatable. The wave and filter-mode parameters show
   the names that belong to the model or filter currently chosen.
 - **Presets** through CLAP's preset discovery, so they appear in the host's

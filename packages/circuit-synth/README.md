@@ -9,7 +9,9 @@ Osc A ──┐                      ┌─ serial:   Filter 1 → Filter 2 ─�
 Sub  ───┼─ mix ────────────────┤                                 ├─ amp ─ pan ─ out
 Osc B ──┤   (B can sync to A)  └─ parallel: Filter 1 + Filter 2 ─┘
 Noise ──┘
-          filter envelope, LFO, key → cutoffs     amp envelope → amp     LFO, wheel → pitch
+
+3 envelopes, 2 LFOs, velocity, key, bend, pressure, wheel, random
+        └──────── modulation matrix ────────→ 20 targets along the path above
 ```
 
 - **Oscillators A and B**: each any of the five models (Minimoog, Juno,
@@ -19,11 +21,48 @@ Noise ──┘
   the shaper's level or the folder's drive on the MSK 013.
 - **Sub-oscillator** one or two octaves under A, and **noise**.
 - **Filters 1 and 2**: each off or any of the six filters and their
-  responses, with cutoff, resonance, drive, envelope amount, key tracking
-  and LFO amount; in series or in parallel.
-- **Envelopes** for filter and amplifier, one **LFO**, glide, pitch bend,
-  mod wheel to vibrato, sustain pedal, up to 16 voices spread across the
+  responses, with cutoff, resonance and drive; in series or in parallel.
+- **Three envelopes** (the amp envelope and two free ones) and **two
+  LFOs** (six shapes, fade-in, one per voice or one shared by all).
+- Glide, pitch bend, sustain pedal, up to 16 voices spread across the
   stereo field.
+
+## The modulation matrix
+
+Modelled on Ableton Wavetable's: every source against every target, an
+amount from -100 % to +100 % in each cell. Nothing is wired behind the
+matrix's back: the filter envelope, key tracking, velocity and the mod
+wheel's vibrato of an ordinary synth are cells here, set that way in the
+default patch and yours to change.
+
+| Sources (11) | |
+|---|---|
+| Amp Env, Env 2, Env 3 | 0 to 1 |
+| LFO 1, LFO 2 | -1 to 1, times the LFO's Amount |
+| Velocity, Pressure, Mod Wheel | 0 to 1 |
+| Key | 0 at middle C, 1 five octaves up |
+| Bend | -1 to 1 |
+| Random | 0 to 1, drawn afresh for each note |
+
+| Targets (20) | A cell at 100 % moves it |
+|---|---|
+| Osc A and B Pitch | 4 octaves; the amount is squared, so 25 % is a quarter octave and 8 % a vibrato |
+| Osc A and B Shape and Level, Sub Level, Noise Level | its whole range |
+| Filter 1 and 2 Cutoff | 5 octaves (so Key at 100 % tracks the keyboard exactly) |
+| Filter 1 and 2 Resonance | its whole range |
+| Filter 1 and 2 Drive | 24 dB |
+| Amp Level | down to silence: a source that runs 0 to 1 cuts from its top, so Velocity at 50 % halves what a soft note loses |
+| Pan | hard left to hard right |
+| LFO 1 and 2 Rate | 4 octaves (only for an LFO that starts with each note) |
+| LFO 1 and 2 Amount | its whole range |
+
+Since an LFO's amount is a target, "mod wheel brings in vibrato" is two
+cells: LFO 1 to pitch, and Mod Wheel to LFO 1 Amount. The matrix is worked
+out once every 16 samples for each voice, with pitch carried smoothly in
+between.
+
+Each cell is an ordinary parameter (`params::cell(source, target)`), so a
+host can automate it; 276 parameters in all, 220 of them cells.
 
 ## Headless by design
 
@@ -68,6 +107,8 @@ cargo run --release --example bench
 
 A preset is a small text file (`.cspreset`) of `Parameter Name = value`
 lines, readable and editable by hand; see `src/presets.rs` for the format.
+Matrix cells are lines such as `LFO 2 > Pan = 0.4`, and only those that
+differ from the default wiring are written.
 `Engine::preset` and `Engine::load` take a patch out and put one in, and
 `presets::FACTORY` is a factory set of nine.
 
@@ -96,13 +137,18 @@ The TB-303 oscillator and the ladder filter are the dearest parts.
 
 ## Known limits
 
-- One filter envelope and one LFO serve both filters.
+- Pressure is one value for the whole keyboard (channel pressure), not
+  one per note.
+- Modulation moves in steps of 16 samples (a third of a millisecond),
+  except pitch, which is smoothed. No audio-rate modulation.
+- LFOs run free in hertz: no tempo sync. Envelopes have fixed curves and
+  no looping.
 - Oscillator models differ by a few samples in how late their output is,
   so A and B are not sample-aligned across different models.
 - Sync on the MSK 013 is the module's own soft sync, which loads the
   oscillator from the moment it is first used; switching sync off again
   does not undo that until the engine is rebuilt.
-- No formant response, no unison, no modulation matrix.
+- No formant response, no unison.
 
 ## Licence
 

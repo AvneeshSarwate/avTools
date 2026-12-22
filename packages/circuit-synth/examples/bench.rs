@@ -49,7 +49,7 @@ fn main() {
         println!("{line}");
     };
     let defaults = |e: &mut Engine| {
-        for p in PARAMS {
+        for p in PARAMS.iter() {
             e.set_param(p.id, p.default);
         }
     };

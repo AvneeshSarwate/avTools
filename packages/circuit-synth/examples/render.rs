@@ -45,7 +45,7 @@ fn main() {
                 (params::F1_TYPE, 5.0),
                 (params::F1_MODE, 1.0),
                 (params::F1_RESONANCE, 0.5),
-                (params::F1_ENV, 0.6),
+                (params::cell(params::source::ENV2, params::target::F1_CUTOFF), 0.6),
             ],
         ),
         (
@@ -64,7 +64,7 @@ fn main() {
         ),
     ];
     for (name, settings) in patches {
-        for p in PARAMS {
+        for p in PARAMS.iter() {
             e.set_param(p.id, p.default);
         }
         for &(id, value) in settings {

@@ -45,7 +45,9 @@ fn processing_never_allocates() {
             e.set_param(params::SUB_LEVEL, 0.5);
             e.set_param(params::NOISE_LEVEL, 0.1);
             e.set_param(params::A_SHAPE, 0.1 * (step % 10) as f64);
-            e.set_param(params::LFO_PITCH, 0.2);
+            e.set_param(params::LFO1_AMOUNT, 0.5);
+            e.set_param(params::cell(params::source::LFO2, params::target::F1_CUTOFF), 0.3);
+            e.set_param(params::cell(params::source::ENV3, params::target::PAN), 0.5);
             for key in [40u8, 52, 59, 64, 71] {
                 e.note_on(key + (step % 12) as u8, 0.8);
             }
@@ -62,7 +64,7 @@ fn processing_never_allocates() {
     pass(&mut e, &mut l, &mut r);
     let before = ALLOCATIONS.load(Ordering::Relaxed);
     pass(&mut e, &mut l, &mut r);
-    for p in PARAMS {
+    for p in PARAMS.iter() {
         e.set_param(p.id, p.default);
     }
     e.process(&mut l, &mut r);

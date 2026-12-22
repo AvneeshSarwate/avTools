@@ -2,7 +2,8 @@
 
 use crate::envelope::Rates;
 use crate::params::{self, PARAMS};
-use crate::voice::{FilterPatch, OscPatch, Patch, Voice, CHUNK};
+use crate::params::{source, target};
+use crate::voice::{Controls, FilterPatch, LfoPatch, OscPatch, Patch, Voice, CHUNK};
 use circuit_vco::noise::Rng;
 
 pub struct Engine {
@@ -16,14 +17,17 @@ pub struct Engine {
     clock: u64,
     /// Pitch of the last note started, for glide.
     last_pitch: Option<f64>,
-    /// Bend wheel (-1 to 1), mod wheel (0 to 1), sustain pedal.
+    /// Bend wheel (-1 to 1), mod wheel and pressure (0 to 1), sustain pedal.
     bend: f64,
     wheel: f64,
+    pressure: f64,
     pedal: bool,
-    lfo_phase: f64,
-    lfo_random: f64,
-    /// Pitch offset at the end of the last chunk, octaves.
-    last_offset: f64,
+    /// The LFOs' phases and held random values, for voices whose LFOs are
+    /// not started with each note.
+    lfo_phase: [f64; 2],
+    lfo_hold: [f64; 2],
+    /// The bend wheel's pitch offset at the end of the last chunk, octaves.
+    last_bend: f64,
     rng: Rng,
 }
 
@@ -33,7 +37,7 @@ impl Engine {
     /// afterwards does.
     pub fn new(sample_rate: f64, max_voices: usize) -> Self {
         let mut values = [0.0; params::COUNT];
-        for p in PARAMS {
+        for p in PARAMS.iter() {
             values[p.id as usize] = p.default;
         }
         let max_voices = max_voices.clamp(1, 64);
@@ -47,10 +51,11 @@ impl Engine {
             last_pitch: None,
             bend: 0.0,
             wheel: 0.0,
+            pressure: 0.0,
             pedal: false,
-            lfo_phase: 0.0,
-            lfo_random: 0.0,
-            last_offset: 0.0,
+            lfo_phase: [0.0; 2],
+            lfo_hold: [0.0; 2],
+            last_bend: 0.0,
             rng: Rng::new(99),
         };
         engine.set_pans();
@@ -139,6 +144,11 @@ impl Engine {
         self.wheel = value.clamp(0.0, 1.0);
     }
 
+    /// Channel pressure (aftertouch), 0 to 1.
+    pub fn pressure(&mut self, value: f64) {
+        self.pressure = value.clamp(0.0, 1.0);
+    }
+
     pub fn sustain_pedal(&mut self, down: bool) {
         self.pedal = down;
         if !down {
@@ -165,6 +175,7 @@ impl Engine {
         self.last_pitch = None;
         self.bend = 0.0;
         self.wheel = 0.0;
+        self.pressure = 0.0;
         self.pedal = false;
     }
 
@@ -198,42 +209,35 @@ impl Engine {
         let glide_seconds = if v[params::GLIDE as usize] > 0.0 { params::seconds(v[params::GLIDE as usize]) } else { 0.0 };
         let glide = if glide_seconds > 0.0 { 1.0 - (-4.6 / (glide_seconds * self.sample_rate)).exp() } else { 1.0 };
         let bend_range = v[params::BEND_RANGE as usize] / 12.0;
-        let lfo_rate = params::rate_hz(v[params::LFO_RATE as usize]);
-        let lfo_shape = v[params::LFO_SHAPE as usize] as usize;
-        // Vibrato depth: up to an octave from the knob, up to a semitone
-        // more from the wheel.
-        let vibrato = v[params::LFO_PITCH as usize].powi(2) + self.wheel * v[params::WHEEL_PITCH as usize] / 12.0;
 
         let frames = left.len().min(right.len());
         let mut done = 0;
         while done < frames {
             let n = CHUNK.min(frames - done);
-            self.lfo_phase += lfo_rate * n as f64 / self.sample_rate;
-            if self.lfo_phase >= 1.0 {
-                self.lfo_phase -= self.lfo_phase.floor();
-                self.lfo_random = 2.0 * self.rng.uniform() - 1.0;
-            }
-            let ph = self.lfo_phase;
-            let lfo = match lfo_shape {
-                0 => (2.0 * std::f64::consts::PI * ph).sin(),
-                1 => 1.0 - 4.0 * (ph - 0.5).abs(),
-                2 => {
-                    if ph < 0.5 {
-                        1.0
-                    } else {
-                        -1.0
-                    }
+            for l in 0..2 {
+                self.lfo_phase[l] += self.patch.lfo[l].rate_hz * n as f64 / self.sample_rate;
+                if self.lfo_phase[l] >= 1.0 {
+                    self.lfo_phase[l] -= self.lfo_phase[l].floor();
+                    self.lfo_hold[l] = 2.0 * self.rng.uniform() - 1.0;
                 }
-                _ => self.lfo_random,
+            }
+            let bend = self.bend * bend_range;
+            let controls = Controls {
+                bend_pitch: (self.last_bend, bend),
+                bend: self.bend,
+                wheel: self.wheel,
+                pressure: self.pressure,
+                lfo_phase: self.lfo_phase,
+                lfo_hold: self.lfo_hold,
+                glide,
+                sample_rate: self.sample_rate,
             };
-            let offset = self.bend * bend_range + lfo * vibrato;
-            let bend = (self.last_offset, offset);
-            self.last_offset = offset;
+            self.last_bend = bend;
 
             let (mut l, mut r) = ([0.0f64; CHUNK], [0.0f64; CHUNK]);
             for voice in &mut self.voices {
                 if voice.active() {
-                    voice.render(&self.patch, bend, lfo, glide, &mut l[..n], &mut r[..n]);
+                    voice.render(&self.patch, &controls, &mut l[..n], &mut r[..n]);
                 }
             }
             // Held to 12 dB over full scale, whatever the patch does; and
@@ -267,15 +271,29 @@ fn decode(v: &[f64; params::COUNT], sample_rate: f64) -> Patch {
         mode: get(base + 1) as usize,
         cutoff: params::cutoff_hz(get(base + 2)).log2(),
         resonance: get(base + 3),
-        drive: 10f64.powf(get(base + 4) / 20.0),
-        make_up: 10f64.powf(-0.5 * get(base + 4) / 20.0),
-        envelope: 5.0 * get(base + 5),
-        key_track: get(base + 6),
-        lfo: 3.0 * get(base + 7),
+        drive_db: get(base + 4),
     };
     let env = |base: u32| {
         Rates::new(sample_rate, params::seconds(get(base)), params::seconds(get(base + 1)), get(base + 2), params::seconds(get(base + 3)))
     };
+    let lfo = |base: u32| LfoPatch {
+        shape: get(base) as usize,
+        rate_hz: params::rate_hz(get(base + 1)),
+        amount: get(base + 2),
+        fade: 1.0 / (params::seconds(get(base + 3)) * sample_rate),
+        retrigger: get(base + 4) >= 0.5,
+    };
+    let mut cells = [(0u8, 0u8, 0.0); source::COUNT * target::COUNT];
+    let mut cell_count = 0;
+    for s in 0..source::COUNT {
+        for t in 0..target::COUNT {
+            let amount = get(params::cell(s, t));
+            if amount != 0.0 {
+                cells[cell_count] = (s as u8, t as u8, amount);
+                cell_count += 1;
+            }
+        }
+    }
     Patch {
         osc: [osc(params::A_MODEL), osc(params::B_MODEL)],
         sync: get(params::B_SYNC) >= 0.5,
@@ -284,8 +302,11 @@ fn decode(v: &[f64; params::COUNT], sample_rate: f64) -> Patch {
         noise: get(params::NOISE_LEVEL),
         filter: [filter(params::F1_TYPE), filter(params::F2_TYPE)],
         parallel: get(params::ROUTING) >= 0.5,
-        filter_env: env(params::FENV_ATTACK),
         amp_env: env(params::AENV_ATTACK),
-        velocity: get(params::VELOCITY),
+        env2: env(params::ENV2_ATTACK),
+        env3: env(params::ENV3_ATTACK),
+        lfo: [lfo(params::LFO1_SHAPE), lfo(params::LFO2_SHAPE)],
+        cells,
+        cell_count,
     }
 }
