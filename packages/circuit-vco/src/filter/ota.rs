@@ -21,7 +21,8 @@
 //! stages are driven at nominal level, and making up half of the bass that
 //! resonance takes away.
 
-use super::{tanh_ratio, Build, Filter};
+use super::{Build, Filter};
+use crate::math::tanh_ratio;
 
 /// How much of a nominal-level signal reaches each OTA's input, in units
 /// of its tanh: small, so the filter stays clean until it is pushed and
@@ -100,8 +101,9 @@ impl Filter for OtaCascade {
             let mut held = [0.0; 4];
             for i in 0..4 {
                 let gt = g * self.t[i];
-                gain[i] = gt / (1.0 + gt);
-                held[i] = self.s[i] / (1.0 + gt);
+                let share = 1.0 / (1.0 + gt);
+                gain[i] = gt * share;
+                held[i] = self.s[i] * share;
             }
             // The last stage in terms of the input node: v4 = through * v0 + rest.
             let (mut through, mut rest) = (1.0, 0.0);

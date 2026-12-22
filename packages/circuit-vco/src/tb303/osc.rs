@@ -228,13 +228,9 @@ impl Oscillator {
 
     /// Ramp slope in volts per second, downward.
     fn slope(&self, current: f64) -> f64 {
-        // The extra capacitance is tabulated against the logarithm of the current.
-        let xs = &calib::END_CURRENT;
-        let n = xs.len();
-        let i = xs.partition_point(|&v| v <= current).clamp(1, n - 1);
-        let u = ((current / xs[i - 1]).ln() / (xs[i] / xs[i - 1]).ln()).clamp(0.0, 1.0);
-        let extra = calib::C_EXTRA[i - 1] + (calib::C_EXTRA[i] - calib::C_EXTRA[i - 1]) * u;
-        current / (C33 + extra)
+        // The extra capacitance is so small next to C33 that how it is
+        // interpolated between octaves makes a few thousandths of a cent.
+        current / (C33 + lookup(&calib::END_CURRENT, &calib::C_EXTRA, current))
     }
 
     /// Frequency the core settles to for a constant charging current.
@@ -343,7 +339,11 @@ impl Oscillator {
         };
         // Worth checking for a bend only where the square is moving, and not
         // inside a reset, whose knots are already close together.
-        if depth < 7 && theta < 1.0 && (y1 - y0).abs() > 2e-4 {
+        // Nor where it went on much as it was going: a bend between `ta`
+        // and `tb` leaves the half-way point off the straight line by at
+        // most half of what it adds at the end. (The other half is margin.)
+        let expected = y0 + before.output_trend() * h / self.sample_rate;
+        if depth < 7 && theta < 1.0 && (y1 - y0).abs() > 2e-4 && (y1 - expected).abs() > SHAPER_BEND {
             // Compare with the half-way point: how far the square departs
             // from a straight line over this span.
             let mut half = before.clone();

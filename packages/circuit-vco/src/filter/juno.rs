@@ -180,9 +180,11 @@ struct Coefs {
 /// over one denominator, so that the whole step takes a single division.
 #[inline(always)]
 fn nl_stage(s: &mut f32, x: f32, g: f32, g1: f32, ota_scale: f32, ota_inv: f32) -> f32 {
-    let step = g1 * (x - *s);
+    let across = x - *s;
+    let step = g1 * across;
     let mut y = *s + step;
-    let sd = (x - y) * ota_scale;
+    // x - y, scaled; worked out so as not to wait for y.
+    let sd = across * ((1.0 - g1) * ota_scale);
     if sd > 3.0 || sd < -3.0 {
         y -= step - (g * ota_inv).copysign(sd);
     } else {
@@ -349,10 +351,11 @@ impl JunoVcf {
             let mut df_gain = 1.0 / (1.0 + 0.6 * state_amp * state_amp).sqrt();
             df_gain = df_gain.max(0.65);
             df_gain = 1.0 - hf_fade * (1.0 - df_gain);
-            let mut g1_nl = g1 / df_gain;
-            g1_nl = g1_nl.min(0.98);
-
-            let g_nl = g1_nl / (1.0 - g1_nl);
+            // g1_nl = g1 / df_gain, kept below 0.98, and
+            // g_nl = g1_nl / (1 - g1_nl), side by side.
+            let df_gain = df_gain.max(g1 * (1.0 / 0.98));
+            let g1_nl = g1 / df_gain;
+            let g_nl = g1 / (df_gain - g1);
 
             let lp1 = nl_stage(&mut self.s[0], u, g_nl, g1_nl, ota, ota_inv);
             let lp2 = nl_stage(&mut self.s[1], lp1, g_nl, g1_nl, ota, ota_inv);

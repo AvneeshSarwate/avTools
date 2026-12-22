@@ -64,15 +64,6 @@ pub trait Build: Filter + Sized {
     fn at_rate(rate: f64) -> Self;
 }
 
-/// tanh(x) / x.
-pub(crate) fn tanh_ratio(x: f64) -> f64 {
-    if x.abs() < 1e-4 {
-        1.0 - x * x / 3.0
-    } else {
-        x.tanh() / x
-    }
-}
-
 /// Every filter, oversampled, with its name.
 pub fn all(sample_rate: f64) -> Vec<(&'static str, Box<dyn Filter>)> {
     #[allow(unused_mut)]

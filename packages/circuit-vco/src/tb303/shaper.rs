@@ -60,6 +60,8 @@ pub struct Shaper {
     vcrit: f64,
     /// How fast the unknowns moved over the last step, volts per second.
     trend: [f64; 3],
+    /// A forward voltage and the collector-base capacitance there.
+    c_cb: (f64, f64),
 }
 
 /// exp, held to a range no circuit leaves, and nothing at all for a junction
@@ -69,13 +71,13 @@ fn junction(x: f64) -> f64 {
     if x < -40.0 {
         0.0
     } else {
-        x.min(60.0).exp()
+        crate::math::exp(x.min(60.0))
     }
 }
 
 impl Shaper {
     pub fn new(celsius: f64, saw: f64) -> Self {
-        let mut s = Shaper { vt: 0.0, is: 0.0, bf: 0.0, br: 0.0, vx: 0.0, ve: 8.5, veb: -3.0, vcb: -6.0, dvx: 0.0, dve: 0.0, load: 0.0, i_cap: 0.0, vcrit: 0.6, trend: [0.0; 3] };
+        let mut s = Shaper { vt: 0.0, is: 0.0, bf: 0.0, br: 0.0, vx: 0.0, ve: 8.5, veb: -3.0, vcb: -6.0, dvx: 0.0, dve: 0.0, load: 0.0, i_cap: 0.0, vcrit: 0.6, trend: [0.0; 3], c_cb: (0.0, CJC) };
         s.set_temperature(celsius);
         // Start with the base resting on the sawtooth and the transistor off.
         s.vx = 0.0;
@@ -118,6 +120,11 @@ impl Shaper {
         self.ve - self.veb + self.vcb
     }
 
+    /// How fast the output moved over the last step, volts per second.
+    pub fn output_trend(&self) -> f64 {
+        self.trend[2] - self.trend[0] + self.trend[1]
+    }
+
     /// Advances by `h` seconds to a moment when the sawtooth is `saw`.
     /// `theta` is 0.5 for the trapezoid rule, 1 for backward Euler (used
     /// across the reset's jump, where the trapezoid rule would ring).
@@ -130,8 +137,10 @@ impl Shaper {
         // Collector-base capacitance at the junction voltage of the last
         // solution (forward voltage positive), held over the step.
         let forward = self.vcb.min(0.5 * VJC);
-        let c_cb = CJC / (1.0 - forward / VJC).powf(MJC);
-        let g_cap = c_cb / (theta * h);
+        if (forward - self.c_cb.0).abs() > 1e-3 {
+            self.c_cb = (forward, CJC / (1.0 - forward / VJC).powf(MJC));
+        }
+        let g_cap = self.c_cb.1 / (theta * h);
         let (vcb_old, i_cap_old) = (self.vcb, self.i_cap);
         let cap_current = move |vcb: f64| g_cap * (vcb - vcb_old) - (1.0 - theta) / theta * i_cap_old;
         // Unknowns: emitter-base and collector-base voltages, emitter voltage.
@@ -153,6 +162,7 @@ impl Shaper {
                 new
             }
         };
+        let mut ie_now = 0.0;
         for _ in 0..60 {
             let (ef, er) = (junction(veb / vt), junction(vcb / vt));
             let (i_f, i_r) = (is * (ef - 1.0), is * (er - 1.0));
@@ -188,6 +198,9 @@ impl Shaper {
             let new_veb = limit(veb + d[0], veb);
             let new_vcb = limit(vcb + d[1], vcb);
             let moved = (new_veb - veb).abs().max((new_vcb - vcb).abs()).max(d[2].abs());
+            // The emitter's current after this move, by its slope: the moves
+            // that end the loop are far too small for more to matter.
+            ie_now = ie + (dic0 + dib0) * (new_veb - veb) + (dic1 + dib1) * (new_vcb - vcb);
             veb = new_veb;
             vcb = new_vcb;
             ve += d[2];
@@ -201,14 +214,11 @@ impl Shaper {
             }
         }
         // Accept the step.
-        let (ef, er) = (junction(veb / vt), junction(vcb / vt));
-        let (i_f, i_r) = (is * (ef - 1.0), is * (er - 1.0));
-        let ie = i_f * (1.0 + 1.0 / self.bf) - i_r;
         let vb = ve - veb;
         let vx = (vx_fixed + a * (saw - vb)) / (1.0 + a);
         self.dvx = (saw - vx - vb) / (R34 * C10);
         self.load = (vb - saw) / R35 - (saw - vx - vb) / R34;
-        self.dve = ((VCC - ve) / R45 - ie) / C11;
+        self.dve = ((VCC - ve) / R45 - ie_now) / C11;
         self.i_cap = cap_current(vcb);
         self.vx = vx;
         self.ve = ve;

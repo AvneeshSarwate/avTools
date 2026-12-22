@@ -18,7 +18,8 @@
 //! The 24 dB responses put a second, unresonant two-pole section of the
 //! same kind after the first.
 
-use super::{tanh_ratio, Build, Filter};
+use super::{Build, Filter};
+use crate::math::tanh_ratio;
 
 /// How much of a nominal-level signal reaches the first integrator's
 /// input, in units of its tanh.

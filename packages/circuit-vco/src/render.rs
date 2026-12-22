@@ -44,7 +44,7 @@ impl Channel {
             slope: 0.0,
             next_sample: 0,
             read: 0,
-            slope_epsilon: 1e-9,
+            slope_epsilon: 1e-5,
         }
     }
 
