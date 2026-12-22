@@ -47,7 +47,10 @@ fn processing_never_allocates() {
             e.set_param(params::A_SHAPE, 0.1 * (step % 10) as f64);
             e.set_param(params::LFO1_AMOUNT, 0.5);
             e.set_param(params::cell(params::source::LFO2, params::target::F1_CUTOFF), 0.3);
-            e.set_param(params::cell(params::source::ENV3, params::target::PAN), 0.5);
+            e.set_param(params::cell(params::source::ENV3, params::target::AMP1_PAN), 0.5);
+            e.set_param(params::B_ROUTE, 0.6);
+            e.set_param(params::F1_TO_F2, 0.5);
+            e.set_param(params::F2_TYPE, 5.0);
             for key in [40u8, 52, 59, 64, 71] {
                 e.note_on(key + (step % 12) as u8, 0.8);
             }

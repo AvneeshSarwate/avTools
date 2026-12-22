@@ -166,6 +166,9 @@ pub static FACTORY: &[Factory] = &[
             // A slow drift on both pitches, a little out of step.
             (LFO2_SHAPE, 0.0), (LFO2_RATE, 0.42), (LFO2_RETRIGGER, 0.0),
             (cell(LFO2, to::A_PITCH), 0.03), (cell(LFO2, to::B_PITCH), -0.03),
+            // The two oscillators through a filter each, either side of centre.
+            (B_ROUTE, 1.0), (F2_TYPE, JUNO_FILTER), (F2_CUTOFF, 0.66), (F2_RESONANCE, 0.1), (F2_FOLLOW, 0.0),
+            (cell(ENV2, to::F2_CUTOFF), 0.15), (AMP1_PAN, -0.35), (AMP2_PAN, 0.35),
             (SPREAD, 0.8), (VOICES, 8.0),
         ],
     },
@@ -225,7 +228,7 @@ pub static FACTORY: &[Factory] = &[
             (cell(ENV2, to::F1_CUTOFF), 0.2),
             // One slow LFO per voice moves the fold, the filter and the pan.
             (LFO2_SHAPE, 0.0), (LFO2_RATE, 0.3), (LFO2_RETRIGGER, 1.0), (LFO2_ATTACK, 0.75),
-            (cell(LFO2, to::A_SHAPE), 0.15), (cell(LFO2, to::F1_CUTOFF), 0.1), (cell(LFO2, to::PAN), 0.4),
+            (cell(LFO2, to::A_SHAPE), 0.15), (cell(LFO2, to::F1_CUTOFF), 0.1), (cell(LFO2, to::AMP1_PAN), 0.4),
             (ENV2_ATTACK, 0.6), (ENV2_DECAY, 0.75), (ENV2_SUSTAIN, 0.6), (ENV2_RELEASE, 0.72),
             (AENV_ATTACK, 0.6), (AENV_DECAY, 0.7), (AENV_SUSTAIN, 0.9), (AENV_RELEASE, 0.75),
             (SPREAD, 0.7), (VOICES, 8.0),
@@ -239,7 +242,7 @@ pub static FACTORY: &[Factory] = &[
             (B_WAVE, 2.0), (B_OCTAVE, -1.0), (B_FINE, 0.0), (B_LEVEL, 0.6),
             (F1_TYPE, 3.0), (F1_MODE, 0.0), (F1_CUTOFF, 0.45), (F1_RESONANCE, 0.85), (F1_DRIVE, 12.0),
             (cell(ENV2, to::F1_CUTOFF), 0.6), (cell(PRESSURE, to::F1_CUTOFF), 0.3),
-            (F2_TYPE, 3.0), (F2_MODE, 1.0), (F2_CUTOFF, 0.2), (F2_RESONANCE, 0.5), (ROUTING, 0.0),
+            (F2_TYPE, 3.0), (F2_MODE, 1.0), (F2_CUTOFF, 0.2), (F2_RESONANCE, 0.5), (F1_TO_F2, 1.0),
             (ENV2_ATTACK, 0.05), (ENV2_DECAY, 0.65), (ENV2_SUSTAIN, 0.25), (ENV2_RELEASE, 0.5),
             (VOICES, 4.0), (SPREAD, 0.2),
         ],

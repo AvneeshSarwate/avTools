@@ -22,14 +22,14 @@ fn a_preset_survives_being_written_and_read() {
 #[test]
 fn files_are_read_forgivingly() {
     // Unknown lines and missing parameters are fine; choices go by name.
-    let text = "circuit-synth preset 1\npreset = Mine\nOsc A Model = TB-303\nSome Future Knob = 3\nFilter 1 Cutoff = 0.25\nLFO 2 > Pan = -0.5\n";
+    let text = "circuit-synth preset 1\npreset = Mine\nOsc A Model = TB-303\nSome Future Knob = 3\nFilter 1 Cutoff = 0.25\nLFO 2 > Amp 1 Pan = -0.5\n";
     let preset = Preset::from_text(text).unwrap();
     assert_eq!(preset.name, "Mine");
     assert_eq!(preset.values[circuit_synth::params::A_MODEL as usize], 2.0);
     assert_eq!(preset.values[circuit_synth::params::F1_CUTOFF as usize], 0.25);
     assert_eq!(preset.values[circuit_synth::params::VOLUME as usize], 0.5);
     use circuit_synth::params::{cell, source, target};
-    assert_eq!(preset.values[cell(source::LFO2, target::PAN) as usize], -0.5);
+    assert_eq!(preset.values[cell(source::LFO2, target::AMP1_PAN) as usize], -0.5);
     // A cell the file does not mention keeps its default wiring.
     assert_eq!(preset.values[cell(source::ENV2, target::F1_CUTOFF) as usize], 0.4);
     // Out of range is held to the range; nonsense is refused.

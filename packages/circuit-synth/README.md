@@ -5,13 +5,13 @@ oscillators and filters, laid out like Ableton's Analog. Rust; its only
 dependency is circuit-vco.
 
 ```
-Osc A ──┐                      ┌─ serial:   Filter 1 → Filter 2 ─┐
-Sub  ───┼─ mix ────────────────┤                                 ├─ amp ─ pan ─ out
-Osc B ──┤   (B can sync to A)  └─ parallel: Filter 1 + Filter 2 ─┘
-Noise ──┘
+Osc A (+ sub) ─┐ F1/F2          ┌→ Filter 1 ─┬────────────→ Amp 1 (level, pan) ─┐
+Noise ─────────┼ F1/F2 ─ share ─┤            │ To F2                            ├─ out
+Osc B ─────────┘ F1/F2          └→ Filter 2 ←┘ ───────────→ Amp 2 (level, pan) ─┘
+  (B can sync to A)               (can follow Filter 1)
 
 3 envelopes, 2 LFOs, velocity, key, bend, pressure, wheel, random
-        └──────── modulation matrix ────────→ 20 targets along the path above
+        └──────── modulation matrix ────────→ 29 targets along the path above
 ```
 
 - **Oscillators A and B**: each any of the five models (Minimoog, Juno,
@@ -19,9 +19,25 @@ Noise ──┘
   semitone and fine tuning, and one Shape control that does what the model
   offers: rectangle width on the Minimoog, fold amount on the wavefolder,
   the shaper's level or the folder's drive on the MSK 013.
-- **Sub-oscillator** one or two octaves under A, and **noise**.
-- **Filters 1 and 2**: each off or any of the six filters and their
-  responses, with cutoff, resonance and drive; in series or in parallel.
+- **Sub-oscillator** one or two octaves under A, and **noise** with a
+  Color control (a low-pass on it).
+- **Filters 1 and 2**: each off (the signal passes straight through) or
+  any of the six filters and their responses, with cutoff, resonance and
+  drive.
+- **Routing as in Ableton's Analog**:
+  - each oscillator and the noise has an **F1/F2** balance that shares it
+    between the two filters (the sub-oscillator goes where oscillator A
+    goes);
+  - Filter 1 has **To F2**: the share of its output passed on to Filter 2
+    and no longer to Amp 1, from 0 % (the filters side by side) to 100 %
+    (one after the other);
+  - Filter 2 has **Follow**: its cutoff moves with Filter 1's, modulation
+    included, and its own cutoff knob becomes the distance between them
+    (none at the knob's middle);
+  - an **amplifier after each filter**, each with Level and Pan.
+
+  Unlike Analog, the two amplifiers share one amp envelope: for a contour
+  of its own, send Env 2 or Env 3 to an amp's level in the matrix.
 - **Three envelopes** (the amp envelope and two free ones) and **two
   LFOs** (six shapes, fade-in, one per voice or one shared by all).
 - Glide, pitch bend, sustain pedal, up to 16 voices spread across the
@@ -44,15 +60,17 @@ default patch and yours to change.
 | Bend | -1 to 1 |
 | Random | 0 to 1, drawn afresh for each note |
 
-| Targets (20) | A cell at 100 % moves it |
+| Targets (29) | A cell at 100 % moves it |
 |---|---|
-| Osc A and B Pitch | 4 octaves; the amount is squared, so 25 % is a quarter octave and 8 % a vibrato |
-| Osc A and B Shape and Level, Sub Level, Noise Level | its whole range |
+| Pitch (both oscillators), Osc A Pitch, Osc B Pitch | 4 octaves; the amount is squared, so 25 % is a quarter octave and 8 % a vibrato |
+| Osc A and B Shape and Level, Sub Level, Noise Level, Noise Color | its whole range |
+| Osc A, Osc B and Noise F1/F2 | from one filter to the other |
 | Filter 1 and 2 Cutoff | 5 octaves (so Key at 100 % tracks the keyboard exactly) |
-| Filter 1 and 2 Resonance | its whole range |
+| Filter 1 and 2 Resonance, Filter 1 To F2 | its whole range |
 | Filter 1 and 2 Drive | 24 dB |
-| Amp Level | down to silence: a source that runs 0 to 1 cuts from its top, so Velocity at 50 % halves what a soft note loses |
-| Pan | hard left to hard right |
+| Amp 1 and 2 Level | its whole range |
+| Amp 1 and 2 Pan | hard left to hard right |
+| Voice Level | down to silence: a source that runs 0 to 1 cuts from its top, so Velocity at 50 % halves what a soft note loses |
 | LFO 1 and 2 Rate | 4 octaves (only for an LFO that starts with each note) |
 | LFO 1 and 2 Amount | its whole range |
 
@@ -62,7 +80,7 @@ out once every 16 samples for each voice, with pitch carried smoothly in
 between.
 
 Each cell is an ordinary parameter (`params::cell(source, target)`), so a
-host can automate it; 276 parameters in all, 220 of them cells.
+host can automate it; 384 parameters in all, 319 of them cells.
 
 ## Headless by design
 

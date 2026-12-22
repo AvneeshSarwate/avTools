@@ -72,7 +72,7 @@ fn every_oscillator_model_plays_in_tune() {
     e.set_param(params::F1_TYPE, 0.0);
     e.set_param(params::B_LEVEL, 0.0);
     // No vibrato, whatever the wheel does.
-    e.set_param(params::cell(params::source::LFO1, params::target::A_PITCH), 0.0);
+    e.set_param(params::cell(params::source::LFO1, params::target::PITCH), 0.0);
     for (model, name) in params::OSC_MODELS.iter().enumerate() {
         e.set_param(params::A_MODEL, model as f64);
         let mut line = format!("{name:11}");
@@ -229,7 +229,7 @@ fn velocity_reaches_the_level_only_through_its_cell() {
     println!("no cell: soft {soft:.3}, hard {hard:.3}");
     assert!((soft / hard - 1.0).abs() < 0.03);
     // At 50 %, a note at velocity 0.2 loses half of the 0.8 it is short by.
-    e.set_param(cell(source::VELOCITY, target::AMP), 0.5);
+    e.set_param(cell(source::VELOCITY, target::VOICE_LEVEL), 0.5);
     let (soft, hard) = (rms(&held(&mut e, 0.2)), rms(&held(&mut e, 1.0)));
     println!("cell at 50 %: soft {soft:.3}, hard {hard:.3}, ratio {:.3}", soft / hard);
     assert!((soft / hard - 0.6).abs() < 0.03);
@@ -256,7 +256,7 @@ fn the_wheel_brings_vibrato_through_the_matrix() {
     let mut e = plain();
     // LFO 1 to pitch at 25 %: a quarter squared times four octaves, a
     // quarter of an octave each way at full amount. The wheel raises the amount.
-    e.set_param(cell(source::LFO1, target::A_PITCH), 0.25);
+    e.set_param(cell(source::LFO1, target::PITCH), 0.25);
     e.set_param(cell(source::WHEEL, target::LFO1_AMOUNT), 1.0);
     e.set_param(params::LFO1_RATE, 0.75);
     let still = pitch_range(&held(&mut e, 1.0));
@@ -272,7 +272,7 @@ fn an_envelope_can_move_the_pan_and_pressure_the_filter() {
     let mut e = plain();
     e.set_param(params::SPREAD, 0.0);
     e.set_param(params::ENV3_SUSTAIN, 1.0);
-    e.set_param(cell(source::ENV3, target::PAN), 1.0);
+    e.set_param(cell(source::ENV3, target::AMP1_PAN), 1.0);
     e.reset();
     e.note_on(57, 1.0);
     let (mut l, mut r) = (vec![0.0f32; 24000], vec![0.0f32; 24000]);
@@ -291,4 +291,71 @@ fn an_envelope_can_move_the_pan_and_pressure_the_filter() {
     let pressed = bright(&held_with(&mut e, 1.0, 0.0, 1.0));
     println!("pressure to cutoff: brightness {dull:.3} unpressed, {pressed:.3} pressed");
     assert!(pressed > 2.0 * dull);
+}
+
+// ------------------------------------------------------------- routing
+
+/// Left and right levels of a held note.
+fn sides(e: &mut Engine) -> (f64, f64) {
+    e.reset();
+    e.note_on(57, 1.0);
+    let (mut l, mut r) = (vec![0.0f32; 24000], vec![0.0f32; 24000]);
+    e.process(&mut l, &mut r);
+    e.process(&mut l, &mut r);
+    (rms(&l), rms(&r))
+}
+
+#[test]
+fn sources_are_shared_between_the_filters_and_each_has_its_amp() {
+    // Amp 1 hard left, Amp 2 hard right: the sides tell the two paths apart.
+    let mut e = plain();
+    e.set_param(params::SPREAD, 0.0);
+    e.set_param(params::AMP1_PAN, -1.0);
+    e.set_param(params::AMP2_PAN, 1.0);
+    let (l, r) = sides(&mut e);
+    println!("all to filter 1: left {l:.4}, right {r:.4}");
+    assert!(l > 0.05 && r < 1e-6);
+    e.set_param(params::A_ROUTE, 1.0);
+    let (l, r) = sides(&mut e);
+    println!("all to filter 2: left {l:.4}, right {r:.4}");
+    assert!(r > 0.05 && l < 1e-6);
+    e.set_param(params::A_ROUTE, 0.25);
+    let (l, r) = sides(&mut e);
+    println!("a quarter to filter 2: left {l:.4}, right {r:.4}, ratio {:.3}", r / l);
+    assert!((r / l - 1.0 / 3.0).abs() < 0.01);
+
+    // To F2: Filter 1's output moves from Amp 1 to Filter 2 (and so Amp 2).
+    e.set_param(params::A_ROUTE, 0.0);
+    e.set_param(params::F1_TO_F2, 1.0);
+    let (l, r) = sides(&mut e);
+    println!("filter 1 wholly to filter 2: left {l:.4}, right {r:.4}");
+    assert!(r > 0.05 && l < 1e-6);
+    e.set_param(params::F1_TO_F2, 0.5);
+    let (l, r) = sides(&mut e);
+    println!("half of it: left {l:.4}, right {r:.4}");
+    assert!((r / l - 1.0).abs() < 0.01);
+
+    // Amp 2's level.
+    e.set_param(params::AMP2_LEVEL, 0.5);
+    let (l, r) = sides(&mut e);
+    assert!((r / l - 0.5).abs() < 0.01);
+}
+
+#[test]
+fn filter_2_follows_filter_1() {
+    // A ramp through Filter 2 only; Filter 1 gets nothing but still sets
+    // the cutoff that Filter 2 follows.
+    let mut e = plain();
+    e.set_param(params::A_ROUTE, 1.0);
+    e.set_param(params::F2_TYPE, 5.0);
+    e.set_param(params::F2_CUTOFF, 0.5);
+    e.set_param(params::F1_CUTOFF, 0.3);
+    let bright = |x: &[f32]| rms(&x.windows(2).map(|w| w[1] - w[0]).collect::<Vec<f32>>()) / rms(x);
+    let alone = bright(&held(&mut e, 1.0));
+    e.set_param(params::F2_FOLLOW, 1.0);
+    let low = bright(&held(&mut e, 1.0));
+    e.set_param(params::F1_CUTOFF, 0.8);
+    let high = bright(&held(&mut e, 1.0));
+    println!("brightness: on its own {alone:.3}; following filter 1 low {low:.3}, high {high:.3}");
+    assert!(low < 0.8 * alone && high > 1.5 * alone);
 }

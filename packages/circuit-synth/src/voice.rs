@@ -19,6 +19,8 @@ pub(crate) struct OscPatch {
     pub transpose: f64,
     pub level: f64,
     pub shape: f64,
+    /// Share of its output sent to Filter 2; the rest goes to Filter 1.
+    pub route: f64,
 }
 
 #[derive(Clone, Copy)]
@@ -51,8 +53,16 @@ pub(crate) struct Patch {
     pub sub_level: f64,
     pub sub_octave: usize,
     pub noise: f64,
+    /// 0 for dark to 1 for white, and the share sent to Filter 2.
+    pub noise_color: f64,
+    pub noise_route: f64,
     pub filter: [FilterPatch; 2],
-    pub parallel: bool,
+    /// Share of Filter 1's output passed on to Filter 2 and not to Amp 1.
+    pub to_f2: f64,
+    /// Filter 2's cutoff moves with Filter 1's.
+    pub follow: bool,
+    /// Level and pan of the amplifier after each filter.
+    pub amp: [(f64, f64); 2],
     pub amp_env: Rates,
     pub env2: Rates,
     pub env3: Rates,
@@ -62,7 +72,7 @@ pub(crate) struct Patch {
     pub cell_count: usize,
 }
 
-/// A source's value when it is doing nothing to the amp level: sources
+/// A source's value when it is doing nothing to the voice's level: sources
 /// that run from 0 to 1 pull the level down from their top, so that, say,
 /// velocity at 50 % halves the difference a soft note makes; sources that
 /// swing both ways push it either side of where it was.
@@ -74,7 +84,7 @@ impl Patch {
         let mut out = [0.0; target::COUNT];
         for &(s, t, amount) in &self.cells[..self.cell_count] {
             let (s, t) = (s as usize, t as usize);
-            let value = if t == target::AMP { src[s] - REST[s] } else { src[s] };
+            let value = if t == target::VOICE_LEVEL { src[s] - REST[s] } else { src[s] };
             out[t] += amount * value;
         }
         out
@@ -259,6 +269,8 @@ pub(crate) struct Voice {
     lfo_out: [f64; 2],
     /// Drawn afresh for each note, 0 to 1.
     random: f64,
+    /// The noise's colouring filter.
+    noise_low: f64,
     /// What the matrix added to each oscillator's pitch at the end of the
     /// last chunk, octaves: the next chunk glides on from there.
     pitch_mod: [f64; 2],
@@ -291,6 +303,7 @@ impl Voice {
             lfo_fade: [0.0; 2],
             lfo_out: [0.0; 2],
             random: 0.0,
+            noise_low: 0.0,
             pitch_mod: [0.0; 2],
             key: 0,
             velocity: 0.0,
@@ -403,14 +416,22 @@ impl Voice {
         let mut pb = p.osc[1];
         pa.level = level(pa.level, target::A_LEVEL);
         pa.shape = level(pa.shape, target::A_SHAPE);
+        pa.route = level(pa.route, target::A_ROUTE);
         pb.level = level(pb.level, target::B_LEVEL);
         pb.shape = level(pb.shape, target::B_SHAPE);
+        pb.route = level(pb.route, target::B_ROUTE);
         let sub_level = level(p.sub_level, target::SUB);
         let noise = level(p.noise, target::NOISE);
+        let noise_route = level(p.noise_route, target::NOISE_ROUTE);
+        // The noise's colour: a low-pass from 100 Hz (dark) to 20 kHz.
+        let noise_hz = 100.0 * 200f64.powf(level(p.noise_color, target::NOISE_COLOR));
+        let noise_pole = 1.0 - (-2.0 * std::f64::consts::PI * noise_hz / c.sample_rate).exp();
+        let to_f2 = level(p.to_f2, target::F1_TO_F2);
         // Pitch: four octaves at full, but squared, so that the small
         // amounts a vibrato needs are easy to set.
         let pitch = |m: f64| 4.0 * m * m.abs();
-        let pitch_now = [pitch(mods[target::A_PITCH]), pitch(mods[target::B_PITCH])];
+        let both = pitch(mods[target::PITCH]);
+        let pitch_now = [both + pitch(mods[target::A_PITCH]), both + pitch(mods[target::B_PITCH])];
         let pitch_was = self.pitch_mod;
         self.pitch_mod = pitch_now;
 
@@ -421,8 +442,20 @@ impl Voice {
         let run_a = pa.level > 0.0 || sub_level > 0.0 || (p.sync && pb.level > 0.0);
         let run_b = pb.level > 0.0;
 
+        // The filters. Filter 2's cutoff, when it follows, is Filter 1's
+        // (as modulated) moved by Filter 2's own knob, whose middle is no
+        // move at all.
+        let centre = crate::params::cutoff_hz(0.5).log2();
         let mut make_up = [1.0; 2];
+        let mut first_cutoff = 0.0;
         for (i, (bank, fp)) in self.filter.iter_mut().zip(&p.filter).enumerate() {
+            let t = if i == 0 { target::F1_CUTOFF } else { target::F2_CUTOFF };
+            let mut octaves = fp.cutoff + 5.0 * mods[t];
+            if i == 0 {
+                first_cutoff = octaves;
+            } else if p.follow {
+                octaves = first_cutoff + (octaves - centre);
+            }
             if fp.kind == 0 {
                 bank.last = 0;
                 continue;
@@ -432,8 +465,6 @@ impl Voice {
                 f.reset();
                 bank.last = fp.kind;
             }
-            let t = if i == 0 { target::F1_CUTOFF } else { target::F2_CUTOFF };
-            let octaves = fp.cutoff + 5.0 * mods[t];
             let resonance = (fp.resonance + mods[t + 1]).clamp(0.0, 1.0);
             let drive_db = (fp.drive_db + 24.0 * mods[t + 2]).clamp(-24.0, 36.0);
             // Half of what the drive adds is taken back after the filter,
@@ -443,10 +474,26 @@ impl Voice {
             f.set(2f64.powf(octaves).clamp(20.0, 20000.0), resonance, 10f64.powf(drive_db / 20.0));
         }
 
-        let gain = (1.0 + mods[target::AMP]).clamp(0.0, 2.0);
-        let pan = (self.pan + mods[target::PAN]).clamp(-1.0, 1.0);
-        let (gain_l, gain_r) = (0.5 * (1.0 - pan), 0.5 * (1.0 + pan));
+        // What each source sends to each filter.
+        let (a1, a2) = (pa.level * (1.0 - pa.route), pa.level * pa.route);
+        let (s1, s2) = (sub_level * (1.0 - pa.route), sub_level * pa.route);
+        let (b1, b2) = (pb.level * (1.0 - pb.route), pb.level * pb.route);
+        let (n1, n2) = (noise * (1.0 - noise_route), noise * noise_route);
+        // A filter with nothing coming in is left alone.
+        let feed_1 = a1 + s1 + b1 + n1 > 0.0;
+        let feed_2 = a2 + s2 + b2 + n2 > 0.0 || (feed_1 && to_f2 > 0.0);
+
+        // The amplifiers, one after each filter, and the voice's own level and place.
+        let gain = (1.0 + mods[target::VOICE_LEVEL]).clamp(0.0, 2.0);
+        let amp = |i: usize, pan: f64| {
+            let level = (p.amp[i].0 + mods[target::AMP1_LEVEL + 2 * i]).clamp(0.0, 1.0) * gain;
+            let pan = (pan + p.amp[i].1 + mods[target::AMP1_PAN + 2 * i]).clamp(-1.0, 1.0);
+            (level * 0.5 * (1.0 - pan), level * 0.5 * (1.0 + pan))
+        };
+        let (l1, r1) = amp(0, self.pan);
+        let (l2, r2) = amp(1, self.pan);
         let (m1, m2) = (make_up[0], make_up[1]);
+        let (k1, k2) = (p.filter[0].kind, p.filter[1].kind);
         for i in 0..n {
             let along = (i + 1) as f64 / n as f64;
             self.pitch += (self.target - self.pitch) * c.glide;
@@ -454,13 +501,15 @@ impl Voice {
             let pitch_a = pitch + pa.transpose + pitch_was[0] + (pitch_now[0] - pitch_was[0]) * along;
             let pitch_b = pitch + pb.transpose + pitch_was[1] + (pitch_now[1] - pitch_was[1]) * along;
 
-            let mut x = 0.0;
+            let (mut x1, mut x2) = (0.0, 0.0);
             if run_a {
                 let a = osc_a.tick(&pa, pitch_a);
-                x += pa.level * a;
+                x1 += a1 * a;
+                x2 += a2 * a;
                 if sub_level > 0.0 {
-                    let s = self.sub[p.sub_octave].tick(osc_a.cycle_starts(pa.model));
-                    x += sub_level * (2.0 * s - 1.0);
+                    let s = 2.0 * self.sub[p.sub_octave].tick(osc_a.cycle_starts(pa.model)) - 1.0;
+                    x1 += s1 * s;
+                    x2 += s2 * s;
                 }
             }
             if run_b {
@@ -470,32 +519,38 @@ impl Voice {
                         osc_b.sync(pb.model, at);
                     }
                 }
-                x += pb.level * osc_b.tick(&pb, pitch_b);
+                let b = osc_b.tick(&pb, pitch_b);
+                x1 += b1 * b;
+                x2 += b2 * b;
             }
             if noise > 0.0 {
-                x += noise * (2.0 * self.rng.uniform() - 1.0);
+                self.noise_low += noise_pole * (2.0 * self.rng.uniform() - 1.0 - self.noise_low);
+                x1 += n1 * self.noise_low;
+                x2 += n2 * self.noise_low;
             }
 
             let [bank1, bank2] = &mut self.filter;
-            let (k1, k2) = (p.filter[0].kind, p.filter[1].kind);
-            let y = match (k1 != 0, k2 != 0) {
-                (false, false) => x,
-                (true, false) => m1 * bank1.filters[k1 - 1].tick(x),
-                (false, true) => m2 * bank2.filters[k2 - 1].tick(x),
-                (true, true) if p.parallel => 0.5 * (m1 * bank1.filters[k1 - 1].tick(x) + m2 * bank2.filters[k2 - 1].tick(x)),
-                (true, true) => {
-                    let between = m1 * bank1.filters[k1 - 1].tick(x);
-                    m2 * bank2.filters[k2 - 1].tick(between)
-                }
+            let y1 = match (feed_1, k1) {
+                (false, _) => 0.0,
+                (true, 0) => x1,
+                (true, _) => m1 * bank1.filters[k1 - 1].tick(x1),
             };
+            let x2 = x2 + to_f2 * y1;
+            let y2 = match (feed_2, k2) {
+                (false, _) => 0.0,
+                (true, 0) => x2,
+                (true, _) => m2 * bank2.filters[k2 - 1].tick(x2),
+            };
+            let y1 = (1.0 - to_f2) * y1;
 
             self.env2.tick(&p.env2);
             self.env3.tick(&p.env3);
-            let amp = self.amp_env.tick(&p.amp_env) * gain;
+            let env = self.amp_env.tick(&p.amp_env);
             // A filter that has gone wrong is silenced, not passed on.
-            let y = if y.is_finite() { y * amp } else { 0.0 };
-            left[i] += gain_l * y;
-            right[i] += gain_r * y;
+            let y1 = if y1.is_finite() { y1 * env } else { 0.0 };
+            let y2 = if y2.is_finite() { y2 * env } else { 0.0 };
+            left[i] += l1 * y1 + l2 * y2;
+            right[i] += r1 * y1 + r2 * y2;
         }
         if !left[..n].iter().all(|v| v.is_finite()) {
             left[..n].iter_mut().for_each(|v| *v = 0.0);

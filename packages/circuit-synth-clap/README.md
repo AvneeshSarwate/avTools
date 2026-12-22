@@ -7,23 +7,37 @@ it in a host such as Bitwig, with an editor of its own.
 
 ## The editor
 
-One fixed window (1240 x 720), drawn with [iced](https://iced.rs) through
-`iced_baseview`, which lets it sit inside the host's window.
+One fixed window (1040 x 572), drawn with [iced](https://iced.rs) through
+`iced_baseview`, which lets it sit inside the host's window. It takes its
+cues from Ableton's Analog and Wavetable: flat and close-set, neutral
+greys, and two colours that mean something: orange for what the sound
+passes through, blue for what modulates it.
 
-- **Left, top to bottom**: the signal path. Oscillators and filters each
-  with a picture (a sketch of the wave, and of the filter's response: drawn
-  from the settings, not measured from the sound), then mix, voice and
-  output controls.
-- **Bottom left**: the modulation sources, one on show at a time: three
-  envelopes and two LFOs, each with its shape drawn large and a line saying
-  where the matrix sends it.
-- **Right**: the modulation matrix, a row for each of the 20 targets and a
-  column for each source, in two pages (envelopes and LFOs; the keyboard's
-  sources). Drag a cell sideways to set it, shift for fine steps,
-  double-click to clear.
-- **One colour per source**, on its tab, its matrix column and its cells;
-  a knob the matrix is moving has a dot under it in the colour of each
-  source doing so.
+- **Above, the signal path in two rows**, as Analog lays it out: an
+  oscillator, a filter and an amplifier in each, with the sub-oscillator
+  and noise between them. Oscillators and filters each have a picture (a
+  sketch of the wave, and of the response: drawn from the settings, not
+  measured from the sound).
+- **Routing**: an F1/F2 slider on each oscillator and the noise, To F2 on
+  Filter 1, Follow on Filter 2, Level and Pan on each amp. Between the
+  rows is a drawing of the whole path, each line as bright as the share of
+  signal that takes it, and Analog's four ready-made routings: Parallel
+  (an oscillator through each filter), Split (everything through both),
+  Single (everything through Filter 1) and Serial (Filter 1 then 2).
+- **Below left, the modulation sources**, one on show at a time: three
+  envelopes and two LFOs, with the shape drawn and a line saying where the
+  matrix sends it.
+- **Below right, the modulation matrix**, as Wavetable has it. It shows
+  seven core targets, every target that has a cell set, and the target of
+  whichever control you touched last. That last row goes again when you
+  touch another control, unless you set a cell in it. Two pages of
+  sources: Matrix (envelopes and LFOs) and MIDI (velocity, note, pitch
+  bend, pressure, mod wheel, random). Drag a cell up or down to set it,
+  shift for fine steps, double-click to clear; scroll when there are more
+  rows than fit. A source's name above the grid brings up its settings.
+- A control the matrix is moving has a blue dot.
+- **Number boxes** (octave, voices and so on) are dragged up and down
+  like knobs.
 - **Knobs**: drag up and down; hold shift for fine steps; double-click for
   the default; or scroll. Each drag reaches the host as one gesture, so it
   can be recorded as automation.
@@ -43,7 +57,7 @@ cargo run --release --example preview
 shows the editor in a window of its own, without a host or sound, for
 working on its looks. `cargo build --release --no-default-features
 --features gpl` builds the plugin without the editor; the host then shows
-its own list of the 276 parameters (220 of them matrix cells, grouped
+its own list of the 384 parameters (319 of them matrix cells, grouped
 by source).
 
 If the knobs and envelope curves do not appear (seen here only with a

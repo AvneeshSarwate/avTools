@@ -264,6 +264,7 @@ fn decode(v: &[f64; params::COUNT], sample_rate: f64) -> Patch {
             transpose: get(base + 2) + get(base + 3) / 12.0 + get(base + 4) / 1200.0,
             level: get(base + 5),
             shape: get(base + 6),
+            route: get(base + 7),
         }
     };
     let filter = |base: u32| FilterPatch {
@@ -300,8 +301,12 @@ fn decode(v: &[f64; params::COUNT], sample_rate: f64) -> Patch {
         sub_level: get(params::SUB_LEVEL),
         sub_octave: (get(params::SUB_OCTAVE) as usize).clamp(1, 2) - 1,
         noise: get(params::NOISE_LEVEL),
+        noise_color: get(params::NOISE_COLOR),
+        noise_route: get(params::NOISE_ROUTE),
+        to_f2: get(params::F1_TO_F2),
+        follow: get(params::F2_FOLLOW) >= 0.5,
+        amp: [(get(params::AMP1_LEVEL), get(params::AMP1_PAN)), (get(params::AMP2_LEVEL), get(params::AMP2_PAN))],
         filter: [filter(params::F1_TYPE), filter(params::F2_TYPE)],
-        parallel: get(params::ROUTING) >= 0.5,
         amp_env: env(params::AENV_ATTACK),
         env2: env(params::ENV2_ATTACK),
         env3: env(params::ENV3_ATTACK),
