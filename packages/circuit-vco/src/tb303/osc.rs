@@ -16,8 +16,9 @@ const R105: f64 = 10e3;
 /// Longest step of the square shaper's circuit solve, in samples.
 const SHAPER_STEP: f64 = 1.0;
 /// A span is split when the square departs from a straight line by more
-/// than this, volts.
-const SHAPER_BEND: f64 = 1e-3;
+/// than this: volts times samples, as what is left of a departure in the
+/// output goes by how long it lasts.
+const SHAPER_BEND: f64 = 3e-4;
 const CONTROL_INTERVAL: u32 = 64;
 
 #[derive(Clone, Debug)]
@@ -328,7 +329,9 @@ impl Oscillator {
         // The follower's output resistance where the ramp is now.
         let ramp = self.ramp_at.1 - self.ramp_at.2 * (tb - self.ramp_at.0);
         let r_out = self.resistance.eval(ramp);
-        let loaded = |shaper: &Shaper, t: f64| saw_at(t) + r_out * shaper.load_current();
+        // (The load carries on as it was going, except across a reset.)
+        let ahead = |t: f64| if theta < 1.0 { (t - ta) / self.sample_rate } else { 0.0 };
+        let loaded = |shaper: &Shaper, t: f64| saw_at(t) + r_out * shaper.load_after(ahead(t));
         let s_end = loaded(&before, tb);
         let y1 = match ready {
             Some(shaper) => {
@@ -343,12 +346,12 @@ impl Oscillator {
         // and `tb` leaves the half-way point off the straight line by at
         // most half of what it adds at the end. (The other half is margin.)
         let expected = y0 + before.output_trend() * h / self.sample_rate;
-        if depth < 7 && theta < 1.0 && (y1 - y0).abs() > 2e-4 && (y1 - expected).abs() > SHAPER_BEND {
+        if depth < 7 && theta < 1.0 && (y1 - y0).abs() > 2e-4 && (y1 - expected).abs() * h > SHAPER_BEND {
             // Compare with the half-way point: how far the square departs
             // from a straight line over this span.
             let mut half = before.clone();
             let ym = half.step(0.5 * h / self.sample_rate, loaded(&before, ta + 0.5 * h), theta);
-            if (ym - 0.5 * (y0 + y1)).abs() > SHAPER_BEND {
+            if (ym - 0.5 * (y0 + y1)).abs() * h > SHAPER_BEND {
                 self.shaper = before;
                 let tm = ta + 0.5 * h;
                 self.shaper_span(ta, tm, saw_at, theta, depth + 1, Some(half));

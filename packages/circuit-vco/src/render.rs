@@ -35,6 +35,9 @@ pub struct Channel {
 
 impl Channel {
     pub fn new(initial: f64) -> Self {
+        // The tables take some milliseconds to work out: now, not when the
+        // first sample is wanted.
+        crate::kernel::shared();
         Channel {
             ring: [0.0; 2 * RING],
             base: 0,

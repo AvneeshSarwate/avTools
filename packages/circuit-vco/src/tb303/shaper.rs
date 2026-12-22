@@ -21,6 +21,10 @@ const C10: f64 = 0.01e-6;
 const R36: f64 = 10e3;
 const R45: f64 = 22e3;
 const C11: f64 = 1e-6;
+const PER_R35: f64 = 1.0 / R35;
+const PER_R34: f64 = 1.0 / R34;
+const PER_R36: f64 = 1.0 / R36;
+const PER_R45: f64 = 1.0 / R45;
 // 2SA733 card (spice/tb303/models.lib).
 const IS: f64 = 5e-14;
 const BF: f64 = 250.0;
@@ -54,6 +58,8 @@ pub struct Shaper {
     dve: f64,
     /// Current the shaper pushes back into the sawtooth node, amperes.
     load: f64,
+    /// How fast that moved over the last step (none after a jump).
+    load_trend: f64,
     /// Current through the collector-base capacitance at the last solution.
     i_cap: f64,
     /// Junction voltage above which Newton steps are limited.
@@ -77,7 +83,7 @@ fn junction(x: f64) -> f64 {
 
 impl Shaper {
     pub fn new(celsius: f64, saw: f64) -> Self {
-        let mut s = Shaper { vt: 0.0, is: 0.0, bf: 0.0, br: 0.0, vx: 0.0, ve: 8.5, veb: -3.0, vcb: -6.0, dvx: 0.0, dve: 0.0, load: 0.0, i_cap: 0.0, vcrit: 0.6, trend: [0.0; 3], c_cb: (0.0, CJC) };
+        let mut s = Shaper { vt: 0.0, is: 0.0, bf: 0.0, br: 0.0, vx: 0.0, ve: 8.5, veb: -3.0, vcb: -6.0, dvx: 0.0, dve: 0.0, load: 0.0, load_trend: 0.0, i_cap: 0.0, vcrit: 0.6, trend: [0.0; 3], c_cb: (0.0, CJC) };
         s.set_temperature(celsius);
         // Start with the base resting on the sawtooth and the transistor off.
         s.vx = 0.0;
@@ -104,9 +110,10 @@ impl Shaper {
         self.ve = v;
     }
 
-    /// Current pushed back into the sawtooth node at the last solution.
-    pub fn load_current(&self) -> f64 {
-        self.load
+    /// Current pushed back into the sawtooth node `h` seconds after the last
+    /// solution, if it goes on as it did over the last step.
+    pub fn load_after(&self, h: f64) -> f64 {
+        self.load + h * self.load_trend
     }
 
     /// Base voltage at the last solution.
@@ -130,19 +137,27 @@ impl Shaper {
     /// across the reset's jump, where the trapezoid rule would ring).
     pub fn step(&mut self, h: f64, saw: f64, theta: f64) -> f64 {
         let (vt, is, vcrit) = (self.vt, self.is, self.vcrit);
-        let a = theta * h / (R34 * C10);
+        let per_h = 1.0 / h;
+        let per_vt = 1.0 / vt;
+        let (per_bf, per_br) = (1.0 / self.bf, 1.0 / self.br);
+        let a = theta * h * (1.0 / (R34 * C10));
+        let per_a = 1.0 / (1.0 + a);
+        let g_b = -PER_R35 - per_a * PER_R34; // d f1 / d vb through the resistors
         let vx_fixed = self.vx + (1.0 - theta) * h * self.dvx;
         let ve_fixed = self.ve + (1.0 - theta) * h * self.dve;
-        let k = theta * h / C11;
+        let k = theta * h * (1.0 / C11);
+        let pivot = 1.0 / (1.0 + k * PER_R45);
         // Collector-base capacitance at the junction voltage of the last
         // solution (forward voltage positive), held over the step.
         let forward = self.vcb.min(0.5 * VJC);
-        if (forward - self.c_cb.0).abs() > 1e-3 {
+        // (Worked out again when it has changed by some 0.2 %.)
+        if (forward - self.c_cb.0).abs() > 5e-3 * (VJC - forward) {
             self.c_cb = (forward, CJC / (1.0 - forward / VJC).powf(MJC));
         }
-        let g_cap = self.c_cb.1 / (theta * h);
+        let g_cap = self.c_cb.1 * per_h / theta;
         let (vcb_old, i_cap_old) = (self.vcb, self.i_cap);
-        let cap_current = move |vcb: f64| g_cap * (vcb - vcb_old) - (1.0 - theta) / theta * i_cap_old;
+        let i_cap_fixed = (1.0 - theta) / theta * i_cap_old;
+        let cap_current = move |vcb: f64| g_cap * (vcb - vcb_old) - i_cap_fixed;
         // Unknowns: emitter-base and collector-base voltages, emitter voltage.
         // They start where the last step's movement would take them, unless
         // that would turn a junction on harder.
@@ -164,33 +179,31 @@ impl Shaper {
         };
         let mut ie_now = 0.0;
         for _ in 0..60 {
-            let (ef, er) = (junction(veb / vt), junction(vcb / vt));
+            let (ef, er) = (junction(veb * per_vt), junction(vcb * per_vt));
             let (i_f, i_r) = (is * (ef - 1.0), is * (er - 1.0));
-            let (gf, gr) = (is * ef / vt, is * er / vt);
-            let ic = i_f - i_r * (1.0 + 1.0 / self.br);
-            let ib = i_f / self.bf + i_r / self.br;
+            let (gf, gr) = (is * ef * per_vt, is * er * per_vt);
+            let ic = i_f - i_r * (1.0 + per_br);
+            let ib = i_f * per_bf + i_r * per_br;
             let ie = ic + ib;
             let vb = ve - veb;
             let sq = vb + vcb;
-            let vx = (vx_fixed + a * (saw - vb)) / (1.0 + a);
+            let vx = (vx_fixed + a * (saw - vb)) * per_a;
             // Residuals: base node, collector node, emitter capacitor.
             let i_cap = cap_current(vcb);
-            let f1 = (saw - vb) / R35 + (saw - vx - vb) / R34 + ib + i_cap;
-            let f2 = (sq - VREF) / R36 - ic + i_cap;
-            let f3 = ve - ve_fixed - k * ((VCC - ve) / R45 - ie);
+            let f1 = (saw - vb) * PER_R35 + (saw - vx - vb) * PER_R34 + ib + i_cap;
+            let f2 = (sq - VREF) * PER_R36 - ic + i_cap;
+            let f3 = ve - ve_fixed - k * ((VCC - ve) * PER_R45 - ie);
             // Partial derivatives with respect to (veb, vcb, ve). The third
             // equation gives ve from the other two; what is left is two by two.
-            let g_b = -1.0 / R35 - (1.0 - a / (1.0 + a)) / R34; // d f1 / d vb through the resistors
-            let (dic0, dic1) = (gf, -gr * (1.0 + 1.0 / self.br));
-            let (dib0, dib1) = (gf / self.bf, gr / self.br);
-            let pivot = 1.0 / (1.0 + k / R45);
+            let (dic0, dic1) = (gf, -gr * (1.0 + per_br));
+            let (dib0, dib1) = (gf * per_bf, gr * per_br);
             let (e0, e1, e2) = (k * (dic0 + dib0) * pivot, k * (dic1 + dib1) * pivot, -f3 * pivot);
             let j00 = -g_b + dib0 - g_b * e0;
             let j01 = dib1 + g_cap - g_b * e1;
             let r0 = -f1 - g_b * e2;
-            let j10 = -1.0 / R36 - dic0 - e0 / R36;
-            let j11 = 1.0 / R36 - dic1 + g_cap - e1 / R36;
-            let r1 = -f2 - e2 / R36;
+            let j10 = -PER_R36 - dic0 - e0 * PER_R36;
+            let j11 = PER_R36 - dic1 + g_cap - e1 * PER_R36;
+            let r1 = -f2 - e2 * PER_R36;
             let det = 1.0 / (j00 * j11 - j01 * j10);
             let d0 = (r0 * j11 - r1 * j01) * det;
             let d1 = (j00 * r1 - j10 * r0) * det;
@@ -199,32 +212,33 @@ impl Shaper {
             let new_vcb = limit(vcb + d[1], vcb);
             let moved = (new_veb - veb).abs().max((new_vcb - vcb).abs()).max(d[2].abs());
             // The emitter's current after this move, by its slope: the moves
-            // that end the loop are far too small for more to matter.
+            // that end the loop are too small for more to matter.
             ie_now = ie + (dic0 + dib0) * (new_veb - veb) + (dic1 + dib1) * (new_vcb - vcb);
             veb = new_veb;
             vcb = new_vcb;
             ve += d[2];
             // Each round squares the error (over twice the thermal voltage):
-            // after a move this small what is left is some 1e-11 V.
+            // after a move this small some 20 uV are left.
             // With both junctions off the equations are linear, and one
             // round solves them outright.
             let linear = ef == 0.0 && er == 0.0 && veb < -40.0 * vt && vcb < -40.0 * vt;
-            if moved < 1e-6 || linear {
+            if moved < 1e-3 || linear {
                 break;
             }
         }
         // Accept the step.
         let vb = ve - veb;
-        let vx = (vx_fixed + a * (saw - vb)) / (1.0 + a);
-        self.dvx = (saw - vx - vb) / (R34 * C10);
-        self.load = (vb - saw) / R35 - (saw - vx - vb) / R34;
-        self.dve = ((VCC - ve) / R45 - ie_now) / C11;
+        let vx = (vx_fixed + a * (saw - vb)) * per_a;
+        self.dvx = (saw - vx - vb) * (1.0 / (R34 * C10));
+        let load = (vb - saw) * PER_R35 - (saw - vx - vb) * PER_R34;
+        self.load_trend = if theta < 1.0 { (load - self.load) * per_h } else { 0.0 };
+        self.load = load;
+        self.dve = ((VCC - ve) * PER_R45 - ie_now) * (1.0 / C11);
         self.i_cap = cap_current(vcb);
         self.vx = vx;
         self.ve = ve;
         self.veb = veb;
         self.vcb = vcb;
-        let per_h = 1.0 / h;
         self.trend = [(veb - before[0]) * per_h, (vcb - before[1]) * per_h, (ve - before[2]) * per_h];
         self.output()
     }
