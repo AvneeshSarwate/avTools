@@ -545,7 +545,11 @@ export function defineFxEditor(tag, spec) {
     }
 
     connectedCallback() {
-      this.#ui.refresh();
+      // Drawn before it is first seen: no blank frame.
+      const ui = this.#ui;
+      cancelAnimationFrame(ui.frame);
+      ui.dirty = true;
+      ui.redraw();
     }
 
     disconnectedCallback() {

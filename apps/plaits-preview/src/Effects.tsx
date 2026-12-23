@@ -34,7 +34,7 @@ export function Effects() {
         <span className="divider" />
         <Chain chain={MASTER} name="Master" effects={snap.fx ?? []} open={shown?.id} instances={snap.instances} />
       </div>
-      {shown ? <EffectEditor key={shown.id} id={shown.id} kind={shown.kind} /> : null}
+      {shown ? <EffectEditor id={shown.id} kind={shown.kind} /> : null}
     </section>
   );
 }
@@ -102,24 +102,39 @@ function EffectEditor({ id, kind }: { id: string; kind: string }) {
   countRender("EffectEditor");
   const place = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
+  const disconnect = useRef<() => void>(undefined);
+  useEffect(() => () => disconnect.current?.(), []);
+  // The editor before stays, working, until the next one can take its place:
+  // an empty frame between them would make the page below jump.
   useEffect(() => {
-    let disconnect: (() => void) | undefined;
     let gone = false;
     void (async () => {
       const module = await listingOf(kind)?.load();
       if (gone) return;
-      if (!module) return setError(`There is no effect "${kind}" here.`);
+      if (!module) throw new Error(`There is no effect "${kind}" here.`);
       const register = Object.entries(module).find(([name]) => /^register.+Editor$/.test(name))![1] as () => new () => FxEditorElement;
       const editor = new (register())();
-      disconnect = connect(editor, id);
+      disconnect.current?.();
+      disconnect.current = connect(editor, id);
       place.current!.replaceChildren(editor);
-    })().catch((reason: unknown) => setError(String(reason)));
+      setError("");
+    })().catch((reason: unknown) => {
+      if (gone) return;
+      disconnect.current?.();
+      disconnect.current = undefined;
+      place.current!.replaceChildren();
+      setError(String(reason));
+    });
     return () => {
       gone = true;
-      disconnect?.();
     };
   }, [id, kind]);
-  return <div className="effects__editor" ref={place}>{error}</div>;
+  return (
+    <>
+      <div className="effects__editor" ref={place} />
+      {error}
+    </>
+  );
 }
 
 /** The element follows its effect in the document; its edits are store actions. */
