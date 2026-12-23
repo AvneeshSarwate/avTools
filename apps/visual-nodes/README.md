@@ -38,18 +38,25 @@ JSON files by hand.
   move that wire; drop it on nothing to remove it. Right-click a wire or an
   input removes it too.
 - **Node header**: **B** bypasses (the first input passes through), **O**
-  makes the node the output, shown in the viewer at the top of the side
-  column and outlined green. The amber dot marks a node that renders every
-  frame.
-- **Params**: select a node; its params are in the side column. Drag a number
+  makes the node the output, outlined green and shown behind the graph, as
+  large as fits the canvas area; panning and zooming do not move it. **Output**
+  in the top bar hides it, and the button beside it shows it full screen. The
+  amber dot marks a node that renders every frame.
+- **Params**: select a node; its params are in the properties panel. Drag a number
   sideways (Shift for fine), double-click it to type, double-click a param's
   name to put it back to its default.
-- **Mapping a param**: **fx** on a param opens an expression, one line of
+- **Mapping a param**: every param keeps a plain value and, if you give it
+  one, a function. **fx** switches between them, and neither is lost (an amber
+  *fx* means a function is kept but off). The first time, the function is just
+  the value; clearing its text deletes it. A function is one line of
   JavaScript evaluated every frame in place of the value: `0.5 + 0.5 * sin(t)`,
   `v * sig("midi/cc/1")`, `[cos(t), sin(t)]` for a vector. In scope: `t`,
   `dt`, `frame`, `v` (the param's own value), `sig(name, fallback)`,
   everything in `Math`, and `lerp`, `clamp`, `fract`, `smoothstep`, `tri`,
-  `pulse` (`src/runtime/expr.ts`).
+  `pulse` (`src/runtime/expr.ts`). Names are coloured by what they are (`v`
+  blue, time amber, built-ins purple, `sig` green, script nodes and channels
+  teal, unknown ones underlined red); hover one for what it does or its value
+  now.
 - **Script nodes** (`lfo`, `beat`, and whatever is in `nodes/`) have no
   picture. They keep **channels**, numbers that any param's expression reads
   by the node's name: `lfo1.sine`, `0.2 + 0.1 * beat1.pulse`. A dotted line
@@ -63,13 +70,13 @@ JSON files by hand.
   they save, undo and can be written by an agent like anything else.
 - **Tidy** in the top bar lays the graph out left to right by what feeds what,
   as one undo step (see "Layout" below).
-- **Code** of the selected node is at the bottom of the side column: editable
+- **Code** of the selected node is at the bottom of the properties panel: editable
   for `wgsl` nodes and script types, read-only for built-in ops.
 - **Signals** are named live numbers that expressions read with `sig`. The
   browser provides `mouse/x`, `mouse/y`, `mouse/down`, and with **MIDI** on,
   `midi/cc/<n>`, `midi/note/<n>`, `midi/note`, `midi/velocity`, `midi/bend`.
   Anything else can set its own over the WebSocket (`signals_set`). With
-  nothing selected, the side column lists them with their values.
+  nothing selected, the properties panel lists them with their values.
 - **Undo / redo** (Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z) cover everything in the
   document: nodes, wires, params, expressions, code, positions. A drag is one
   step. Delete, duplicate (Cmd/Ctrl+D), copy and paste work on nodes.
@@ -133,7 +140,7 @@ study as a node, in the `pressure` project):
 | `@vn/p5` | `return sketch(ctx, (p) => { p.draw = () => {...}; })`: p5 in instance mode on an off-screen canvas, one `draw` per graph frame. Type files import p5 only from here, so another p5 (a headless one) is one alias away. |
 | `state` | Saved JSON, in the project file, undoable. `ctx.state`, `ctx.setState(next)` (one undo step), `ctx.onState(fn)` for changes from outside (the UI, undo, an agent); it is not called for the node's own `setState`. |
 | `ui` | A store per node for what only the UI knows (which pointers are down, an open tab), shared by the two components below: `node.ui` to read and write directly, `node.useUi()` in React. Never saved; the running half never sees it. |
-| `Panel` | A React component shown in the side column. Anything at all. |
+| `Panel` | A React component shown in the properties panel. Anything at all. |
 | `Preview` | A React component laid over the node's preview, the same size: draw on it, take the pointer. |
 | `controls: false` | Hide the standard param controls when the Panel is the whole UI. |
 
@@ -147,10 +154,12 @@ React. What a component throws is shown in its place and listed in
 `problems`. `ctx.onDispose(fn)` cleans up what `setup` made when the node
 goes away or its file is edited.
 
-The side column: drag its left edge to resize it, `»` collapses it to a
-strip, `⧉` floats it over the canvas as a window. Preview, the type's panel,
-Properties, Channels and Code each fold. All of that is remembered in the
-browser.
+The properties panel lies over the canvas, pinned to the top right corner and
+as tall as what is open in it. Drag its left edge to resize it, `»` collapses
+it to a button, `⧉` floats it (drag its bar), `↗` opens it in a browser window
+of its own, at the size the panel has then (close that window, or press `⇤`, to pin it again). Preview, the
+type's panel, Properties, Channels and Code each fold; Preview and Code start
+folded. All of that but the separate window is remembered in the browser.
 
 **Helpers.** A type owns its helper modules: put them in a folder named
 after it (`nodes/pressure/` beside `nodes/pressure.tsx`). Only top-level files
@@ -183,7 +192,7 @@ because the GPU is the compiler there.
 
 Two ways, for two speeds of work.
 
-**In the app: the `wgsl` node.** Its source is edited in the side column
+**In the app: the `wgsl` node.** Its source is edited in the properties panel
 (Cmd/Ctrl+Enter applies). It is ordinary WGSL defining `fn top(uv: vec2f) ->
 vec4f` and optionally `struct Params`. Each field of `Params` becomes a param
 with a control, mappable like any other; a trailing comment sets the control:
@@ -423,7 +432,7 @@ when the problem list is empty.
   into a canvas every frame is slow); composite after it instead. Large state
   (a long drawing) is stored whole in `project.json` and rewritten on every
   change. 
-  A floating side column cannot be pinned to one node while another is
+  The panel cannot be pinned to one node while another is
   selected. - Script nodes: a script cannot read another's channels inside its code, only
   through a mapped param; there is no per-project type folder (every type is
   shared); the code view is one narrow column; timing blocks ignore pause.

@@ -45,6 +45,25 @@ test("each command inverts", () => {
   roundTrip([{ op: "setResolution", resolution: [640, 360] }]);
 });
 
+test("a switched-off expression is kept beside the value", () => {
+  const on: Command = { op: "setExpr", id: "a", param: "scale", expr: "sin(t)" };
+  const off: Command = { ...on, off: true };
+  const kept = roundTrip([{ op: "setParam", id: "a", param: "scale", value: 4 }, on, off]).nodes.a;
+  assert.deepEqual([kept.params.scale, kept.exprs, kept.exprsOff], [4, {}, { scale: "sin(t)" }]);
+  assert.deepEqual(normalizeDoc({ nodes: { a: kept } }).nodes.a, kept, "it is saved and loaded");
+  const back = roundTrip([on, off, on]).nodes.a;
+  assert.deepEqual([back.exprs, back.exprsOff], [{ scale: "sin(t)" }, undefined]);
+  assert.equal(roundTrip([off, { ...on, expr: null }]).nodes.a.exprsOff, undefined, "clearing deletes it");
+  // From off, each way out must undo to off.
+  const doc = sample();
+  applyCommands(doc, [off]);
+  const before = cloneJson(doc);
+  for (const next of [on, { ...on, expr: null }]) {
+    applyCommands(doc, applyCommands(doc, [next]));
+    assert.deepEqual(doc, before);
+  }
+});
+
 test("removing a node takes its wires and the output flag, and undo brings them back", () => {
   const doc = roundTrip([{ op: "removeNode", id: "a" }]);
   assert.deepEqual(doc.nodes.b.inputs, []);

@@ -22,6 +22,8 @@ export interface NodeDoc {
   params: Record<string, ParamValue>;
   /** Params driven by an expression instead of their value. */
   exprs: Record<string, string>;
+  /** Expressions kept but switched off: the param uses its value. A param is in `exprs` or here, never both. */
+  exprsOff?: Record<string, string>;
   /** Shader source of a `wgsl` node. */
   code?: string;
   /** Pass the first input through untouched. */
@@ -44,7 +46,7 @@ export type Command =
   | { op: "removeNode"; id: string }
   | { op: "setInput"; id: string; index: number; from: string | null }
   | { op: "setParam"; id: string; param: string; value: ParamValue | null }
-  | { op: "setExpr"; id: string; param: string; expr: string | null }
+  | { op: "setExpr"; id: string; param: string; expr: string | null; /** Keep it, but let the param use its value. */ off?: boolean }
   | { op: "setCode"; id: string; code: string | null }
   | { op: "setState"; id: string; state: unknown }
   | { op: "moveNodes"; moves: { id: string; x: number; y: number }[] }
@@ -141,10 +143,19 @@ export function applyCommand(doc: GraphDoc, command: Command): Command[] {
     }
     case "setExpr": {
       const node = need(doc, command.id);
-      const before = node.exprs[command.param] ?? null;
-      if (command.expr === null || command.expr.trim() === "") delete node.exprs[command.param];
-      else node.exprs[command.param] = command.expr;
-      return [{ op: "setExpr", id: node.id, param: command.param, expr: before }];
+      const { param, expr } = command;
+      const wasOff = node.exprsOff?.[param];
+      const before = node.exprs[param] ?? wasOff ?? null;
+      delete node.exprs[param];
+      if (node.exprsOff) {
+        delete node.exprsOff[param];
+        if (Object.keys(node.exprsOff).length === 0) delete node.exprsOff;
+      }
+      if (expr !== null && expr.trim() !== "") {
+        if (command.off) (node.exprsOff ??= {})[param] = expr;
+        else node.exprs[param] = expr;
+      }
+      return [{ op: "setExpr", id: node.id, param, expr: before, ...(wasOff !== undefined ? { off: true } : {}) }];
     }
     case "setCode": {
       const node = need(doc, command.id);
@@ -246,6 +257,7 @@ export function normalizeDoc(value: unknown): GraphDoc {
       inputs: Array.isArray(node.inputs) ? node.inputs.map((from) => (typeof from === "string" ? from : null)) : [],
       params: cloneJson(node.params ?? {}),
       exprs: cloneJson(node.exprs ?? {}),
+      ...(node.exprsOff && Object.keys(node.exprsOff).length > 0 ? { exprsOff: cloneJson(node.exprsOff) } : {}),
       ...(typeof node.code === "string" ? { code: node.code } : {}),
       ...(node.bypass ? { bypass: true } : {}),
       ...(node.state !== undefined && node.state !== null ? { state: cloneJson(node.state) } : {}),

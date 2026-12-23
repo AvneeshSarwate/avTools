@@ -14,6 +14,7 @@ const SHAPE_UTILS = [NodeShapeUtil];
 
 // The canvas holds nodes and wires only, so tldraw's drawing chrome is off.
 const COMPONENTS: TLComponents = {
+  Background: Viewer,
   OnTheCanvas: WireLayer,
   Toolbar: null,
   StylePanel: null,
@@ -138,7 +139,6 @@ export function App() {
           <Tldraw shapeUtils={SHAPE_UTILS} components={COMPONENTS} overrides={OVERRIDES} onMount={onMount} licenseKey={LICENSE_KEY} options={{ createTextOnCanvasDoubleClick: false }} />
         </div>
         <Side>
-          <Viewer />
           {editor ? <Inspector editor={editor} /> : null}
         </Side>
       </div>

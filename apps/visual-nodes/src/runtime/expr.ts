@@ -35,12 +35,31 @@ const HELPERS = {
   /** 1 for the first `width` of each period of 1, else 0. */
   pulse: (x: number, width = 0.5) => (x - Math.floor(x) < width ? 1 : 0),
 };
+/** What each helper does, for a person reading an expression. */
+export const HELPER_HELP: Record<keyof typeof HELPERS, string> = {
+  lerp: "lerp(a, b, t): from a to b as t goes 0 to 1",
+  clamp: "clamp(x, lo = 0, hi = 1): x kept between lo and hi",
+  fract: "fract(x): the part after the decimal point",
+  smoothstep: "smoothstep(a, b, x): 0 to 1, eased, as x goes from a to b",
+  tri: "tri(x): triangle wave, 0 to 1 and back, once per 1 of x",
+  pulse: "pulse(x, width = 0.5): 1 for the first `width` of each 1 of x, else 0",
+};
 const HELPER_NAMES = Object.keys(HELPERS);
 const HELPER_VALUES = Object.values(HELPERS);
 const MATH_VALUES = MATH_NAMES.map((name) => (Math as unknown as Record<string, unknown>)[name]);
 
 /** Names an expression already has a meaning for; a node cannot be called one of these. */
-export const SCOPE_NAMES: ReadonlySet<string> = new Set([...MATH_NAMES, ...HELPER_NAMES, "t", "dt", "frame", "sig", "v"]);
+const NAME_KINDS = new Map<string, "value" | "time" | "signal" | "builtin">([
+  ...[...MATH_NAMES, ...HELPER_NAMES].map((name) => [name, "builtin"] as const),
+  ["t", "time"],
+  ["dt", "time"],
+  ["frame", "time"],
+  ["sig", "signal"],
+  ["v", "value"],
+]);
+export const SCOPE_NAMES: ReadonlySet<string> = new Set(NAME_KINDS.keys());
+/** What sort of name an expression's own name is; null for one that is not (a node's, or nothing). */
+export const nameKind = (name: string) => NAME_KINDS.get(name) ?? null;
 
 /**
  * Compile an expression, throwing a SyntaxError for bad source. `refNames`

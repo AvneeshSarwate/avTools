@@ -72,6 +72,10 @@ step("animating graph causes no React renders");
 
 // ---- an applet: a p5 picture, its own preview layer and panel, saved state
 await clickNode("pen1");
+// The panel is a popover: Preview and Code start folded, so it is short.
+assert.equal(await page.locator("[data-vn-preview], .vn-code__editor").count(), 0, "preview and code start folded");
+await page.locator('[data-vn-section="preview"] .vn-section__head').click();
+await page.locator('[data-vn-section="code"] .vn-section__head').click();
 const penPreview = page.locator('[data-vn-preview="pen1"]');
 await penPreview.waitFor();
 const blank = await tool("node_capture", { node: "pen1", width: 96 });
@@ -99,20 +103,41 @@ await tool("history_undo");
 assert.equal((await doc()).nodes.pen1.state.strokes.length, 1, "undo brings the stroke back");
 await tool("history_undo");
 assert.equal((await doc()).nodes.pen1.state, undefined, "and a second undo takes it away");
-// Sections fold; the column collapses, floats and docks; all of it is remembered.
+// Sections fold; the panel collapses, floats and pins; all of it is remembered.
 await page.locator('[data-vn-section="code"] .vn-section__head').click();
 assert.equal(await page.locator('[data-vn-section="code"] .cm-editor').count(), 0);
 await page.locator('.vn-side__bar button[title^="float"]').click();
 assert.equal(await page.locator(".vn-side.is-floating").count(), 1);
-await page.locator('.vn-side__bar button[title^="dock"]').click();
+await page.locator('.vn-side__bar button[title^="pin"]').click();
 await page.locator('.vn-side__bar button[title="collapse"]').click();
 assert.equal(await page.locator(".vn-side.is-collapsed").count(), 1);
 assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("vn.side")).closed.code), true);
 await page.locator(".vn-side.is-collapsed button").click();
 await page.locator('[data-vn-section="code"] .vn-section__head').click();
+// Popped out: the same panel in its own window, its preview still drawn and drawable.
+const panelBox = await page.locator(".vn-side").boundingBox();
+const [popup] = await Promise.all([page.waitForEvent("popup"), page.locator('.vn-side__bar button[title^="open in"]').click()]);
+const popPad = popup.locator('[data-vn-preview="pen1"]');
+await popPad.waitFor();
+assert.equal(await page.locator(".vn-side").count(), 0, "the panel left the page");
+const popSize = await popup.evaluate(() => [innerWidth, innerHeight]);
+assert.ok(Math.abs(popSize[0] - panelBox.width) <= 2 && Math.abs(popSize[1] - panelBox.height) <= 2, `the window opens at the panel's size (${popSize} for ${panelBox.width},${panelBox.height})`);
+const popBox = await popPad.boundingBox();
+await popup.mouse.move(popBox.x + popBox.width * 0.2, popBox.y + popBox.height * 0.5);
+await popup.mouse.down();
+await popup.mouse.move(popBox.x + popBox.width * 0.8, popBox.y + popBox.height * 0.5, { steps: 8 });
+await popup.mouse.up();
+await sleep(400);
+assert.equal((await doc()).nodes.pen1.state.strokes.length, 1, "drawing in the window reaches the node");
+await popup.screenshot({ path: path.join(shots, "e2e-popout.png") });
+await popup.keyboard.press(`${MOD}+z`);
+await sleep(200);
+assert.equal((await doc()).nodes.pen1.state, undefined, "undo works from the window");
+await popup.close();
+await page.locator(".vn-side").waitFor();
 assert.deepEqual((await tool("graph_get")).problems, []);
 await page.keyboard.press("Escape");
-step("applet: p5 picture, drawing on the preview, own panel, state with undo; side column folds, floats, collapses");
+step("applet: p5 picture, drawing on the preview, own panel, state with undo; panel folds, floats, collapses, pops out");
 
 // ---- drag a node: one moveNodes, undoable with the keyboard
 const start = (await doc()).nodes.noise1;
@@ -226,7 +251,53 @@ live = await page.evaluate(() => window.__vn.runtime.liveParams("noise1").scale)
 assert.equal(live, 20);
 const bad = await tool("param_expr", { node: "noise1", param: "scale", expr: "sin(" }).catch((error) => error.message);
 assert.match(String(bad), /expression/);
-step("expressions follow signals; a bad one is refused");
+// fx switches between the value and the function; both are kept.
+await clickNode("noise1");
+const fxRow = page.locator(".vn-param", { has: page.locator(".vn-param__name", { hasText: /^scale$/ }) });
+const plain = (await doc()).nodes.noise1.params.scale;
+await fxRow.locator(".vn-param__fx").click();
+await sleep(200);
+now = await doc();
+assert.deepEqual([now.nodes.noise1.exprs.scale, now.nodes.noise1.exprsOff.scale], [undefined, 'sig("test/knob") * 40']);
+assert.equal(await page.evaluate(() => window.__vn.runtime.liveParams("noise1").scale), plain, "the plain value is back");
+assert.equal(await fxRow.locator(".ui-number").count(), 1, "with its control");
+await fxRow.locator(".vn-param__fx").click();
+await sleep(200);
+assert.equal(await page.evaluate(() => window.__vn.runtime.liveParams("noise1").scale), 20, "and the function again");
+const speedRow = page.locator(".vn-param", { has: page.locator(".vn-param__name", { hasText: /^speed$/ }) });
+const speed = await page.evaluate(() => window.__vn.runtime.liveParams("noise1").speed);
+await speedRow.locator(".vn-param__fx").click();
+await sleep(200);
+assert.equal((await doc()).nodes.noise1.exprs.speed, JSON.stringify(speed), "a first function is the value");
+// The function's editor: names coloured by meaning, hints, Enter keeps, Escape drops.
+const field = speedRow.locator(".cm-content");
+const type = async (text) => {
+  await field.click();
+  await page.keyboard.press(`${MOD}+a`);
+  await page.keyboard.type(text);
+};
+const looks = () => field.evaluate((element) => [...element.querySelectorAll("[class^=vn-expr--]")].map((span) => `${span.textContent}:${span.className.slice(9)}`));
+await type("v * sin(t) + beat1.pulse + beat1.sin + beat7 + (");
+assert.deepEqual(await looks(), ["v:value", "sin:builtin", "t:time", "beat1:node", "pulse:channel", "beat1:node", "sin:unknown", "beat7:unknown"], "coloured even while it does not parse");
+await page.keyboard.press("Escape");
+assert.equal(await field.innerText(), JSON.stringify(speed), "Escape puts it back");
+await type('v * (1 + beat1.pulse) + sig("test/knob") + [1].map((v2) => v2)[0]');
+await page.keyboard.press("Enter");
+await sleep(200);
+assert.equal((await doc()).nodes.noise1.exprs.speed, 'v * (1 + beat1.pulse) + sig("test/knob") + [1].map((v2) => v2)[0]');
+await field.locator(".vn-expr--value").hover();
+await page.locator(".vn-expr__hint").waitFor();
+assert.match(await page.locator(".vn-expr__hint").innerText(), /own value/);
+await page.mouse.move(400, 100);
+await page.locator(".vn-expr__hint").waitFor({ state: "detached" });
+await field.locator(".vn-expr--channel").hover();
+await page.locator(".vn-expr__hint").waitFor();
+assert.match(await page.locator(".vn-expr__hint").innerText(), /^beat1\.pulse: [\d.]+/);
+await page.screenshot({ path: path.join(shots, "e2e-expr.png") });
+await page.mouse.move(400, 100);
+await tool("history_undo");
+await tool("history_undo");
+step("expressions follow signals; a bad one is refused; fx switches value and function");
 
 // ---- custom WGSL: params from the struct, errors with source lines, last good shader kept
 const good = await tool("node_code", {
@@ -262,7 +333,7 @@ const errorsNow = async () => (await tool("status_get")).errors;
 const refusal = (promise) => promise.then(() => "accepted", (error) => error.message);
 
 assert.deepEqual((await tool("graph_get")).info.shape1.refs, ["beat1"], "the starter's shape reads the beat node");
-assert.ok((await page.locator('[data-read="beat1~shape1"] path').getAttribute("d"))?.startsWith("M"), "and a dotted line shows it");
+assert.ok((await page.locator('[data-read="beat1~shape1"] .vn-read__line').getAttribute("d"))?.startsWith("M"), "and a dotted line shows it");
 assert.equal(await page.locator('.vn-node[data-vn-node="beat1"] [data-vn-port]').count(), 0, "a script node has no ports");
 assert.ok((await channels()).beat1.count >= 1, "the timing-library loop is counting beats");
 

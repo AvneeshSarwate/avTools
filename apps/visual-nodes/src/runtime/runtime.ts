@@ -415,14 +415,16 @@ export class VisualRuntime {
         if (this.kindOf(node.id) !== "script") return [command];
         const follow: Command[] = [];
         for (const other of Object.values(this.doc.nodes)) {
-          for (const [param, source] of Object.entries(other.exprs)) {
+          // The ones switched off too, so they still work when switched on again.
+          const sources = [...Object.entries(other.exprs).map((entry) => [...entry, false] as const), ...Object.entries(other.exprsOff ?? {}).map((entry) => [...entry, true] as const)];
+          for (const [param, source, off] of sources) {
             let renamed = source;
             try {
               renamed = renameFree(source, node.id, command.to);
             } catch {
               // An expression that does not parse reads nothing.
             }
-            if (renamed !== source) follow.push({ op: "setExpr", id: other.id, param, expr: renamed });
+            if (renamed !== source) follow.push({ op: "setExpr", id: other.id, param, expr: renamed, ...(off ? { off } : {}) });
           }
         }
         return [...follow, command];
@@ -440,7 +442,8 @@ export class VisualRuntime {
         return [command];
       }
       case "setExpr": {
-        if (command.expr !== null && command.expr.trim() !== "") {
+        // One being switched off is not run, so it may be broken (it reads a node since deleted, say).
+        if (!command.off && command.expr !== null && command.expr.trim() !== "") {
           try {
             this.bindExpr(command.expr);
           } catch (error) {

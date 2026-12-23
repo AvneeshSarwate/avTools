@@ -40,8 +40,10 @@ export function sketch(ctx: Pick<ScriptContext<unknown, unknown, unknown>, "reso
     }
     const userSetup = p.setup as (() => unknown) | undefined;
     p.setup = async () => {
-      p.pixelDensity(1);
       const renderer = p.createCanvas(width, height);
+      // After createCanvas, which starts every canvas at the display's density:
+      // on a 2x display the graph would show only its top left quarter.
+      p.pixelDensity(1);
       p.noLoop();
       try {
         await userSetup?.call(p);

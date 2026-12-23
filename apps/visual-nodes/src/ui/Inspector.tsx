@@ -1,4 +1,4 @@
-// The right-hand panel: the selected node's params, or the graph's settings
+// The properties panel: the selected node's params, or the graph's settings
 // and live signals when nothing is selected. Each param is its own component
 // reading only its own value, so dragging one re-renders that row alone.
 import { useEffect, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { AppletView, useHasView } from "./applet.tsx";
 import { NODE_TYPE } from "./canvas/layout.ts";
 import { CodeField } from "./CodeField.tsx";
 import { Button, Chooser, NumberBox, Swatch, TextField, Toggle } from "./controls.tsx";
+import { ExprField } from "./ExprField.tsx";
 import { Section } from "./Side.tsx";
 import { call, client, countRender, engine, graph, newGesture, onMonitor, send } from "./store.ts";
 
@@ -74,14 +75,17 @@ function ParamRow({ nodeId, spec }: { nodeId: string; spec: ParamSpec }) {
   countRender("ParamRow");
   const snap = useSnapshot(graph);
   const node = snap.doc.nodes[nodeId];
-  const [open, setOpen] = useState(false);
   if (!node) return null;
   const stored = node.params[spec.name] as ParamValue | undefined;
   const value = stored ?? spec.default;
   const expr = node.exprs[spec.name];
   const error = snap.info[nodeId]?.exprErrors[spec.name];
   const canMap = spec.kind !== "text";
-  const showExpr = canMap && (open || expr !== undefined);
+  // The value and the function are both kept; fx picks the one in use. A param
+  // that never had a function starts with one that gives the value it has.
+  const kept = node.exprsOff?.[spec.name];
+  const setExpr = (next: string | null, off = false) => void send([{ op: "setExpr", id: nodeId, param: spec.name, expr: next, ...(off ? { off } : {}) }]);
+  const switchFx = () => (expr !== undefined ? setExpr(expr, true) : setExpr(kept ?? JSON.stringify(value)));
   return (
     <div className={stored !== undefined || expr !== undefined ? "vn-param is-set" : "vn-param"}>
       <div className="vn-param__main">
@@ -94,22 +98,21 @@ function ParamRow({ nodeId, spec }: { nodeId: string; spec: ParamSpec }) {
         </span>
         <div className="vn-param__control">{expr !== undefined ? <LiveValue nodeId={nodeId} param={spec.name} /> : <ValueControl nodeId={nodeId} spec={spec} value={value as ParamValue} />}</div>
         {canMap ? (
-          <button type="button" className={expr !== undefined ? "vn-param__fx is-on" : "vn-param__fx"} title="map this param with an expression" onClick={() => setOpen(!showExpr)}>
+          <button type="button" className={expr !== undefined ? "vn-param__fx is-on" : kept !== undefined ? "vn-param__fx is-kept" : "vn-param__fx"} title={expr !== undefined ? "use the plain value (the function is kept)" : kept !== undefined ? `use the function: ${kept}` : "use a function"} onClick={switchFx}>
             fx
           </button>
         ) : null}
       </div>
-      {showExpr ? (
+      {canMap && expr !== undefined ? (
         <div className="vn-param__expr">
-          <TextField
-            mono
+          <ExprField
+            key={nodeId}
+            nodeId={nodeId}
+            spec={spec}
             invalid={Boolean(error)}
-            value={expr ?? ""}
+            value={expr}
             placeholder={spec.kind === "float" || spec.kind === "int" ? 'sin(t), v * sig("midi/cc/1"), lfo1.sine' : "[x, y] of numbers"}
-            onCommit={(text) => {
-              void send([{ op: "setExpr", id: nodeId, param: spec.name, expr: text.trim() === "" ? null : text }]);
-              if (text.trim() === "") setOpen(false);
-            }}
+            onCommit={(text) => setExpr(text.trim() === "" ? null : text)}
           />
           {error ? <div className="vn-param__error">{error}</div> : null}
         </div>
@@ -338,8 +341,10 @@ function NodePreview({ nodeId, type }: { nodeId: string; type: string }) {
     const canvas = canvasRef.current;
     const presenter = engine()?.presenter;
     if (!canvas || !presenter) return;
-    const resize = new ResizeObserver(() => {
-      const scale = window.devicePixelRatio || 1;
+    // The window it is shown in: the panel may have been popped out.
+    const view = canvas.ownerDocument.defaultView ?? window;
+    const resize = new view.ResizeObserver(() => {
+      const scale = view.devicePixelRatio || 1;
       canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
       canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
     });
@@ -376,7 +381,7 @@ function NodePanel({ nodeId }: { nodeId: string }) {
       </div>
       <div className="vn-panel__row">
         {info?.picture ? (
-          <Toggle on={isOutput} onChange={(on) => void send([{ op: "setOutput", id: on ? nodeId : null }])} title="show this node in the viewer">
+          <Toggle on={isOutput} onChange={(on) => void send([{ op: "setOutput", id: on ? nodeId : null }])} title="show this node behind the graph">
             Output
           </Toggle>
         ) : null}

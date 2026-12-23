@@ -9,7 +9,7 @@
 //              texture, or WebGPU straight into the texture (ctx.gpu)
 //   state      its own saved data, kept in the project and undoable
 //   ui         a store the type's two components share, for what only the UI knows
-//   Panel      a React component in the side column: any UI at all
+//   Panel      a React component in the properties panel: any UI at all
 //   Preview    a React component laid over the node's preview: draw there, take the pointer
 //
 //   export default defineScript({
@@ -171,9 +171,9 @@ export function defineScript<C extends Record<string, ChannelValue> = Record<nev
   /** False hides the standard param controls, for a type whose Panel is its whole UI. */
   controls?: boolean;
   setup(context: ScriptContext<C, ParamValues<S>, St>): FrameFn | void;
-  /** Shown in the side column when a node of this type is selected. */
+  /** Shown in the properties panel when a node of this type is selected. */
   Panel?: ComponentType<{ node: NodeHandle<C, ParamValues<S>, St, U> }>;
-  /** Laid over the node's preview in the side column, the same size: draw on it, take its pointer events. */
+  /** Laid over the node's preview in the properties panel, the same size: draw on it, take its pointer events. */
   Preview?: ComponentType<{ node: NodeHandle<C, ParamValues<S>, St, U> }>;
 }): ScriptDefinition {
   return {

@@ -133,7 +133,7 @@ export function Toggle({ on, onChange, children, title }: { on: boolean; onChang
 }
 
 /** Text committed on Enter or blur; Escape puts the old text back. Follows `value` when not being edited. */
-export function TextField({ value, onCommit, placeholder, mono, invalid }: { value: string; onCommit: (value: string) => void; placeholder?: string; mono?: boolean; invalid?: boolean }) {
+export function TextField({ value, onCommit, placeholder }: { value: string; onCommit: (value: string) => void; placeholder?: string }) {
   const [draft, setDraft] = useState(value);
   const editing = useRef(false);
   useEffect(() => {
@@ -141,7 +141,7 @@ export function TextField({ value, onCommit, placeholder, mono, invalid }: { val
   }, [value]);
   return (
     <input
-      className={["ui-text", mono ? "is-mono" : "", invalid ? "is-invalid" : ""].filter(Boolean).join(" ")}
+      className="ui-text"
       value={draft}
       placeholder={placeholder}
       spellCheck={false}

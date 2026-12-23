@@ -27,7 +27,7 @@ Tools are the `visual-nodes` MCP server (`.mcp.json`); without it,
 A type is as much of an applet as it needs; every part is optional:
 `channels`, `params`, `picture: true` (it draws: `ctx.picture(canvas)`, or
 `sketch(ctx, ...)` from `@vn/p5`), `state` (saved, undoable JSON), and its own
-UI as React components, `Panel` (side column) and `Preview` (over the node's
+UI as React components, `Panel` (properties panel) and `Preview` (over the node's
 preview, takes the pointer). `nodes/pen.tsx` is the small example of all of
 them; `nodes/pressure.tsx` is a large one. Keep the two halves apart: `setup`
 never touches the DOM of the app or React, and the components reach the node

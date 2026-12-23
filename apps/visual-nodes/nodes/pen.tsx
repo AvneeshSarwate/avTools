@@ -70,7 +70,7 @@ function Preview({ node }: { node: Pen }) {
   return <div ref={ref} style={{ position: "absolute", inset: 0, touchAction: "none", cursor: "crosshair" }} title="draw here" />;
 }
 
-/** In the side column: ink colours, a pressure trace, and the strokes. */
+/** In the properties panel: ink colours, a pressure trace, and the strokes. */
 function Panel({ node }: { node: Pen }) {
   const state = node.useState();
   const trace = useRef<HTMLCanvasElement>(null);

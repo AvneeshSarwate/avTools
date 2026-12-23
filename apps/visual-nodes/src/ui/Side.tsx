@@ -1,9 +1,11 @@
-// The side column's frame: docked beside the canvas (drag its edge to resize
-// it), collapsed to a strip, or floating over the canvas as a window. And
-// Section, a titled block that folds away. Both remember how they were left.
+// The properties panel's frame. It lies over the canvas and is as tall as what
+// is open in it: pinned to the top right corner, floating (drag its bar),
+// collapsed to a button, or in a browser window of its own. And Section, a
+// titled block that folds away. All but the window is remembered.
 import { useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useSnapshot } from "valtio";
-import { countRender, side } from "./store.ts";
+import { call, countRender, side } from "./store.ts";
 
 function drag(event: React.PointerEvent, onMove: (dx: number, dy: number) => void) {
   if (event.button !== 0) return;
@@ -18,81 +20,122 @@ function drag(event: React.PointerEvent, onMove: (dx: number, dy: number) => voi
   window.addEventListener("pointerup", up);
 }
 
+/** The panel's own window, while side.mode is "window". */
+let popup: Window | null = null;
+
+/** Opens the window at the panel's size now. Must run inside a click, or the browser blocks it. */
+function popOut(panel: HTMLElement): void {
+  const opened = window.open("", "vn-panel", `popup,width=${panel.offsetWidth},height=${panel.offsetHeight}`);
+  if (!opened) return;
+  const doc = opened.document;
+  // Written, not left blank: a blank window's document is in quirks mode.
+  doc.open();
+  doc.write("<!doctype html><html lang='en'><head><title>Visual Nodes: properties</title></head><body></body></html>");
+  doc.close();
+  for (const sheet of document.querySelectorAll<HTMLElement>("style, link[rel=stylesheet]")) {
+    const copy = doc.importNode(sheet, true);
+    if (sheet instanceof HTMLLinkElement) copy.setAttribute("href", sheet.href);
+    doc.head.append(copy);
+  }
+  // Undo and redo are the canvas's shortcuts, and it does not hear this window's keys.
+  opened.addEventListener("keydown", (event) => {
+    const target = event.target as HTMLElement;
+    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z" || target.isContentEditable || /^(INPUT|TEXTAREA)$/.test(target.tagName)) return;
+    event.preventDefault();
+    void call(event.shiftKey ? "history_redo" : "history_undo");
+  });
+  opened.addEventListener("pagehide", () => {
+    if (popup !== opened) return;
+    popup = null;
+    side.mode = "pinned";
+  });
+  popup = opened;
+  side.mode = "window";
+}
+
+function popIn(): void {
+  const closing = popup;
+  popup = null;
+  side.mode = "pinned";
+  closing?.close();
+}
+
+// The window cannot outlive the page that draws into it.
+window.addEventListener("pagehide", () => popup?.close());
+
 export function Side({ children }: { children: ReactNode }) {
   countRender("Side");
   const snap = useSnapshot(side);
-  const ref = useRef<HTMLDivElement>(null);
+  if (snap.mode === "window" && popup) {
+    return createPortal(
+      <div className="vn-side is-window">
+        <div className="vn-side__bar">
+          <span className="vn-spacer" />
+          <button type="button" className="vn-flag" title="pin over the canvas again" onClick={popIn}>
+            ⇤
+          </button>
+        </div>
+        {children}
+      </div>,
+      popup.document.body,
+    );
+  }
   if (snap.mode === "collapsed") {
     return (
       <div className="vn-side is-collapsed">
-        <button type="button" className="vn-flag" title="show the side column" onClick={() => (side.mode = "docked")}>
+        <button type="button" className="vn-flag" title="show the panel" onClick={() => (side.mode = "pinned")}>
           «
         </button>
       </div>
     );
   }
   const floating = snap.mode === "floating";
-  const bar = (
-    <div
-      className="vn-side__bar"
-      onPointerDown={
-        floating
-          ? (event) => {
-              if ((event.target as HTMLElement).closest("button")) return;
-              const from = { x: side.float.x, y: side.float.y };
-              drag(event, (dx, dy) => {
-                side.float.x = Math.max(0, Math.min(window.innerWidth - 80, from.x + dx));
-                side.float.y = Math.max(0, Math.min(window.innerHeight - 30, from.y + dy));
-              });
-            }
-          : undefined
-      }
-    >
-      <span className="vn-spacer" />
-      <button type="button" className="vn-flag" title={floating ? "dock beside the canvas" : "float over the canvas"} onClick={() => (side.mode = floating ? "docked" : "floating")}>
-        {floating ? "⇥" : "⧉"}
-      </button>
-      <button type="button" className="vn-flag" title="collapse" onClick={() => (side.mode = "collapsed")}>
-        »
-      </button>
-    </div>
-  );
-  if (floating) {
-    return (
-      <div ref={ref} className="vn-side is-floating" style={{ left: snap.float.x, top: snap.float.y, width: snap.float.w, height: snap.float.h }}>
-        {bar}
-        {children}
-        <div
-          className="vn-side__corner"
-          title="resize"
-          onPointerDown={(event) => {
-            const from = { w: side.float.w, h: side.float.h };
-            drag(event, (dx, dy) => {
-              side.float.w = Math.max(260, from.w + dx);
-              side.float.h = Math.max(200, from.h + dy);
-            });
-          }}
-        />
-      </div>
-    );
-  }
   return (
-    <div ref={ref} className="vn-side" style={{ width: snap.width }}>
+    <div
+      className={floating ? "vn-side is-floating" : "vn-side"}
+      style={floating ? { left: snap.float.x, top: snap.float.y, width: snap.width, maxHeight: `calc(100vh - ${snap.float.y + 8}px)` } : { width: snap.width }}
+    >
       <div
         className="vn-side__edge"
         title="drag to resize"
         onPointerDown={(event) => {
           const from = side.width;
-          drag(event, (dx) => (side.width = Math.max(260, Math.min(window.innerWidth - 200, from - dx))));
+          // Pinned, the right side stays put; floating, the left one does.
+          drag(event, (dx) => (side.width = Math.max(260, Math.min(window.innerWidth - 40, from + (floating ? dx : -dx)))));
         }}
       />
-      {bar}
+      <div
+        className="vn-side__bar"
+        onPointerDown={
+          floating
+            ? (event) => {
+                if ((event.target as HTMLElement).closest("button")) return;
+                const from = { x: side.float.x, y: side.float.y };
+                drag(event, (dx, dy) => {
+                  side.float.x = Math.max(0, Math.min(window.innerWidth - 80, from.x + dx));
+                  side.float.y = Math.max(0, Math.min(window.innerHeight - 160, from.y + dy));
+                });
+              }
+            : undefined
+        }
+      >
+        <span className="vn-spacer" />
+        <button type="button" className="vn-flag" title="open in a separate window" onClick={(event) => popOut(event.currentTarget.closest<HTMLElement>(".vn-side")!)}>
+          ↗
+        </button>
+        <button type="button" className="vn-flag" title={floating ? "pin to the corner" : "float: drag it anywhere"} onClick={() => (side.mode = floating ? "pinned" : "floating")}>
+          {floating ? "⇥" : "⧉"}
+        </button>
+        <button type="button" className="vn-flag" title="collapse" onClick={() => (side.mode = "collapsed")}>
+          »
+        </button>
+      </div>
       {children}
     </div>
   );
 }
 
-/** A titled block of the side column that folds away; `id` is what its state is remembered under. */
+/** A titled block of the panel that folds away; `id` is what its state is remembered under. */
 export function Section({ id, title, note, children }: { id: string; title: ReactNode; note?: ReactNode; children: ReactNode }) {
   const open = useSnapshot(side).closed[id] !== true;
   return (

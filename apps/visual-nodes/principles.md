@@ -99,7 +99,9 @@ changing it.
     - No browser launch, no sampling values, no captures, no test suite, for
       a node or graph edit.
     - Visual checks only when asked.
-    - Changes to the framework itself still warrant the test suite. (reading)
+    - The same goes for changes to the framework: the cheapest check that
+      answers the question, and a browser only for the one interaction that
+      needs it. See "Testing" in CLAUDE.md.
 
 14. **Agents should be able to see without computer use.** Where visual
     judgement helps (layout), give the agent a deterministic tool plus a
@@ -124,9 +126,10 @@ changing it.
     Per-frame data stays out of React. Performance audits are occasional
     passes, not something to police in every node.
 
-18. **The side column adapts to the node.** It resizes, collapses and floats;
-    preview, properties, custom UI and code each fold. A pop-out window for
-    properties and preview is wanted eventually.
+18. **The properties panel is a popover, not a column.** The graph and the
+   output behind it get the full page width. The panel is pinned over them and
+   only as tall as what is open in it; Preview and Code are usually folded. It
+   resizes, collapses, floats, and pops out into its own window.
 
 ## Demos
 

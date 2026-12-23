@@ -36,7 +36,7 @@ export function starterDoc(): GraphDoc {
       -330,
       560,
       250,
-      "# visual-nodes\n\n- **Tab** or double-click the canvas: add a node\n- Drag from a port to another node: wire them. Right-click a wire: remove it\n- Select a node: its params, and its code, are on the right\n- **O** on a node: show it in the viewer. **B**: bypass it\n- Cmd/Ctrl+Z undoes anything, including what an agent did",
+      "# visual-nodes\n\n- **Tab** or double-click the canvas: add a node\n- Drag from a port to another node: wire them. Right-click a wire: remove it\n- Select a node: its params, and its code, are on the right\n- **O** on a node: show it behind the graph. **B**: bypass it\n- Cmd/Ctrl+Z undoes anything, including what an agent did",
     ),
     note(
       "comment2",
@@ -68,7 +68,7 @@ export function starterDoc(): GraphDoc {
       650,
       520,
       170,
-      "**Applet.** `pen1` is a p5 sketch with its own UI (`nodes/pen.tsx`). Select it and draw on its **Preview** in the side column: pressure sets the width, each stroke is one undo step, and the strokes are saved with the project. Its panel, its code and its params each fold away.",
+      "**Applet.** `pen1` is a p5 sketch with its own UI (`nodes/pen.tsx`). Select it and open its **Preview** in the panel to draw: pressure sets the width, each stroke is one undo step, and the strokes are saved with the project. Its panel, its code and its params each fold away.",
     ),
   ];
   return { version: 1, resolution: [1280, 720], output: "level1", nodes: Object.fromEntries(nodes.map((entry) => [entry.id, entry])) };

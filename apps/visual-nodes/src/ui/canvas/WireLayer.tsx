@@ -67,7 +67,8 @@ export function WireLayer() {
         const out = outputPort((a.props as { h: number }).h);
         const into = refPort();
         const group = layer.querySelector(`[data-read="${CSS.escape(read.key)}"]`);
-        group?.querySelector("path")?.setAttribute("d", refPath(a.x + out.x, a.y + out.y, b.x + into.x, b.y + into.y));
+        const d = refPath(a.x + out.x, a.y + out.y, b.x + into.x, b.y + into.y);
+        for (const path of group?.querySelectorAll("path") ?? []) path.setAttribute("d", d);
         group?.querySelector("circle")?.setAttribute("transform", `translate(${b.x + into.x},${b.y + into.y})`);
       }
     });
@@ -77,6 +78,7 @@ export function WireLayer() {
     <svg ref={layerRef} className="vn-wires">
       {wires.map((wire) => (
         <g key={wire.key} className={wire.delayed ? "vn-wire is-delayed" : "vn-wire"}>
+          <path className="vn-wire__edge" data-wire={wire.key} />
           <path className="vn-wire__line" data-wire={wire.key} />
           <path
             className="vn-wire__hit"
@@ -93,7 +95,8 @@ export function WireLayer() {
       ))}
       {reads.map((read) => (
         <g key={read.key} className="vn-read" data-read={read.key}>
-          <path />
+          <path className="vn-read__edge" />
+          <path className="vn-read__line" />
           <circle r={3} />
         </g>
       ))}

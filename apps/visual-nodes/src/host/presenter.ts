@@ -20,12 +20,6 @@ interface Entry {
 export class Presenter {
   private entries = new Map<HTMLCanvasElement, Entry>();
   private format: GPUTextureFormat = navigator.gpu.getPreferredCanvasFormat();
-  private observer = new IntersectionObserver((changes) => {
-    for (const change of changes) {
-      const entry = this.entries.get(change.target as HTMLCanvasElement);
-      if (entry) entry.visible = change.isIntersecting;
-    }
-  });
 
   constructor(private runtime: VisualRuntime) {}
 
@@ -34,10 +28,13 @@ export class Presenter {
     const context = canvas.getContext("webgpu");
     if (!context) return () => {};
     context.configure({ device: this.runtime.device, format: this.format, alphaMode: "opaque" });
-    this.entries.set(canvas, { canvas, context, node, visible: true, shownKey: undefined, shownVersion: -1, shownWidth: 0, shownHeight: 0 });
-    this.observer.observe(canvas);
+    const entry: Entry = { canvas, context, node, visible: true, shownKey: undefined, shownVersion: -1, shownWidth: 0, shownHeight: 0 };
+    this.entries.set(canvas, entry);
+    // Made in the canvas's own window, which may not be this one (the panel popped out).
+    const observer = new (canvas.ownerDocument.defaultView ?? window).IntersectionObserver((changes) => (entry.visible = changes[changes.length - 1].isIntersecting));
+    observer.observe(canvas);
     return () => {
-      this.observer.unobserve(canvas);
+      observer.disconnect();
       this.entries.delete(canvas);
       context.unconfigure();
     };

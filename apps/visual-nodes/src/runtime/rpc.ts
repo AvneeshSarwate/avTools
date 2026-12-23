@@ -91,7 +91,7 @@ g.state(scriptNode, json | null)         replace a script node's saved state (g.
 g.send(scriptNode, message)              hand a script node a message, as its own UI does (not saved, not undoable).
 g.resolution(width, height)              the size of every node's picture.
 g.tidy(ids?) -> number of nodes moved    lay nodes out left to right by what feeds what.
-g.ids() -> [id]    g.node(id) -> { id, type, x, y, inputs, params, exprs, code?, bypass?, live, info }   (\`live\`: param values now, after expressions; \`info\`: input names, param specs, error)
+g.ids() -> [id]    g.node(id) -> { id, type, x, y, inputs, params, exprs, exprsOff?, code?, bypass?, live, info }   (\`live\`: param values now, after expressions; \`exprsOff\`: expressions the person has switched off, kept for later; \`info\`: input names, param specs, error)
 g.channels(scriptNode) -> { channel: value }
 g.signal(name, number)   g.play(on)      not undoable: a signal that expressions read with sig(name); the clock.
 
@@ -419,7 +419,7 @@ export class RuntimeRpc {
       {
         name: "graph_apply",
         description:
-          "Apply raw document commands as one undo step. Commands: addNode{node}, removeNode{id}, setInput{id,index,from}, setParam{id,param,value}, setExpr{id,param,expr}, setCode{id,code}, moveNodes{moves:[{id,x,y}]}, setBypass{id,bypass}, setOutput{id}, renameNode{id,to}, setResolution{resolution:[w,h]}. Calls sharing a `gesture` id merge into one undo step.",
+          "Apply raw document commands as one undo step. Commands: addNode{node}, removeNode{id}, setInput{id,index,from}, setParam{id,param,value}, setExpr{id,param,expr,off?} (off:true keeps the expression but lets the param use its value), setCode{id,code}, moveNodes{moves:[{id,x,y}]}, setBypass{id,bypass}, setOutput{id}, renameNode{id,to}, setResolution{resolution:[w,h]}. Calls sharing a `gesture` id merge into one undo step.",
         inputSchema: schema({ commands: { type: "array", items: { type: "object" } }, gesture: S }, ["commands"]),
         run: (args, peer) => {
           if (!Array.isArray(args.commands)) throw new Error('"commands" must be an array');

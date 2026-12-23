@@ -5,7 +5,8 @@ import { enableMidiSignals } from "../host/inputs.ts";
 import { loadProjectFromFile, projectStore, saveProject, saveProjectToFile, switchProject } from "../host/project.ts";
 import { Button, Chooser, TextField, Toggle } from "./controls.tsx";
 import { openPalette } from "./Palette.tsx";
-import { call, countRender, engine, onMonitor, ui } from "./store.ts";
+import { call, countRender, engine, graph, onMonitor, ui } from "./store.ts";
+import { viewerFullScreen } from "./Viewer.tsx";
 
 /** Frame rate and how many nodes rendered, written to the DOM from monitor frames. */
 function Stats() {
@@ -50,7 +51,8 @@ function History() {
 export function TopBar({ editor }: { editor: Editor | null }) {
   countRender("TopBar");
   const project = useSnapshot(projectStore);
-  const { playing, midi, error } = useSnapshot(ui);
+  const { playing, midi, error, viewer } = useSnapshot(ui);
+  const output = useSnapshot(graph).doc.output;
   const [naming, setNaming] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const saved = project.status === "saved" && project.lastSavedAt ? `saved ${new Date(project.lastSavedAt).toLocaleTimeString()}` : project.status === "dirty" ? "unsaved" : project.status;
@@ -133,6 +135,14 @@ export function TopBar({ editor }: { editor: Editor | null }) {
         >
           MIDI
         </Toggle>
+      </div>
+      <div className="ui-group">
+        <Toggle on={viewer === "shown"} title={`show the output behind the graph (${output ?? "none: press O on a node"})`} onChange={(on) => (ui.viewer = on ? "shown" : "hidden")}>
+          Output
+        </Toggle>
+        <Button onClick={viewerFullScreen} disabled={viewer === "hidden" || output === null} title="the output on the full screen (Escape leaves)">
+          ⛶
+        </Button>
       </div>
       <span className="vn-spacer" />
       {error || project.error ? <span className="top-bar__error">{error ?? project.error}</span> : null}
