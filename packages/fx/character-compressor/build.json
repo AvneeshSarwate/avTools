@@ -1,0 +1,6 @@
+{
+  "name": "character-compressor",
+  "upstream": "https://github.com/mzuther/Squeezer.git",
+  "upstreamCommit": "632f2bb96c2e5135d28573b8697ccedbc06aa16c",
+  "license": "GPL-3.0-or-later"
+}

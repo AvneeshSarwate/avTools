@@ -1,0 +1,42 @@
+export const DEF = {
+  name: "plate",
+  title: "Plate",
+  credit: "after Plateau, Valley Audio Soft (Dale Johnson), and J. Dattorro",
+  license: "GPL-3.0-or-later",
+  params: [
+    { key: "send", name: "Send", min: -18, max: 0, def: 0, unit: "dB", help: "level into the reverb" },
+    { key: "preDelay", name: "Pre-delay", min: 0, max: 500, def: 0, unit: "ms", curve: 2 },
+    { key: "inLowCut", name: "Low cut", min: 13.75, max: 440, def: 13.75, unit: "Hz", curve: "log", help: "what goes into the reverb, once" },
+    { key: "inHighCut", name: "High cut", min: 440, max: 14080, def: 14080, unit: "Hz", curve: "log", help: "what goes into the reverb, once" },
+    { key: "diffuse", name: "Diffuse", min: 0, max: 1, def: 1, choices: ["Off", "On"], help: "smears the input before the tank; off, attacks stay as separate echoes" },
+    { key: "size", name: "Size", min: 0.01, max: 4, def: 1, unit: "x", curve: 2, help: "length of the tank's delays; the tail grows with it, and moving it bends the pitch" },
+    { key: "decay", name: "Decay", min: 0, max: 1, def: 0.5, unit: "%", digits: 1, help: "what is kept on each pass; the time it gives is under the picture" },
+    { key: "diffusion", name: "Diffusion", min: 0, max: 1, def: 1, unit: "%", help: "how dense the tail is; low, it breaks up into echoes" },
+    { key: "tuned", name: "Tuned", min: 0, max: 1, def: 0, choices: ["Off", "On"], help: "a tank so short that it rings at a pitch, set by Pitch in place of Size; wants a high decay" },
+    { key: "pitch", name: "Pitch", min: 0, max: 60, def: 30, unit: "st", digits: 1, help: "in tuned mode: semitones above the lowest" },
+    { key: "hold", name: "Hold", min: 0, max: 1, def: 0, choices: ["Off", "On"], help: "keeps the tail for ever, unfiltered; what comes in is added to it" },
+    { key: "clear", name: "Clear", min: 0, max: 1, def: 0, choices: ["Off", "On"], help: "empties the reverb" },
+    { key: "lowCut", name: "Low cut", min: 15, max: 478, def: 15, unit: "Hz", curve: "log", help: "in the loop: lows die sooner" },
+    { key: "highCut", name: "High cut", min: 479, max: 15300, def: 15300, unit: "Hz", curve: "log", help: "in the loop: highs die sooner" },
+    { key: "modRate", name: "Rate", min: 0.109, max: 10.88, def: 0.109, unit: "Hz", curve: 2, help: "of the slowest of four; the others run at 1.2, 1.5 and 1.8 times it" },
+    { key: "modDepth", name: "Depth", min: 0, max: 7.9, def: 0.25, unit: "ms", curve: 2 },
+    { key: "modShape", name: "Shape", min: -1, max: 1, def: 0, unit: "%", help: "from falling ramps through triangles to rising ramps" },
+    { key: "dry", name: "Dry", min: 0, max: 1, def: 1, unit: "%" },
+    { key: "wet", name: "Wet", min: 0, max: 1, def: 0.5, unit: "%" },
+    { key: "ceiling", name: "Ceiling", min: 0, max: 1, def: 0, choices: ["Hard", "Soft"], help: "how the output stops at full scale: clipped, or rounded off on the way" },
+  ],
+};
+
+// The first is the module as it opens; the rest are this port's.
+export const PRESETS = [
+  { name: "Default", values: {} },
+  { name: "Vocal Plate", values: { preDelay: 28, inLowCut: 170, inHighCut: 9500, size: 0.8, decay: 0.56, lowCut: 60, highCut: 6500, modRate: 0.5, modDepth: 0.35, wet: 0.5 } },
+  { name: "Bright Short", values: { inLowCut: 260, size: 0.3, decay: 0.5, lowCut: 120, modRate: 0.8, modDepth: 0.2, wet: 0.6 } },
+  { name: "Dark Hall", values: { preDelay: 45, inHighCut: 5200, size: 2.1, decay: 0.62, lowCut: 28, highCut: 2400, modRate: 0.3, modDepth: 0.6, wet: 0.5 } },
+  { name: "Ambience", values: { preDelay: 6, inHighCut: 8000, size: 0.14, decay: 0.42, highCut: 7000, modDepth: 0.1, wet: 0.5 } },
+  { name: "Chorused", values: { preDelay: 12, inLowCut: 90, size: 1.2, decay: 0.68, lowCut: 45, highCut: 7500, modRate: 1.3, modDepth: 1.6, wet: 0.45 } },
+  { name: "Wash", values: { dry: 0.6, preDelay: 60, inLowCut: 120, inHighCut: 7000, size: 3.2, decay: 0.86, lowCut: 70, highCut: 4200, modRate: 0.25, modDepth: 1.4, wet: 0.6, ceiling: 1 } },
+  { name: "Scattered", values: { diffuse: 0, diffusion: 0.12, preDelay: 90, size: 2.6, decay: 0.6, lowCut: 80, highCut: 5000, modRate: 0.2, modDepth: 0.4, wet: 0.5 } },
+  { name: "Struck Metal", values: { dry: 0.7, tuned: 1, pitch: 24, decay: 0.93, diffusion: 0.5, modDepth: 0, lowCut: 40, highCut: 9000, wet: 0.45, ceiling: 1 } },
+  { name: "Warped", values: { dry: 0.5, size: 0.7, decay: 0.74, lowCut: 100, highCut: 5500, modRate: 3.2, modDepth: 5, modShape: 0.9, wet: 0.5 } },
+];

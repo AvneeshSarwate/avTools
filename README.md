@@ -16,7 +16,7 @@ Two shared foundations support this work. **TimeContext**, the timing library, l
 
 [Music Runners](apps/music-runners/README.md) takes one of those interactions further. It places piano rolls and procedural playback on a tldraw canvas, with editable source notes, previews of generated music, MIDI output, and connections between running instances. It is a small, standalone place to work on how musical algorithms can be edited and played.
 
-[Plaits Preview](apps/plaits-preview/README.md) plays up to four instances of the [Plaits browser engine](packages/plaits/README.md) (a polyphonic MPE port of Mutable Instruments Plaits) from one multi-clip piano roll, with the engine's editor above it.
+[Plaits Preview](apps/plaits-preview/README.md) plays up to four instances of the [Plaits browser engine](packages/plaits/README.md) (a polyphonic MPE port of Mutable Instruments Plaits) from one multi-clip piano roll, with the engine's editor above it and chains of [audio effects](packages/fx/README.md) on each instance and the master.
 
 
 ### Deno notebooks
@@ -59,7 +59,7 @@ The main extractions are:
 
 | Area | Packages |
 | --- | --- |
-| Music | [`midi`](packages/midi/README.md) provides a common browser and Deno/native MIDI API. [`music-types`](packages/music-types/) contains scales, clip data, and interpolation helpers. [`six-sines`](packages/six-sines/README.md) contains the browser synth and editor distribution from the separate Six Sines port. |
+| Music | [`midi`](packages/midi/README.md) provides a common browser and Deno/native MIDI API. [`music-types`](packages/music-types/) contains scales, clip data, and interpolation helpers. [`six-sines`](packages/six-sines/README.md) contains the browser synth and editor distribution from the separate Six Sines port. [`fx`](packages/fx/README.md) contains 23 audio effects with editors, built in the separate [fx-kit](https://github.com/AvneeshSarwate/fx-kit) repository from open-source originals. |
 | Geometry and rendering | [`power2d`](packages/power2d/) contains 2D geometry and stroke rendering; [`shader-fx`](packages/shader-fx/) supplies shader effects; [`creative-algs`](packages/creative-algs/) contains shape, transform, and geometry helpers. |
 | Shader generation | [`power2d-codegen`](packages/power2d-codegen/), [`shader-fx-codegen`](packages/shader-fx-codegen/), and [`compute-shader-codegen`](packages/compute-shader-codegen/) generate typed wrappers using [`codegen-common`](packages/codegen-common/). Generated compute wrappers live in [`compute-shader`](packages/compute-shader/). |
 | Interfaces | [`webcomponents`](webcomponents/README.md) contains embeddable editors and controls. [`ui-bridge`](packages/ui-bridge/) connects them to notebooks and running processes. |

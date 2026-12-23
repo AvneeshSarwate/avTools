@@ -1,0 +1,6 @@
+{
+  "name": "vibe",
+  "upstream": "https://github.com/brummer10/guitarix.git",
+  "upstreamCommit": "c18479644306d148985196336f1c291bcfaac632",
+  "license": "GPL-3.0-or-later"
+}

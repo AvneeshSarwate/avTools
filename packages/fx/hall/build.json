@@ -1,0 +1,6 @@
+{
+  "name": "hall",
+  "upstream": "https://github.com/michaelwillis/dragonfly-reverb.git",
+  "upstreamCommit": "faf0322e8d3d44cdf998e19a037aacba25231dcc",
+  "license": "GPL-3.0-or-later"
+}

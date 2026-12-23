@@ -1,0 +1,6 @@
+{
+  "name": "passive-eq",
+  "upstream": "https://github.com/ABSounds/EQP-WDF-1A.git",
+  "upstreamCommit": "fb3d733e04fe65e73fa87843ea61fca103a0a5d7",
+  "license": "GPL-3.0-or-later"
+}

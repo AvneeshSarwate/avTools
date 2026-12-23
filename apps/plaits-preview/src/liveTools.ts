@@ -28,7 +28,7 @@ if (hot) {
     switch (op.kind) {
       case "state":
         return { project: projectStore.name, status: projectStore.status, projectError: projectStore.error,
-          tempo: doc.tempo, instances: doc.instances.map(({id, name, synth}) => ({id, name, synth})),
+          tempo: doc.tempo, instances: doc.instances.map(({id, name, synth, fx}) => ({id, name, synth, fx: fx?.map((e) => e.kind)})), masterFx: doc.fx?.map((e) => e.kind),
           sequence: Array.from(sequenceLines, ([column, line]) => ({ column, ...line })), rows: doc.scenes.length, session, ui, errors };
       case "inspect": {
         const element = document.querySelector(op.selector);

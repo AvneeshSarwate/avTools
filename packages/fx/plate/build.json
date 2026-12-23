@@ -1,0 +1,6 @@
+{
+  "name": "plate",
+  "upstream": "https://github.com/ValleyAudio/ValleyRackFree.git",
+  "upstreamCommit": "86f02e431136a7f5c96a872b99b7115b7e133e05",
+  "license": "GPL-3.0-or-later"
+}

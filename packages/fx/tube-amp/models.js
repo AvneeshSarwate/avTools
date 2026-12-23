@@ -1,0 +1,73 @@
+// The choices of the menus, and what each is upstream (see README.md).
+
+/** `from` is a file in trunk/src/faust. In the order of kAmps in tube_amp.cpp. */
+export const AMPS = [
+  { name: "No tubes", from: "gxnoamp" },
+  { name: "12AX7 preamp", from: "gxamp" },
+  { name: "12AT7 preamp", from: "gxamp14" },
+  { name: "6DJ8 preamp", from: "gxamp10" },
+  { name: "6V6 single", from: "gxamp2" },
+  { name: "12AX7 feedback", from: "gxamp9" },
+  { name: "12AU7 feedback", from: "gxamp11" },
+  { name: "12AT7 feedback", from: "gxamp17" },
+  { name: "12AX7 into 6V6", from: "gxamp5" },
+  { name: "12AU7 into 6V6", from: "gxamp4" },
+  { name: "12AT7 into 6V6", from: "gxamp15" },
+  { name: "12AX7 into push-pull 6V6", from: "gxamp7" },
+  { name: "12AU7 into push-pull 6V6", from: "gxamp8" },
+];
+
+/** `from` names an environment in trunk/src/faust/tonestack.dsp. */
+export const STACKS = [
+  { name: "Off" },
+  { name: "Active shelves", from: "tone" },
+  { name: "American tweed", from: "bassman" },
+  { name: "American clean", from: "fender_default" },
+  { name: "American clean (large)", from: "twin" },
+  { name: "American clean (small)", from: "princeton" },
+  { name: "American blues", from: "fender_blues" },
+  { name: "American hot", from: "fender_deville" },
+  { name: "American reverb", from: "ampeg_rev" },
+  { name: "American hard rock", from: "ampeg" },
+  { name: "American practice", from: "peavey" },
+  { name: "American dark", from: "gibsen" },
+  { name: "Californian lead", from: "mesa" },
+  { name: "Californian high gain", from: "soldano" },
+  { name: "Three giants", from: "bogner" },
+  { name: "Three channels", from: "groove" },
+  { name: "British early", from: "jtm45" },
+  { name: "British lead", from: "jcm800" },
+  { name: "British modern", from: "jcm2000" },
+  { name: "British loud", from: "mlead" },
+  { name: "British transistor", from: "m2199" },
+  { name: "British chime (small)", from: "ac15" },
+  { name: "British chime (large)", from: "ac30" },
+  { name: "German crunch", from: "crunch" },
+  { name: "German high gain", from: "engl" },
+  { name: "Russian 100 watts", from: "sovtek" },
+  { name: "Japanese practice", from: "ibanez" },
+  { name: "Japanese transistor", from: "roland" },
+];
+
+/** `from` names an array in trunk/src/LV2/DSP/cab_data.cc. */
+export const CABINETS = [
+  { name: "Off" },
+  { name: "4x12", from: "cab_data_4x12" },
+  { name: "2x12", from: "cab_data_2x12" },
+  { name: "1x12", from: "cab_data_1x12" },
+  { name: "4x10", from: "cab_data_4x10" },
+  { name: "2x10", from: "cab_data_2x10" },
+  { name: "1x15", from: "cab_data_1x15" },
+  { name: "1x8", from: "cab_data_1x8" },
+  { name: "High gain", from: "cab_data_HighGain" },
+  { name: "American clean", from: "cab_data_Twin" },
+  { name: "American tweed", from: "cab_data_Bassman" },
+  { name: "American small", from: "cab_data_Princeton" },
+  { name: "Californian", from: "cab_data_mesa" },
+  { name: "British", from: "cab_data_Marshall" },
+  { name: "British chime", from: "cab_data_AC30" },
+  { name: "Boomy", from: "cab_data_A2" },
+  { name: "Sizzling", from: "cab_data_briliant" },
+  { name: "Full range (lively)", from: "cab_data_vitalize" },
+  { name: "Full range (even)", from: "cab_data_charisma" },
+];

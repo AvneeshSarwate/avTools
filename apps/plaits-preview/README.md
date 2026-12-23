@@ -81,6 +81,19 @@ length. Clips in a column are shades of the instance's colour.
   inserts below the selection. Double-click a scene name to rename it. All
   of these are undoable.
 
+## Effects
+
+Under the instrument's editor are two chains of audio effects: the focused
+instance's and the master's. Add with +, click one to open its editor, drag to
+reorder or to move it to the other chain, and use its lamp to switch it off.
+The Character Compressor's Key menu picks another instance to drive it (its
+sound before effects and mute).
+
+The effects are in [`packages/fx`](../../packages/fx/README.md), built in
+[fx-kit](https://github.com/AvneeshSarwate/fx-kit). `src/fxChain.ts` runs a
+chain, `src/Effects.tsx` shows it, and each effect's patch is in the project
+(`Instance.fx`, `PreviewDoc.fx`), so undo and saving cover it.
+
 ## Text sequencer
 
 Write one clip per line, using its name from any instrument. Double-click a clip name in the grid to rename it. Names must be unique among clips you refer to. Quote names containing spaces.

@@ -1,0 +1,6 @@
+{
+  "name": "dub-delay",
+  "upstream": "https://github.com/mod-audio/mda-lv2.git",
+  "upstreamCommit": "b2df88cb28540856b7ec7d0210809efd7ca6bcd7",
+  "license": "GPL-3.0-or-later"
+}

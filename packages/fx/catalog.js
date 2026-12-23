@@ -1,0 +1,27 @@
+// @ts-self-types="./catalog.d.ts"
+// Made by fx-kit/tools/vendor.mjs.
+export const EFFECTS = [
+  { kind: "tube-amp", group: "Drive", title: "Tube Amp", sidechain: false, load: () => import("./tube-amp/index.js") },
+  { kind: "tape", group: "Drive", title: "Tape", sidechain: false, load: () => import("./tape/index.js") },
+  { kind: "airwindows", group: "Drive", title: "Airwindows", sidechain: false, load: () => import("./airwindows/index.js") },
+  { kind: "bus-compressor", group: "Dynamics", title: "Bus Compressor", sidechain: false, load: () => import("./bus-compressor/index.js") },
+  { kind: "character-compressor", group: "Dynamics", title: "Character Compressor", sidechain: true, load: () => import("./character-compressor/index.js") },
+  { kind: "multiband-compressor", group: "Dynamics", title: "Multiband Compressor", sidechain: false, load: () => import("./multiband-compressor/index.js") },
+  { kind: "passive-eq", group: "EQ", title: "Passive EQ", sidechain: false, load: () => import("./passive-eq/index.js") },
+  { kind: "juno-chorus", group: "Modulation", title: "Eighties Chorus", sidechain: false, load: () => import("./juno-chorus/index.js") },
+  { kind: "ensemble", group: "Modulation", title: "Ensemble Chorus", sidechain: false, load: () => import("./ensemble/index.js") },
+  { kind: "phaser", group: "Modulation", title: "Analog Phaser", sidechain: false, load: () => import("./phaser/index.js") },
+  { kind: "surge-phaser", group: "Modulation", title: "Phaser", sidechain: false, load: () => import("./surge-phaser/index.js") },
+  { kind: "surge-flanger", group: "Modulation", title: "Flanger", sidechain: false, load: () => import("./surge-flanger/index.js") },
+  { kind: "vibe", group: "Modulation", title: "Vibe", sidechain: false, load: () => import("./vibe/index.js") },
+  { kind: "tremolo", group: "Modulation", title: "Tremolo", sidechain: false, load: () => import("./tremolo/index.js") },
+  { kind: "rotary", group: "Modulation", title: "Rotary Speaker", sidechain: false, load: () => import("./rotary/index.js") },
+  { kind: "dub-delay", group: "Delay", title: "Dub Delay", sidechain: false, load: () => import("./dub-delay/index.js") },
+  { kind: "bbd-delay", group: "Delay", title: "Bucket Brigade Delay", sidechain: false, load: () => import("./bbd-delay/index.js") },
+  { kind: "delay-matrix", group: "Delay", title: "Delay Matrix", sidechain: false, load: () => import("./delay-matrix/index.js") },
+  { kind: "plate", group: "Reverb", title: "Plate", sidechain: false, load: () => import("./plate/index.js") },
+  { kind: "cloud-reverb", group: "Reverb", title: "Cloud Reverb", sidechain: false, load: () => import("./cloud-reverb/index.js") },
+  { kind: "hall", group: "Reverb", title: "Hall Reverb", sidechain: false, load: () => import("./hall/index.js") },
+  { kind: "room", group: "Reverb", title: "Room Reverb", sidechain: false, load: () => import("./room/index.js") },
+  { kind: "spring", group: "Reverb", title: "Spring Reverb", sidechain: false, load: () => import("./spring/index.js") },
+];

@@ -1,6 +1,7 @@
 // Audio: one instrument node per instance (PlaitsNode, LxrNode, a Six Sines
 // voice or CircuitSynthNode, by the instance's synth), each through its own gain (mute/solo) into
-// a shared master, and clip players on a shared transport. All take the same
+// a shared master (each instance and the master with a chain of effects,
+// fxChain.ts), and clip players on a shared transport. All take the same
 // event numbering; the LXR drums are one-shot and ignore note-offs and
 // expressions.
 //
@@ -25,8 +26,9 @@ import {
 } from "../../../packages/plaits/plaits-node.js";
 import { LxrNode } from "../../../packages/lxr/lxr-node.js";
 import { CircuitSynthNode } from "../../../packages/circuit-synth-web/circuit-synth-web-node.js";
+import { FxChain } from "./fxChain";
 import { SixSinesVoice } from "./sixSinesVoice";
-import { audible, doc, type Instance, type PreviewDoc, type SynthKind, ui } from "./model";
+import { audible, chainOf, doc, type Instance, MASTER, type PreviewDoc, type SynthKind, ui } from "./model";
 import { pitchOffsetAt, pressureAt, timbreAt } from "./mpe";
 import { compileSequence } from "./sequence";
 import type { PianoRollNote } from "./pianoRoll/types";
@@ -61,6 +63,7 @@ interface InstrumentNode {
 
 interface Voice {
   node: InstrumentNode;
+  fx: FxChain;
   gain: GainNode;
   synth: SynthKind;
 }
@@ -77,6 +80,7 @@ interface Sounding {
 
 let context: AudioContext | null = null;
 let master: GainNode | null = null;
+let masterFx: FxChain | null = null;
 const voices = new Map<string, Voice>();
 /** The patch each engine last received, to send only what changed. */
 const appliedPatch = new Map<string, PatchState>();
@@ -103,7 +107,7 @@ export async function startAudio(): Promise<void> {
       context = new AudioContext({ latencyHint: "interactive" });
       master = context.createGain();
       master.gain.value = 0.9;
-      master.connect(context.destination);
+      masterFx = new FxChain(context, master, context.destination, dryOf);
     } catch (error) {
       ui.audio = "error";
       ui.audioError = String(error);
@@ -125,6 +129,7 @@ function syncVoices() {
     if (!instance || instance.synth !== voice.synth) {
       appliedPatch.delete(id);
       voice.gain.disconnect();
+      voice.fx.dispose();
       voice.node.disconnect();
       void voice.node.dispose().catch(report);
       voices.delete(id);
@@ -138,7 +143,14 @@ function syncVoices() {
     if (!voice) continue;
     voice.gain.gain.setTargetAtTime(audible(instance, instances) ? 1 : 0, context.currentTime, 0.01);
     syncPatch(instance.id, voice.node, instance);
+    voice.fx.sync(chainOf(current, instance.id), current.tempo);
   }
+  masterFx!.sync(chainOf(current, MASTER), current.tempo);
+}
+
+/** An instance's sound before its effects, for a sidechain: never a loop. */
+function dryOf(instanceId: string): AudioNode | null {
+  return voices.get(instanceId)?.fx.input ?? null;
 }
 
 /**
@@ -188,13 +200,16 @@ function createVoice(instance: Instance) {
     }
     const gain = ctx.createGain();
     gain.gain.value = audible(instance, current.instances) ? 1 : 0;
-    node.connect(gain);
+    const input = ctx.createGain();
+    node.connect(input);
     gain.connect(master!);
-    voices.set(instance.id, { node, gain, synth });
+    voices.set(instance.id, { node, fx: new FxChain(ctx, input, gain, dryOf), gain, synth });
     appliedPatch.set(instance.id, { values: instance.values, preset: instance.preset });
     // The patch may have changed while loading.
     const latest = current.instances.find((candidate) => candidate.id === instance.id);
     if (latest) syncPatch(instance.id, node, latest);
+    // Its effects, and any others' sidechains from it.
+    syncVoices();
   }, (error) => {
     creating.delete(instance.id);
     report(error);

@@ -47,6 +47,21 @@ export interface StashedPatch {
   preset?: string;
 }
 
+/** An audio effect in a chain (packages/fx): its patch, by parameter key. */
+export interface Effect {
+  id: string;
+  /** Which one: a kind of packages/fx/catalog.js. */
+  kind: string;
+  /** Only the values off their default. */
+  values: Record<string, number>;
+  /** Structured state, for effects that have some (a delay network). */
+  data?: unknown;
+  patchName: string;
+  off?: boolean;
+  /** Effects with a sidechain: the instance that drives it (its dry sound); none = the effect's own input. */
+  key?: string;
+}
+
 export interface Instance {
   id: string;
   name: string;
@@ -66,6 +81,8 @@ export interface Instance {
   stash?: Partial<Record<SynthKind, StashedPatch>>;
   /** Clip slots by scene index (null = empty); as long as PreviewDoc.scenes. */
   clips: (Clip | null)[];
+  /** The effects its sound goes through, in order. */
+  fx?: Effect[];
   mute: boolean;
   solo: boolean;
 }
@@ -99,6 +116,8 @@ export interface PreviewDoc {
   focused: string;
   scenes: Scene[];
   instances: Instance[];
+  /** The effects on everything together. */
+  fx?: Effect[];
 }
 
 let counter = 0;
@@ -200,7 +219,24 @@ export function replaceDoc(next: PreviewDoc) {
   doc.quantize = migrated.quantize;
   doc.scenes = migrated.scenes;
   doc.instances = migrated.instances;
+  doc.fx = migrated.fx ?? [];
   doc.focused = migrated.instances.some((instance) => instance.id === migrated.focused) ? migrated.focused : migrated.instances[0].id;
+}
+
+/** Whose effects: an instance's, or the master's. */
+export type ChainId = string;
+export const MASTER: ChainId = "master";
+export const chainOf = (d: Pick<PreviewDoc, "instances" | "fx">, chain: ChainId): Effect[] =>
+  (chain === MASTER ? d.fx : d.instances.find((instance) => instance.id === chain)?.fx) ?? [];
+
+/** An effect wherever it is. */
+export function findEffect(d: Pick<PreviewDoc, "instances" | "fx">, id: string): { chain: ChainId; index: number; effect: Effect } | null {
+  for (const chain of [MASTER, ...d.instances.map((instance) => instance.id)]) {
+    const effects = chainOf(d, chain);
+    const index = effects.findIndex((effect) => effect.id === id);
+    if (index >= 0) return { chain, index, effect: effects[index] };
+  }
+  return null;
 }
 
 export function focusedInstance(): Instance {
@@ -257,4 +293,6 @@ export const ui = proxy({
   midiError: "",
   computerKeys: true,
   octave: 0,
+  /** The effect whose editor is open. */
+  effect: null as string | null,
 });

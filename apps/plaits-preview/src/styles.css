@@ -98,3 +98,19 @@ plaits-editor[hidden], lxr-editor[hidden], six-sines-editor[hidden], circuit-syn
 .sequence-line { position: absolute; left: 0; right: 0; height: 18px; background: color-mix(in srgb, var(--c-play) 14%, transparent); }
 .sequence-line::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--c-play); transform-origin: left; transform: scaleX(var(--progress, 0)); }
 .text-sequence small { display: block; padding: 3px 8px; color: #ffab90; }
+
+/* Effects.tsx: the focused instance's chain and the master's, and the open effect's editor. */
+.effects { padding: 0 12px 10px; background: var(--c-surface-1); }
+.effects__row { display: flex; align-items: center; gap: 4px; min-height: 30px; flex-wrap: wrap; }
+.effects__chain { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.effects__name { color: var(--c-text-dim); font-weight: 600; margin-right: 4px; display: flex; align-items: center; gap: 6px; }
+.effects__row .divider { margin: 4px 10px; align-self: stretch; }
+.effect { position: relative; display: flex; align-items: center; gap: 5px; height: 24px; padding: 0 4px 0 6px; background: var(--c-surface-2); border: 1px solid var(--c-line); border-radius: 3px; cursor: pointer; user-select: none; color: var(--c-text-dim); }
+.effect:hover { color: var(--c-text); }
+.effect.is-open { background: var(--c-surface-4); color: var(--c-text); border-color: var(--c-text-dim); }
+.effect.is-off .effect__title { text-decoration: line-through; opacity: 0.6; }
+.effect.is-before::before { content: ""; position: absolute; left: -4px; top: -2px; bottom: -2px; width: 2px; background: var(--c-select); }
+.effect__lamp { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: var(--c-play); cursor: pointer; }
+.effect.is-off .effect__lamp { background: var(--c-surface-4); box-shadow: 0 0 0 1px var(--c-text-faint) inset; }
+.effect__title { font-weight: 600; white-space: nowrap; }
+.effects__editor { margin-top: 4px; }

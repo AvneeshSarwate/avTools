@@ -5,6 +5,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { EditorHost } from "./EditorHost";
+import { Effects } from "./Effects";
 import {
   liveNoteOff,
   liveNoteOn,
@@ -103,6 +104,7 @@ export function App({ project }: { project: ProjectApi }) {
       <div className="editor-slot">
         <EditorHost />
       </div>
+      <Effects />
       <SessionGrid />
       <TextSequencer />
       <RollSection />

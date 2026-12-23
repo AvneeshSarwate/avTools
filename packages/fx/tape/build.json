@@ -1,0 +1,6 @@
+{
+  "name": "tape",
+  "upstream": "https://github.com/jatinchowdhury18/AnalogTapeModel.git",
+  "upstreamCommit": "604372e4ffd9690c3e283362e4598cb43edbb475",
+  "license": "GPL-3.0"
+}

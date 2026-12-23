@@ -7,7 +7,7 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin, searchForWorkspaceRoot } from "vite";
 import { projectFilesPlugin } from "./server/projectFiles";
 
-// The instrument runtimes (packages/plaits, packages/lxr and so on): worklets
+// The runtimes (packages/plaits, packages/lxr, packages/fx and so on): worklets
 // import files beside themselves and the Wasm is fetched, so these files are
 // served as they are under <base><name>/ (dev middleware, copied
 // into the build), not bundled.
@@ -60,13 +60,15 @@ export default defineConfig({
     instrumentRuntime("plaits", ["plaits-worklet.js", "plaits.js", "plaits.wasm", "plaits-build.json"]),
     instrumentRuntime("lxr", ["lxr-worklet.js", "lxr.js", "lxr.wasm", "lxr-build.json"]),
     instrumentRuntime("six-sines", ["six-sines-worklet.js", "six-sines.js", "six-sines.wasm", "six-sines-build.json", "ui/presets/"]),
+    instrumentRuntime("fx", ["kit/fx-worklet.js", "kit/fx-prepare.js", "kit/fx-wasm.js"]),
     instrumentRuntime("circuit-synth-web", ["circuit-synth-web-worklet.js", "circuit-synth-web-prepare.js", "circuit-synth-web.wasm"]),
   ],
   server: {
     host: "0.0.0.0",
     port: 5194,
     strictPort: true,
-    fs: { allow: [searchForWorkspaceRoot(process.cwd())] },
+    // packages/fx: the effects' Wasm, fetched from beside their modules.
+    fs: { allow: [searchForWorkspaceRoot(process.cwd()), fileURLToPath(new URL("../../packages/fx", import.meta.url))] },
     // Autosave rewrites projects/*/project.json; those files are also bundled
     // (for static hosts), so watching them would reload the app on every save.
     watch: { ignored: ["**/projects/**"] },

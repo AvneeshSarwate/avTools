@@ -12,15 +12,21 @@
 // instance's patch, and players read their clip each loop pass), so an undone
 // edit reaches the synth the same way an edit does.
 import { proxy } from "valtio";
+import { EFFECTS } from "../../../packages/fx/catalog.js";
 import { createHistory, type HistoryStatus } from "./history";
 import {
+  type ChainId,
+  chainOf,
   type Clip,
   clipLabel,
   doc,
+  type Effect,
+  findEffect,
   freeShade,
   initPatch,
   type Instance,
   locateClip,
+  MASTER,
   MAX_INSTANCES,
   newClip,
   newId,
@@ -31,6 +37,7 @@ import {
   type SynthKind,
   SYNTHS,
   TEMPO_PARAM,
+  ui,
   withTempo,
 } from "./model";
 import { type Area, focusClip, pruneSelection } from "./session";
@@ -162,6 +169,92 @@ export function loadPreset(id: string, values: Record<string, number>, name?: st
     instance.patchName = name;
     instance.preset = preset;
   }, { focus: id });
+}
+
+// ---------------------------------------------------------------- effects
+
+const effectTitle = (kind: string) => EFFECTS.find((e) => e.kind === kind)?.title ?? kind;
+const chainName = (chain: ChainId) => (chain === MASTER ? "Master" : nameOf(chain));
+const focusOf = (chain: ChainId) => (chain === MASTER ? undefined : chain);
+
+/** Change one effect; an effect no longer there is left alone. */
+function commitEffect(id: string, what: string, mutate: (effect: Effect) => void, options: { coalesce?: string; gesture?: boolean } = {}) {
+  const found = findEffect(doc, id);
+  if (!found) return;
+  history.commit(`${effectTitle(found.effect.kind)}: ${what}`, (d) => {
+    const target = findEffect(d, id);
+    if (target) mutate(target.effect);
+  }, { ...options, focus: focusOf(found.chain) });
+}
+
+/** Adds an effect at the end of a chain and opens its editor. */
+export function addEffect(chain: ChainId, kind: string) {
+  const effect: Effect = { id: newId("f"), kind, values: {}, patchName: "Default" };
+  history.commit(`${chainName(chain)}: add ${effectTitle(kind)}`, (d) => {
+    const owner = chain === MASTER ? d : find(d, chain);
+    if (owner) owner.fx = [...(owner.fx ?? []), effect];
+  }, { focus: focusOf(chain) });
+  ui.effect = effect.id;
+}
+
+export function removeEffect(id: string) {
+  const found = findEffect(doc, id);
+  if (!found) return;
+  history.commit(`${chainName(found.chain)}: remove ${effectTitle(found.effect.kind)}`, (d) => {
+    chainOf(d, found.chain).splice(found.index, 1);
+  }, { focus: focusOf(found.chain) });
+  if (ui.effect === id) ui.effect = null;
+}
+
+/** Moves an effect to a place in its chain or another's. */
+export function moveEffect(id: string, chain: ChainId, index: number) {
+  const found = findEffect(doc, id);
+  if (!found || (found.chain === chain && (index === found.index || index === found.index + 1))) return;
+  history.commit(`move ${effectTitle(found.effect.kind)}`, (d) => {
+    const owner = chain === MASTER ? d : find(d, chain);
+    if (!owner) return;
+    const [effect] = chainOf(d, found.chain).splice(found.index, 1);
+    const to = [...(owner.fx ?? [])];
+    to.splice(found.chain === chain && found.index < index ? index - 1 : index, 0, JSON.parse(JSON.stringify(effect)) as Effect);
+    owner.fx = to;
+  }, { focus: focusOf(found.chain) });
+}
+
+export function setEffectOn(id: string, on: boolean) {
+  commitEffect(id, on ? "on" : "off", (effect) => {
+    if (on) delete effect.off;
+    else effect.off = true;
+  });
+}
+
+export function setEffectKey(id: string, instanceId: string | undefined) {
+  commitEffect(id, "sidechain", (effect) => {
+    // Effects with a sidechain have a switch for it, "external".
+    const { external: _, ...values } = effect.values;
+    if (instanceId) {
+      effect.key = instanceId;
+      effect.values = { ...values, external: 1 };
+    } else {
+      delete effect.key;
+      effect.values = values;
+    }
+  });
+}
+
+/** An edit in an effect's editor; one gesture is one step. */
+export function editEffect(id: string, patch: { values: Record<string, number>; data?: unknown }, gesture: number) {
+  commitEffect(id, "edit", (effect) => {
+    effect.values = patch.values;
+    if (patch.data !== undefined) effect.data = patch.data;
+  }, { coalesce: `fx:${id}:${gesture}`, gesture: true });
+}
+
+export function loadEffectPreset(id: string, patch: { name: string; values: Record<string, number>; data?: unknown }) {
+  commitEffect(id, `preset ${patch.name}`, (effect) => {
+    effect.values = patch.values;
+    effect.patchName = patch.name;
+    if (patch.data !== undefined) effect.data = patch.data;
+  });
 }
 
 // ---------------------------------------------------------------- clips

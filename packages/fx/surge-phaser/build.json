@@ -1,0 +1,6 @@
+{
+  "name": "surge-phaser",
+  "upstream": "https://github.com/surge-synthesizer/sst-effects.git",
+  "upstreamCommit": "13c48279948c7942be738baa4fa63c9576933709",
+  "license": "GPL-3.0-or-later"
+}

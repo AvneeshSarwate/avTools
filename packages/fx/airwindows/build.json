@@ -1,0 +1,6 @@
+{
+  "name": "airwindows",
+  "upstream": "https://github.com/baconpaul/airwin2rack.git",
+  "upstreamCommit": "5f121f31dff3d8a47d3def65b463ca46ff270e3e",
+  "license": "MIT"
+}

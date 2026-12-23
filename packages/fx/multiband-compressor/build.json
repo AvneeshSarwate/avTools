@@ -1,0 +1,6 @@
+{
+  "name": "multiband-compressor",
+  "upstream": "https://github.com/JoepVanlier/JSFX.git",
+  "upstreamCommit": "c1c98b5f5f505238ac4d21ee43f32daf6b885527",
+  "license": "MIT"
+}

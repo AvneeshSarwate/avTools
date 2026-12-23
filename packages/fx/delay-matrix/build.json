@@ -1,0 +1,6 @@
+{
+  "name": "delay-matrix",
+  "upstream": "https://github.com/Chowdhury-DSP/ChowMatrix.git",
+  "upstreamCommit": "40d8e0ef1f752a6843099ff3dfc3d99132b332eb",
+  "license": "GPL-3.0-or-later"
+}

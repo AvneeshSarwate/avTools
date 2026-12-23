@@ -1,0 +1,6 @@
+{
+  "name": "spring",
+  "upstream": "https://github.com/surge-synthesizer/surge.git",
+  "upstreamCommit": "d333d637b74ed76c4b69ae8789136d240ed07c11",
+  "license": "GPL-3.0-or-later"
+}
