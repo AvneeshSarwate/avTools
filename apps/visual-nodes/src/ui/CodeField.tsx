@@ -50,7 +50,6 @@ export function CodeField({ value, language, onChange, onApply, readOnly = false
         LANGUAGES[language](),
         oneDark,
         look,
-        EditorView.lineWrapping,
         EditorState.readOnly.of(readOnly),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) handlers.current.onChange?.(update.state.doc.toString());

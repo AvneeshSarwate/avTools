@@ -266,8 +266,10 @@ input.ui-number--typing { font: inherit; color: var(--c-text); text-align: cente
 .vn-palette__summary { color: var(--c-text-faint); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vn-palette__none { padding: 10px; color: var(--c-text-faint); }
 
-.vn-code__editor { border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); max-height: 60vh; overflow: auto; }
-.vn-code__editor .cm-editor { min-height: 180px; }
+.vn-code__editor { border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); }
+/* The editor scrolls both ways itself, so its sideways scrollbar is always in view. */
+.vn-code__editor .cm-editor { min-height: 180px; max-height: 60vh; }
+.vn-code__editor .cm-scroller { overflow: auto; }
 
 /* ---------- comments ---------- */
 .vn-node.vn-comment { pointer-events: all; background: rgba(48, 44, 30, 0.94); border: 1px solid #5d5433; border-radius: 4px; overflow: hidden; color: #e9e2c8; }
