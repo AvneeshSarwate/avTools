@@ -161,7 +161,7 @@ function NodeView({ shape }: { shape: NodeShape }) {
           <button
             type="button"
             className={isOutput ? "vn-flag vn-flag--output is-on" : "vn-flag vn-flag--output"}
-            title="output: show this node behind the graph"
+            title="output: show this node behind the graph (O)"
             onPointerDown={stop}
             onClick={() => void send([{ op: "setOutput", id: isOutput ? null : nodeId }])}
           >

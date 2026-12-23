@@ -63,6 +63,18 @@ function popIn(): void {
 // The window cannot outlive the page that draws into it.
 window.addEventListener("pagehide", () => popup?.close());
 
+let openAs: "pinned" | "floating" = "pinned";
+
+/** Collapse the panel, or open it again the way it was. In its own window it is left alone. */
+export function togglePanel(): void {
+  if (side.mode === "window") return;
+  if (side.mode === "collapsed") side.mode = openAs;
+  else {
+    openAs = side.mode;
+    side.mode = "collapsed";
+  }
+}
+
 export function Side({ children }: { children: ReactNode }) {
   countRender("Side");
   const snap = useSnapshot(side);
@@ -83,7 +95,7 @@ export function Side({ children }: { children: ReactNode }) {
   if (snap.mode === "collapsed") {
     return (
       <div className="vn-side is-collapsed">
-        <button type="button" className="vn-flag" title="show the panel" onClick={() => (side.mode = "pinned")}>
+        <button type="button" className="vn-flag" title="show the panel (P)" onClick={togglePanel}>
           «
         </button>
       </div>
@@ -126,7 +138,7 @@ export function Side({ children }: { children: ReactNode }) {
         <button type="button" className="vn-flag" title={floating ? "pin to the corner" : "float: drag it anywhere"} onClick={() => (side.mode = floating ? "pinned" : "floating")}>
           {floating ? "⇥" : "⧉"}
         </button>
-        <button type="button" className="vn-flag" title="collapse" onClick={() => (side.mode = "collapsed")}>
+        <button type="button" className="vn-flag" title="collapse (P)" onClick={togglePanel}>
           »
         </button>
       </div>

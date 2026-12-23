@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { type Editor, Tldraw, type TLComponents, type TLUiOverrides } from "tldraw";
 import { NodeShapeUtil } from "./canvas/NodeShape.tsx";
+import { NODE_TYPE } from "./canvas/layout.ts";
 import { installCanvasSync } from "./canvas/sync.ts";
 import { WireLayer } from "./canvas/WireLayer.tsx";
 import { Inspector } from "./Inspector.tsx";
 import { openPalette, Palette } from "./Palette.tsx";
-import { Side } from "./Side.tsx";
-import { call, ui } from "./store.ts";
+import { Side, togglePanel } from "./Side.tsx";
+import { call, graph, send, ui } from "./store.ts";
 import { TopBar } from "./TopBar.tsx";
 import { Viewer } from "./Viewer.tsx";
 
@@ -115,6 +116,25 @@ export function App() {
       const inside = pointer.x >= container.left && pointer.x <= container.right && pointer.y >= container.top && pointer.y <= container.bottom;
       openPalette(editor, inside ? { ...pointer } : undefined);
     };
+    // O: the selected node's picture behind the graph, or off again if it is there.
+    const toggleOutput = () => {
+      const shape = editor.getOnlySelectedShape();
+      if (shape?.type !== NODE_TYPE) return;
+      const id = (shape.props as { nodeId: string }).nodeId;
+      if (!graph.info[id]?.picture) return;
+      const showing = graph.doc.output === id && ui.viewer === "shown";
+      ui.viewer = "shown";
+      if (showing || graph.doc.output !== id) void send([{ op: "setOutput", id: showing ? null : id }]);
+    };
+    // Single keys: P shows and hides the properties panel, O is above. Heard
+    // last (not in the capture phase), so a node's own UI can take a key with
+    // preventDefault.
+    const singleKey = (event: KeyboardEvent) => {
+      const run = { p: togglePanel, o: toggleOutput }[event.key.toLowerCase()];
+      if (!run || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.repeat || event.isComposing) return;
+      if (event.defaultPrevented || ui.palette || isTyping(event.target)) return;
+      run();
+    };
     const doubleClick = (event: MouseEvent) => {
       if (!(event.target as HTMLElement).closest(".tl-canvas") || (event.target as HTMLElement).closest("[data-vn-port], .vn-node button, .vn-wire")) return;
       if (editor.getShapeAtPoint(editor.screenToPage({ x: event.clientX, y: event.clientY }), { hitInside: true })) return;
@@ -123,10 +143,12 @@ export function App() {
     const container = editor.getContainer();
     window.addEventListener("pointermove", track, { passive: true });
     window.addEventListener("keydown", key, true);
+    window.addEventListener("keydown", singleKey);
     container.addEventListener("dblclick", doubleClick);
     return () => {
       window.removeEventListener("pointermove", track);
       window.removeEventListener("keydown", key, true);
+      window.removeEventListener("keydown", singleKey);
       container.removeEventListener("dblclick", doubleClick);
     };
   }, [editor]);

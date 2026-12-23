@@ -109,7 +109,7 @@ assert.equal(await page.locator('[data-vn-section="code"] .cm-editor').count(), 
 await page.locator('.vn-side__bar button[title^="float"]').click();
 assert.equal(await page.locator(".vn-side.is-floating").count(), 1);
 await page.locator('.vn-side__bar button[title^="pin"]').click();
-await page.locator('.vn-side__bar button[title="collapse"]').click();
+await page.locator('.vn-side__bar button[title^="collapse"]').click();
 assert.equal(await page.locator(".vn-side.is-collapsed").count(), 1);
 assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("vn.side")).closed.code), true);
 await page.locator(".vn-side.is-collapsed button").click();

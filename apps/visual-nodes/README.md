@@ -39,7 +39,8 @@ JSON files by hand.
   input removes it too.
 - **Node header**: **B** bypasses (the first input passes through), **O**
   makes the node the output, outlined green and shown behind the graph, as
-  large as fits the canvas area; panning and zooming do not move it. **Output**
+  large as fits the canvas area; panning and zooming do not move it. The **O** key
+  does the same for the selected node. **Output**
   in the top bar hides it, and the button beside it shows it full screen. The
   amber dot marks a node that renders every frame.
 - **Params**: select a node; its params are in the properties panel. Drag a number
@@ -155,8 +156,8 @@ React. What a component throws is shown in its place and listed in
 goes away or its file is edited.
 
 The properties panel lies over the canvas, pinned to the top right corner and
-as tall as what is open in it. Drag its left edge to resize it, `»` collapses
-it to a button, `⧉` floats it (drag its bar), `↗` opens it in a browser window
+as tall as what is open in it. Drag its left edge to resize it, `»` or the **P**
+key collapses it to a button (P again brings it back), `⧉` floats it (drag its bar), `↗` opens it in a browser window
 of its own, at the size the panel has then (close that window, or press `⇤`, to pin it again). Preview, the
 type's panel, Properties, Channels and Code each fold; Preview and Code start
 folded. All of that but the separate window is remembered in the browser.

@@ -1,7 +1,7 @@
 {
  "app": "visual-nodes",
  "name": "default",
- "savedAt": 1798042012855,
+ "savedAt": 1798042443273,
  "doc": {
   "version": 1,
   "resolution": [
@@ -1136,6 +1136,6 @@
     "exprs": {}
    }
   },
-  "output": "hsv1"
+  "output": "level2"
  }
 }
