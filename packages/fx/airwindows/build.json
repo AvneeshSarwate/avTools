@@ -1,6 +1,12 @@
 {
   "name": "airwindows",
-  "upstream": "https://github.com/baconpaul/airwin2rack.git",
+  "upstream": "https://github.com/baconpaul/airwin2rack",
   "upstreamCommit": "5f121f31dff3d8a47d3def65b463ca46ff270e3e",
+  "basedOn": [
+    "src/autogen_airwin",
+    "src/airwin_consolidated_base.h",
+    "res/awpdoc"
+  ],
+  "libs": [],
   "license": "MIT"
 }

@@ -1,6 +1,11 @@
 {
   "name": "cloud-reverb",
-  "upstream": "https://github.com/GhostNoteAudio/CloudSeedCore.git",
+  "upstream": "https://github.com/GhostNoteAudio/CloudSeedCore",
   "upstreamCommit": "deb21ded9eb7dad9b3ff94ce1ba96a963716594e",
+  "basedOn": [
+    "DSP",
+    "Parameters.h"
+  ],
+  "libs": [],
   "license": "MIT"
 }

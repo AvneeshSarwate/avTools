@@ -1,6 +1,11 @@
 {
   "name": "room",
-  "upstream": "https://github.com/michaelwillis/dragonfly-reverb.git",
+  "upstream": "https://github.com/michaelwillis/dragonfly-reverb",
   "upstreamCommit": "faf0322e8d3d44cdf998e19a037aacba25231dcc",
+  "basedOn": [
+    "plugins/dragonfly-room-reverb",
+    "common/freeverb"
+  ],
+  "libs": [],
   "license": "GPL-3.0-or-later"
 }

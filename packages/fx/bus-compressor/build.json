@@ -1,6 +1,10 @@
 {
   "name": "bus-compressor",
-  "upstream": "https://github.com/p-hlp/CTAGDRC.git",
+  "upstream": "https://github.com/p-hlp/CTAGDRC",
   "upstreamCommit": "c113ccc5bece0cec8e5e051d32fe6fe6a61a73e5",
+  "basedOn": [
+    "Source"
+  ],
+  "libs": [],
   "license": "GPL-3.0-or-later"
 }

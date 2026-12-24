@@ -1,6 +1,12 @@
 {
   "name": "tape",
-  "upstream": "https://github.com/jatinchowdhury18/AnalogTapeModel.git",
+  "upstream": "https://github.com/jatinchowdhury18/AnalogTapeModel",
   "upstreamCommit": "604372e4ffd9690c3e283362e4598cb43edbb475",
+  "basedOn": [
+    "Plugin/Source/Processors",
+    "Plugin/Source/PluginProcessor.cpp",
+    "Plugin/Source/Presets"
+  ],
+  "libs": [],
   "license": "GPL-3.0"
 }

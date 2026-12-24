@@ -1,6 +1,27 @@
 {
   "name": "surge-flanger",
-  "upstream": "https://github.com/surge-synthesizer/sst-effects.git",
+  "upstream": "https://github.com/surge-synthesizer/sst-effects",
   "upstreamCommit": "13c48279948c7942be738baa4fa63c9576933709",
+  "basedOn": [
+    "include/sst/effects/Flanger.h"
+  ],
+  "libs": [
+    {
+      "upstream": "https://github.com/surge-synthesizer/sst-basic-blocks",
+      "upstreamCommit": "f38d62115e3a825d379f7e78faf69a8619f59357"
+    },
+    {
+      "upstream": "https://github.com/surge-synthesizer/sst-filters",
+      "upstreamCommit": "87a171bcba52c014850848a29174a54f0adc6606"
+    },
+    {
+      "upstream": "https://github.com/simd-everywhere/simde",
+      "upstreamCommit": "60a3a24462d5c074f669ed8b39c85f5b1128108f"
+    },
+    {
+      "upstream": "https://github.com/fmtlib/fmt",
+      "upstreamCommit": "407c905e45ad75fc29bf0f9bb7c5c2fd3475976f"
+    }
+  ],
   "license": "GPL-3.0-or-later"
 }

@@ -94,6 +94,9 @@ The effects are in [`packages/fx`](../../packages/fx/README.md), built in
 chain, `src/Effects.tsx` shows it, and each effect's patch is in the project
 (`Instance.fx`, `PreviewDoc.fx`), so undo and saving cover it.
 
+The ⓘ in the top bar lists the projects behind every instrument and effect
+(`src/About.tsx`; the effects' part comes from their `build.json`).
+
 ## Text sequencer
 
 Write one clip per line, using its name from any instrument. Double-click a clip name in the grid to rename it. Names must be unique among clips you refer to. Quote names containing spaces.

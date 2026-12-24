@@ -1,6 +1,10 @@
 {
   "name": "phaser",
-  "upstream": "https://github.com/jatinchowdhury18/ChowPhaser.git",
+  "upstream": "https://github.com/jatinchowdhury18/ChowPhaser",
   "upstreamCommit": "31eac4df747e9a778a6efe53d461f526343cb61d",
+  "basedOn": [
+    "src"
+  ],
+  "libs": [],
   "license": "BSD-3-Clause"
 }

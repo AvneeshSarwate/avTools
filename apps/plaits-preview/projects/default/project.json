@@ -1,7 +1,7 @@
 {
   "kind": "plaits-preview",
   "name": "default",
-  "savedAt": 1797990212476,
+  "savedAt": 1797990740864,
   "data": {
     "sequence": [
       "b1 x_1 t_0\nb3 x_2 t_0\nb2 x_2 t_0\nb3 x_3 t_0"
@@ -684,19 +684,6 @@
         "solo": false
       }
     ],
-    "fx": [
-      {
-        "id": "fmxzgs94ra",
-        "kind": "dub-delay",
-        "values": {},
-        "patchName": "Default"
-      },
-      {
-        "id": "fmxzgsc9qb",
-        "kind": "passive-eq",
-        "values": {},
-        "patchName": "Default"
-      }
-    ]
+    "fx": []
   }
 }

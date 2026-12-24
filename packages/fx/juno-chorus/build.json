@@ -1,6 +1,10 @@
 {
   "name": "juno-chorus",
-  "upstream": "https://github.com/kayrockscreenprinting/ultramaster_kr106.git",
+  "upstream": "https://github.com/kayrockscreenprinting/ultramaster_kr106",
   "upstreamCommit": "bc15caee5843ab238a25d0969e68d57db2b1615f",
+  "basedOn": [
+    "Source/DSP"
+  ],
+  "libs": [],
   "license": "GPL-3.0-or-later"
 }

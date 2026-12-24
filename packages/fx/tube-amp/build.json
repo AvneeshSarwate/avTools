@@ -1,6 +1,13 @@
 {
   "name": "tube-amp",
-  "upstream": "https://github.com/brummer10/guitarix.git",
+  "upstream": "https://github.com/brummer10/guitarix",
   "upstreamCommit": "c18479644306d148985196336f1c291bcfaac632",
+  "basedOn": [
+    "trunk/src/faust",
+    "trunk/src/LV2/gx_amp.lv2",
+    "trunk/src/LV2/DSP/cab_data.cc",
+    "trunk/src/gx_head/engine/tabels"
+  ],
+  "libs": [],
   "license": "GPL-3.0-or-later"
 }

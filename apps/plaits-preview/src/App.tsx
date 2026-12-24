@@ -4,6 +4,7 @@
 // it, the focused one editable and the others in the background, Ableton style.
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
+import { About } from "./About";
 import { EditorHost } from "./EditorHost";
 import { Effects } from "./Effects";
 import {
@@ -139,6 +140,7 @@ function TopBar({ project }: { project: ProjectApi }) {
         title={`computer keyboard plays the focused instance: A W S E D F T G Y H U J K O L P ; '  ·  Z/X octave (${state.octave >= 0 ? "+" : ""}${state.octave})`} />
       <span className="divider" />
       <Transport />
+      <About />
     </header>
   );
 }

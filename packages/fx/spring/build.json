@@ -1,6 +1,20 @@
 {
   "name": "spring",
-  "upstream": "https://github.com/surge-synthesizer/surge.git",
+  "upstream": "https://github.com/surge-synthesizer/surge",
   "upstreamCommit": "d333d637b74ed76c4b69ae8789136d240ed07c11",
+  "basedOn": [
+    "src/common/dsp/effects/chowdsp/spring_reverb",
+    "src/common/dsp/effects/chowdsp/shared"
+  ],
+  "libs": [
+    {
+      "upstream": "https://github.com/surge-synthesizer/sst-basic-blocks",
+      "upstreamCommit": "f38d62115e3a825d379f7e78faf69a8619f59357"
+    },
+    {
+      "upstream": "https://github.com/simd-everywhere/simde",
+      "upstreamCommit": "60a3a24462d5c074f669ed8b39c85f5b1128108f"
+    }
+  ],
   "license": "GPL-3.0-or-later"
 }

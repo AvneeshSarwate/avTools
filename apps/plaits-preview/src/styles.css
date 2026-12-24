@@ -114,3 +114,20 @@ plaits-editor[hidden], lxr-editor[hidden], six-sines-editor[hidden], circuit-syn
 .effect.is-off .effect__lamp { background: var(--c-surface-4); box-shadow: 0 0 0 1px var(--c-text-faint) inset; }
 .effect__title { font-weight: 600; white-space: nowrap; }
 .effects__editor { margin-top: 4px; }
+
+/* About.tsx: the info button's list of source projects. */
+.about { width: min(860px, calc(100vw - 48px)); max-height: calc(100vh - 64px); padding: 0; background: var(--c-surface-1); color: var(--c-text); border: 1px solid var(--c-line-soft); border-radius: 4px; overflow-y: auto; }
+.about::backdrop { background: rgba(0, 0, 0, 0.6); }
+.about__body { padding: 0 18px 18px; line-height: 1.5; }
+.about header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 12px 0 8px; background: var(--c-surface-1); }
+.about h2 { margin: 0; font-size: 15px; }
+.about h3 { margin: 18px 0 4px; font-size: 12px; color: var(--c-text-dim); }
+.about p { margin: 0 0 6px; max-width: 70ch; }
+.about dl, .about dd, .about ul { margin: 0; padding: 0; list-style: none; }
+.about__entry { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 5px 0; border-top: 1px solid var(--c-line-soft); }
+.about dt { font-weight: 600; }
+.about a { color: var(--c-select); text-decoration: none; overflow-wrap: anywhere; }
+.about a:hover { text-decoration: underline; }
+.about__path { margin-left: 10px; font: 11px ui-monospace, monospace; }
+.about__path a { color: var(--c-text); }
+.about__note { margin-left: 10px; color: var(--c-text-dim); }

@@ -1,6 +1,10 @@
 {
   "name": "tremolo",
-  "upstream": "https://github.com/brummer10/guitarix.git",
+  "upstream": "https://github.com/brummer10/guitarix",
   "upstreamCommit": "c18479644306d148985196336f1c291bcfaac632",
+  "basedOn": [
+    "trunk/src/faust/tremolo.dsp"
+  ],
+  "libs": [],
   "license": "GPL-3.0-or-later"
 }

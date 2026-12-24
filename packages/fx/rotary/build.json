@@ -1,6 +1,11 @@
 {
   "name": "rotary",
-  "upstream": "https://github.com/pantherb/setBfree.git",
+  "upstream": "https://github.com/pantherb/setBfree",
   "upstreamCommit": "39a2106444ed253912ccae10ee0e2ec1476f5863",
+  "basedOn": [
+    "b_whirl",
+    "b_overdrive"
+  ],
+  "libs": [],
   "license": "GPL-2.0-or-later"
 }
