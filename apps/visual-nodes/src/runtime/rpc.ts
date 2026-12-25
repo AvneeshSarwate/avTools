@@ -16,6 +16,7 @@
 //   info     notifications/nodes/info  { info: { [id]: NodeInfo | null } }
 //            notifications/types/changed { types, problems }
 //   monitor  notifications/monitor     { stats, signals, exprs, channels, history }   (about 10 a second)
+import { OUTPUT_RESOLUTIONS, PIXEL_FORMATS, type Common } from "./common.ts";
 import { cloneJson, freeId, type Command, type NodeDoc, type ParamValue } from "./doc.ts";
 import { boxOf, checkLayout, drawLayout, tidyLayout } from "./layout.ts";
 import type { NodeInfo, Problem, VisualRuntime } from "./runtime.ts";
@@ -89,9 +90,10 @@ g.remove(...ids)   g.rename(id, newId)   g.move(id, x, y)   g.bypass(id, on = tr
 g.code(node, wgslSource)                 replace a wgsl node's source.
 g.state(scriptNode, json | null)         replace a script node's saved state (g.node(id).state reads it; null puts back what its type starts with).
 g.send(scriptNode, message)              hand a script node a message, as its own UI does (not saved, not undoable).
-g.resolution(width, height)              the size of every node's picture.
+g.common(node, { outputResolution?, resolution?, format? })   the size and pixel format of the node's picture (null puts one back to its default). \`outputResolution\`: ${OUTPUT_RESOLUTIONS.join(", ")} (default useinput: the first wired input's size; eighth to 8x scale it; fit, limit and custom use \`resolution\`: [width, height]). \`format\`: useinput (default) or ${Object.keys(PIXEL_FORMATS).join(", ")}. \`info.size\` and \`info.format\` say what it came to.
+g.resolution(width, height)              the graph's resolution: the picture size of nodes with no input that set none.
 g.tidy(ids?) -> number of nodes moved    lay nodes out left to right by what feeds what.
-g.ids() -> [id]    g.node(id) -> { id, type, x, y, inputs, params, exprs, exprsOff?, code?, bypass?, live, info }   (\`live\`: param values now, after expressions; \`exprsOff\`: expressions the person has switched off, kept for later; \`info\`: input names, param specs, error)
+g.ids() -> [id]    g.node(id) -> { id, type, x, y, inputs, params, exprs, exprsOff?, code?, bypass?, common?, live, info }   (\`live\`: param values now, after expressions; \`exprsOff\`: expressions the person has switched off, kept for later; \`info\`: input names, param specs, error)
 g.channels(scriptNode) -> { channel: value }
 g.signal(name, number)   g.play(on)      not undoable: a signal that expressions read with sig(name); the clock.
 
@@ -361,6 +363,7 @@ export class RuntimeRpc {
               run([{ op: "moveNodes", moves: [{ id: node(id).id, x: Math.round(x), y: Math.round(y) }] }]);
             },
             bypass: (id: string, on = true) => run([{ op: "setBypass", id: node(id).id, bypass: on === true }]),
+            common: (id: string, settings: unknown) => run(each(settings, "g.common(node, settings)").map(([name, value]) => ({ op: "setCommon", id: node(id).id, name: name as keyof Common, value: value as Common[keyof Common] | null }))),
             output: (id: string | null) => run([{ op: "setOutput", id: id === null ? null : node(id).id }]),
             state: (id: string, value: unknown) => run([{ op: "setState", id: node(id).id, state: value }]),
             send: (id: string, message: unknown) => runtime.sendToNode(node(id).id, message),
@@ -419,7 +422,7 @@ export class RuntimeRpc {
       {
         name: "graph_apply",
         description:
-          "Apply raw document commands as one undo step. Commands: addNode{node}, removeNode{id}, setInput{id,index,from}, setParam{id,param,value}, setExpr{id,param,expr,off?} (off:true keeps the expression but lets the param use its value), setCode{id,code}, moveNodes{moves:[{id,x,y}]}, setBypass{id,bypass}, setOutput{id}, renameNode{id,to}, setResolution{resolution:[w,h]}. Calls sharing a `gesture` id merge into one undo step.",
+          "Apply raw document commands as one undo step. Commands: addNode{node}, removeNode{id}, setInput{id,index,from}, setParam{id,param,value}, setExpr{id,param,expr,off?} (off:true keeps the expression but lets the param use its value), setCode{id,code}, moveNodes{moves:[{id,x,y}]}, setBypass{id,bypass}, setCommon{id,name,value} (name: outputResolution, resolution or format), setOutput{id}, renameNode{id,to}, setResolution{resolution:[w,h]}. Calls sharing a `gesture` id merge into one undo step.",
         inputSchema: schema({ commands: { type: "array", items: { type: "object" } }, gesture: S }, ["commands"]),
         run: (args, peer) => {
           if (!Array.isArray(args.commands)) throw new Error('"commands" must be an array');

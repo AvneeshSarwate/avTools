@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BaseBoxShapeUtil, HTMLContainer, type RecordProps, T, type TLBaseBoxShape, useEditor, useValue } from "tldraw";
 import { useSnapshot } from "valtio";
 import { countRender, engine, graph, onMonitor, send } from "../store.ts";
-import { HEADER_H, inputPort, NODE_TYPE, NODE_W, outputPort, PORT_R } from "./layout.ts";
+import { FOOTER_H, HEADER_H, inputPort, NODE_TYPE, NODE_W, outputPort, PORT_R } from "./layout.ts";
 import { startWireDrag } from "./wireDrag.ts";
 
 export type NodeShape = TLBaseBoxShape & { props: { w: number; h: number; nodeId: string } };
@@ -125,6 +125,7 @@ function NodeView({ shape }: { shape: NodeShape }) {
   countRender("NodeView");
   const editor = useEditor();
   const { nodeId, h } = shape.props;
+  const [showInfo, setShowInfo] = useState(false);
   const snap = useSnapshot(graph);
   const node = snap.doc.nodes[nodeId];
   const info = snap.info[nodeId];
@@ -142,10 +143,13 @@ function NodeView({ shape }: { shape: NodeShape }) {
   return (
     <HTMLContainer className={["vn-node", !drawn ? "is-script" : "", node.bypass ? "is-bypassed" : "", isOutput ? "is-output" : "", problem ? "has-error" : ""].filter(Boolean).join(" ")} data-vn-node={nodeId}>
       <div className="vn-node__header" style={{ height: HEADER_H }}>
-        <span className="vn-node__name">{nodeId}</span>
-        {node.type !== nodeId.replace(/\d+$/, "") ? <span className="vn-node__type">{node.type}</span> : null}
         <span className="vn-node__flags">
           {info?.animated ? <span className="vn-node__lamp" title="renders every frame" /> : null}
+          {drawn ? (
+          <button type="button" className={showInfo ? "vn-flag is-on" : "vn-flag"} title="info: resolution and pixel format" onPointerDown={stop} onClick={() => setShowInfo(!showInfo)}>
+            i
+          </button>
+          ) : null}
           {isScript ? null : (
           <button
             type="button"
@@ -170,7 +174,16 @@ function NodeView({ shape }: { shape: NodeShape }) {
           ) : null}
         </span>
       </div>
-      {drawn ? <Preview nodeId={nodeId} height={h - HEADER_H} /> : <Channels nodeId={nodeId} names={info?.channels ?? []} />}
+      {drawn ? <Preview nodeId={nodeId} height={h - HEADER_H - FOOTER_H} /> : <Channels nodeId={nodeId} names={info?.channels ?? []} />}
+      {drawn && showInfo && info?.size ? (
+        <div className="vn-node__info" style={{ top: HEADER_H }}>
+          {info.size[0]}×{info.size[1]} {info.format}
+        </div>
+      ) : null}
+      <div className="vn-node__footer" style={{ height: FOOTER_H }}>
+        <span className="vn-node__name">{nodeId}</span>
+        {node.type !== nodeId.replace(/\d+$/, "") ? <span className="vn-node__type">{node.type}</span> : null}
+      </div>
       {problem ? (
         <div className="vn-node__error" title={problem}>
           {problem}

@@ -37,7 +37,8 @@ JSON files by hand.
   onto a node's body for its first free input. Drag a wired input's dot to
   move that wire; drop it on nothing to remove it. Right-click a wire or an
   input removes it too.
-- **Node header**: **B** bypasses (the first input passes through), **O**
+- **Node header**: **i** shows the size and pixel format of its picture,
+  **B** bypasses (the first input passes through), **O**
   makes the node the output, outlined green and shown behind the graph, as
   large as fits the canvas area; panning and zooming do not move it. The **O** key
   does the same for the selected node. **Output**
@@ -249,7 +250,27 @@ frame. Vector operators (`uv * 2`) type-check because the project's
 `node_modules/typegpu/skills/typegpu/SKILL.md`. `npm run check-shaders`
 resolves every op and runs naga on the result.
 
-Textures are `rgba16float` at the document's resolution, premultiplied alpha.
+Textures have premultiplied alpha. Their size and format are per node:
+
+### Size and format of a node
+
+**Common**, in the properties panel, has the size and pixel format of the
+node's texture, with TouchDesigner's names and choices:
+
+- `outputResolution`: `useinput` (the default), `eighth`, `quarter`, `half`,
+  `2x`, `4x`, `8x` of the input's size; `fit` (scale to fit inside
+  `resolution`), `limit` (only shrink to fit) or `custom` (exactly
+  `resolution`).
+- `format`: `useinput` (the default) or a pixel format. Only those the GPU
+  can do are offered.
+
+The input is the first wired one; in a feedback loop, the first from outside
+the loop. A node with no input takes the graph's resolution and `rgba16float`.
+`globals.resolution` and `ctx.resolution` are the node's own size, so a shader
+that reads with `textureLoad` must allow for an input of another size
+(`textureDimensions(in0)`); `textureSample` needs no care. A new size or
+format starts a script node over and empties a feedback node. Agents use
+`g.common(node, { ... })`. The rules are in `src/runtime/common.ts`.
 
 ## How it is put together
 
@@ -258,6 +279,7 @@ nodes/          script node types, one TypeScript file each (yours, not the tool
 projects/       project files
 src/runtime/    the graph runtime. Needs a GPUDevice; no DOM, no React, no tldraw.
   doc.ts          the document and its commands (each returns its inverse)
+  common.ts       size and pixel format of each node's texture
   history.ts      undo/redo over commands; a gesture id merges a drag into one step
   runtime.ts      VisualRuntime: document + history + GPU; frame(), texture(), capture()
   ops/            operator definitions (TypeGPU)
@@ -417,8 +439,8 @@ when the problem list is empty.
 
 ## Not done
 
-- Multi-pass ops (a separable blur, bloom), compute ops, and per-node
-  resolution or format. Every node is one pass at the document's size.
+- Multi-pass ops (a separable blur, bloom) and compute ops. Every node is one
+  pass.
 - A real code editor for the `wgsl` node (it is a textarea), and code on disk.
 - Free drawing on the canvas; tldraw's drawing tools are off because shapes
   that are not nodes would sit outside the document and its undo. Notes are

@@ -32,7 +32,7 @@ function loadSide() {
     width: 380,
     float: { x: 80, y: 80 },
     /** Sections folded away. Preview and Code start that way: the panel is usually just params. */
-    closed: { preview: true, code: true } as Record<string, boolean>,
+    closed: { preview: true, code: true, common: true } as Record<string, boolean>,
   };
   try {
     const saved = JSON.parse(globalThis.localStorage?.getItem(SIDE_KEY) ?? "null") as Partial<typeof start> | null;

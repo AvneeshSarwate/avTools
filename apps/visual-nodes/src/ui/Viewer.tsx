@@ -1,6 +1,6 @@
 // The output node's picture, behind the graph. It sits in tldraw's Background
 // slot, which the camera does not move, so panning and zooming leave it alone.
-// The host's presenter draws into its canvas at the graph's resolution; CSS
+// The host's presenter draws into its canvas at that node's size; CSS
 // fits that into the canvas area (object-fit), so nothing here tracks a size.
 import { useEffect, useRef } from "react";
 import { useSnapshot } from "valtio";
@@ -14,7 +14,8 @@ export function viewerFullScreen(): void {
 }
 
 function OutputPicture() {
-  const [width, height] = useSnapshot(graph).doc.resolution;
+  const { doc, info } = useSnapshot(graph);
+  const [width, height] = info[doc.output ?? ""]?.size ?? doc.resolution;
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;

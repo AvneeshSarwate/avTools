@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type Editor, useValue } from "tldraw";
 import { useSnapshot } from "valtio";
+import { OUTPUT_RESOLUTIONS, SIZED, type Common, type Size } from "../runtime/common.ts";
 import type { ParamValue } from "../runtime/doc.ts";
 import type { ParamSpec } from "../runtime/ops/kit.ts";
 import { AppletView, useHasView } from "./applet.tsx";
@@ -334,7 +335,8 @@ function CommentPanel({ nodeId }: { nodeId: string }) {
  * Preview component is laid over it, the same size, and gets the pointer.
  */
 function NodePreview({ nodeId, type }: { nodeId: string; type: string }) {
-  const [resX, resY] = useSnapshot(graph).doc.resolution;
+  const { doc, info } = useSnapshot(graph);
+  const [resX, resY] = info[nodeId]?.size ?? doc.resolution;
   const hasLayer = useHasView(type, "Preview");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -359,6 +361,53 @@ function NodePreview({ nodeId, type }: { nodeId: string; type: string }) {
     <div className="vn-preview" style={{ aspectRatio: `${resX} / ${resY}` }} data-vn-preview={nodeId}>
       <canvas ref={canvasRef} className="vn-preview__canvas" />
       {hasLayer ? <AppletView nodeId={nodeId} type={type} part="Preview" /> : null}
+    </div>
+  );
+}
+
+/** Size and pixel format of a node's texture. */
+function CommonParams({ nodeId, type }: { nodeId: string; type: string }) {
+  const { doc } = useSnapshot(graph);
+  const common = doc.nodes[nodeId]?.common;
+  const outputResolution = common?.outputResolution ?? "useinput";
+  const [width, height] = common?.resolution ?? doc.resolution;
+  const format = common?.format ?? "useinput";
+  const formats = engine()?.runtime.formatsOf(type) ?? [];
+  const set = (name: keyof Common, value: Common[keyof Common] | null) => void send([{ op: "setCommon", id: nodeId, name, value }]);
+  const setSize = (size: Size) => set("resolution", size);
+  const row = (name: keyof Common, control: React.ReactNode) => (
+    <div className={common?.[name] !== undefined ? "vn-param is-set" : "vn-param"}>
+      <div className="vn-param__main">
+        <span className="vn-param__name" title={common?.[name] !== undefined ? "double-click to reset to the default" : name} onDoubleClick={() => set(name, null)}>
+          {name}
+        </span>
+        {control}
+      </div>
+    </div>
+  );
+  return (
+    <div className="vn-params">
+      {row(
+        "outputResolution",
+        <div className="vn-param__control">
+          <Chooser value={outputResolution} options={OUTPUT_RESOLUTIONS} onChange={(option) => set("outputResolution", option as Common["outputResolution"])} />
+        </div>,
+      )}
+      {SIZED.has(outputResolution)
+        ? row(
+            "resolution",
+            <div className="vn-param__control vn-param__vector">
+              <TextField value={String(width)} onCommit={(text) => setSize([Number(text), height])} />
+              <TextField value={String(height)} onCommit={(text) => setSize([width, Number(text)])} />
+            </div>,
+          )
+        : null}
+      {row(
+        "format",
+        <div className="vn-param__control">
+          <Chooser value={format} options={["useinput", ...formats]} onChange={(option) => set("format", option as Common["format"])} />
+        </div>,
+      )}
     </div>
   );
 }
@@ -417,6 +466,11 @@ function NodePanel({ nodeId }: { nodeId: string }) {
         </Section>
       ) : info?.kind === "feedback" ? (
         <div className="vn-panel__note">Shows its input one frame late. Wire a later node back into it to make a loop.</div>
+      ) : null}
+      {info?.picture ? (
+        <Section id="common" title="Common">
+          <CommonParams key={nodeId} nodeId={nodeId} type={node.type} />
+        </Section>
       ) : null}
       {info?.kind === "script" && info.channels.length > 0 ? (
         <Section id="channels" title="Channels">

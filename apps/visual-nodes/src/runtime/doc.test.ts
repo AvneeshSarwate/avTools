@@ -41,6 +41,8 @@ test("each command inverts", () => {
   roundTrip([{ op: "setCode", id: "a", code: "fn top() {}" }]);
   roundTrip([{ op: "moveNodes", moves: [{ id: "a", x: 10, y: 20 }, { id: "b", x: -5, y: 7 }] }]);
   roundTrip([{ op: "setBypass", id: "b", bypass: true }]);
+  roundTrip([{ op: "setCommon", id: "b", name: "outputResolution", value: "half" }, { op: "setCommon", id: "b", name: "resolution", value: [64, 32] }]);
+  roundTrip([{ op: "setCommon", id: "b", name: "format", value: "rgba8fixed" }, { op: "setCommon", id: "b", name: "format", value: null }]);
   roundTrip([{ op: "setOutput", id: null }]);
   roundTrip([{ op: "setResolution", resolution: [640, 360] }]);
 });

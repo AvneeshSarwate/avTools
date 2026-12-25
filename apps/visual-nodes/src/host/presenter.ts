@@ -5,6 +5,16 @@
 import type { BlitSource } from "../runtime/blit.ts";
 import type { VisualRuntime } from "../runtime/runtime.ts";
 
+/** Where a picture goes in a canvas of another shape: as large as fits, in the middle. */
+function fitted(picture: GPUTexture, canvas: HTMLCanvasElement): [number, number, number, number] | undefined {
+  const scale = Math.min(canvas.width / picture.width, canvas.height / picture.height);
+  const width = picture.width * scale;
+  const height = picture.height * scale;
+  // Out by less than a pixel is rounding: fill the canvas.
+  if (canvas.width - width < 1 && canvas.height - height < 1) return undefined;
+  return [(canvas.width - width) / 2, (canvas.height - height) / 2, width, height];
+}
+
 interface Entry {
   canvas: HTMLCanvasElement;
   context: GPUCanvasContext;
@@ -57,7 +67,7 @@ export class Presenter {
       }
       encoder ??= this.runtime.device.createCommandEncoder();
       if (picture) {
-        this.runtime.blitter.draw(encoder, picture.source as BlitSource, target, this.format);
+        this.runtime.blitter.draw(encoder, picture.source as BlitSource, target, this.format, fitted(picture.key, entry.canvas));
       } else {
         encoder.beginRenderPass({ colorAttachments: [{ view: target, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 1] }] }).end();
       }

@@ -7,6 +7,8 @@ import type { GraphDoc, NodeDoc } from "./doc.ts";
 
 export const NODE_W = 200;
 export const HEADER_H = 26;
+/** The name, under the picture. */
+export const FOOTER_H = 22;
 export const COMMENT_SIZE = { w: 280, h: 130 };
 
 export interface Box {
@@ -30,7 +32,7 @@ export function previewHeight(resolution: readonly [number, number]): number {
 }
 
 export function nodeHeight(resolution: readonly [number, number]): number {
-  return HEADER_H + previewHeight(resolution);
+  return HEADER_H + previewHeight(resolution) + FOOTER_H;
 }
 
 /** A node's size on the canvas. A comment is as big as its width and height params say. */
@@ -45,11 +47,11 @@ export function boxOf(node: NodeDoc, resolution: readonly [number, number]): Box
 
 /** Where input `index` of `count` sits, relative to the node's top left. */
 export function inputPort(index: number, count: number, height: number): { x: number; y: number } {
-  return { x: 0, y: HEADER_H + ((height - HEADER_H) * (index + 1)) / (Math.max(count, index + 1) + 1) };
+  return { x: 0, y: HEADER_H + ((height - HEADER_H - FOOTER_H) * (index + 1)) / (Math.max(count, index + 1) + 1) };
 }
 
 export function outputPort(height: number): { x: number; y: number } {
-  return { x: NODE_W, y: HEADER_H + (height - HEADER_H) / 2 };
+  return { x: NODE_W, y: HEADER_H + (height - HEADER_H - FOOTER_H) / 2 };
 }
 
 /** Where a line showing "this node's expressions read that script node" arrives: on the header's top edge. */

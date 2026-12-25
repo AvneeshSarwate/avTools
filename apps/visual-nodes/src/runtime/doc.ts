@@ -6,6 +6,8 @@
 // Every command returns the commands that undo it, which is all the history
 // needs (see history.ts).
 
+import { cleanCommon, type Common } from "./common.ts";
+
 export type ParamValue = number | boolean | string | number[];
 
 export interface NodeDoc {
@@ -28,13 +30,15 @@ export interface NodeDoc {
   code?: string;
   /** Pass the first input through untouched. */
   bypass?: boolean;
+  /** Size and pixel format of its texture, where not the defaults (common.ts). */
+  common?: Common;
   /** A script node's own saved data (JSON): whatever its type keeps, such as the strokes of a drawing. */
   state?: unknown;
 }
 
 export interface GraphDoc {
   version: 1;
-  /** Size of every node's texture. */
+  /** Size of the texture of a node with no input, unless it sets its own (common.ts). */
   resolution: [number, number];
   nodes: Record<string, NodeDoc>;
   /** The node shown in the viewer and handed to the host as the result. */
@@ -51,6 +55,7 @@ export type Command =
   | { op: "setState"; id: string; state: unknown }
   | { op: "moveNodes"; moves: { id: string; x: number; y: number }[] }
   | { op: "setBypass"; id: string; bypass: boolean }
+  | { op: "setCommon"; id: string; name: keyof Common; value: Common[keyof Common] | null }
   | { op: "setOutput"; id: string | null }
   | { op: "renameNode"; id: string; to: string }
   | { op: "setResolution"; resolution: [number, number] };
@@ -190,6 +195,16 @@ export function applyCommand(doc: GraphDoc, command: Command): Command[] {
       else delete node.bypass;
       return [{ op: "setBypass", id: node.id, bypass: before }];
     }
+    case "setCommon": {
+      const node = need(doc, command.id);
+      const before = cloneJson(node.common?.[command.name] ?? null);
+      const next: Record<string, unknown> = { ...node.common };
+      if (command.value === null) delete next[command.name];
+      else next[command.name] = cloneJson(command.value);
+      if (Object.keys(next).length > 0) node.common = next as Common;
+      else delete node.common;
+      return [{ op: "setCommon", id: node.id, name: command.name, value: before }];
+    }
     case "setOutput": {
       if (command.id !== null) need(doc, command.id);
       const before = doc.output;
@@ -249,6 +264,7 @@ export function normalizeDoc(value: unknown): GraphDoc {
   if (Array.isArray(raw.resolution) && raw.resolution.length === 2) doc.resolution = [Math.round(raw.resolution[0]), Math.round(raw.resolution[1])];
   for (const [id, node] of Object.entries(raw.nodes)) {
     if (!ID_PATTERN.test(id) || !node || typeof node.type !== "string") throw new Error(`bad node "${id}"`);
+    const common = cleanCommon(node.common);
     doc.nodes[id] = {
       id,
       type: node.type,
@@ -260,6 +276,7 @@ export function normalizeDoc(value: unknown): GraphDoc {
       ...(node.exprsOff && Object.keys(node.exprsOff).length > 0 ? { exprsOff: cloneJson(node.exprsOff) } : {}),
       ...(typeof node.code === "string" ? { code: node.code } : {}),
       ...(node.bypass ? { bypass: true } : {}),
+      ...(common ? { common } : {}),
       ...(node.state !== undefined && node.state !== null ? { state: cloneJson(node.state) } : {}),
     };
   }

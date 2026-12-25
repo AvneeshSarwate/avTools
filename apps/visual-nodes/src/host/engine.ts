@@ -3,6 +3,7 @@
 // saves projects, and opens the runtime to the outside over the dev server's
 // WebSocket hub. The UI is not in here: it talks to the runtime through the
 // same RPC surface as an agent, over a local transport this module returns.
+import { FORMAT_FEATURES } from "../runtime/common.ts";
 import { RuntimeRpc } from "../runtime/rpc.ts";
 import { VisualRuntime } from "../runtime/runtime.ts";
 import { localTransportPair, webSocketTransport, type Transport } from "../runtime/transport.ts";
@@ -45,7 +46,7 @@ export async function startEngine(): Promise<Engine> {
   if (!navigator.gpu) throw new Error("This browser has no WebGPU.");
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
   if (!adapter) throw new Error("No GPU adapter found.");
-  const device = await adapter.requestDevice();
+  const device = await adapter.requestDevice({ requiredFeatures: FORMAT_FEATURES.filter((feature) => adapter.features.has(feature)) });
   const runtime = new VisualRuntime(device);
   const presenter = new Presenter(runtime);
   const externals = new ExternalSources(runtime);

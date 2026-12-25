@@ -3,7 +3,8 @@
 // platform: no DOM, no UI. A host calls `frame()` at its own rate and reads
 // textures out; everything else arrives as commands (see rpc.ts).
 //
-// Rendering. Each node owns one texture of the document's resolution. Nodes
+// Rendering. Each node owns one texture, its size and format its own setting
+// or its input's (common.ts). Nodes
 // render in dependency order, and only when something they depend on changed:
 // a param value, an input's content, or (for ops that read time) the clock. A
 // still graph costs nothing per frame.
@@ -13,6 +14,7 @@
 // a dependency like a wire: it orders the frame and may not form a loop.
 import { common, d, tgpu, type TgpuRoot } from "typegpu";
 import { createBlitter, type BlitSource, type Blitter } from "./blit.ts";
+import { coerceCommon, DEFAULT_FORMAT, formatOf, formatsFor, resolveOutputs, type Output, type PixelFormat, type Size } from "./common.ts";
 import { applyCommand, applyCommands, cloneJson, emptyDoc, freeId, normalizeDoc, type Command, type GraphDoc, type NodeDoc, type ParamValue } from "./doc.ts";
 import { compileExpr, SCOPE_NAMES, type CompiledExpr, type ExprScope } from "./expr.ts";
 import { History } from "./history.ts";
@@ -22,8 +24,8 @@ import { analyzeExpr, renameFree } from "./refs.ts";
 import { startTimed } from "./script.ts";
 import { buildWgslModule, MAX_WGSL_INPUTS, parseWgsl, type ParsedWgsl } from "./wgslTop.ts";
 
-/** Float, so feedback loops and stacked blends neither clip nor band. */
-export const NODE_FORMAT: GPUTextureFormat = "rgba16float";
+/** What a node's texture is unless set: float, so feedback loops and stacked blends neither clip nor band. */
+export const NODE_FORMAT: GPUTextureFormat = formatOf(DEFAULT_FORMAT).gpu;
 
 /** What a node currently is, for UIs and agents: ephemeral, derived, never saved. */
 export interface NodeInfo {
@@ -47,6 +49,9 @@ export interface NodeInfo {
   source?: string;
   /** It has a picture: it can be wired from, shown and captured. */
   picture: boolean;
+  /** Its picture's size and pixel format now (a bypassed node's: its input's). */
+  size?: Size;
+  format?: PixelFormat;
 }
 
 /** Something wrong in the graph right now, in words for whoever can fix it. */
@@ -119,7 +124,12 @@ interface NodeState {
   def: TopDefinition | null;
   /** Null for a script node. */
   texture: GPUTexture | null;
+  /** To read it by. */
   view: GPUTextureView | null;
+  /** To render into it: a view that reads one channel as grey cannot be. */
+  target: GPUTextureView | null;
+  format: GPUTextureFormat;
+  globals: GlobalsBuffer | null;
   /** Bumped whenever the texture's content changes. */
   version: number;
   /** Must render next frame. */
@@ -151,6 +161,8 @@ interface NodeState {
   script: ScriptState | null;
   info: NodeInfo;
 }
+
+type GlobalsBuffer = ReturnType<VisualRuntime["makeGlobals"]>;
 
 type Listener<T extends unknown[]> = (...args: T) => void;
 
@@ -187,8 +199,11 @@ export class VisualRuntime {
   private states = new Map<string, NodeState>();
   private order: NodeState[] = [];
   private orderStale = true;
-  private globals;
-  private rawGlobals: GPUBuffer;
+  /** One per texture size in use, as `globals.resolution` is the node's own; by "<width>x<height>". */
+  private globals = new Map<string, GlobalsBuffer>();
+  /** Every node's size and format, worked out from the document when next asked for. */
+  private outputs: Map<string, Output> | null = null;
+  private formats: ReadonlySet<PixelFormat>;
   private sampler: GPUSampler;
   private blank: GPUTexture;
   private blankView: GPUTextureView;
@@ -216,8 +231,7 @@ export class VisualRuntime {
     this.device = device;
     this.root = tgpu.initFromDevice({ device });
     this.blitter = createBlitter(this.root);
-    this.globals = this.root.createBuffer(Globals).$usage("uniform");
-    this.rawGlobals = this.root.unwrap(this.globals);
+    this.formats = new Set(formatsFor(device.features));
     this.sampler = device.createSampler({ magFilter: "linear", minFilter: "linear" });
     this.blank = device.createTexture({ size: [1, 1], format: NODE_FORMAT, usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
     this.blankView = this.blank.createView();
@@ -282,6 +296,7 @@ export class VisualRuntime {
       touched.add(type);
       this.types.set(type, def);
     }
+    this.outputs = null;
     this.typeProblems = refused;
     for (const node of Object.values(this.doc.nodes)) {
       if (!touched.has(node.type)) continue;
@@ -312,6 +327,11 @@ export class VisualRuntime {
   /** Whether nodes of this type have a texture (script nodes do not). */
   hasPicture(type: string): boolean {
     return hasPicture(this.types.get(type));
+  }
+
+  /** The pixel formats nodes of this type can have on this device. */
+  formatsOf(type: string): PixelFormat[] {
+    return formatsFor(this.device.features, this.types.get(type)?.kind === "script");
   }
 
   // ---------- document ----------
@@ -365,6 +385,7 @@ export class VisualRuntime {
   load(value: unknown): void {
     const doc = normalizeDoc(value);
     this.doc = doc;
+    this.outputs = null;
     this.history.clear();
     for (const state of this.states.values()) this.dropState(state);
     this.states.clear();
@@ -461,6 +482,18 @@ export class VisualRuntime {
         if (this.kindOf(command.from) === "comment") throw new Error(`${command.from} is a comment: it has no picture`);
         return [command];
       }
+      case "setCommon": {
+        const node = this.doc.nodes[command.id];
+        if (!node) return [command];
+        if (!this.hasPicture(node.type)) throw new Error(`${node.id} is a ${this.kindOf(node.id)} node: it has no picture, so no size or format`);
+        if (command.value === null) return [command];
+        const value = coerceCommon(command.name, command.value);
+        if (command.name === "format" && value !== "useinput") {
+          const can = this.formatsOf(node.type);
+          if (!can.includes(value as PixelFormat)) throw new Error(`${node.id} cannot be ${String(value)} here (it can be: ${can.join(", ")})`);
+        }
+        return [{ ...command, value }];
+      }
       case "setOutput":
         if (command.id && !hasPicture(this.types.get(this.doc.nodes[command.id]?.type ?? "")) && this.doc.nodes[command.id]) throw new Error(`${command.id} is a ${this.kindOf(command.id)} node: it has no picture to show`);
         return [command];
@@ -549,6 +582,7 @@ export class VisualRuntime {
   }
 
   private committed(commands: Command[], origin: string | undefined): void {
+    this.outputs = null;
     for (const command of commands) this.follow(command);
     // Which names are nodes changed, so what every expression reads may have too.
     if (commands.some((command) => command.op === "addNode" || command.op === "removeNode" || command.op === "renameNode")) this.rebindExprs();
@@ -586,6 +620,8 @@ export class VisualRuntime {
       }
       case "setInput":
       case "setBypass":
+      case "setCommon":
+      case "setResolution":
         this.rewired();
         break;
       case "setParam": {
@@ -611,19 +647,6 @@ export class VisualRuntime {
         if (state?.script && !state.script.settingState) this.tell(state, state.script, state.script.stateListeners, this.stateOf(state), "in onState");
         break;
       }
-      case "setResolution":
-        for (const state of this.states.values()) {
-          if (!state.texture) continue;
-          state.texture.destroy();
-          this.makeTexture(state);
-          // A picture is drawn at the resolution: its script starts over at the new one.
-          if (state.script) {
-            this.stopScript(state.script);
-            state.script.started = false;
-          }
-        }
-        this.rewired();
-        break;
       default:
         break;
     }
@@ -631,6 +654,7 @@ export class VisualRuntime {
 
   private rewired(): void {
     this.orderStale = true;
+    this.refit();
     for (const state of this.states.values()) {
       state.bindGroup = null;
       state.rawBindGroup = null;
@@ -639,15 +663,62 @@ export class VisualRuntime {
 
   // ---------- node state ----------
 
+  private outputOf(id: string): Output {
+    this.outputs ??= resolveOutputs(this.doc, (type) => this.types.get(type)?.kind === "feedback", this.formats, this.device.limits.maxTextureDimension2D);
+    return this.outputs.get(id) ?? { size: [...this.doc.resolution], format: DEFAULT_FORMAT };
+  }
+
+  /** Remake the textures whose size or format is no longer what the document says. */
+  private refit(): void {
+    for (const state of this.states.values()) {
+      // Part way through a step, a node may be renamed in the document and not here yet.
+      if (!state.texture || !this.doc.nodes[state.id]) continue;
+      const { size, format } = this.outputOf(state.id);
+      const reformat = state.info.format !== format;
+      if (!reformat && state.texture.width === size[0] && state.texture.height === size[1]) continue;
+      state.texture.destroy();
+      this.makeTexture(state);
+      if (state.def?.kind === "wgsl" && reformat) {
+        // A pipeline draws into one format only.
+        state.rawPipeline = null;
+        this.compileWgsl(state);
+      }
+      if (state.script) {
+        // A picture is drawn at its size: its script starts over at the new one.
+        this.stopScript(state.script);
+        state.script.started = false;
+      }
+    }
+    const used = new Set([...this.states.values()].map((state) => state.globals));
+    for (const [key, globals] of this.globals) {
+      if (used.has(globals)) continue;
+      globals.buffer.destroy();
+      this.globals.delete(key);
+    }
+  }
+
+  private makeGlobals() {
+    const buffer = this.root.createBuffer(Globals).$usage("uniform");
+    return { buffer, raw: this.root.unwrap(buffer) };
+  }
+
   private makeTexture(state: NodeState): void {
-    const [width, height] = this.doc.resolution;
+    const { size, format } = this.outputOf(state.id);
+    const { gpu, swizzle } = formatOf(format);
+    state.format = gpu;
+    const key = size.join("x");
+    state.globals = this.globals.get(key) ?? this.makeGlobals();
+    this.globals.set(key, state.globals);
+    state.info = { ...state.info, size, format };
+    this.infoChanged.add(state.id);
     state.texture = this.device.createTexture({
       label: `vn:${state.id}`,
-      size: [width, height],
-      format: NODE_FORMAT,
+      size,
+      format: gpu,
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST,
     });
-    state.view = state.texture.createView();
+    state.target = state.texture.createView();
+    state.view = swizzle ? state.texture.createView({ swizzle }) : state.target;
     state.version += 1;
     state.dirty = true;
     state.blit = null;
@@ -662,6 +733,9 @@ export class VisualRuntime {
       def,
       texture: null,
       view: null,
+      target: null,
+      format: NODE_FORMAT,
+      globals: null,
       version: 0,
       dirty: true,
       paramsDirty: true,
@@ -766,18 +840,18 @@ export class VisualRuntime {
           script.timed.push(handle);
           return handle;
         },
-        resolution: [...this.doc.resolution],
+        resolution: this.outputOf(state.id).size,
         picture: (source: GPUCopyExternalImageSource) => {
           if (!def.picture) throw new Error("picture() needs `picture: true` in defineScript");
           script.source = source;
         },
         gpu: {
           root: this.root,
-          format: NODE_FORMAT,
+          format: state.format,
           target: () => {
             if (!def.picture) throw new Error("gpu.target() needs `picture: true` in defineScript");
             state.version += 1;
-            return state.view!;
+            return state.target!;
           },
         },
         get state() {
@@ -1035,7 +1109,7 @@ export class VisualRuntime {
     const pipeline = this.device.createRenderPipelineAsync({
       layout: this.device.createPipelineLayout({ bindGroupLayouts: [layout] }),
       vertex: { module, entryPoint: "vn_vertex" },
-      fragment: { module, entryPoint: "vn_fragment", targets: [{ format: NODE_FORMAT }] },
+      fragment: { module, entryPoint: "vn_fragment", targets: [{ format: state.format }] },
     });
     const scope = this.device.popErrorScope();
 
@@ -1099,8 +1173,8 @@ export class VisualRuntime {
 
   // ---------- rendering ----------
 
-  private makePipeline(def: ShaderTop) {
-    return this.root.createRenderPipeline({ vertex: common.fullScreenTriangle, fragment: fragmentShell(def), targets: { format: NODE_FORMAT } });
+  private makePipeline(def: ShaderTop, format: GPUTextureFormat) {
+    return this.root.createRenderPipeline({ vertex: common.fullScreenTriangle, fragment: fragmentShell(def), targets: { format } });
   }
 
   /** The state whose texture stands for a node: itself, or what a bypassed node passes through. */
@@ -1154,8 +1228,7 @@ export class VisualRuntime {
     scope.frame = stats.frame;
     if (this.orderStale) this.sortNodes();
 
-    const [width, height] = this.doc.resolution;
-    this.globals.write({ resolution: [width, height], time: stats.time, dt: scope.dt, frame: stats.frame } as never);
+    for (const [key, { buffer }] of this.globals) buffer.write({ resolution: key.split("x").map(Number), time: stats.time, dt: scope.dt, frame: stats.frame } as never);
 
     let encoder: GPUCommandEncoder | null = null;
     let cooked = 0;
@@ -1190,10 +1263,10 @@ export class VisualRuntime {
       if (!stale) continue;
 
       encoder ??= this.device.createCommandEncoder();
-      const pass = encoder.beginRenderPass({ colorAttachments: [{ view: state.view!, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }] });
+      const pass = encoder.beginRenderPass({ colorAttachments: [{ view: state.target!, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }] });
       if (def.kind === "shader") {
         if (!state.bindGroup) {
-          const entries: Record<string, unknown> = { globals: this.globals, params: state.buffer, smp: this.sampler };
+          const entries: Record<string, unknown> = { globals: state.globals!.buffer, params: state.buffer, smp: this.sampler };
           def.inputs.forEach((name, i) => (entries[name] = state.seen[i]?.view ?? this.blankView));
           if (def.externalParam) {
             const name = String(state.live[def.externalParam] ?? "");
@@ -1201,13 +1274,13 @@ export class VisualRuntime {
           }
           state.bindGroup = this.root.createBindGroup(def.layout, entries as never);
         }
-        let pipeline = this.pipelines.get(def.type);
-        if (!pipeline) this.pipelines.set(def.type, (pipeline = this.makePipeline(def)));
+        let pipeline = this.pipelines.get(`${def.type} ${state.format}`);
+        if (!pipeline) this.pipelines.set(`${def.type} ${state.format}`, (pipeline = this.makePipeline(def, state.format)));
         pipeline.with(state.bindGroup as never).with(pass).draw(3);
       } else if (state.rawPipeline) {
         if (!state.rawBindGroup) {
           const entries: GPUBindGroupEntry[] = [
-            { binding: 0, resource: { buffer: this.rawGlobals } },
+            { binding: 0, resource: { buffer: state.globals!.raw } },
             { binding: 1, resource: this.sampler },
           ];
           for (let i = 0; i < MAX_WGSL_INPUTS; i += 1) entries.push({ binding: 2 + i, resource: state.seen[i]?.view ?? this.blankView });
@@ -1231,9 +1304,12 @@ export class VisualRuntime {
       if (source === state.copiedFrom && (source === null || source.version === state.copiedVersion) && !state.dirty) continue;
       encoder ??= this.device.createCommandEncoder();
       if (source) {
-        encoder.copyTextureToTexture({ texture: source.texture! }, { texture: state.texture! }, [width, height]);
+        const from = source.texture!;
+        const to = state.texture!;
+        if (from.format === to.format && from.width === to.width && from.height === to.height) encoder.copyTextureToTexture({ texture: from }, { texture: to }, [to.width, to.height]);
+        else this.blitter.copy(encoder, (source.blit ??= this.blitter.bind(source.view!)), state.target!, state.format);
       } else {
-        encoder.beginRenderPass({ colorAttachments: [{ view: state.view!, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }] }).end();
+        encoder.beginRenderPass({ colorAttachments: [{ view: state.target!, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }] }).end();
       }
       state.copiedFrom = source;
       state.copiedVersion = source?.version ?? -1;
@@ -1296,6 +1372,8 @@ export class VisualRuntime {
     for (const state of this.states.values()) {
       const info = state.info;
       if (info.error) out.push({ node: state.id, where: "node", message: info.error, ...(info.diagnostics.length > 0 ? { diagnostics: info.diagnostics } : {}) });
+      const wanted = this.doc.nodes[state.id]?.common?.format;
+      if (wanted && wanted !== "useinput" && !this.formatsOf(state.type).includes(wanted)) out.push({ node: state.id, where: "common format", message: `this device has no ${wanted}; the node uses its input's format` });
       for (const [param, message] of Object.entries(info.exprErrors)) out.push({ node: state.id, where: `param ${param}`, message: `expression ${JSON.stringify(state.exprs.get(param)?.source ?? "")}: ${message}` });
     }
     return out;
@@ -1320,18 +1398,18 @@ export class VisualRuntime {
   }
 
   /** A source for `blitter.draw`, plus a number that changes when the picture does. */
-  blitSource(id: string | null): { source: BlitSource; version: number; key: unknown } | null {
+  blitSource(id: string | null): { source: BlitSource; version: number; key: GPUTexture } | null {
     const state = this.effective(id);
     if (!state) return null;
     state.blit ??= this.blitter.bind(state.view!);
-    return { source: state.blit, version: state.version, key: state.texture };
+    return { source: state.blit, version: state.version, key: state.texture! };
   }
 
   /** Read a node's picture back as 8-bit RGBA, scaled to at most `maxWidth` wide. */
   async capture(id: string, maxWidth = 512): Promise<{ width: number; height: number; rgba: Uint8Array }> {
     const picture = this.blitSource(id);
     if (!picture) throw new Error(this.states.has(id) ? `${id} has no picture to capture` : `no node "${id}"`);
-    const [fullWidth, fullHeight] = this.doc.resolution;
+    const { width: fullWidth, height: fullHeight } = this.texture(id)!;
     const width = Math.max(1, Math.min(fullWidth, Math.round(maxWidth)));
     const height = Math.max(1, Math.round((width * fullHeight) / fullWidth));
     const target = this.device.createTexture({ size: [width, height], format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
@@ -1396,6 +1474,6 @@ export class VisualRuntime {
     for (const state of this.states.values()) this.dropState(state);
     this.states.clear();
     this.blank.destroy();
-    this.globals.destroy();
+    for (const { buffer } of this.globals.values()) buffer.destroy();
   }
 }

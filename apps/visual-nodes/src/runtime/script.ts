@@ -84,7 +84,7 @@ export interface ScriptContext<C, P, St = undefined> {
    * edited. Wall-clock time: it does not pause with the transport.
    */
   launch(block: (ctx: BrowserTimeContext) => Promise<unknown>, options?: LaunchOptions): { cancel(): void };
-  /** The size of every node's picture, in pixels: make a canvas this size. */
+  /** The size of this node's picture, in pixels: make a canvas this size. */
   readonly resolution: readonly [number, number];
   /**
    * For a type with `picture: true`: what the node shows. It is copied into
@@ -101,7 +101,7 @@ export interface ScriptContext<C, P, St = undefined> {
   readonly gpu: {
     /** TypeGPU's root for the graph's device: `root.createRenderPipeline`, `root.createBuffer`, `root.device`. */
     readonly root: TgpuRoot;
-    /** The format of every node's texture. */
+    /** The format of this node's texture. */
     readonly format: GPUTextureFormat;
     /** This node's texture, `resolution` in size, to render into now. */
     target(): GPUTextureView;

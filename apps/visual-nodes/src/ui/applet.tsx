@@ -36,7 +36,8 @@ function makeHandle(id: string): NodeHandle {
       return node?.state !== undefined ? node.state : scriptDef(node?.type ?? "")?.state;
     },
     useResolution() {
-      return useSnapshot(graph).doc.resolution;
+      const { doc, info } = useSnapshot(graph);
+      return info[id]?.size ?? doc.resolution;
     },
     setParam: (name, value, gesture) => void send([{ op: "setParam", id, param: name, value: value as ParamValue }], gesture),
     setState: (next, gesture) => void send([{ op: "setState", id, state: next }], gesture),
