@@ -1,7 +1,7 @@
 {
  "app": "visual-nodes",
  "name": "quad-springs",
- "savedAt": 1798175598121,
+ "savedAt": 1798176009681,
  "doc": {
   "version": 1,
   "resolution": [
@@ -53,7 +53,42 @@
       0.08,
       0
      ],
-     "antialias": false
+     "antialias": false,
+     "TL_pointShow": true,
+     "TL_jointShow": false,
+     "TL_frameShow": false,
+     "showPoint": false,
+     "TR_frameShow": false,
+     "TR_pointShow": true,
+     "TR_jointShow": false,
+     "BL_frameShow": false,
+     "BL_jointShow": false,
+     "BR_frameShow": false,
+     "BR_jointShow": false,
+     "TL_pointColor": [
+      0.9098039215686274,
+      0.18823529411764706,
+      0.18823529411764706,
+      1
+     ],
+     "TR_pointColor": [
+      0.9764705882352941,
+      0.8941176470588236,
+      0.023529411764705882,
+      1
+     ],
+     "BR_pointColor": [
+      0.0784313725490196,
+      0.5098039215686274,
+      0.07058823529411765,
+      1
+     ],
+     "BL_pointColor": [
+      0.0784313725490196,
+      0.16862745098039217,
+      0.8431372549019608,
+      1
+     ]
     },
     "exprs": {
      "pointLength": "sinN(t+PI)*0.3",

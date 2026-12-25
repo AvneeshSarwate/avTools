@@ -10,7 +10,8 @@
 import { d, tgpu } from "typegpu";
 import type { ParamValue } from "../doc.ts";
 
-export type ParamSpec =
+/** `folder`: the section of the properties panel it is shown in (`p.folder`). */
+export type ParamSpec = { folder?: string } & (
   | { name: string; kind: "float"; default: number; min: number; max: number; step?: number }
   | { name: string; kind: "int"; default: number; min: number; max: number }
   | { name: string; kind: "bool"; default: boolean }
@@ -22,7 +23,8 @@ export type ParamSpec =
   /** RGBA, each 0..1 (values above 1 are allowed: textures are float). */
   | { name: string; kind: "color"; default: [number, number, number, number] }
   /** Not a uniform: read by the runtime or host (an external texture's name). */
-  | { name: string; kind: "text"; default: string };
+  | { name: string; kind: "text"; default: string }
+);
 
 export type ParamKind = ParamSpec["kind"];
 
@@ -43,6 +45,8 @@ export const p = {
   vec2: (def: [number, number], range: { min?: number; max?: number } = {}): Unnamed<"vec2"> => ({ kind: "vec2", default: def, min: range.min ?? -1, max: range.max ?? 1 }),
   color: (def: [number, number, number, number] = [1, 1, 1, 1]): Unnamed<"color"> => ({ kind: "color", default: def }),
   text: (def = ""): Unnamed<"text"> => ({ kind: "text", default: def }),
+  /** Show these params together, in a section that folds: `...p.folder("Top", { a: p.float(), b: p.bool() })`. */
+  folder: <S extends Record<string, AnySpec>>(folder: string, specs: S): S => Object.fromEntries(Object.entries(specs).map(([name, spec]) => [name, { ...spec, folder }])) as S,
 };
 
 export type AnySpec = { [K in ParamKind]: Unnamed<K> }[ParamKind];

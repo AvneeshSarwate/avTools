@@ -459,10 +459,19 @@ function NodePanel({ nodeId }: { nodeId: string }) {
       {info?.kind !== "comment" && showParams ? (
         <Section id="properties" title="Properties">
           <div className="vn-params">
-            {info.params.map((spec) => (
+            {info.params.filter((spec) => !spec.folder).map((spec) => (
               <ParamRow key={spec.name} nodeId={nodeId} spec={spec as ParamSpec} />
             ))}
           </div>
+          {[...new Set(info.params.flatMap((spec) => spec.folder ?? []))].map((folder) => (
+            <Section key={folder} id={`${node.type}/${folder}`} title={folder}>
+              <div className="vn-params">
+                {info.params.filter((spec) => spec.folder === folder).map((spec) => (
+                  <ParamRow key={spec.name} nodeId={nodeId} spec={spec as ParamSpec} />
+                ))}
+              </div>
+            </Section>
+          ))}
         </Section>
       ) : info?.kind === "feedback" ? (
         <div className="vn-panel__note">Shows its input one frame late. Wire a later node back into it to make a loop.</div>

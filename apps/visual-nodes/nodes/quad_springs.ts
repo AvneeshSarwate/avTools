@@ -15,6 +15,34 @@ const times = () => p.float(1, { min: 0, max: 4 });
 /** Lengths are in units of the distance from the frame's corner to its centre. */
 const plus = () => p.float(0, { min: -0.5, max: 0.5 });
 
+const CORNERS = ["TL", "TR", "BL", "BR"] as const;
+
+/**
+ * One corner's params, in a folder, their names starting with the corner's.
+ * What is drawn over the picture: the spring from the frame's corner, the
+ * spring to the point, and the joint between them. Widths and sizes in pixels.
+ */
+function corner<C extends (typeof CORNERS)[number]>(name: C, color: [number, number, number, number]) {
+  const specs = {
+    color: p.color(color),
+    frame: times(),
+    point: times(),
+    frameLen: plus(),
+    pointLen: plus(),
+    frameShow: p.bool(true),
+    frameColor: p.color([1, 1, 1, 0.43]),
+    frameWidth: p.float(1.5, { min: 0, max: 40 }),
+    pointShow: p.bool(true),
+    pointColor: p.color([1, 1, 1, 1]),
+    pointWidth: p.float(3, { min: 0, max: 40 }),
+    jointShow: p.bool(true),
+    jointColor: p.color([1, 1, 1, 1]),
+    jointSize: p.float(9, { min: 0, max: 80 }),
+  };
+  type Named = { [K in keyof typeof specs as `${C}_${K}`]: (typeof specs)[K] };
+  return p.folder(name, Object.fromEntries(Object.entries(specs).map(([key, spec]) => [`${name}_${key}`, spec])) as Named);
+}
+
 export default defineScript({
   summary: "Four rectangles cut at a circling point, each following it on its own pair of springs.",
   picture: true,
@@ -38,23 +66,6 @@ export default defineScript({
     pointLength: p.float(0, { min: 0, max: 1 }),
     drag: p.float(1.5, { min: 0, max: 12 }),
 
-    TL_frame: times(),
-    TL_point: times(),
-    TL_frameLen: plus(),
-    TL_pointLen: plus(),
-    TR_frame: times(),
-    TR_point: times(),
-    TR_frameLen: plus(),
-    TR_pointLen: plus(),
-    BL_frame: times(),
-    BL_point: times(),
-    BL_frameLen: plus(),
-    BL_pointLen: plus(),
-    BR_frame: times(),
-    BR_point: times(),
-    BR_frameLen: plus(),
-    BR_pointLen: plus(),
-
     /** Draw only each rectangle's two inner sides, in its colour, not its fill. */
     linesOnly: p.bool(false),
     /** Of those lines, in pixels. */
@@ -64,15 +75,18 @@ export default defineScript({
     /** Soft edges on the rectangles and their lines. Off: every pixel is fully in or out. */
     antialias: p.bool(true),
 
-    TL_color: p.color([0.95, 0.36, 0.24, 0.9]),
-    TR_color: p.color([0.98, 0.76, 0.3, 0.9]),
-    BL_color: p.color([0.16, 0.45, 0.62, 0.9]),
-    BR_color: p.color([0.5, 0.76, 0.68, 0.9]),
     background: p.color([0.05, 0.05, 0.08, 1]),
-    /** Draw the springs and the point over the picture. */
-    showSprings: p.bool(true),
     /** Draw the circle the point runs on. */
     showPath: p.bool(true),
+    /** The circling point: the colour of its ring, and its size in pixels. */
+    showPoint: p.bool(true),
+    pointColor: p.color([1, 1, 1, 1]),
+    pointSize: p.float(18, { min: 0, max: 80 }),
+
+    ...corner("TL", [0.95, 0.36, 0.24, 0.9]),
+    ...corner("TR", [0.98, 0.76, 0.3, 0.9]),
+    ...corner("BL", [0.16, 0.45, 0.62, 0.9]),
+    ...corner("BR", [0.5, 0.76, 0.68, 0.9]),
   },
   setup(ctx) {
     const { ch, params } = ctx;
@@ -99,9 +113,9 @@ export default defineScript({
       springs = null;
     });
 
-    const quadrant = (frameTimes: number, pointTimes: number, framePlus: number, pointPlus: number): Quadrant => ({
-      frame: { tension: params.frameTension * frameTimes, length: Math.max(0, params.frameLength + framePlus) * reach },
-      point: { tension: params.pointTension * pointTimes, length: Math.max(0, params.pointLength + pointPlus) * reach },
+    const quadrant = (name: (typeof CORNERS)[number]): Quadrant => ({
+      frame: { tension: params.frameTension * params[`${name}_frame`], length: Math.max(0, params.frameLength + params[`${name}_frameLen`]) * reach },
+      point: { tension: params.pointTension * params[`${name}_point`], length: Math.max(0, params.pointLength + params[`${name}_pointLen`]) * reach },
     });
     const move = (dt: number): Vec => {
       time += dt;
@@ -120,9 +134,9 @@ export default defineScript({
         const pen = g.drawingContext as CanvasRenderingContext2D;
         pen.save();
         pen.lineWidth = params.lineWidth;
-        [params.TL_color, params.TR_color, params.BL_color, params.BR_color].forEach((fill, i) => {
+        CORNERS.forEach((name, i) => {
           const [a, b] = [frame[i], corners[i]];
-          const [r, green, blue, alpha] = fill;
+          const [r, green, blue, alpha] = params[`${name}_color`];
           pen.fillStyle = pen.strokeStyle = `rgba(${r * 255}, ${green * 255}, ${blue * 255}, ${alpha})`;
           const radius = Math.min(params.cornerRadius, Math.abs(b.x - a.x), Math.abs(b.y - a.y));
           if (!params.antialias) {
@@ -149,23 +163,29 @@ export default defineScript({
           g.strokeWeight(2);
           g.circle(width / 2, height / 2, params.radius * 2);
         }
-        if (!params.showSprings) return;
         const point = springs.point();
-        corners.forEach((corner, i) => {
-          g.stroke(255, 110);
-          g.strokeWeight(1.5);
-          g.line(frame[i].x, frame[i].y, corner.x, corner.y);
-          g.stroke(255);
-          g.strokeWeight(3);
-          g.line(corner.x, corner.y, point.x, point.y);
+        const line = (from: Vec, to: Vec, color: number[], weight: number) => {
+          // A canvas ignores a width of 0 and keeps the last one.
+          if (weight <= 0) return;
+          g.stroke(colour(color));
+          g.strokeWeight(weight);
+          g.line(from.x, from.y, to.x, to.y);
+        };
+        CORNERS.forEach((name, i) => {
+          const joint = corners[i];
+          if (params[`${name}_frameShow`]) line(frame[i], joint, params[`${name}_frameColor`], params[`${name}_frameWidth`]);
+          if (params[`${name}_pointShow`]) line(joint, point, params[`${name}_pointColor`], params[`${name}_pointWidth`]);
+          if (!params[`${name}_jointShow`]) return;
           g.noStroke();
-          g.fill(255);
-          g.circle(corner.x, corner.y, 9);
+          g.fill(colour(params[`${name}_jointColor`]));
+          g.circle(joint.x, joint.y, params[`${name}_jointSize`]);
         });
-        g.stroke(255);
-        g.strokeWeight(3);
-        g.fill(0);
-        g.circle(point.x, point.y, 18);
+        if (params.showPoint) {
+          g.stroke(colour(params.pointColor));
+          g.strokeWeight(3);
+          g.fill(0);
+          g.circle(point.x, point.y, params.pointSize);
+        }
       };
     });
 
@@ -182,12 +202,7 @@ export default defineScript({
         ch.cornerRadius = params.cornerRadius;
         springs.step(
           clock.dt,
-          [
-            quadrant(params.TL_frame, params.TL_point, params.TL_frameLen, params.TL_pointLen),
-            quadrant(params.TR_frame, params.TR_point, params.TR_frameLen, params.TR_pointLen),
-            quadrant(params.BL_frame, params.BL_point, params.BL_frameLen, params.BL_pointLen),
-            quadrant(params.BR_frame, params.BR_point, params.BR_frameLen, params.BR_pointLen),
-          ],
+          CORNERS.map(quadrant),
           params.drag,
           move,
         );
