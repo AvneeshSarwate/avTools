@@ -68,19 +68,35 @@ the whole panel. The panel's left edge and the bar above the synth dock drag
 to resize (double-click the bar to fit the panel again); sizes save with the
 project but are not part of undo.
 
-**Play mode**: everything starts off. Click an off region: it fades in on A (0.2 s, `FADE_SEC` in engine.ts),
+**Play mode**: everything starts off. Click an off region: it comes on at A, its colour fading in with the
+patch's main attack (time and shape, at least 0.2 s, `FADE_SEC` in engine.ts;
+a sweep line already there grows to full width over the same time, opaque after
+the first quarter, and shrinks away over the release),
 then with 50% probability sweeps on to B. Click a sounding region: it sweeps
 to the other side; clicking mid-sweep reverses it. Right-click: fade out and
 release. A swipe toggles every region it crosses, each once, as a tap would
 (the pressed one included); several fingers swipe independently. The sweep line moves right-to-left for A to B (A left of the line, B
 right of it), and pitch and colour follow the same curve.
 
+**Scenes**: the row of 8 slots under the presentation (two thirds of
+the grid's width, each in the grid's shape). A double tap on a slot
+saves what is being played there: which regions sound and where each one's
+sweep line is (not whether it was moving). A press moves to the slot's scene
+from however things are now: regions sounding in both sweep to their saved
+position and all arrive together (**Scene lerp** in the editor's sidebar,
+default 1 s), regions that were off fade on at theirs, and the rest are
+released. A press acts at once; if it turns out to be the first half of a
+double tap, the slot saves the state from before it and the grid goes back.
+Scenes are saved with the project and refer to regions by id, so a region that
+has been split or deleted since is left out.
+
 **Sound**: per voice, the tuning note expression glides between the notes;
 Macro 1/2/3 Level get the interpolated colour's R/G/B (0..1) and Macro 4
-Level gets the fade level, all as per-note offsets. Six Sines has no per-note
-volume: the ramp-in is heard through the patch's attack plus whatever you map
-Macro 4 to, and a right-click sends the note-off at once (the patch's release
-is the tail) while the colour fades out over 0.2 s. The dock at the bottom is the full Six Sines editor for the
+Level the sweep boost, all as per-note offsets. Coming on is a note-on, heard
+through the patch's main attack, and a right-click sends the note-off at once. The colour
+shows the note's loudness (evenly in dB, blank from 40 dB down): it follows
+the patch's main release (time and shape, at least 0.2 s), from the
+level it had got to, and the sweep stops where it was, as the pitch does. The dock at the bottom is the full Six Sines editor for the
 patch. Live MIDI input plays a second engine with the same patch, so it never
 steals drone voices.
 
@@ -304,6 +320,30 @@ For several sketches to share a page, each project (`createProject` in
 one can't save into another's file; and slice-melody's presentation classes are
 its own (`slice-present`). Shared fullscreen and window-size helpers are in
 `src/shared/fullscreen.ts`.
+
+Two buttons sit beside the thumbnails, on the side away from the screen's edge
+(they cross over with the switcher's 100 ms slide): **menu** shows the row of
+fullscreen, edit and take buttons (red while recording), **tempo** the shared
+tempo and quantize.
+
+### the transport: one tempo and grid for every sketch
+
+`src/shared/transport.ts`. Its beats are the root context's tempo map. On its own
+page a sketch's own tempo and quantize drive it. The composite sets an
+override, which replaces the settings of squiggle-drums and slice-melody
+without touching their projects (split-sweep has no tempo). It is kept in
+`localStorage` and recorded in takes; a take starts on a grid line. A tempo
+change reaches everything playing at the same instant.
+
+With quantize on, slices, queued slices, lines and tapped squiggles start on
+the next grid line. **length** makes slices, phrases, the gaps between phrases
+and whole line passes whole steps, stretching what is inside evenly to fit.
+**length + notes** also snaps the notes and hits inside: ones that land on the
+same step split it evenly, and neighbours in it that are the same pitch or
+region merge. When the grid changes, a slice loop takes it up on its next pass; a
+line finishes the phrase it is playing, then shortens or lengthens the gap so
+the next phrase starts on the new grid. Quantize off is off for every sketch. Hits heard while drawing a
+stroke are never quantized.
 
 ### takes: recording a performance, replaying it, rendering it offline
 

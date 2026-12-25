@@ -5,7 +5,7 @@ import { proxy, snapshot, subscribe } from "valtio";
 import { createHistory } from "../../shared/history";
 import { createProject } from "../../shared/project";
 import type { PianoRollNote } from "../../shared/pianoRoll/types";
-import { applyDelete, canSplit, REFERENCE_HEIGHT, clampAnchor, deletePlan, defaultDoc, splitRegion, type Region, type SketchDoc, type SplitAxis } from "./model";
+import { applyDelete, canSplit, REFERENCE_HEIGHT, clampAnchor, deletePlan, defaultDoc, splitRegion, type Region, type Scene, type SketchDoc, type SplitAxis } from "./model";
 
 export const doc = proxy<SketchDoc>(defaultDoc());
 
@@ -100,6 +100,8 @@ function replaceDoc(next: SketchDoc) {
   doc.sweepBoostDb = next.sweepBoostDb;
   doc.sweepBoostRampSec = next.sweepBoostRampSec;
   doc.synth = next.synth;
+  doc.scenes = next.scenes;
+  doc.sceneLerpSec = next.sceneLerpSec;
   if (ui.selectedId && !next.regions.some((r) => r.id === ui.selectedId)) ui.selectedId = null;
   ui.split = null;
   project.changed();
@@ -187,6 +189,18 @@ export function setSweepBoostRamp(ms: number) {
   history.commit("sweep boost ramp", (d) => {
     d.sweepBoostRampSec = Math.max(1, ms) / 1000;
   }, { coalesce: "sweep-boost-ramp" });
+}
+
+export function saveScene(slot: number, scene: Scene) {
+  history.commit(`save scene ${slot + 1}`, (d) => {
+    d.scenes[slot] = scene;
+  });
+}
+
+export function setSceneLerp(seconds: number) {
+  history.commit("scene lerp", (d) => {
+    d.sceneLerpSec = Math.max(0, seconds);
+  }, { coalesce: "scene-lerp" });
 }
 
 export function setLineWidth(pixels: number) {

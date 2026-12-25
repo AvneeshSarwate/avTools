@@ -4,6 +4,7 @@
 import { memo, useEffect, useRef, type ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { Button, Chooser, Field, NumberBox, Toggle } from "../../shared/controls/controls";
+import { QUANTIZE_OPTIONS } from "../../shared/transport";
 import { onRender } from "../../shared/frameLoop";
 import { live } from "./flow";
 import { kinksOf, phraseOf } from "./kinks";
@@ -268,11 +269,16 @@ function TimingSection() {
         <Field label="Length / beat" title="Arc length between kinks that makes one beat (curve length timing)">
           <NumberBox value={t.pxPerBeat} min={20} max={800} step={1} unit="u" bar horizontal width={W} onChange={set("pxPerBeat")} />
         </Field>
-        <Field label="Quantize" title="Round hit times to this grid">
+        <Field label="Quantize" title="Plays start on this grid; phrases, the gaps between them and whole passes last whole steps">
           <Chooser value={String(t.quantize)} width={W} onChange={(v) => set("quantize")(Number(v))} options={[
-            { value: "0", label: "off" }, { value: "1", label: "1/4 (beat)" }, { value: "2", label: "1/8" },
-            { value: "3", label: "1/8 triplet" }, { value: "4", label: "1/16" }, { value: "8", label: "1/32" },
+            { value: "0", label: "off" }, ...QUANTIZE_OPTIONS.map((o) => ({ value: String(o.value), label: o.label })),
           ]} />
+        </Field>
+        <Field label="Quantize what" title="Length: a phrase's hits stretch evenly to fit its length. Length + notes: hits snap to the grid too (hits that land on the same step split it).">
+          <div className="mode-switch">
+            <Button label="Length" active={t.quantizeMode === "length"} tone="select" onClick={() => set("quantizeMode")("length")} />
+            <Button label="Length + notes" active={t.quantizeMode === "notes"} tone="select" onClick={() => set("quantizeMode")("notes")} />
+          </div>
         </Field>
         <div className="row">
           <Toggle label="From first kink" on={t.fromFirstKink} onChange={set("fromFirstKink")}

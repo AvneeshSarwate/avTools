@@ -7,7 +7,7 @@ import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEven
 import { onRender } from "../../shared/frameLoop";
 import { pointerInput } from "../../shared/take/take";
 import { ASPECT, DEFAULT_LINE_WIDTH, deletePlan, regionAt, regionPitches, type Region } from "./model";
-import { engine } from "./engine";
+import { engine, type RegionDisplay } from "./engine";
 import { gestures, gridInput, type Gesture } from "./input";
 import { doc, findRegion, ui } from "./store";
 
@@ -16,6 +16,8 @@ import { doc, findRegion, ui } from "./store";
  * set from doc.lineWidth at the start of each draw (it scales with the canvas).
  */
 let LINE = 6;
+/** A sweep line growing in is opaque from this much of its width on. */
+const LINE_OPAQUE_AT = 0.25;
 const OFF_FILL = "#ece8df";
 const SELECT = "#ffcc00";
 const HOVER = "#4fb3ff";
@@ -119,6 +121,13 @@ export function drawGridThumbnail(g: CanvasRenderingContext2D, width: number, he
   g.restore();
 }
 
+/** The grid in a given state (`display` for each region) instead of the one playing: a scene's thumbnail. */
+export function drawGrid(g: CanvasRenderingContext2D, width: number, height: number, display: (id: string) => RegionDisplay) {
+  g.save();
+  draw(g, width, height, null, undefined, false, display);
+  g.restore();
+}
+
 /** Unit-square edges within this of the border count as on it. */
 const EDGE = 1e-6;
 
@@ -176,7 +185,7 @@ function outlineTile(g: CanvasRenderingContext2D, region: Region, width: number,
   g.restore();
 }
 
-function draw(g: CanvasRenderingContext2D, width: number, height: number, hover: { x: number; y: number } | null, gestures?: Iterable<Gesture>, rotated = false) {
+function draw(g: CanvasRenderingContext2D, width: number, height: number, hover: { x: number; y: number } | null, gestures?: Iterable<Gesture>, rotated = false, display = (id: string): RegionDisplay => engine.display(id)) {
   const px = (r: Region) => ({ x: r.x * width, y: r.y * height, w: r.w * width, h: r.h * height });
   const radius = (doc.cornerRadius ?? 0) * height;
   LINE = Math.max(1, (doc.lineWidth ?? DEFAULT_LINE_WIDTH) * height);
@@ -186,14 +195,16 @@ function draw(g: CanvasRenderingContext2D, width: number, height: number, hover:
 
   for (const region of doc.regions) {
     const t = tileOf(region, width, height, radius);
-    const { level, mix } = engine.display(region.id);
+    const { level, mix, line: grown } = display(region.id);
     // The sweep line moves across the tile along its direction: A -> B runs
     // left to right (or top to bottom), B behind the line, A ahead of it;
     // B -> A runs back. Mid-sweep it is a gap of line width like a divider,
     // and the two sides are rounded tiles of their own, so its corners round
     // like the dividers' do. Each side's corners (outer ones too) shrink with
     // it once it is thinner than twice the radius: a sliver, not a wedge.
-    const sweeping = level > 0.0005 && mix > 0.0005 && mix < 0.9995;
+    // As a region fades on, the line grows from nothing to full width (its
+    // corners rounding as it does) and turns opaque over the first quarter.
+    const sweeping = grown > 0.0005 && mix > 0.0005 && mix < 0.9995;
     const vertical = region.direction === "vertical";
     const start = vertical ? t.y : t.x;
     const span = vertical ? t.h : t.w;
@@ -202,20 +213,47 @@ function draw(g: CanvasRenderingContext2D, width: number, height: number, hover:
     // exactly full size at mix 0 and 1: no jump when the sweep ends.
     const line = start - LINE / 2 + (span + LINE) * mix;
     const end = start + span;
+    const half = (LINE * grown) / 2;
+    const opacity = Math.min(1, grown / LINE_OPAQUE_AT);
     const parts: { from: number; size: number; color: string }[] = sweeping
       ? [
-        { from: start, size: Math.max(0, Math.min(end, line - LINE / 2) - start), color: region.colorB },
-        { from: Math.max(start, line + LINE / 2), size: Math.max(0, end - Math.max(start, line + LINE / 2)), color: region.colorA },
+        { from: start, size: Math.max(0, Math.min(end, line - half) - start), color: region.colorB },
+        { from: Math.max(start, line + half), size: Math.max(0, end - Math.max(start, line + half)), color: region.colorA },
       ]
       : [{ from: start, size: span, color: mix >= 0.5 ? region.colorB : region.colorA }];
     // The tile's own radius (already capped by its size); the ground is black.
     const tileRadius = t.radii[0];
-    for (const part of parts) {
+    if (sweeping && opacity < 1) {
+      // See-through: the two colours meet behind it.
+      const meet = Math.min(end, Math.max(start, line));
+      g.save();
+      tilePath(g, t);
+      g.clip();
+      for (const [from, to, color] of [[start, meet, region.colorB], [meet, end, region.colorA]] as const) {
+        for (const [fill, alpha] of [[OFF_FILL, 1], [color, level]] as const) {
+          g.globalAlpha = alpha;
+          g.fillStyle = fill;
+          if (vertical) g.fillRect(t.x, from, t.w, to - from);
+          else g.fillRect(from, t.y, to - from, t.h);
+        }
+      }
+      g.globalAlpha = opacity;
+      g.fillStyle = "#000";
+      if (vertical) g.fillRect(t.x, line - half, t.w, 2 * half);
+      else g.fillRect(line - half, t.y, 2 * half, t.h);
+      g.restore();
+      continue;
+    }
+    for (const [i, part] of parts.entries()) {
       if (part.size <= 0.25) continue;
       const r = Math.max(0, Math.min(tileRadius, part.size / 2));
+      // The corners along the line, once it is opaque, round from square to full.
+      const inner = sweeping ? (r * (grown - LINE_OPAQUE_AT)) / (1 - LINE_OPAQUE_AT) : r;
+      const before = i === 0 ? r : inner;
+      const after = i === 0 ? inner : r;
       g.beginPath();
-      if (vertical) g.roundRect(t.x, part.from, t.w, part.size, r);
-      else g.roundRect(part.from, t.y, part.size, t.h, r);
+      if (vertical) g.roundRect(t.x, part.from, t.w, part.size, sweeping ? [before, before, after, after] : r);
+      else g.roundRect(part.from, t.y, part.size, t.h, sweeping ? [before, after, after, before] : r);
       g.fillStyle = OFF_FILL;
       g.fill();
       if (level > 0.0005) {

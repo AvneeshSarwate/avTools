@@ -6,14 +6,17 @@
 //   swipe         sweep in the swipe's direction along the region
 //   hold          scrub: the playhead follows the pointer along the region
 //   right click   release
+// On a scene slot (Scenes.tsx):
+//   press         move to its scene
+//   double tap    save the state there, as it was before the first press
 // In edit mode a press selects the region first (and places a split's anchor).
 // Times come from the clock (later, clockNow), so a replay decides holds and
 // double taps the same way.
 import { clockNow, later } from "../../shared/clock";
 import { inputChannel, type PointerInput } from "../../shared/take/take";
-import { DEFAULT_LINE_WIDTH, regionAt } from "./model";
-import { engine } from "./engine";
-import { doc, findRegion, placeAnchor, select, ui } from "./store";
+import { DEFAULT_LINE_WIDTH, DEFAULT_SCENE_LERP_SEC, regionAt } from "./model";
+import { engine, type PlayState } from "./engine";
+import { doc, findRegion, placeAnchor, saveScene, select, ui } from "./store";
 import { tileOf } from "./Grid";
 
 /** Two taps on a region this close in time and space turn it off. */
@@ -129,7 +132,34 @@ function up(input: PointerInput) {
   }
 }
 
-export const gridInput = inputChannel<PointerInput>("split-sweep", (input) => {
+/** How long the grid takes to go back when a press turns out to be half of a double tap. */
+const SCENE_UNDO_SEC = 0.1;
+/** The last press on a slot, and the state it found. */
+let lastScene: { slot: number; time: number; before: PlayState; moved: boolean } | null = null;
+
+/**
+ * A press acts at once, without waiting to see whether it is a double tap: the
+ * second press saves what the first one found and goes back to it.
+ */
+function pressScene(slot: number) {
+  engine.start();
+  const time = clockNow();
+  if (lastScene && lastScene.slot === slot && time - lastScene.time < DOUBLE_TAP_SEC) {
+    const { before, moved } = lastScene;
+    lastScene = null;
+    saveScene(slot, { on: Object.fromEntries(Object.entries(before).map(([id, region]) => [id, region.phase])) });
+    if (moved) engine.restore(before, SCENE_UNDO_SEC);
+    return;
+  }
+  const scene = doc.scenes[slot];
+  lastScene = { slot, time, before: engine.state(), moved: !!scene };
+  if (scene) engine.moveTo(scene.on, doc.sceneLerpSec ?? DEFAULT_SCENE_LERP_SEC);
+}
+
+export type GridInput = PointerInput | { type: "scene"; slot: number };
+
+export const gridInput = inputChannel<GridInput>("split-sweep", (input) => {
+  if (input.type === "scene") pressScene((input as { slot: number }).slot);
   if (input.type !== "pointer") return;
   if (input.phase === "down") down(input);
   else if (input.phase === "move") move(input);
@@ -142,4 +172,5 @@ export function resetGridInput() {
   for (const gesture of gestures.values()) gesture.timer.cancel();
   gestures.clear();
   lastTap = null;
+  lastScene = null;
 }

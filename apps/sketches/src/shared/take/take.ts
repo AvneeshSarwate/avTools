@@ -16,6 +16,7 @@
 // projects, so a replay doesn't depend on what is saved where it runs.
 import { proxy } from "valtio";
 import { clockNow } from "../clock";
+import { resetTransport } from "../transport";
 
 /** One input to one sketch: JSON-able, `type` saying what it is. */
 export type SketchInput = { type: string } & Record<string, unknown>;
@@ -47,6 +48,9 @@ export interface CompositeView {
   viewport: { w: number; h: number };
   fullscreen: boolean;
   corner: { left: boolean; bottom: boolean };
+  /** The composite's tempo and quantize, and which of its panels are open. Absent in early takes. */
+  transport?: { bpm: number; on: boolean; quantize: number; quantizeMode: "length" | "notes" };
+  panels?: { controls: boolean; tempo: boolean };
 }
 
 export interface TakeEvent {
@@ -135,6 +139,7 @@ export function replayInput(event: TakeEvent) {
 
 export function beginRecording() {
   recording = { t0: clockNow(), events: [] };
+  resetTransport(recording.t0);
   Object.assign(takeState, { mode: "recording", events: 0, seconds: 0 });
 }
 

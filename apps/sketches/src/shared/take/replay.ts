@@ -3,6 +3,7 @@
 // so a replay starts from where the recording did.
 import { clockNow, reseed, rootContext } from "../clock";
 import type { EmbeddableSketch } from "../embed";
+import { resetTransport } from "../transport";
 import { replayInput, setReplaying, type Take } from "./take";
 
 /** All off, then the take's start state and random seed: where recording and replay both begin. */
@@ -26,6 +27,7 @@ export function playTake(take: Take, onEnd?: () => void): { cancel(): void } {
   setReplaying(true);
   const t0 = clockNow();
   replayStart = t0;
+  resetTransport(t0);
   const branch = rootContext().branch(async (ctx) => {
     try {
       for (const event of take.events) {

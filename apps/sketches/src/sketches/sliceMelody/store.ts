@@ -3,6 +3,7 @@
 import { proxy, snapshot } from "valtio";
 import { createHistory } from "./shared/history";
 import { createProject } from "./shared/project";
+import type { QuantizeMode } from "../../shared/transport";
 import type { PianoRollNote } from "./pianoRoll/types";
 import { DEFAULT_GLIDE, DEFAULT_QUEUED, DEFAULT_SPREAD, defaultDoc, defaultMelody, QUEUED_MODES, type PlayMode, type QueueGap, type QueuedSettings, type SketchDoc, type SpreadSettings, type GlideSettings } from "./model";
 
@@ -50,6 +51,8 @@ function replaceDoc(next: SketchDoc) {
   doc.version = next.version;
   doc.bpm = next.bpm;
   doc.playbackRate = next.playbackRate;
+  doc.quantize = next.quantize;
+  doc.quantizeMode = next.quantizeMode;
   doc.notes = next.notes;
   doc.synth = next.synth;
   doc.queued = next.queued;
@@ -94,6 +97,18 @@ export function setBpm(bpm: number) {
   history.commit("tempo", (d) => {
     d.bpm = Math.min(300, Math.max(20, bpm));
   }, { coalesce: "bpm" });
+}
+
+export function setQuantize(quantize: number) {
+  history.commit("quantize", (d) => {
+    d.quantize = quantize;
+  });
+}
+
+export function setQuantizeMode(mode: QuantizeMode) {
+  history.commit(`quantize: ${mode}`, (d) => {
+    d.quantizeMode = mode;
+  });
 }
 
 export function setSynthParameters(changes: { id: number; value: number }[]) {

@@ -37,7 +37,19 @@ export interface SketchDoc {
   /** Seconds for the boost to ramp up when a sweep starts, and back down when it ends. */
   sweepBoostRampSec: number;
   synth: SynthPatch;
+  /** The scene slots under the presentation (SCENE_SLOTS of them; null: blank). */
+  scenes: (Scene | null)[];
+  /** Seconds to move to a scene. */
+  sceneLerpSec: number;
 }
+
+/** A moment of playing: the regions sounding, by id, and each one's sweep phase (0 at A .. 1 at B). */
+export interface Scene {
+  on: Record<string, number>;
+}
+
+export const SCENE_SLOTS = 8;
+export const DEFAULT_SCENE_LERP_SEC = 1;
 
 export const DEFAULT_SWEEP_BOOST_DB = 6;
 export const DEFAULT_SWEEP_BOOST_RAMP_SEC = 0.05;
@@ -73,7 +85,8 @@ export function defaultRegion(): Region {
 
 export function defaultDoc(): SketchDoc {
   return { version: 1, regions: [defaultRegion()], cornerRadius: DEFAULT_CORNER_RADIUS, lineWidth: DEFAULT_LINE_WIDTH,
-    sweepBoostDb: DEFAULT_SWEEP_BOOST_DB, sweepBoostRampSec: DEFAULT_SWEEP_BOOST_RAMP_SEC, synth: { parameters: {} } };
+    sweepBoostDb: DEFAULT_SWEEP_BOOST_DB, sweepBoostRampSec: DEFAULT_SWEEP_BOOST_RAMP_SEC, synth: { parameters: {} },
+    scenes: Array.from({ length: SCENE_SLOTS }, () => null), sceneLerpSec: DEFAULT_SCENE_LERP_SEC };
 }
 
 export function regionAt(regions: readonly Region[], x: number, y: number): Region | undefined {

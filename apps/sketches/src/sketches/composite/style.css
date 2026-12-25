@@ -21,8 +21,38 @@
 .composite__switcher[data-side="left"] { --switcher-x: 0px; }
 .composite__switcher[data-edge="bottom"] { --switcher-y: calc(100cqh - 100% - 16px); }
 @media (prefers-reduced-motion: reduce) {
-  .composite__switcher { transition: none; }
+  .composite__switcher, .composite__tabs { transition: none; }
 }
+/* The thumbnails, with the menu / tempo buttons beside them on the inside: they
+   cross over with the switcher's own slide (same duration and easing). */
+.composite__row { position: relative; }
+.composite__tabs {
+  --tabs-w: 50px;
+  position: absolute; top: 0; left: calc(0% - var(--tabs-w) - 6px); width: var(--tabs-w);
+  display: flex; flex-direction: column; gap: 6px;
+  transition: left 100ms ease-out;
+}
+.composite__switcher[data-side="left"] .composite__tabs { left: calc(100% + 6px); }
+.composite__tab {
+  box-sizing: border-box; width: 100%; height: 40px; padding: 0; border: 2px solid rgba(255,255,255,0.18); border-radius: 4px;
+  background: rgba(0,0,0,0.55); color: rgba(255,255,255,0.75); cursor: pointer;
+  font: 500 12px/1 "Inter", ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.04em;
+}
+.composite__tab:hover { border-color: rgba(255,255,255,0.45); color: #fff; }
+.composite__tab.is-active { border-color: #ffcc00; color: #fff; }
+.composite__tab.is-recording { background: #c4241a; color: #fff; }
+.composite__panels, .composite__tempo { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.composite__switcher[data-side="left"], .composite__switcher[data-side="left"] :is(.composite__panels, .composite__tempo) { align-items: flex-start; }
+.composite__panels:empty { display: none; }
+.composite__chip { min-width: 28px; padding: 8px 9px; }
+.composite__chip:hover { text-decoration: none; }
+.composite__chip.is-active { background: #ffcc00; color: #000; }
+.composite__slider {
+  position: relative; width: 300px; height: 28px; overflow: hidden; border-radius: 3px; background: rgba(0,0,0,0.55); color: #fff;
+  cursor: ew-resize; touch-action: none; font: 500 12px/28px "Inter", ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.04em; text-align: center;
+}
+.composite__slider-fill { position: absolute; top: 0; left: 0; height: 100%; background: rgba(255,204,0,0.45); }
+.composite__slider-text { position: relative; font-variant-numeric: tabular-nums; }
 .composite__thumbs { display: flex; gap: 6px; }
 .composite__thumb {
   display: flex; flex-direction: column; gap: 3px; padding: 3px; border: 2px solid rgba(255,255,255,0.18); border-radius: 4px;
@@ -93,4 +123,4 @@
    children are placed in it (the transform), it is out of sight (opacity), and
    its switcher doesn't slide on its own (the render slides it on the clock). */
 .composite__stage { position: fixed; left: 0; top: 0; transform: translateZ(0); overflow: hidden; opacity: 0; pointer-events: none; }
-.composite__stage .composite__switcher { transition: none; }
+.composite__stage :is(.composite__switcher, .composite__tabs) { transition: none; }

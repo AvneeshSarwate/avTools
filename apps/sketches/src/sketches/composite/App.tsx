@@ -10,6 +10,10 @@
 // here with nothing to update. To add one, add its EmbeddableSketch to
 // SKETCHES (sketches.ts).
 //
+// Beside the thumbnails, on the side away from the screen's edge, "menu" opens
+// the row of fullscreen, edit and take buttons, and "tempo" the tempo and
+// quantize that every sketch plays to (settings.ts, TransportPanel.tsx).
+//
 // Takes: "record" records a performance (takes.ts, src/shared/take); the
 // player page (composite/?take, Player.tsx) mounts this same component with a
 // take to play it live, capture it live, or render it offline (PlayerRun).
@@ -23,9 +27,11 @@ import { paintStage } from "../../shared/take/paint";
 import { drawTakeFrame, renderTake, type OfflineSetup, type RenderResult } from "../../shared/take/render";
 import { enterTakeStart, playTake, replaySeconds } from "../../shared/take/replay";
 import { recordingSeconds, takeState, type CompositeView, type Take } from "../../shared/take/take";
+import { loadSettings, settings, takeSettings, type CompositePanels } from "./settings";
 import { SKETCHES } from "./sketches";
 import { openPlayer, saveTakeFile, takeFileName } from "./takeFiles";
 import { compositeInput, onCompositeInput, startTake, stopTake } from "./takes";
+import { TransportPanel } from "./TransportPanel";
 
 /** What the player page asks of the composite. */
 export interface PlayerRun {
@@ -64,6 +70,32 @@ function easeOut(p: number) {
 /** The switcher's corner slide (composite/style.css). */
 const SLIDE_SEC = 0.1;
 
+/**
+ * The slide of something that moves when the switcher changes corner, on the
+ * render's clock: given where it is laid out now, its offset from there.
+ */
+function cornerSlide(changedAt: { current: number }) {
+  let final: { x: number; y: number } | null = null;
+  let shownAt: { x: number; y: number } | null = null;
+  let slide: { from: { x: number; y: number }; t0: number } | null = null;
+  return (box: { x: number; y: number }, time: number) => {
+    const moved = final && (Math.abs(box.x - final.x) > 0.5 || Math.abs(box.y - final.y) > 0.5);
+    if (moved && time - changedAt.current < SLIDE_SEC) slide = { from: shownAt ?? final!, t0: changedAt.current };
+    final = { x: box.x, y: box.y };
+    let at = final;
+    if (slide) {
+      const p = (time - slide.t0) / SLIDE_SEC;
+      if (p >= 1) slide = null;
+      else {
+        const e = easeOut(Math.max(0, p));
+        at = { x: slide.from.x + (final.x - slide.from.x) * e, y: slide.from.y + (final.y - slide.from.y) * e };
+      }
+    }
+    shownAt = at;
+    return { x: at.x - box.x, y: at.y - box.y };
+  };
+}
+
 export type PlayerStatus =
   | { phase: "preparing" }
   | { phase: "playing"; seconds: number }
@@ -87,6 +119,8 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
   const firstRender = useRef(true);
   if (firstRender.current) {
     firstRender.current = false;
+    if (run) takeSettings(run.take.start.composite);
+    else loadSettings();
     if (staged) {
       const view = startView(run.take);
       stageOverride.viewport = { ...view.viewport };
@@ -100,6 +134,7 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
   const activeRef = useRef(active);
   const [lastTake, setLastTake] = useState<Take | null>(null);
   const take = useSnapshot(takeState);
+  const panels = useSnapshot(settings).panels;
   const recClock = useRef<HTMLSpanElement>(null);
   const captureCanvas = useRef<HTMLCanvasElement>(null);
   const [corner, setCorner] = useState(() => (run ? { ...startView(run.take).corner } : { left: false, bottom: false }));
@@ -260,7 +295,7 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
       const done = stopTake();
       if (done) setLastTake(done);
     } else if (take.mode === "idle") {
-      startTake(activeRef.current, { viewport: { w: window.innerWidth, h: window.innerHeight }, fullscreen, corner: { ...cornerRef.current } });
+      startTake(activeRef.current, { viewport: { w: window.innerWidth, h: window.innerHeight }, fullscreen, corner: { ...cornerRef.current }, transport: { ...settings.transport }, panels: { ...settings.panels } });
     }
   };
 
@@ -274,9 +309,8 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
       return (g: CanvasRenderingContext2D, width: number, height: number, time: number) =>
         drawTakeFrame(g, width, height, SKETCHES[activeRef.current], time);
     }
-    let final: { x: number; y: number } | null = null;
-    let shownAt: { x: number; y: number } | null = null;
-    let slide: { from: { x: number; y: number }; t0: number } | null = null;
+    const switcherSlide = cornerSlide(cornerChangedAt);
+    const tabsSlide = cornerSlide(cornerChangedAt);
     return (g: CanvasRenderingContext2D, width: number, height: number, time: number) => {
       const root = layers.current[activeRef.current]?.firstElementChild as HTMLElement | null;
       paintStage(g, width, height, {
@@ -285,21 +319,10 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
         sketches: SKETCHES,
         time,
         offset: (element, box) => {
-          if (!element.classList.contains("composite__switcher")) return null;
-          const moved = final && (Math.abs(box.x - final.x) > 0.5 || Math.abs(box.y - final.y) > 0.5);
-          if (moved && time - cornerChangedAt.current < SLIDE_SEC) slide = { from: shownAt ?? final!, t0: cornerChangedAt.current };
-          final = { x: box.x, y: box.y };
-          let at = final;
-          if (slide) {
-            const p = (time - slide.t0) / SLIDE_SEC;
-            if (p >= 1) slide = null;
-            else {
-              const e = easeOut(Math.max(0, p));
-              at = { x: slide.from.x + (final.x - slide.from.x) * e, y: slide.from.y + (final.y - slide.from.y) * e };
-            }
-          }
-          shownAt = at;
-          return { x: at.x - box.x, y: at.y - box.y };
+          if (element.classList.contains("composite__switcher")) return switcherSlide(box, time);
+          // The buttons beside the thumbnails, as they lie in the row (the switcher's own slide moves the row).
+          if (element.classList.contains("composite__tabs")) return tabsSlide({ x: element.offsetLeft, y: 0 }, time);
+          return null;
         },
       });
     };
@@ -378,6 +401,9 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
   };
 
 
+  const togglePanel = (panel: keyof CompositePanels) =>
+    compositeInput({ type: "panels", ...settings.panels, [panel]: !settings.panels[panel] });
+
   // A run shows the record button as it was during the take (recording, with its clock).
   const recording = take.mode === "recording" || !!run;
   const view = (
@@ -406,6 +432,13 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
             event.stopPropagation();
           }}
         >
+          <div className="composite__row">
+          <div className="composite__tabs">
+            <button className={`composite__tab${panels.controls ? " is-active" : ""}${recording ? " is-recording" : ""}`} aria-pressed={panels.controls}
+              onClick={() => togglePanel("controls")} title="Show or hide fullscreen, edit, record and takes">menu</button>
+            <button className={`composite__tab${panels.tempo ? " is-active" : ""}`} aria-pressed={panels.tempo}
+              onClick={() => togglePanel("tempo")} title="Show or hide tempo and quantize">tempo</button>
+          </div>
           <div className="composite__thumbs">
             {SKETCHES.map((sketch, i) => (
               <button key={sketch.slug} className={`composite__thumb${i === active ? " is-active" : ""}`} title={`${sketch.title} (${i + 1})`}
@@ -415,6 +448,9 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
               </button>
             ))}
           </div>
+          </div>
+          <div className="composite__panels">
+          {panels.controls ? (
           <div className="composite__links">
             {canFullscreen ? (
               <button className="composite__link" onClick={() => void toggleFullscreen({ landscape: shown.rotates })}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
@@ -433,6 +469,17 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
             {take.mode === "idle" && !run ? (
               <button className="composite__link" onClick={() => openPlayer(null)} title="Open a take file in the player (new tab)">open take…</button>
             ) : null}
+          </div>
+          ) : null}
+          {panels.tempo ? (
+            // A press here isn't a swipe of the switcher.
+            <div onPointerDown={(event) => {
+              event.stopPropagation();
+              swipedSwitcher.current = false;
+            }}>
+              <TransportPanel rotated={rotated} />
+            </div>
+          ) : null}
           </div>
         </div>
       </div>

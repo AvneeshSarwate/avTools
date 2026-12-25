@@ -2,9 +2,10 @@
 // queue, and how loud. Beside the canvas, one labelled row per property.
 import type { ReactNode } from "react";
 import { useSnapshot } from "valtio";
-import { Button, NumberBox, Toggle } from "./ui/controls/controls";
+import { QUANTIZE_OPTIONS } from "../../shared/transport";
+import { Button, Chooser, NumberBox, Toggle } from "./ui/controls/controls";
 import { QUEUE_GAPS, QUEUED_MODES, REFERENCE_BPM, speedOf, type QueueGap, type QueuedMode } from "./model";
-import { doc, setBpm, setPlaybackRate, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, setGlide, setDoubleTap, setDragMacroPx, setDragSpeedPx, toggleDebug, toggleDoubleTapLoops } from "./store";
+import { doc, setBpm, setQuantize, setQuantizeMode, setPlaybackRate, setDragRate, setPlayMode, setQueued, setQueueDelay, setQueueFraction, setQueueGap, setSpread, setGlide, setDoubleTap, setDragMacroPx, setDragSpeedPx, toggleDebug, toggleDoubleTapLoops } from "./store";
 
 const MODE_TEXT: Record<QueuedMode, string> = {
   none: "Waiting touches are silent.",
@@ -46,6 +47,24 @@ export function QueuedPanel() {
         </Row>
         <p className="props__text dim">
           Scales everything: slices, drone pulses and repeats. The rates below are at {REFERENCE_BPM} bpm, so they run ×{speed.toFixed(2)} now.
+        </p>
+      </section>
+
+      <section className="props__section">
+        <header className="props__header">Quantize</header>
+        <Row label="Grid" hint="Starts wait for the next grid line, and slice lengths are whole steps (as heard, after the playback rate)">
+          <Chooser value={String(snap.quantize)} width={WIDTH} onChange={(v) => setQuantize(Number(v))}
+            options={[{ value: "0", label: "off" }, ...QUANTIZE_OPTIONS.map((o) => ({ value: String(o.value), label: o.label }))]} />
+        </Row>
+        <div className="props__modes props__modes--2">
+          <Button label="length" active={snap.quantizeMode === "length"} tone="select" onClick={() => setQuantizeMode("length")} />
+          <Button label="length + notes" active={snap.quantizeMode === "notes"} tone="select" onClick={() => setQuantizeMode("notes")} />
+        </div>
+        <p className="props__text dim">
+          {snap.quantizeMode === "length"
+            ? "Slices start on the grid and last whole steps; the notes inside stretch evenly to fit."
+            : "The notes inside snap to the grid too. Notes that land on the same step split it."}
+          {" "}Queued drones and repeats run on the grid as well.
         </p>
       </section>
 

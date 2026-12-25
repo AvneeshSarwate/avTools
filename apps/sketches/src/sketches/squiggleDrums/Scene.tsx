@@ -8,6 +8,7 @@ import { onRender } from "../../shared/frameLoop";
 import { inputChannel, pointerInput, type PointerInput } from "../../shared/take/take";
 import { addStroke, beginStroke, cancel, commitLine, done, donePlacing, endStroke, live, moveGuide, redo, setTool } from "./flow";
 import { kinksOf, phraseOf, type Kink, type Phrase } from "./kinks";
+import { transportBeats } from "../../shared/transport";
 import { arcAt, lineEvents } from "./loops";
 import { PT, REGION_COLORS, regionAt, regionLabel, regionVoices, WORLD_H, WORLD_W, type GuideMode, type GuideShape } from "./model";
 import { flashes, instances, now, playLine, playSquiggle, startAudio, stopAll } from "./player";
@@ -452,7 +453,7 @@ function drawMotion(g: CanvasRenderingContext2D, time: number, hasFlashes = hasA
 
   // Playing dots
   for (const instance of instances) {
-    const elapsed = time - instance.start;
+    const elapsed = transportBeats(time) - instance.start;
     if (elapsed < 0) continue;
     const fine = fineOf(instance.points);
     const p = pointAt(fine, arcAt(instance.spans, elapsed));

@@ -9,7 +9,7 @@ import { useSnapshot } from "valtio";
 import { Field, NumberBox } from "../../shared/controls/controls";
 import { ASPECT, REFERENCE_HEIGHT, type Region } from "./model";
 import { ColorField } from "./RegionPanel";
-import { doc, select, setCornerRadius, setLineWidth, ui, updateRegion } from "./store";
+import { doc, select, setCornerRadius, setLineWidth, setSceneLerp, ui, updateRegion } from "./store";
 
 const THUMB_W = 34;
 const THUMB_H = Math.round(THUMB_W / ASPECT);
@@ -29,6 +29,10 @@ export const PaletteBar = memo(function PaletteBar() {
           <Field label="Corners" title={`Tile corner radius, in px at ${REFERENCE_HEIGHT}p (scales with the canvas)`}>
             <NumberBox value={Math.round(snap.cornerRadius * REFERENCE_HEIGHT)} min={0} max={80} step={1} unit="px" bar horizontal width={100}
               onChange={setCornerRadius} />
+          </Field>
+          <Field label="Scene lerp" title="How long moving to a saved scene takes (the slots under the presentation)">
+            <NumberBox value={snap.sceneLerpSec} min={0} max={20} step={0.05} unit="s" bar horizontal width={100}
+              onChange={setSceneLerp} />
           </Field>
         </div>
       </section>

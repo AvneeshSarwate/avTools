@@ -148,7 +148,13 @@ class Painter {
     }
     for (const child of element.childNodes) {
       if (child instanceof HTMLElement) {
-        // Unmarked canvases are skipped: pictures are drawn from their sketch, not copied.
+        // A still picture (data-take-copy) is copied; it has the pixels to spare.
+        if (child instanceof HTMLCanvasElement && child.dataset.takeCopy !== undefined) {
+          const raw = frame(child.getBoundingClientRect());
+          if (child.width && child.height) g.drawImage(child, raw.x + shift.x, raw.y + shift.y, raw.w, raw.h);
+          continue;
+        }
+        // Other unmarked canvases are skipped: pictures are drawn from their sketch, not copied.
         if (child.tagName === "CANVAS" && child.dataset.takeThumb === undefined && child.dataset.takePicture === undefined) continue;
         this.element(child, frame, shift);
       } else if (child.nodeType === Node.TEXT_NODE && child.textContent?.trim()) {

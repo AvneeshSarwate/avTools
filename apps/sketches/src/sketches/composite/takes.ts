@@ -3,6 +3,7 @@
 // player page are in takeFiles.ts (which the player imports before any sketch).
 import { beginRecording, endRecording, inputChannel, TAKE_FORMAT, TAKE_KIND, type CompositeView, type Take } from "../../shared/take/take";
 import { enterTakeStart, newSeed } from "../../shared/take/replay";
+import { applyTransport, settings, type CompositePanels, type CompositeTransport } from "./settings";
 import { SKETCHES } from "./sketches";
 
 export type CompositeInput =
@@ -10,7 +11,11 @@ export type CompositeInput =
   /** The switcher moved to a corner (swiped). */
   | { type: "corner"; left: boolean; bottom: boolean }
   /** The window changed size or went in or out of fullscreen. */
-  | { type: "viewport"; w: number; h: number; fullscreen: boolean };
+  | { type: "viewport"; w: number; h: number; fullscreen: boolean }
+  /** The shared tempo and quantize (all of it, on every change). */
+  | ({ type: "transport" } & CompositeTransport)
+  /** The panels under the thumbnails, opened or closed. */
+  | ({ type: "panels" } & CompositePanels);
 
 export interface CompositeListeners {
   show(index: number): void;
@@ -25,7 +30,7 @@ export function onCompositeInput(next: CompositeListeners) {
   listeners = next;
 }
 
-/** The composite's input channel: switching sketches, the switcher's corner, the window (recorded in a take like any input). */
+/** The composite's input channel: switching sketches, the switcher's corner and panels, the tempo, the window (recorded in a take like any input). */
 export const compositeInput = inputChannel<CompositeInput>("composite", (input) => {
   if (input.type === "show") {
     const index = SKETCHES.findIndex((sketch) => sketch.slug === input.slug);
@@ -34,6 +39,10 @@ export const compositeInput = inputChannel<CompositeInput>("composite", (input) 
     listeners.corner({ left: input.left, bottom: input.bottom });
   } else if (input.type === "viewport") {
     listeners.viewport({ w: input.w, h: input.h, fullscreen: input.fullscreen });
+  } else if (input.type === "transport") {
+    applyTransport({ bpm: input.bpm, on: input.on, quantize: input.quantize, quantizeMode: input.quantizeMode });
+  } else if (input.type === "panels") {
+    settings.panels = { controls: input.controls, tempo: input.tempo };
   }
 });
 

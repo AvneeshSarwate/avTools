@@ -7,7 +7,7 @@
 // other form one group and play together (in parallel).
 //
 // Rests: a loop drawn in the line is a silent rest of
-// arcLength / restPxPerBeat beats (quantized), while the dot goes round it.
+// arcLength / restPxPerBeat beats, while the dot goes round it.
 // Circle triggers still play inside loops, interrupting the rest.
 //
 // A rest starts and ends at a self-intersection. Loops are sequential.
@@ -15,6 +15,7 @@
 // Timing: between events the dot travels at travelPxPerSec and nothing
 // plays. At a trigger group, with holdAtHits the dot waits there for the
 // longest phrase in the group; without, the phrases start and the dot carries on.
+import { effectiveTiming, gridOf, snapLength } from "../../shared/transport";
 import { kinksOf, phraseOf, type Phrase } from "./kinks";
 import type { LineParams, SketchDoc, Squiggle } from "./model";
 import { fineOf, type Fine } from "./stroke";
@@ -163,7 +164,7 @@ export function squigglePhrase(squiggle: Squiggle, doc: SketchDoc): Phrase {
 
 // ------------------------------------------------------------ schedule
 
-/** One piece of the dot's journey: arc length s0 → s1 over seconds t0 → t1 (from the instance's start). */
+/** One piece of the dot's journey: arc length s0 → s1 over transport beats t0 → t1 (from the instance's start). */
 export interface Span {
   s0: number;
   s1: number;
@@ -175,52 +176,131 @@ export interface Span {
   rest?: true;
 }
 
-/** The timed path of one pass of a line, read at its start (later edits apply from the next pass). */
+/**
+ * The timed path of one pass of a line, in beats, read at its start (later
+ * edits apply from the next pass). Quantized, every phrase starts on a grid
+ * step: the time between two phrases (travel and rests together) is rounded to
+ * whole steps and the dot's speed there adjusted to fit, and so is the way to
+ * the first phrase and from the last to the line's end.
+ */
 export function scheduleOf(points: readonly number[], doc: SketchDoc): { spans: Span[]; duration: number } {
   const fine = fineOf(points);
   const { loops, triggers } = lineEvents(points, doc);
-  const secPerBeat = 60 / doc.timing.bpm;
-  const grid = doc.timing.quantize > 0 ? 1 / doc.timing.quantize : 0;
+  const timing = effectiveTiming(doc.timing);
+  const beatsPerSec = timing.bpm / 60;
+  const grid = gridOf(timing);
   const spans: Span[] = [];
   let t = 0;
   let s = 0;
+  /** Beats per unit of arc length inside a rest (0: travelling). */
   let restRate = 0;
+  /** The first span since the last phrase, and when that phrase let the dot go. */
+  let gapFrom = 0;
+  let gapStart = 0;
   const travel = (to: number) => {
     if (to <= s) return;
-    const dt = (to - s) * (restRate || 1 / Math.max(1, doc.line.travelPxPerSec));
+    const dt = (to - s) * (restRate || beatsPerSec / Math.max(1, doc.line.travelPxPerSec));
     spans.push({ s0: s, s1: to, t0: t, t1: t + dt, rest: restRate ? true : undefined });
     t += dt;
     s = to;
+  };
+  /** Round the gap just travelled to at least `least` steps. */
+  const snapGap = (least: number) => {
+    const length = t - gapStart;
+    if (grid && length > 0) {
+      const scale = snapLength(length, grid, least) / length;
+      for (let i = gapFrom; i < spans.length; i++) {
+        spans[i].t0 = gapStart + (spans[i].t0 - gapStart) * scale;
+        spans[i].t1 = gapStart + (spans[i].t1 - gapStart) * scale;
+      }
+      t = gapStart + length * scale;
+    }
   };
   type Event = { s: number; trigger: Trigger } | { s: number; restRate: number };
   const events: Event[] = triggers.map((trigger) => ({ s: trigger.s, trigger }));
   for (const loop of loops) {
     const length = loop.s1 - loop.s0;
     const beats = length / Math.max(1, doc.line.restPxPerBeat);
-    const snapped = grid ? Math.max(grid, Math.round(beats / grid) * grid) : beats;
-    const duration = Math.max(0.05, snapped * secPerBeat);
+    const duration = Math.max(0.05 * beatsPerSec, grid ? snapLength(beats, grid) : beats);
     events.push({ s: loop.s0, restRate: duration / length }, { s: loop.s1, restRate: 0 });
   }
   events.sort((a, b) => a.s - b.s);
+  let first = true;
   for (const event of events) {
     travel(event.s);
     if ("restRate" in event) {
       restRate = event.restRate;
       continue;
     }
+    // Phrases the dot doesn't wait for stay at least a step apart, so they keep their order.
+    snapGap(first || doc.line.holdAtHits ? 0 : 1);
+    first = false;
     const phrases = event.trigger.squiggles
       .map((id) => doc.squiggles.find((q) => q.id === id))
       .filter((q): q is Squiggle => !!q)
       .map((q) => squigglePhrase(q, doc));
-    const hold = doc.line.holdAtHits ? Math.max(0, ...phrases.map((p) => p.length)) * secPerBeat : 0;
+    const hold = doc.line.holdAtHits ? Math.max(0, ...phrases.map((p) => p.length)) : 0;
     spans.push({ s0: s, s1: s, t0: t, t1: t + hold, squiggles: event.trigger.squiggles });
     t += hold;
+    gapFrom = spans.length;
+    gapStart = t;
   }
 
   travel(fine.length);
-  return { spans, duration: t };
+  // Without holding, the next pass starts at least a step after the last phrase did.
+  snapGap(first || !doc.line.holdAtHits ? 1 : 0);
+  return { spans, duration: Math.max(t, grid) };
 }
-/** Arc length of the dot at time `elapsed` seconds into a play. */
+/**
+ * A pass under way, moved to another grid. `old` is its schedule, `next` the
+ * same journey scheduled on the new grid (scheduleOf: the same spans, timed
+ * differently), `started` how many spans have begun. A phrase already playing
+ * finishes as it was. The gap under way (or after that phrase) is shortened or
+ * lengthened so the next phrase starts at `land(earliest, ideal)`; everything
+ * after it follows `next`. The dot doesn't jump.
+ */
+export function regridSchedule(
+  old: Span[], next: { spans: Span[]; duration: number }, started: number, elapsed: number,
+  land: (earliest: number, ideal: number) => number,
+): { spans: Span[]; duration: number } {
+  const spans = old.slice(0, started);
+  const current = spans[started - 1];
+  let from = elapsed;
+  /** How much of a travelling span under way is done (1: nothing of it left to retime). */
+  let done = 1;
+  if (current?.squiggles) from = Math.max(elapsed, current.t1);
+  else if (current && current.t1 > current.t0) done = Math.min(1, Math.max(0, (elapsed - current.t0) / (current.t1 - current.t0)));
+  if (done > 1 - 1e-6) done = 1;
+
+  let after = started;
+  while (after < next.spans.length && !next.spans[after].squiggles) after++;
+  // What is left of the gap: each span's length on the new grid, or if that rounded it away, on the old one.
+  const lengths = (source: Span[]) => {
+    const rest = source.slice(started, after).map((span) => span.t1 - span.t0);
+    const partial = done < 1 ? (source[started - 1].t1 - source[started - 1].t0) * (1 - done) : 0;
+    return { partial, rest, total: rest.reduce((sum, length) => sum + length, partial) };
+  };
+  const ideal = lengths(next.spans);
+  const share = ideal.total > 0 ? ideal : lengths(old);
+  const target = land(from, from + ideal.total);
+  const scale = share.total > 0 ? (target - from) / share.total : 0;
+  let t = from;
+  if (done < 1) {
+    // Its start moves too, so the dot is where it was and only its speed changes.
+    const left = share.partial * scale;
+    spans[started - 1] = { ...current, t0: elapsed - (left * done) / (1 - done), t1: elapsed + left };
+    t += left;
+  }
+  share.rest.forEach((length, i) => {
+    spans.push({ ...next.spans[started + i], t0: t, t1: t + length * scale });
+    t += length * scale;
+  });
+  const shift = target - (after < next.spans.length ? next.spans[after].t0 : next.duration);
+  for (const span of next.spans.slice(after)) spans.push({ ...span, t0: span.t0 + shift, t1: span.t1 + shift });
+  return { spans, duration: next.duration + shift };
+}
+
+/** Arc length of the dot `elapsed` beats into a play. */
 export function arcAt(spans: Span[], elapsed: number): number {
   for (const span of spans) {
     if (elapsed <= span.t1) {

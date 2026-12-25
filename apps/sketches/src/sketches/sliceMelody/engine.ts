@@ -12,15 +12,17 @@
 // note under its x from the moment it is queued until its slice starts.
 //   drone   the note held, its volume on a sine LFO whose rate goes with the
 //           touch's height, from the level down by `depthDb` and back,
-//           starting at the top (audible from the touch). Each LFO's phase starts at
-//           its own touch: nothing is on a grid.
+//           starting at the top. Without quantize, each LFO's phase starts at
+//           its own touch.
 //   repeat  the note retriggered at a rate that goes with the height.
 // Spread: every note (slice notes on the main engine, drones and repeats on
 // the queued one) takes the lowest free slot on its key on that engine, so
 // same-pitch voices sounding at once fan out in detune and pan (spreadOn).
-// The tempo scales both (rates are set at REFERENCE_BPM), read live: a tempo
-// change speeds up drones and repeats already sounding, without a jump in
-// phase (the LFO's phase is integrated frame to frame).
+// Both are timed in transport beats (rates are set at REFERENCE_BPM), so a
+// tempo change speeds up drones and repeats already sounding, without a jump
+// in phase.
+// Quantize (src/shared/transport.ts): starts wait for a grid line, a slice's
+// length is whole steps, and drones and repeats run in whole steps from a line.
 // The volume LFO is a per-note offset of Macro 4 Level, which the patch routes
 // to Main Amplitude (-1..0 is about -23 dB..0 dB, so depth tops out near 23 dB;
 // Six Sines ignores the CLAP volume expression). If the patch loses that route, drones still sound but
@@ -31,7 +33,11 @@ import type { TimeContext } from "@avtools/core-timing";
 import { audioContext, audioOutput } from "./shared/audio";
 import { asBrowser, clockNow, rootContext } from "./shared/clock";
 import { SixSinesSynth } from "./shared/sixSines/synth";
-import { loopLength, pitchAt, rateAt, sliceNotes, sliceWidthBeats, speedOf, spreadOffsets, type QueuedMode } from "./model";
+import {
+  effectiveTiming, followTempo, gridOf, logicalTime, nearestLine, nextLine, onTempo, snapLength, transport, transportBeats, waitForBeat,
+  type TimingSettings,
+} from "../../shared/transport";
+import { loopLength, pitchAt, rateAt, REFERENCE_BPM, sliceNotes, sliceWidthBeats, snapSliceNotes, spreadOffsets, type QueuedMode } from "./model";
 import { doc } from "./store";
 
 const NOTE_VELOCITY = 0.8;
@@ -51,11 +57,26 @@ const dbToGain = (db: number) => 10 ** (db / 20);
 /** The clock in ms: double taps are timed on it, so a take's replay times them the same. */
 const clockMs = () => clockNow() * 1000;
 
-/** A slice's tempo: the base tempo × playback rate × its own speed. */
-const sliceBpm = (slice: Slice) => doc.bpm * doc.playbackRate * slice.speed;
+/** Tempo and quantize as they apply now: this sketch's own, or its host's. */
+const timing = () => effectiveTiming<TimingSettings>({ bpm: doc.bpm, quantize: doc.quantize, quantizeMode: doc.quantizeMode });
+
+/** A slice pass's length in transport beats: its width over the playback rate and its speed, in whole steps with a grid. */
+const passBeats = (slice: Slice, width: number, grid: number) => {
+  const beats = width / (doc.playbackRate * slice.speed);
+  return grid > 0 ? snapLength(beats, grid) : beats;
+};
+
+/** The tempo of a slice's context: the transport's × its melody beats per transport beat. */
+const sliceBpm = (slice: Slice) => timing().bpm * slice.ratio;
 
 /** Speed from how far a press has been dragged up (px; down counts as 0): doubles every `pxPerDoubling`. */
 const dragSpeed = (upPx: number, pxPerDoubling: number) => 2 ** (Math.max(0, upPx) / Math.max(1, pxPerDoubling));
+
+/** A queued rate (per second at REFERENCE_BPM) as beats per cycle, in whole steps with a grid. */
+const cycleBeats = (rateHz: number, grid: number) => {
+  const beats = REFERENCE_BPM / 60 / Math.max(0.001, rateHz);
+  return grid > 0 ? snapLength(beats, grid) : beats;
+};
 
 /**
  * Voices per engine. Every note has its own id, so a pitch hit again while it
@@ -88,6 +109,10 @@ export interface Slice {
   speed: number;
   /** Macro 2 offset (0..1) for this slice's notes: set by dragging right from its press, locked on release. */
   macro2: number;
+  /** Melody beats per transport beat in this pass: the playback rate × speed, adjusted so a quantized pass ends on a grid line. */
+  ratio: number;
+  /** The pass playing now: where it began on ctx's beats, its width in melody beats, its length in transport beats, and its grid (0: free). */
+  pass?: { beat0: number; width: number; beats: number; grid: number };
   /** The context playing it, while it plays: its own (cloned) tempo, so setBpm on it moves only this slice. */
   ctx?: TimeContext;
   playing: boolean;
@@ -131,6 +156,8 @@ class Engine {
   private queuedSynth: SixSinesSynth | null = null;
   private queuedGain: GainNode | null = null;
   private queuedVoices = new Map<Slice, QueuedVoice>();
+  /** Touches that found the player busy, so they sound while they wait (whatever the mode was then). */
+  private sounded = new WeakSet<Slice>();
   /** Spread slots in use, per key, on each engine (see SpreadNote). */
   private mainSlots = new Map<number, Set<number>>();
   private queuedSlots = new Map<number, Set<number>>();
@@ -149,7 +176,17 @@ class Engine {
       this.queuedSynth = new SixSinesSynth(context, () => {}, this.queuedGain!, VOICES);
       this.queuedSynth.setPatch(snapshot(doc).synth);
     }, () => {});
+    // Slices play in contexts with their own tempo: they follow the transport's at the same instant.
+    onTempo(() => {
+      for (const slice of this.running.keys()) slice.ctx?.setBpm(sliceBpm(slice));
+    });
+    let grid = gridOf(timing());
     const sync = () => {
+      followTempo(doc.bpm);
+      if (gridOf(timing()) !== grid) {
+        grid = gridOf(timing());
+        this.restartQueued();
+      }
       const patch = snapshot(doc).synth;
       this.synth?.setPatch(patch);
       this.queuedSynth?.setPatch(patch);
@@ -161,6 +198,7 @@ class Engine {
     };
     sync();
     subscribe(doc, sync);
+    subscribe(transport, sync);
   }
 
   /** From a gesture: start the audio context. */
@@ -327,7 +365,22 @@ class Engine {
   private setSpeed(slice: Slice, speed: number) {
     if (speed === slice.speed) return;
     slice.speed = speed;
-    slice.ctx?.setBpm(sliceBpm(slice));
+    const { ctx, pass } = slice;
+    if (!ctx || !pass) return;
+    if (pass.grid <= 0) {
+      slice.ratio = doc.playbackRate * speed;
+    } else {
+      // The next whole number of steps: what is left of this pass is retimed to
+      // still end on a grid line, so the next one starts in phase.
+      const beats = passBeats(slice, pass.width, pass.grid);
+      if (beats === pass.beats) return;
+      pass.beats = beats;
+      const now = transportBeats(logicalTime());
+      const left = Math.max(1e-6, pass.beat0 + pass.width - ctx.tempo.beatsAtTime(logicalTime()));
+      const end = Math.max(nextLine(now + 1e-3, pass.grid), nearestLine(now + (left / pass.width) * beats, pass.grid));
+      slice.ratio = left / (end - now);
+    }
+    ctx.setBpm(sliceBpm(slice));
   }
 
   /**
@@ -368,12 +421,14 @@ class Engine {
       this.cancelWaiting(slice);
       return;
     }
+    this.stopQueued(slice);
     running.cancel();
     this.running.delete(slice);
     this.together.delete(running);
     for (const voice of this.sounding.get(slice) ?? []) voice.release();
     this.sounding.delete(slice);
     slice.ctx = undefined;
+    slice.pass = undefined;
     this.drop(slice);
   }
 
@@ -392,7 +447,7 @@ class Engine {
     if (over) {
       // It already played out: start it again, now looping.
       if (!this.slices.includes(slice)) this.slices.push(slice);
-      this.launch(slice);
+      this.launch(slice, undefined, transportBeats());
     }
     return slice;
   }
@@ -406,10 +461,10 @@ class Engine {
   /** A touch at (x, y), 0..1 of the canvas: queue its slice, or start it now (together mode). */
   touch(x: number, y: number): Slice {
     this.start();
-    const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false, speed: 1, macro2: 0 };
+    const slice: Slice = { id: this.nextSliceId++, x, y, progress: 0, playing: false, speed: 1, ratio: doc.playbackRate, macro2: 0 };
     this.slices.push(slice);
     if (doc.playMode === "together") {
-      this.launch(slice);
+      this.launch(slice, undefined, transportBeats());
       return slice;
     }
     // It waits if the player is still in the gap after the last start.
@@ -419,19 +474,25 @@ class Engine {
     if (!this.player) {
       // Starts each slice in its own branch, then waits the gap (doc.queueGap)
       // before the next: its whole length (end), a fixed time, or a fraction of
-      // its length. The gap is read at each start.
+      // its length. The gap is read at each start. With a grid, each start then
+      // waits for the next line.
+      let from = transportBeats();
       this.player = rootContext().branch(async (ctx) => {
         while (this.queue.length) {
-          const next = this.queue.shift()!;
+          await waitForBeat(ctx, nextLine(from, gridOf(timing())));
+          const next = this.queue.shift();
+          if (!next) break; // cancelled while it waited
           if (doc.queueGap === "time") {
             this.launch(next);
             await ctx.waitSec(doc.queueDelaySec);
+            from = transportBeats(logicalTime());
             continue;
           }
           // end / fraction: measured on the slice's own clock (its speed can change
           // while it plays), as a mark at that fraction of its length.
           const fraction = doc.queueGap === "fraction" ? doc.queueFraction : 1;
           await this.launch(next, fraction);
+          from = transportBeats(logicalTime());
         }
         this.player = null;
       }, "slice player");
@@ -443,9 +504,10 @@ class Engine {
    * Play a slice now, in its own branch with its own (cloned) tempo; it is
    * dropped when it ends. With `markAt` (a fraction of its length) the returned
    * promise resolves when its playhead gets there (at its end for anything
-   * past 1, after the extra fraction at its final speed).
+   * past 1, after the extra fraction at its final speed). With a grid, it
+   * starts on the first line at or after `from` (transport beats).
    */
-  private launch(slice: Slice, markAt?: number): Promise<void> {
+  private launch(slice: Slice, markAt?: number, from = transportBeats(logicalTime())): Promise<void> {
     let resolveMark = () => {};
     const mark = new Promise<void>((resolve) => (resolveMark = resolve));
     const branch = rootContext().branch(async (ctx) => {
@@ -454,6 +516,8 @@ class Engine {
       // context's own (cloned) tempo keeps its speed across passes.
       let first = true;
       do {
+        // Passes are whole steps, so this only waits before the first (or after quantize is turned on).
+        await waitForBeat(ctx, nextLine(first ? from : transportBeats(logicalTime()), gridOf(timing())));
         await this.play(ctx, slice, first && markAt !== undefined && markAt < 1 ? { at: markAt, reached: resolveMark } : undefined);
         // A loop lets the queue go on after its first pass.
         if (first && slice.loop) resolveMark();
@@ -462,9 +526,7 @@ class Engine {
       this.together.delete(branch);
       this.running.delete(slice);
       this.drop(slice);
-      if (markAt !== undefined && markAt >= 1) {
-        await ctx.waitSec((markAt - 1) * sliceWidthBeats(slice.y) * 60 / sliceBpm(slice));
-      }
+      if (markAt !== undefined && markAt > 1) await ctx.wait((markAt - 1) * sliceWidthBeats(slice.y));
       resolveMark();
     }, "slice", { tempo: "cloned" });
     branch.handleCancel(resolveMark);
@@ -484,7 +546,9 @@ class Engine {
    * sorted list of events, played by this one loop with wait(beats), so a
    * setBpm on ctx (the slice's speed) retimes everything still to come and
    * reaches nothing else. Beats here are melody beats; the tempo is
-   * bpm × playback rate × the slice's speed.
+   * bpm × playback rate × the slice's speed, or with a grid whatever makes the
+   * pass end on a line (which stretches the notes evenly). Quantizing notes
+   * then moves them to the grid's steps within the pass.
    */
   private async play(ctx: TimeContext, slice: Slice, mark?: { at: number; reached: () => void }) {
     this.stopQueued(slice);
@@ -493,7 +557,14 @@ class Engine {
     const loop = loopLength(notes);
     const width = sliceWidthBeats(slice.y);
     const start = slice.x * loop - width / 2;
+    const now = logicalTime();
+    const { quantizeMode } = timing();
+    const grid = gridOf(timing());
+    const beats = passBeats(slice, width, grid);
+    slice.ratio = width / beats;
     ctx.setBpm(sliceBpm(slice));
+    const beat0 = ctx.tempo.beatsAtTime(now);
+    slice.pass = { beat0, width, beats, grid };
     const startSecPerBeat = 60 / sliceBpm(slice);
     slice.range = { start, width, loop };
     slice.playing = true;
@@ -504,7 +575,8 @@ class Engine {
 
     type Event = { beat: number; order: number; run: () => void };
     const events: Event[] = [];
-    const playable = sliceNotes(notes, loop, start, width).filter((note) => note.duration * startSecPerBeat >= MIN_FRAGMENT_SEC);
+    let playable = sliceNotes(notes, loop, start, width).filter((note) => note.duration * startSecPerBeat >= MIN_FRAGMENT_SEC);
+    if (grid > 0 && quantizeMode === "notes") playable = snapSliceNotes(playable, width, Math.round(beats / grid));
     const glide = doc.glide;
     if (glide.on && playable.length) this.glideEvents(ctx, slice, playable, startSecPerBeat, glide, sounding, events);
     else for (const note of playable) {
@@ -526,7 +598,6 @@ class Engine {
     events.sort((a, b) => a.beat - b.beat || a.order - b.order);
 
     // The dot's fade follows the slice's own beats (it shares ctx's tempo).
-    const beat0 = ctx.beats;
     const fade = ctx.branch(async (a) => {
       const frames = asBrowser(a);
       while (true) {
@@ -545,6 +616,7 @@ class Engine {
     fade.cancel();
     slice.progress = 1;
     slice.ctx = undefined;
+    slice.pass = undefined;
     // A loop keeps its set for the next cycle; anything else is done with it.
     if (!slice.loop) this.sounding.delete(slice);
   }
@@ -553,7 +625,8 @@ class Engine {
    * Glide: the slice as one note, from its first note's start to its last
    * note's end, its tuning expression gliding to each next pitch. A glide
    * takes glide.ms (real time), `after` of it after the next note's start and
-   * the rest before (never earlier than the start of the note before). Glides
+   * the rest before (never earlier than the start of the note before). Between
+   * notes closer than that, the glides on either side shrink to share the gap. Glides
    * step every GLIDE_STEP_SEC in their own branch of the slice's context; a
    * new glide takes over from wherever the last one had got to.
    */
@@ -583,11 +656,14 @@ class Engine {
       bend = 0;
     } });
     const totalSec = Math.max(0.001, glide.ms / 1000);
-    const afterSec = totalSec * Math.min(1, Math.max(0, glide.after));
+    const after = Math.min(1, Math.max(0, glide.after));
+    /** How much of a glide fits between note i and the next. */
+    const room = (i: number) => (i + 1 < notes.length ? Math.min(totalSec, Math.max(0, notes[i + 1].offset - notes[i].offset) * secPerBeat) : totalSec);
     for (let i = 1; i < notes.length; i++) {
       const target = notes[i].pitch - key;
       if (notes[i].pitch === notes[i - 1].pitch) continue;
-      const beforeBeats = (totalSec - afterSec) / secPerBeat;
+      const beforeBeats = (room(i - 1) * (1 - after)) / secPerBeat;
+      const afterSec = room(i) * after;
       const startBeat = Math.max(notes[i - 1].offset, notes[i].offset - beforeBeats);
       // Clamped start: the glide is shorter by what was cut off before.
       const duration = (notes[i].offset - startBeat) * secPerBeat + afterSec;
@@ -618,6 +694,7 @@ class Engine {
   // --- queued touches ----------------------------------------------------------
 
   private startQueued(slice: Slice) {
+    this.sounded.add(slice);
     const settings = doc.queued;
     if (settings.mode === "none" || this.queuedVoices.has(slice)) return;
     const key = pitchAt(snapshot(doc).notes, slice.x);
@@ -635,25 +712,35 @@ class Engine {
 
   /** The mode changed: every waiting touch switches to the new sound. */
   private restartQueued() {
+    const waiting = this.slices.filter((slice) => this.sounded.has(slice));
     for (const voice of this.queuedVoices.values()) voice.stop();
     this.queuedVoices.clear();
-    for (const slice of this.slices) if (!slice.playing) this.startQueued(slice);
+    // The first in line has no sound of its own if it is only waiting for the grid.
+    for (const slice of waiting) if (this.queue.includes(slice)) this.startQueued(slice);
   }
 
+  /**
+   * A queued drone. Free: it sounds at once, its LFO at the rate given (scaled
+   * by the tempo). With a grid: it starts on the next line, and the LFO's
+   * period is whole steps, so its peaks fall on lines.
+   */
   private drone(key: number, rateHz: number): QueuedVoice {
     const synth = this.queuedSynth;
-    // Starts at the LFO's peak (Macro 4 offset 0), so the touch is heard at once.
-    const voice = this.spreadOn(synth, this.queuedSlots, key);
-    const identity = voice.identity;
+    const grid = gridOf(timing());
+    const from = nextLine(transportBeats(), grid);
+    let voice: SpreadNote | null = null;
     const lfo = rootContext().branch(async (ctx) => {
       const frames = asBrowser(ctx);
-      let last = ctx.time;
-      let phase = 0;
+      if (grid > 0) await waitForBeat(ctx, from);
+      // Starts at the LFO's peak (Macro 4 offset 0), so the touch is heard at once.
+      voice = this.spreadOn(synth, this.queuedSlots, key);
+      const identity = voice.identity;
+      const beatsPerCycle = cycleBeats(rateHz, grid);
+      const beat0 = grid > 0 ? from : ctx.beats;
       let sent = 0;
       while (true) {
         await frames.waitFrame();
-        phase += rateHz * speedOf(doc.bpm) * (frames.time - last);
-        last = frames.time;
+        const phase = (frames.beats - beat0) / beatsPerCycle;
         // 0 at the peak, 1 at the trough
         const dip = 0.5 - 0.5 * Math.cos(2 * Math.PI * phase);
         // Read each frame, so a depth change reaches drones already sounding
@@ -666,25 +753,27 @@ class Engine {
     return {
       stop: () => {
         lfo.cancel();
-        voice.release();
+        voice?.release();
       },
     };
   }
 
+  /** A queued repeat. With a grid, its notes start on lines, whole steps apart. */
   private repeat(key: number, rateHz: number): QueuedVoice {
     const synth = this.queuedSynth;
+    const grid = gridOf(timing());
+    const from = nextLine(transportBeats(), grid);
     let sounding: SpreadNote | null = null;
     const loop = rootContext().branch(async (ctx) => {
-      while (true) {
-        // The tempo is read per note, so a change applies from the next one.
-        const speed = speedOf(doc.bpm);
-        const period = 1 / (rateHz * speed);
-        const gate = Math.min(REPEAT_GATE_SEC / speed, period / 2);
+      const period = cycleBeats(rateHz, grid);
+      const gate = Math.min((REPEAT_GATE_SEC * REFERENCE_BPM) / 60, period / 2);
+      const beat0 = grid > 0 ? from : ctx.beats;
+      for (let i = 0; ; i++) {
+        await waitForBeat(ctx, beat0 + i * period);
         sounding = this.spreadOn(synth, this.queuedSlots, key);
-        await ctx.waitSec(gate);
+        await waitForBeat(ctx, beat0 + i * period + gate);
         sounding.release();
         sounding = null;
-        await ctx.waitSec(period - gate);
       }
     }, "queued repeat");
     return {

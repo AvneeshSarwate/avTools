@@ -6,6 +6,8 @@
 // space the canvas scales to fit. Arc length (which sets timing) is in world
 // units too, so a squiggle plays the same on any screen.
 
+import type { QuantizeMode } from "../../shared/transport";
+
 export const WORLD_W = 1600;
 export const WORLD_H = 900;
 export const ASPECT = WORLD_W / WORLD_H;
@@ -182,8 +184,14 @@ export interface TimingParams {
   source: "length" | "recorded";
   /** Arc length per beat between kinks. */
   pxPerBeat: number;
-  /** Grid steps per beat to round hit times to (0: off). */
+  /**
+   * Grid steps per beat (0: off): plays start on a grid line of the page's
+   * transport, and phrase lengths, the gaps between phrases and whole passes
+   * are whole steps.
+   */
   quantize: number;
+  /** length: a phrase's hits stretch evenly to fit its length. notes: they snap to the grid too. */
+  quantizeMode: QuantizeMode;
   /** Time starts at the first kink (the lead-in is silent and dropped) or at the stroke's start. */
   fromFirstKink: boolean;
   /** Velocity follows pen pressure at the kink. */
@@ -210,7 +218,7 @@ export function defaultKinkParams(): KinkParams {
   return { smoothPx: 8, windowPx: 36, thresholdDeg: 90, minSpacingPx: 28, endTrimPx: 8, signed: true };
 }
 export function defaultTimingParams(): TimingParams {
-  return { bpm: 110, source: "length", pxPerBeat: 160, quantize: 4, fromFirstKink: true, pressureVelocity: false };
+  return { bpm: 110, source: "length", pxPerBeat: 160, quantize: 4, quantizeMode: "notes", fromFirstKink: true, pressureVelocity: false };
 }
 export function defaultLineParams(): LineParams {
   return { minLoopPx: 120, triggerRadiusPx: 60, groupPx: 30, holdAtHits: true, restPxPerBeat: 380, travelPxPerSec: 700 };

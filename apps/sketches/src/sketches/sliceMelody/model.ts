@@ -7,6 +7,7 @@
 // and slices wrap around it.
 import type { PianoRollNote } from "./pianoRoll/types";
 import type { SynthPatch } from "./shared/sixSines/synth";
+import { placeOnsets, type QuantizeMode } from "../../shared/transport";
 import splitSweepPatch from "./splitSweepPatch.json";
 
 export type PlayMode = "queue" | "together";
@@ -50,6 +51,13 @@ export interface SketchDoc {
    * covers; this only stretches how long it takes to play.
    */
   playbackRate: number;
+  /**
+   * Grid steps per beat, in heard time (0 = off): starts wait for a line of the
+   * page's transport and slice lengths are whole steps.
+   */
+  quantize: number;
+  /** length: the notes stretch evenly to fit the length. notes: they snap to the grid too. */
+  quantizeMode: QuantizeMode;
   notes: PianoRollNote[];
   synth: SynthPatch;
   queued: QueuedSettings;
@@ -195,6 +203,8 @@ export function defaultDoc(): SketchDoc {
     version: 1,
     bpm: DEFAULT_BPM,
     playbackRate: DEFAULT_PLAYBACK_RATE,
+    quantize: 0,
+    quantizeMode: "length",
     notes: defaultMelody(),
     // The split-sweep project's patch: parameter values over the init preset.
     synth: structuredClone(splitSweepPatch) as SynthPatch,
@@ -255,4 +265,42 @@ export function sliceNotes(notes: readonly TimedNote[], loop: number, start: num
     }
   }
   return out.sort((a, b) => a.offset - b.offset);
+}
+
+/**
+ * A slice's notes snapped to a grid of `steps` steps over its `width` beats.
+ * Onsets go to the nearest step; ones that share a step split it evenly, and
+ * neighbours in it on the same pitch merge (placeOnsets). Notes that start
+ * together stay together. A note that led straight into another still does;
+ * any other end goes to the nearest step after its start.
+ */
+export function snapSliceNotes(notes: readonly SliceNote[], width: number, steps: number): SliceNote[] {
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+  const perBeat = steps / width;
+  const chords: { offset: number; notes: SliceNote[] }[] = [];
+  for (const note of notes) {
+    const last = chords[chords.length - 1];
+    if (last && near(last.offset, note.offset)) last.notes.push(note);
+    else chords.push({ offset: note.offset, notes: [note] });
+  }
+  const pitches = chords.map((chord) => chord.notes.map((note) => note.pitch).sort((a, b) => a - b).join());
+  const placed = placeOnsets(chords.map((chord) => chord.offset * perBeat), (a, b) => pitches[a] === pitches[b], steps - 1);
+  const endOf = (end: number) => {
+    if (end > width - 1e-6) return steps;
+    const into = chords.findIndex((chord) => near(chord.offset, end));
+    return into >= 0 ? placed[into].at : Math.round(end * perBeat);
+  };
+  const out: SliceNote[] = [];
+  chords.forEach((chord, i) => {
+    const { at, slot, owner } = placed[i];
+    if (owner !== i) return;
+    const merged = chords.filter((_, j) => placed[j].owner === i).flatMap((c) => c.notes);
+    for (const note of chord.notes) {
+      const end = Math.max(...merged.filter((n) => n.pitch === note.pitch).map((n) => n.offset + n.duration));
+      let off = endOf(end);
+      if (off <= at + 1e-9) off = at + slot;
+      out.push({ pitch: note.pitch, offset: at / perBeat, duration: (off - at) / perBeat });
+    }
+  });
+  return out;
 }

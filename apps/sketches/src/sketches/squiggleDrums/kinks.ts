@@ -14,7 +14,9 @@
 //
 // A kink's region comes from where it lies under the squiggle's guide; the
 // phrase is the kinks in order, timed by the arc length between them
-// (pxPerBeat), optionally quantized.
+// (pxPerBeat). Quantized, its length is whole grid steps, and its hits either
+// stretch evenly to fit it or snap to the steps (hits sharing a step split it).
+import { effectiveTiming, gridOf, placeOnsets, snapLength } from "../../shared/transport";
 import { FINE_STEP, type Fine } from "./stroke";
 import { regionAt, type GuideShape, type KinkParams, type TimingParams } from "./model";
 
@@ -114,6 +116,8 @@ export interface Hit {
   /** Index into the kink list (for flashing it when it plays). */
   kink: number;
   velocity: number;
+  /** Quantized onto the hit before it (same step, same region): flashes with it, no sound of its own. */
+  merged?: boolean;
 }
 
 export interface Phrase {
@@ -124,9 +128,11 @@ export interface Phrase {
 
 /**
  * A squiggle's phrase. `fine` is in guide-local coordinates (origin at the
- * guide centre); `size` is the guide's half-size.
+ * guide centre); `size` is the guide's half-size. Tempo and quantize are the
+ * host page's where it sets them (shared/transport.ts).
  */
-export function phraseOf(fine: Fine, kinks: Kink[], shape: GuideShape, size: number, timing: TimingParams): Phrase {
+export function phraseOf(fine: Fine, kinks: Kink[], shape: GuideShape, size: number, own: TimingParams): Phrase {
+  const timing = effectiveTiming(own);
   if (kinks.length === 0) return { hits: [], length: 0 };
   // A kink's position on the time axis (arc length, or seconds drawn) and how many make a beat.
   const recorded = timing.source === "recorded";
@@ -134,17 +140,33 @@ export function phraseOf(fine: Fine, kinks: Kink[], shape: GuideShape, size: num
   const perBeat = recorded ? 60 / timing.bpm : timing.pxPerBeat;
   const end = recorded ? (fine.n ? fine.t[fine.n - 1] : 0) : fine.length;
   const origin = timing.fromFirstKink ? at(kinks[0]) : 0;
-  const grid = timing.quantize > 0 ? 1 / timing.quantize : 0;
-  const snap = (beat: number) => (grid ? Math.round(beat / grid) * grid : beat);
+  const last = kinks.length - 1;
+  const grid = gridOf(timing);
+  let beats = kinks.map((kink) => Math.max(0, at(kink) - origin) / perBeat);
+  const regions = kinks.map((kink) => regionAt(shape, kink.x / size, kink.y / size));
+  let length = (end - origin) / perBeat;
+  let merged: boolean[] = [];
+  if (grid && timing.quantizeMode === "notes") {
+    const placed = placeOnsets(beats.map((beat) => beat / grid), (a, b) => regions[a] === regions[b]);
+    beats = placed.map((p) => p.at * grid);
+    merged = placed.map((p, i) => p.owner !== i);
+    // To the end of the stroke, and at least the whole step the last hit is in.
+    length = Math.max(Math.ceil(length / grid - 1e-6), Math.floor(placed[last].at + 1e-6) + 1) * grid;
+  } else {
+    // The end leaves the last hit some room.
+    length = Math.max(length, beats[last] + 0.25);
+    if (grid) {
+      const snapped = snapLength(length, grid);
+      beats = beats.map((beat) => (beat * snapped) / length);
+      length = snapped;
+    }
+  }
   const hits = kinks.map((kink, i) => ({
-    beat: snap(Math.max(0, at(kink) - origin) / perBeat),
-    region: regionAt(shape, kink.x / size, kink.y / size),
+    beat: beats[i],
+    region: regions[i],
     kink: i,
     velocity: timing.pressureVelocity ? 0.35 + 0.65 * kink.pressure : 1,
+    merged: merged[i] || undefined,
   }));
-  let length = (end - origin) / perBeat;
-  if (grid) length = Math.max(grid, Math.ceil(length / grid - 1e-6) * grid);
-  // The end can't come before the last hit (quantizing can push a hit past it).
-  length = Math.max(length, hits[hits.length - 1].beat + (grid || 0.25));
   return { hits, length };
 }

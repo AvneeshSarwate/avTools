@@ -89,3 +89,14 @@ body.is-resizing { user-select: none; cursor: grabbing; }
   cursor: pointer;
 }
 .present__button:hover { text-decoration: underline; }
+
+/* split-sweep's scene slots, under the grid */
+.present--scenes { flex-direction: column; }
+.scenes { flex: none; display: flex; flex-wrap: nowrap; }
+.scene {
+  position: relative; flex: none; padding: 0; overflow: hidden; border: 1px solid #555; border-radius: 3px; background: #000; cursor: pointer;
+  touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.scene canvas { display: block; pointer-events: none; }
+.scene.is-blank { border-color: #333; background: #141414; }
+.scene:hover, .scene:active { border-color: #fff; }

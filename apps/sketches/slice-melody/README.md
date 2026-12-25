@@ -31,7 +31,7 @@ start to the next note's, held through rests. A touch
 - **centre**: the touch's x, as a position across the loop;
 - **length**: the touch's height, exponential from a 16th at the top to a
   half note at the bottom (`sliceWidthBeats` in `src/model.ts`: equal height
-  per halving). Neither axis is quantized.
+  per halving). Neither axis is on a grid unless **Quantize** is on (below).
 
 **Playback** (properties panel): **queue** (default) plays each touch's slice
 after the ones before it. **together** starts every touch's slice at once, in
@@ -43,6 +43,17 @@ against the engine offline). Each engine is built with 256 voices (`VOICES` in `
 patch, so the editor's PolyLimit knob has no effect here. Queued-touch sounds only apply to the
 queue. Switching mode keeps what is playing: the rest of a queue still plays
 in order.
+
+**Quantize** (properties panel, default off; the composite sets it for every
+sketch) puts everything on the page's grid (`src/shared/transport.ts`), in heard
+beats: a melody 16th at playback ×0.25 lasts a beat. Slices start on the next
+grid line and last whole steps, at least one. A loop's drag speed goes to the
+next whole number of steps, and the pass playing is retimed to still end on a
+line. **length** stretches the notes evenly to fit; **length + notes** snaps
+their onsets to the steps (notes sharing a step split it evenly, same-pitch
+neighbours in it merge), and glides are timed from the snapped notes. Queued
+repeats play on grid lines, whole steps apart; queued drones start on a line
+and pulse in whole steps, their peaks on lines.
 
 **Next starts** (queue mode): when the next queued slice starts. **after end**
 (default) is when the one before ends. **time** is **Delay** seconds after the
@@ -169,8 +180,7 @@ The tempo (top of the properties panel) scales every speed: the slices
 set as they run at 100 bpm, so 200 bpm doubles them. A tempo change reaches
 drones and repeats already sounding, without a jump in an LFO's phase.
 
-None of it is on a grid: rates are continuous and nothing aligns to the
-beat. The drone's volume LFO is a per-note offset of Macro 4 Level (−1..0,
+Without quantize, rates are continuous and nothing aligns to the beat. The drone's volume LFO is a per-note offset of Macro 4 Level (−1..0,
 about −23 dB to 0 dB), which this patch routes to Main Amplitude. Depth in dB
 is converted with a curve measured on this patch: offset m scales the output
 by (1 + 0.585 m)³. Six Sines

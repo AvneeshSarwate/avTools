@@ -39,8 +39,42 @@ const MACRO_4_AMPLITUDE_SOURCE = 403;
 const MAIN_AMPLITUDE_TARGET = 10;
 const DRONE_VELOCITY = 0.8;
 const PITCH_BEND_RANGE = 2;
-/** Seconds for a region to fade on (first click) or off (right click); the A/B sweep uses the region's slide duration. */
+/**
+ * The least a region's colour takes to fade on or off (it follows the patch's
+ * main attack and release). Also how long after coming on a region may sweep
+ * on by itself, and takes taps.
+ */
 const FADE_SEC = 0.2;
+
+/** The main envelope's attack and release in the patch: ids, and the engine's defaults for a patch that doesn't set them. */
+const MAIN_ATTACK_ID = 503;
+const MAIN_ATTACK_SHAPE_ID = 509;
+const DEFAULT_MAIN_ATTACK = 0.05;
+const MAIN_RELEASE_ID = 507;
+const MAIN_RELEASE_SHAPE_ID = 511;
+const DEFAULT_MAIN_RELEASE = 0.4;
+
+/** Six Sines' 0..1 envelope times in seconds (up to 25). */
+function envelopeSeconds(x: number): number {
+  return x <= 0 ? 0 : (Math.exp(Math.LN2 + x * (10.12671184539795 - Math.LN2)) - 2) / 1000;
+}
+
+/** How far through its change an envelope stage is at `phase` (0..1), as the engine shapes it: straight at shape 0, late above, early below. */
+function envelopeCurve(phase: number, shape: number): number {
+  if (Math.abs(shape) < 1e-4) return phase;
+  const k = 8 * shape * Math.abs(shape);
+  return Math.expm1(k * phase) / Math.expm1(k);
+}
+
+/** This far down (dB) a note counts as silent, and its region shows no colour. */
+const SILENT_DB = 40;
+
+/**
+ * How strongly to show a note at an amplitude (0..1): by its loudness, evenly
+ * in dB. Amplitude itself would look much faster than it sounds: at 12% a note
+ * is still plainly heard, a 12% tint hardly seen.
+ */
+const loudness = (amplitude: number) => (amplitude <= 0 ? 0 : clamp01(1 + (20 * Math.log10(amplitude)) / SILENT_DB));
 
 const now = () => rootContext().scheduler.now();
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -48,30 +82,38 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 interface Segment {
   u0: number;
   t0: number;
+  /** Seconds per whole unit. */
   duration: number;
   dir: -1 | 0 | 1;
+  /** Where it stops. */
+  to: number;
 }
 
-const at = (segment: Segment, t: number) =>
-  segment.dir === 0 ? segment.u0 : clamp01(segment.u0 + (segment.dir * (t - segment.t0)) / segment.duration);
+const at = ({ u0, t0, duration, dir, to }: Segment, t: number) => {
+  if (dir === 0) return u0;
+  const u = u0 + (dir * Math.max(0, t - t0)) / duration;
+  return dir > 0 ? Math.min(to, u) : Math.max(to, u);
+};
 
 class Track {
-  private u0 = 0;
-  private t0 = 0;
-  private duration = 1;
+  u0 = 0;
+  t0 = 0;
+  /** Seconds per whole unit. */
+  duration = 1;
+  to = 0;
   /** +1 / -1 while moving, 0 at rest. */
   dir: -1 | 0 | 1 = 0;
   private waiter: { cancel(): void } | null = null;
   /** The segment before the current one, so a time shortly before the last change (drawing behind the audio) still reads right. */
-  private previous: Segment = { u0: 0, t0: -Infinity, duration: 1, dir: 0 };
+  private previous: Segment = { u0: 0, t0: -Infinity, duration: 1, dir: 0, to: 0 };
 
   value(t = now()): number {
     if (t < this.t0) return at(this.previous, t);
-    return this.dir === 0 ? this.u0 : clamp01(this.u0 + (this.dir * (t - this.t0)) / this.duration);
+    return at(this, t);
   }
 
   private remember(t: number) {
-    this.previous = { u0: this.u0, t0: this.t0, duration: this.duration, dir: this.dir };
+    this.previous = { u0: this.u0, t0: this.t0, duration: this.duration, dir: this.dir, to: this.to };
     this.t0 = t;
   }
 
@@ -79,7 +121,28 @@ class Track {
     return this.dir !== 0;
   }
 
+  /** Where it is heading and how long that will take, while it moves. */
+  get motion(): { to: number; seconds: number } | null {
+    return this.dir === 0 ? null : { to: this.to, seconds: Math.abs(this.to - this.value()) * this.duration };
+  }
+
+  /** To 0 or 1, at `durationSec` for the whole way. */
   go(dir: -1 | 1, durationSec: number, onArrive?: () => void) {
+    this.move(dir, dir > 0 ? 1 : 0, durationSec, onArrive);
+  }
+
+  /** To `target`, getting there in `seconds` from wherever it is. */
+  goTo(target: number, seconds: number, onArrive?: () => void) {
+    const distance = target - this.value();
+    if (Math.abs(distance) < 1e-6 || seconds <= 0) {
+      this.set(target);
+      onArrive?.();
+      return;
+    }
+    this.move(distance > 0 ? 1 : -1, target, seconds / Math.abs(distance), onArrive);
+  }
+
+  private move(dir: -1 | 1, to: number, durationSec: number, onArrive?: () => void) {
     const t = now();
     const u = this.value(t);
     this.waiter?.cancel();
@@ -88,7 +151,8 @@ class Track {
     this.u0 = u;
     this.duration = Math.max(0.001, durationSec);
     this.dir = dir;
-    const remaining = (dir > 0 ? 1 - u : u) * this.duration;
+    this.to = to;
+    const remaining = Math.abs(to - u) * this.duration;
     const waiter = rootContext().branch(async (ctx) => {
       try {
         await asBrowser(ctx).waitSec(remaining);
@@ -98,7 +162,7 @@ class Track {
       if (this.waiter !== waiter) return;
       this.waiter = null;
       this.remember(now());
-      this.u0 = dir > 0 ? 1 : 0;
+      this.u0 = to;
       this.dir = 0;
       onArrive?.();
     }, "track");
@@ -115,7 +179,15 @@ class Track {
 }
 
 class RegionVoice {
+  /** The attack: how far through it the colour (and note) is; 0 once released. */
   readonly level = new Track();
+  /** The release: how far through it, and the level it started from (0: no tail left). */
+  readonly tail = new Track();
+  tailFrom = 0;
+  /** How far grown the sweep line was at the release (RegionDisplay.line). */
+  tailLine = 0;
+  /** Moving for the first moment after coming on: taps wait, then it may sweep on by itself. */
+  readonly settle = new Track();
   readonly mix = new Track();
   sweepDirection: -1 | 1 | null = null;
   /** What clicks aim for: 1 sounding, 0 off (or fading out). */
@@ -125,7 +197,7 @@ class RegionVoice {
   /** Last values sent: tuning, macro 1..4. NaN forces a send. */
   sent = [NaN, NaN, NaN, NaN, NaN];
   /** Curved values for drawing, refreshed every frame. */
-  shown = { level: 0, mix: 0 };
+  shown = { level: 0, mix: 0, line: 0 };
   /** The sweep boost: 0 normal .. 1 at `boostMacro` (the Macro 4 value for the boost). */
   readonly boost = new Track();
   boostMacro = 0;
@@ -146,12 +218,17 @@ function boostMacroFor(db: number, parameters: Record<string, number>): number {
   return clamp01((level * (10 ** (db / 60) - 1)) / depth);
 }
 
+/** The regions sounding, by id: each one's sweep phase, and where it was heading if it was moving. */
+export type PlayState = Record<string, { phase: number; motion: { to: number; seconds: number } | null }>;
+
 export interface RegionDisplay {
   level: number;
   mix: number;
+  /** How far the sweep line has grown in, 0 (not there) .. 1 (full width): evenly over the fade on, back over the fade off. */
+  line: number;
 }
 
-const OFF: RegionDisplay = { level: 0, mix: 0 };
+const OFF: RegionDisplay = { level: 0, mix: 0, line: 0 };
 
 class SweepEngine {
   private voices = new Map<string, RegionVoice>();
@@ -221,6 +298,9 @@ class SweepEngine {
   /** A region gone (split away, deleted, undone): its note ends. */
   private retire(id: string, voice: RegionVoice) {
     voice.level.set(0);
+    voice.tail.set(0);
+    voice.tailFrom = voice.tailLine = 0;
+    voice.settle.set(0);
     voice.mix.set(0);
     voice.boost.set(0);
     this.noteOff(voice);
@@ -241,15 +321,19 @@ class SweepEngine {
   }
 
 
-  private activate(voice: RegionVoice, region: Region, onReady?: () => void) {
+  /** `from`: the sweep phase a region that was fully off comes on at. */
+  private activate(voice: RegionVoice, region: Region, onReady?: () => void, from = 0) {
     if (voice.levelTarget === 1) return;
     if (voice.noteId === null) {
-      voice.mix.set(voice.level.value() <= 0 ? 0 : voice.mix.value());
+      // Still fading off: it comes on again where it is, over its own tail.
+      voice.mix.set(this.levelAt(voice, now()) <= 0 ? from : voice.mix.value());
       this.noteOn(voice, region);
     }
     voice.sweepDirection = null;
     voice.levelTarget = 1;
-    voice.level.go(1, FADE_SEC, onReady);
+    voice.level.go(1, Math.max(FADE_SEC, envelopeSeconds(doc.synth.parameters[MAIN_ATTACK_ID] ?? DEFAULT_MAIN_ATTACK)));
+    voice.settle.set(0);
+    voice.settle.go(1, FADE_SEC, onReady);
   }
 
   /** A tap starts the voice, pauses a sweep, or resumes its last direction. */
@@ -267,7 +351,7 @@ class SweepEngine {
       this.park(voice);
       return;
     }
-    if (voice.level.moving && voice.sweepDirection === null) return;
+    if (voice.settle.moving && voice.sweepDirection === null) return;
     const phase = voice.mix.value();
     this.sweep(id, phase <= 0 ? 1 : phase >= 1 ? -1 : voice.sweepDirection ?? 1);
   }
@@ -314,16 +398,86 @@ class SweepEngine {
   }
 
   /**
-   * Right click: release the note now (the patch's release envelope is the
-   * audible tail) and fade the colour out over the slide duration.
+   * Right click: release the note, its colour fading with the patch's release:
+   * like the sound, from the level it had got to, over the release's full time.
+   * The sweep stops, as the note's pitch does.
    */
   release(id: string) {
     const voice = this.voices.get(id);
     if (!voice || voice.levelTarget === 0) return;
     voice.levelTarget = 0;
+    voice.settle.set(0);
     this.noteOff(voice);
     this.setBoost(voice, -1);
-    voice.level.go(-1, FADE_SEC, () => voice.mix.set(0));
+    voice.mix.set(voice.mix.value());
+    voice.tailFrom = this.levelAt(voice, now());
+    voice.tailLine = this.lineAt(voice, now());
+    voice.level.set(0);
+    voice.tail.set(0);
+    voice.tail.go(1, Math.max(FADE_SEC, envelopeSeconds(doc.synth.parameters[MAIN_RELEASE_ID] ?? DEFAULT_MAIN_RELEASE)), () => {
+      voice.tailFrom = voice.tailLine = 0;
+      if (voice.levelTarget === 0) voice.mix.set(0);
+    });
+  }
+
+  private lineAt(voice: RegionVoice, t: number): number {
+    return Math.max(voice.level.value(t), voice.tailLine * (1 - voice.tail.value(t)));
+  }
+
+  /** A region's amplitude at a time (its colour shows the loudness of it): its attack, or what is left of an earlier release if that is stronger. */
+  private levelAt(voice: RegionVoice, t: number): number {
+    const parameters = doc.synth.parameters;
+    const on = envelopeCurve(voice.level.value(t), parameters[MAIN_ATTACK_SHAPE_ID] ?? 0);
+    const off = voice.tailFrom > 0 ? voice.tailFrom * (1 - envelopeCurve(voice.tail.value(t), parameters[MAIN_RELEASE_SHAPE_ID] ?? 0)) : 0;
+    return Math.max(on, off);
+  }
+
+  /** What is being played now (scenes save it). */
+  state(): PlayState {
+    const state: PlayState = {};
+    for (const [id, voice] of this.voices) {
+      if (voice.levelTarget === 1) state[id] = { phase: voice.mix.value(), motion: voice.mix.motion };
+    }
+    return state;
+  }
+
+  /**
+   * Go to a scene (sweep phases by region id) from however things are: regions
+   * sounding in both sweep to their new phase, all arriving together after
+   * `seconds`; one that was off fades on already there; the rest are released.
+   * `arrived` runs for each region once it is there.
+   */
+  moveTo(phases: Readonly<Record<string, number>>, seconds: number, arrived?: (id: string, voice: RegionVoice) => void) {
+    for (const region of doc.regions) {
+      const target = phases[region.id];
+      if (target === undefined) {
+        this.release(region.id);
+        continue;
+      }
+      const voice = this.voice(region.id);
+      this.activate(voice, region, undefined, target);
+      this.sweepTo(voice, target, seconds, () => arrived?.(region.id, voice));
+    }
+  }
+
+  /** Back to an earlier state, taking up the moves that were under way. */
+  restore(state: PlayState, seconds: number) {
+    this.moveTo(Object.fromEntries(Object.entries(state).map(([id, region]) => [id, region.phase])), seconds, (id, voice) => {
+      const motion = state[id].motion;
+      if (motion) this.sweepTo(voice, motion.to, motion.seconds);
+    });
+  }
+
+  private sweepTo(voice: RegionVoice, target: number, seconds: number, arrived?: () => void) {
+    const distance = target - voice.mix.value();
+    const moves = Math.abs(distance) > 1e-4 && seconds > 0;
+    // Set even at rest, so a fade-on under way doesn't start its follow-on sweep.
+    voice.sweepDirection = moves ? (distance > 0 ? 1 : -1) : voice.sweepDirection ?? (target >= 1 ? -1 : 1);
+    this.setBoost(voice, moves ? 1 : -1);
+    voice.mix.goTo(target, moves ? seconds : 0, () => {
+      if (moves) this.setBoost(voice, -1);
+      arrived?.();
+    });
   }
 
   releaseAll() {
@@ -383,7 +537,8 @@ class SweepEngine {
   /** Audio values at `t`; the drawn ones at `shownAt` (behind by the output latency). */
   private update(voice: RegionVoice, region: Region, t: number, shownAt = t) {
     const mix = logisticSigmoid(voice.mix.value(t), region.sharpness);
-    voice.shown.level = logisticSigmoid(voice.level.value(shownAt), region.sharpness);
+    voice.shown.level = loudness(this.levelAt(voice, shownAt));
+    voice.shown.line = this.lineAt(voice, shownAt);
     voice.shown.mix = logisticSigmoid(voice.mix.value(shownAt), region.sharpness);
     if (voice.noteId === null) return;
     const { a, b } = regionPitches(region);
@@ -493,11 +648,15 @@ class SweepEngine {
   panic() {
     for (const voice of this.voices.values()) {
       voice.level.set(0);
+      voice.tail.set(0);
+      voice.tailFrom = voice.tailLine = 0;
+      voice.settle.set(0);
       voice.mix.set(0);
       voice.levelTarget = 0;
       voice.noteId = null;
       voice.shown.level = 0;
       voice.shown.mix = 0;
+      voice.shown.line = 0;
       voice.boost.set(0);
     }
     this.synth?.send([{ type: SixSinesEventType.allNotesOff }]);
