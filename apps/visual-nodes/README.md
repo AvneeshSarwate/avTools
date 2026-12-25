@@ -53,7 +53,8 @@ JSON files by hand.
   JavaScript evaluated every frame in place of the value: `0.5 + 0.5 * sin(t)`,
   `v * sig("midi/cc/1")`, `[cos(t), sin(t)]` for a vector. In scope: `t`,
   `dt`, `frame`, `v` (the param's own value), `sig(name, fallback)`,
-  everything in `Math`, and `lerp`, `clamp`, `fract`, `smoothstep`, `tri`,
+  everything in `Math`, and `sinN`, `cosN` (sin and cos,
+  but 0 to 1), `lerp`, `clamp`, `fract`, `smoothstep`, `tri`,
   `pulse` (`src/runtime/expr.ts`). Names are coloured by what they are (`v`
   blue, time amber, built-ins purple, `sig` green, script nodes and channels
   teal, unknown ones underlined red); hover one for what it does or its value

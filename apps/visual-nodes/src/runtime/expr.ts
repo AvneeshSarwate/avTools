@@ -5,7 +5,7 @@
 //   sig(name, or = 0)   a signal's latest value (see runtime signals)
 //   <script node id>    that node's channels: `lfo1.rise * 2` (see refs.ts)
 //   everything in Math  sin, cos, abs, PI, ...
-//   lerp, clamp, fract, smoothstep, tri, pulse
+//   sinN, cosN (0..1), lerp, clamp, fract, smoothstep, tri, pulse
 // A scalar param takes a number; a vector or colour takes an array (or one
 // number for all components).
 import type { ParamValue } from "./doc.ts";
@@ -23,6 +23,9 @@ export type CompiledExpr = (scope: ExprScope, v: ParamValue, refs: readonly unkn
 const MATH_NAMES = Object.getOwnPropertyNames(Math);
 
 const HELPERS = {
+  /** sin and cos, 0..1 instead of -1..1. */
+  sinN: (x: number) => 0.5 + 0.5 * Math.sin(x),
+  cosN: (x: number) => 0.5 + 0.5 * Math.cos(x),
   lerp: (a: number, b: number, t: number) => a + (b - a) * t,
   clamp: (x: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x)),
   fract: (x: number) => x - Math.floor(x),
@@ -37,6 +40,8 @@ const HELPERS = {
 };
 /** What each helper does, for a person reading an expression. */
 export const HELPER_HELP: Record<keyof typeof HELPERS, string> = {
+  sinN: "sinN(x): sin, but 0 to 1; x in radians, one turn is 2 * PI",
+  cosN: "cosN(x): cos, but 0 to 1; x in radians, one turn is 2 * PI",
   lerp: "lerp(a, b, t): from a to b as t goes 0 to 1",
   clamp: "clamp(x, lo = 0, hi = 1): x kept between lo and hi",
   fract: "fract(x): the part after the decimal point",

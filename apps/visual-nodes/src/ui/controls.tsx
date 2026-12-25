@@ -86,6 +86,11 @@ export function NumberBox({
       onPointerMove={(event) => {
         const state = drag.current;
         if (!state) return;
+        // Let go somewhere that never told us: the button is up, so the drag is over.
+        if ((event.buttons & 1) === 0) {
+          drag.current = null;
+          return;
+        }
         const dx = event.clientX - state.x;
         if (!state.moved && Math.abs(dx) < 3) return;
         state.moved = true;
@@ -96,6 +101,7 @@ export function NumberBox({
       }}
       onPointerUp={() => (drag.current = null)}
       onPointerCancel={() => (drag.current = null)}
+      onLostPointerCapture={() => (drag.current = null)}
       onDoubleClick={() => setTyping(format(value, unit))}
       onKeyDown={(event) => {
         if (event.key === "Enter") setTyping(format(value, unit));

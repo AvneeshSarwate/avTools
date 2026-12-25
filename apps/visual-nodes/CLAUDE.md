@@ -15,6 +15,12 @@ Read these before changing anything:
   or the graph (edit, `check`, report; no browser).
 - **`skills/visual-nodes-layout/SKILL.md`**: the routine for tidying a layout.
 
+## Scope: do the minimum that was asked
+
+Do only what the user asked for. No creative input and no accidental extras.
+If the request is ambiguous, technically or in its intent, ask before
+building.
+
 ## Testing: the least that gives confidence
 
 (From `apps/sketches/AGENTS.md` and `apps/plaits-preview/AGENTS.md`.)

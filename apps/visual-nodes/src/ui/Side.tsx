@@ -11,13 +11,19 @@ function drag(event: React.PointerEvent, onMove: (dx: number, dy: number) => voi
   if (event.button !== 0) return;
   event.preventDefault();
   const start = { x: event.clientX, y: event.clientY };
-  const move = (next: PointerEvent) => onMove(next.clientX - start.x, next.clientY - start.y);
+  const move = (next: PointerEvent) => {
+    // The button came up where this page could not hear it.
+    if ((next.buttons & 1) === 0) return up();
+    onMove(next.clientX - start.x, next.clientY - start.y);
+  };
   const up = () => {
     window.removeEventListener("pointermove", move);
     window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
   };
   window.addEventListener("pointermove", move);
   window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
 }
 
 /** The panel's own window, while side.mode is "window". */

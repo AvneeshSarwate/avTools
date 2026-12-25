@@ -95,7 +95,7 @@ g.ids() -> [id]    g.node(id) -> { id, type, x, y, inputs, params, exprs, exprsO
 g.channels(scriptNode) -> { channel: value }
 g.signal(name, number)   g.play(on)      not undoable: a signal that expressions read with sig(name); the clock.
 
-Expressions (g.map, exprs) are one JavaScript expression: t (seconds), dt, frame, v (the param's own value), sig("name", fallback), everything in Math (sin, PI, ...), lerp, clamp, fract, smoothstep, tri, pulse, and any script node's id as its channels: "0.2 + 0.1 * beat1.pulse". A vector or colour param takes an array: "[cos(t), sin(t)]". A read that would make a loop is refused.
+Expressions (g.map, exprs) are one JavaScript expression: t (seconds), dt, frame, v (the param's own value), sig("name", fallback), everything in Math (sin, PI, ...), sinN and cosN (0..1), lerp, clamp, fract, smoothstep, tri, pulse, and any script node's id as its channels: "0.2 + 0.1 * beat1.pulse". A vector or colour param takes an array: "[cos(t), sin(t)]". A read that would make a loop is refused.
 
 Not allowed, and refused with the reason: a wire that closes a loop anywhere but into a feedback node; a wire from a script or comment node (they have no picture); a param or node id that does not exist.
 
@@ -566,7 +566,7 @@ export class RuntimeRpc {
       {
         name: "param_expr",
         description:
-          'Drive a param with a JavaScript expression evaluated every frame, or clear it with expr:null. In scope: t (seconds), dt, frame, v (the param\'s own value), sig("name", fallback) for a signal, Math\'s functions and constants (sin, PI, ...), lerp, clamp, fract, smoothstep, tri, pulse. Vector and colour params take an array. A script node\'s id is in scope as its channels: "lfo1.sine * 2" reads channel sine of node lfo1 (that node then runs first each frame; a read that would make a loop is refused). Example: "0.5 + 0.5 * sin(t * 2)" or "v * sig(\'midi/cc/1\')".',
+          'Drive a param with a JavaScript expression evaluated every frame, or clear it with expr:null. In scope: t (seconds), dt, frame, v (the param\'s own value), sig("name", fallback) for a signal, Math\'s functions and constants (sin, PI, ...), sinN and cosN (0..1), lerp, clamp, fract, smoothstep, tri, pulse. Vector and colour params take an array. A script node\'s id is in scope as its channels: "lfo1.sine * 2" reads channel sine of node lfo1 (that node then runs first each frame; a read that would make a loop is refused). Example: "0.5 + 0.5 * sin(t * 2)" or "v * sig(\'midi/cc/1\')".',
         inputSchema: schema({ node: S, param: S, expr: { type: ["string", "null"] } }, ["node", "param", "expr"]),
         run: (args, peer) => {
           const id = str(args, "node");
