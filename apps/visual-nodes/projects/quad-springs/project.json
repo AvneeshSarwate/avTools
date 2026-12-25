@@ -1,7 +1,7 @@
 {
  "app": "visual-nodes",
  "name": "quad-springs",
- "savedAt": 1798171170729,
+ "savedAt": 1798175598121,
  "doc": {
   "version": 1,
   "resolution": [
@@ -16,11 +16,11 @@
     "y": 0,
     "inputs": [],
     "params": {
-     "radius": 107.46,
+     "radius": 23.04,
      "period": 9.773,
      "pointLength": 0,
      "showSprings": true,
-     "showPath": true,
+     "showPath": false,
      "TL_color": [
       0.95,
       0.36,
@@ -46,7 +46,7 @@
       1
      ],
      "linesOnly": true,
-     "cornerRadius": 28.799999999999997,
+     "cornerRadius": 28.98,
      "background": [
       0.05,
       0.05,
@@ -56,7 +56,8 @@
      "antialias": false
     },
     "exprs": {
-     "pointLength": "sinN(t+PI)*0.3"
+     "pointLength": "sinN(t+PI)*0.3",
+     "cornerRadius": "5+ sinN(t*PI*0.2)**2*150"
     }
    },
    "flood": {
