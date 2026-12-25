@@ -402,7 +402,7 @@ export function stopPlayer(id: number, at: number) {
 async function playClip(ctx: TimeContext, run: PlayerRun) {
   const ahead = originBeats + run.start - ctx.beats;
   if (ahead > 0) await ctx.wait(ahead);
-  while (true) {
+  while (!endsBy(ctx, run)) {
     const instance = current.instances.find((candidate) => candidate.id === run.instanceId);
     const clip = instance?.clips.find((candidate) => candidate?.id === run.clipId);
     // Deleted (or emptied) while playing: it stops.
@@ -411,7 +411,12 @@ async function playClip(ctx: TimeContext, run: PlayerRun) {
     // One pass with the clip as it is now; edits apply from the next pass.
     await playPass(ctx, run, clip.notes, loopLength, 0);
   }
+  // Got to its end before its stopper did: held notes end here too.
+  run.cancel();
 }
+
+/** Whether a player's end has come: what is due on that very beat is not its to play. */
+const endsBy = (ctx: TimeContext, run: Player) => ctx.beats - originBeats >= run.end - 1e-6;
 
 async function playPass(ctx: TimeContext, run: Player, sourceNotes: PianoRollNote[], loopLength: number, transpose: number) {
   const notes = sourceNotes
@@ -421,6 +426,8 @@ async function playPass(ctx: TimeContext, run: Player, sourceNotes: PianoRollNot
   for (const note of notes) {
     if (note.position > cursor) await ctx.wait(note.position - cursor);
     cursor = note.position;
+    // The stopper is due on the same beat, and may come after this.
+    if (endsBy(ctx, run)) return;
     // A note is cut at its loop's end, as in Ableton.
     playNote(ctx, run, note, Math.min(note.duration, loopLength - note.position), transpose);
   }

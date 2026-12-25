@@ -1,7 +1,7 @@
 {
   "kind": "plaits-preview",
   "name": "default",
-  "savedAt": 1797990740864,
+  "savedAt": 1798124553678,
   "data": {
     "sequence": [
       "b1 x_1 t_0\nb3 x_2 t_0\nb2 x_2 t_0\nb3 x_3 t_0"
@@ -47,10 +47,30 @@
     "instances": [
       {
         "id": "inst-kick",
-        "name": "Kick",
+        "name": "analog",
         "color": "#4fb3ff",
-        "values": {},
-        "patchName": "Init",
+        "values": {
+          "0": 0.67,
+          "4": 0,
+          "15": 2,
+          "16": -1,
+          "18": 3,
+          "20": 0.7,
+          "31": 0.36,
+          "32": 0.3,
+          "33": 6,
+          "45": 0.02,
+          "46": 0.55,
+          "47": 0.7,
+          "48": 0.35,
+          "50": 0,
+          "51": 0.5,
+          "52": 0.15,
+          "53": 0.4,
+          "112": 0.5,
+          "257": 0.3
+        },
+        "patchName": "Mini Bass",
         "mute": false,
         "solo": false,
         "clips": [
@@ -172,12 +192,110 @@
                 "position": 1.25,
                 "duration": 0.25,
                 "velocity": 100
+              },
+              {
+                "id": "note_1798124451460_52q4pun0q",
+                "pitch": 63,
+                "position": 0.5166666666666667,
+                "duration": 0.9833333333333333,
+                "velocity": 100
               }
             ],
             "loopLength": 1.5
           },
-          null,
-          null,
+          {
+            "id": "cmy1o2ueje",
+            "name": "",
+            "shade": 1,
+            "notes": [
+              {
+                "id": "note_1798123127181_hsh8fzgn2",
+                "pitch": 91,
+                "position": 0,
+                "duration": 7.5,
+                "velocity": 100
+              },
+              {
+                "id": "note_1798123130447_dhr8fpcdg",
+                "pitch": 87,
+                "position": 0,
+                "duration": 7.5,
+                "velocity": 100
+              },
+              {
+                "id": "note_1798123138914_p1zryruh6",
+                "pitch": 86,
+                "position": 0,
+                "duration": 7.483333333333333,
+                "velocity": 100
+              },
+              {
+                "id": "note_1798123166030_93ajel6vx",
+                "pitch": 36,
+                "position": 7.25,
+                "duration": 8.5,
+                "velocity": 100
+              },
+              {
+                "id": "note_1798123177278_3mphy6erj",
+                "pitch": 39,
+                "position": 7.25,
+                "duration": 8.5,
+                "velocity": 100
+              }
+            ],
+            "loopLength": 16
+          },
+          {
+            "id": "cmy1oq5rnd",
+            "name": "",
+            "shade": 2,
+            "notes": [
+              {
+                "id": "note_1798124218679_1z3gwqmhh",
+                "pitch": 60,
+                "position": 0,
+                "duration": 1.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1798124221362_b8coblm7t",
+                "pitch": 65,
+                "position": 2.5,
+                "duration": 0.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1798124222929_ycadiku3t",
+                "pitch": 64,
+                "position": 2.75,
+                "duration": 0.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1798124224528_jumqpsm1r",
+                "pitch": 62,
+                "position": 3.25,
+                "duration": 1.25,
+                "velocity": 100
+              },
+              {
+                "id": "note_1798124226912_l64otke4s",
+                "pitch": 46,
+                "position": 5.75,
+                "duration": 1.75,
+                "velocity": 100
+              },
+              {
+                "id": "note_1798124232096_6r2dpu2z2",
+                "pitch": 45,
+                "position": 8,
+                "duration": 2.25,
+                "velocity": 100
+              }
+            ],
+            "loopLength": 16
+          },
           null,
           null,
           null
@@ -684,6 +802,72 @@
         "solo": false
       }
     ],
-    "fx": []
+    "fx": [
+      {
+        "id": "fmy1ok9sob",
+        "kind": "airwindows",
+        "values": {
+          "p1": 0.742421875,
+          "p2": 0.24981770833333333,
+          "p3": 0.5383072916666667,
+          "p4": 0.5565104166666667,
+          "p6": 0.900546875,
+          "p7": 0.718515625,
+          "p8": 0.3042447916666667
+        },
+        "patchName": "Default"
+      },
+      {
+        "id": "fmy1ojvc9a",
+        "kind": "delay-matrix",
+        "values": {},
+        "patchName": "Default"
+      },
+      {
+        "id": "fmy1omzeia",
+        "kind": "character-compressor",
+        "values": {},
+        "patchName": "Default",
+        "off": true
+      },
+      {
+        "id": "fmy1oopwhb",
+        "kind": "juno-chorus",
+        "values": {
+          "rate": 0.5549850573347009,
+          "mix": 0.5041145833333334
+        },
+        "patchName": "Default"
+      },
+      {
+        "id": "fmy1opm8uc",
+        "kind": "cloud-reverb",
+        "values": {
+          "preDelay": 8,
+          "size": 42,
+          "decay": 0.9,
+          "lateFeedback": 0.66,
+          "lineModDepth": 0.12,
+          "early": -15,
+          "late": -13,
+          "lowCut": 70,
+          "tapCount": 40,
+          "tapLength": 60,
+          "tapDecay": 0.6,
+          "seedTap": 71,
+          "earlyStages": 4,
+          "earlyDelay": 15,
+          "earlyFeedback": 0.6,
+          "lines": 12,
+          "lateDelay": 20,
+          "lateModDepth": 0.1,
+          "lowShelfOn": 0,
+          "highFreq": 7000,
+          "highGain": -1.8
+        },
+        "patchName": "Drum Chamber",
+        "off": true
+      }
+    ]
   }
 }

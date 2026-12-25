@@ -86,7 +86,7 @@ length. Clips in a column are shades of the instance's colour.
 Under the instrument's editor are two chains of audio effects: the focused
 instance's and the master's. Add with +, click one to open its editor, drag to
 reorder or to move it to the other chain, and use its lamp to switch it off.
-The Character Compressor's Key menu picks another instance to drive it (its
+The Sidechain menu beside the Character Compressor's editor picks another instance to drive it (its
 sound before effects and mute).
 
 The effects are in [`packages/fx`](../../packages/fx/README.md), built in

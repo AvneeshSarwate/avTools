@@ -30,22 +30,21 @@ export function Effects() {
   return (
     <section className="effects">
       <div className="effects__row">
-        <Chain chain={instance.id} name={instance.name} color={instance.color} effects={instance.fx ?? []} open={shown?.id} instances={snap.instances} />
+        <Chain chain={instance.id} name={instance.name} color={instance.color} effects={instance.fx ?? []} open={shown?.id} />
         <span className="divider" />
-        <Chain chain={MASTER} name="Master" effects={snap.fx ?? []} open={shown?.id} instances={snap.instances} />
+        <Chain chain={MASTER} name="Master" effects={snap.fx ?? []} open={shown?.id} />
       </div>
       {shown ? <EffectEditor id={shown.id} kind={shown.kind} /> : null}
     </section>
   );
 }
 
-function Chain({ chain, name, color, effects, open, instances }: {
+function Chain({ chain, name, color, effects, open }: {
   chain: ChainId;
   name: string;
   color?: string;
   effects: readonly Effect[];
   open?: string;
-  instances: PreviewDoc["instances"];
 }) {
   const [target, setTarget] = useState<number | null>(null);
   const drop = (event: React.DragEvent, index: number) => {
@@ -66,8 +65,7 @@ function Chain({ chain, name, color, effects, open, instances }: {
       onDragOver={(event) => over(event, effects.length)} onDrop={(event) => drop(event, effects.length)}>
       <span className="effects__name">{color ? <span className="tab__swatch" /> : null}{name}</span>
       {effects.map((effect, index) => {
-        const listing = listingOf(effect.kind);
-        const title = listing?.title ?? effect.kind;
+        const title = listingOf(effect.kind)?.title ?? effect.kind;
         return (
           <div key={effect.id} draggable
             className={`effect${effect.id === open ? " is-open" : ""}${effect.off ? " is-off" : ""}${target === index ? " is-before" : ""}`}
@@ -81,11 +79,6 @@ function Chain({ chain, name, color, effects, open, instances }: {
             <button type="button" className="effect__lamp" aria-pressed={!effect.off} aria-label={`${title} on`}
               title={effect.off ? "turn on" : "turn off"} onClick={() => setEffectOn(effect.id, Boolean(effect.off))} />
             <span className="effect__title">{title}</span>
-            {listing?.sidechain ? (
-              <Chooser value={effect.key ?? ""} width={86} title="sidechain: the instrument that drives this effect (its sound before its own effects)"
-                options={[{ value: "", label: "Key: own" }, ...instances.filter((i) => i.id !== chain).map((i) => ({ value: i.id, label: i.name }))]}
-                onChange={(id) => setEffectKey(effect.id, id || undefined)} />
-            ) : null}
             <Button icon="trash" quiet title={`remove ${title}`} onClick={() => removeEffect(effect.id)} />
           </div>
         );
@@ -102,6 +95,8 @@ function EffectEditor({ id, kind }: { id: string; kind: string }) {
   countRender("EffectEditor");
   const place = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
+  /** The effect whose editor is in place. */
+  const [placed, setPlaced] = useState<string | null>(null);
   const disconnect = useRef<() => void>(undefined);
   useEffect(() => () => disconnect.current?.(), []);
   // The editor before stays, working, until the next one can take its place:
@@ -117,12 +112,14 @@ function EffectEditor({ id, kind }: { id: string; kind: string }) {
       disconnect.current?.();
       disconnect.current = connect(editor, id);
       place.current!.replaceChildren(editor);
+      setPlaced(id);
       setError("");
     })().catch((reason: unknown) => {
       if (gone) return;
       disconnect.current?.();
       disconnect.current = undefined;
       place.current!.replaceChildren();
+      setPlaced(null);
       setError(String(reason));
     });
     return () => {
@@ -131,9 +128,27 @@ function EffectEditor({ id, kind }: { id: string; kind: string }) {
   }, [id, kind]);
   return (
     <>
-      <div className="effects__editor" ref={place} />
+      <div className="effects__body">
+        {placed ? <Sidechain id={placed} /> : null}
+        <div className="effects__editor" ref={place} />
+      </div>
       {error}
     </>
+  );
+}
+
+/** Beside the editor of an effect that takes one: the instrument that drives it. */
+function Sidechain({ id }: { id: string }) {
+  const snap = useSnapshot(doc) as PreviewDoc;
+  const found = findEffect(snap, id);
+  if (!found || !listingOf(found.effect.kind)?.sidechain) return null;
+  return (
+    <div className="effects__sidechain">
+      <span className="dim">Sidechain</span>
+      <Chooser value={found.effect.key ?? ""} width={110} title="the instrument that drives this effect (its sound before its own effects)"
+        options={[{ value: "", label: "Own input" }, ...snap.instances.filter((i) => i.id !== found.chain).map((i) => ({ value: i.id, label: i.name }))]}
+        onChange={(key) => setEffectKey(id, key || undefined)} />
+    </div>
   );
 }
 

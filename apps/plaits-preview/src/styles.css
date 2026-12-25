@@ -113,7 +113,9 @@ plaits-editor[hidden], lxr-editor[hidden], six-sines-editor[hidden], circuit-syn
 .effect__lamp { width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: var(--c-play); cursor: pointer; }
 .effect.is-off .effect__lamp { background: var(--c-surface-4); box-shadow: 0 0 0 1px var(--c-text-faint) inset; }
 .effect__title { font-weight: 600; white-space: nowrap; }
-.effects__editor { margin-top: 4px; }
+.effects__body { position: relative; display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
+.effects__editor { flex: 0 1 auto; min-width: 0; }
+.effects__sidechain { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 8px; align-self: flex-start; background: var(--c-surface-2); border-radius: 3px; }
 
 /* About.tsx: the info button's list of source projects. */
 .about { width: min(860px, calc(100vw - 48px)); max-height: calc(100vh - 64px); padding: 0; background: var(--c-surface-1); color: var(--c-text); border: 1px solid var(--c-line-soft); border-radius: 4px; overflow-y: auto; }
