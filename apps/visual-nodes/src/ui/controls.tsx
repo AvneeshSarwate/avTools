@@ -3,7 +3,9 @@
 // business.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { areaClip, paint, SPACE_NAMES, type SpaceName, spaceOf, type Triple } from "./color.ts";
+import { ColorPicker, hexOf, type SetColor } from "./ColorPicker.tsx";
+
+export { ColorPicker };
 
 export function Button({ children, onClick, title, tone, disabled, active }: { children: React.ReactNode; onClick?: () => void; title?: string; tone?: "select" | "warn"; disabled?: boolean; active?: boolean }) {
   return (
@@ -172,103 +174,16 @@ export function TextField({ value, onCommit, placeholder }: { value: string; onC
   );
 }
 
-const toHex = (channel: number) =>
-  Math.round(Math.min(1, Math.max(0, channel)) * 255)
-    .toString(16)
-    .padStart(2, "0");
-
-const hexOf = (rgb: readonly number[]) => `#${toHex(rgb[0])}${toHex(rgb[1])}${toHex(rgb[2])}`;
-
-type SetColor = (rgb: Triple, gesture?: string) => void;
-type EyeDropperWindow = Window & { EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> } };
-
-const SPACE_KEY = "vn:color-space";
-let lastSpace: SpaceName = SPACE_NAMES.find((name) => name === globalThis.localStorage?.getItem(SPACE_KEY)) ?? "HSV";
-
-/** A canvas filled by a function of how far across and up each pixel is. */
-function Field({ width, height, color, depends, clip }: { width: number; height: number; color: (x: number, y: number) => Triple; depends: string; clip?: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const context = ref.current!.getContext("2d")!;
-    const image = context.createImageData(width, height);
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < width; x += 1) {
-        const rgb = color(x / Math.max(1, width - 1), height > 1 ? 1 - y / (height - 1) : 0);
-        image.data.set([rgb[0] * 255, rgb[1] * 255, rgb[2] * 255, 255], (y * width + x) * 4);
-      }
-    }
-    context.putImageData(image, 0, 0);
-    // `depends` names everything `color` reads.
-  }, [depends, width, height]);
-  return <canvas ref={ref} width={width} height={height} style={{ clipPath: clip }} />;
-}
-
-/** The colour picker, in one colour space at a time: an area and a hue bar to drag, and the space's three numbers to drag or type. Over the page until a click outside it. */
-function ColorPicker({ rgb, onChange, newGesture, anchor, onClose }: { rgb: readonly number[]; onChange: SetColor; newGesture: () => string; anchor: HTMLElement; onClose: () => void }) {
+/** Something over the page beside `anchor`, in its window, until a click outside it or Escape. */
+function Popover({ anchor, onClose, children }: { anchor: HTMLElement; onClose: () => void; children: React.ReactNode }) {
   const scrim = useRef<HTMLDivElement>(null);
-  const gesture = useRef("");
-  const [name, setName] = useState(lastSpace);
-  // RGB has no hue, so its area is HSV's.
-  const areaName: SpaceName = spaceOf(name).axes ? name : "HSV";
-  // What was asked for, by the RGB it gave: a grey has lost its hue, and a
-  // colour RGB cannot show its chroma, and both should come back.
-  const asked = useRef(new Map<string, Triple>());
-  const hues = useRef<Partial<Record<SpaceName, number>>>({});
-  const keyOf = (space: SpaceName, color: readonly number[]) => `${space} ${color.slice(0, 3).map((c) => c.toFixed(5)).join()}`;
-  const read = (space: SpaceName): Triple => {
-    const { fromRgb, axes, max } = spaceOf(space);
-    const before = asked.current.get(keyOf(space, rgb));
-    const at: Triple = before ? [...before] : fromRgb([rgb[0], rgb[1], rgb[2]]);
-    if (axes) {
-      if (!before && at[axes.across] < max[axes.across] / 1000) at[axes.hue] = hues.current[space] ?? 0;
-      hues.current[space] = at[axes.hue];
-    }
-    return at;
-  };
-  const write = (space: SpaceName, at: Triple, id?: string) => {
-    const next = spaceOf(space).toRgb(at);
-    if (asked.current.size > 500) asked.current.clear();
-    asked.current.set(keyOf(space, next), at);
-    onChange(next, id);
-  };
-  const put = (at: Triple, index: number, value: number): Triple => at.map((old, i) => (i === index ? value : old)) as Triple;
-  const { labels, max, integer } = spaceOf(name);
-  const now = read(name);
-  const area = spaceOf(areaName);
-  const { hue, across, up } = area.axes!;
-  const at = areaName === name ? now : read(areaName);
-  // Once: the panel may be in its own window, and focus here makes Escape work.
+  // Once, so Escape works from the start.
   useEffect(() => scrim.current?.focus(), []);
-  const setHex = (text: string) => {
-    const hex = /^#?([0-9a-f]{6})$/i.exec(text.trim())?.[1];
-    if (hex) onChange([0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255) as Triple);
-  };
-  /** Drag anywhere on an element; `pick` gets how far across and down, 0..1. */
-  const dragged = (pick: (x: number, y: number) => void) => {
-    const report = (event: React.PointerEvent) => {
-      const box = event.currentTarget.getBoundingClientRect();
-      const part = (n: number) => Math.min(1, Math.max(0, n));
-      pick(part((event.clientX - box.left) / box.width), part((event.clientY - box.top) / box.height));
-    };
-    return {
-      onPointerDown: (event: React.PointerEvent) => {
-        if (event.button !== 0) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        gesture.current = newGesture();
-        report(event);
-      },
-      onPointerMove: (event: React.PointerEvent) => {
-        if (event.buttons & 1 && event.currentTarget.hasPointerCapture(event.pointerId)) report(event);
-      },
-    };
-  };
   const box = anchor.getBoundingClientRect();
-  const view = anchor.ownerDocument.defaultView as EyeDropperWindow | null;
-  const Dropper = view?.EyeDropper;
   return createPortal(
     <div
       ref={scrim}
-      className="ui-picker__scrim"
+      className="ui-popover__scrim"
       tabIndex={-1}
       onPointerDown={(event) => event.target === event.currentTarget && onClose()}
       onKeyDown={(event) => {
@@ -276,57 +191,8 @@ function ColorPicker({ rgb, onChange, newGesture, anchor, onClose }: { rgb: read
         if (event.key === "Escape") onClose();
       }}
     >
-      <div className="ui-picker" style={{ left: `max(4px, min(${box.left}px, 100vw - 236px))`, top: `max(4px, min(${box.bottom + 4}px, 100vh - 280px))` }}>
-        <div className="ui-picker__spaces">
-          {SPACE_NAMES.map((space) => (
-            <button
-              key={space}
-              type="button"
-              aria-pressed={space === name}
-              onClick={() => {
-                lastSpace = space;
-                globalThis.localStorage?.setItem(SPACE_KEY, space);
-                setName(space);
-              }}
-            >
-              {space}
-            </button>
-          ))}
-        </div>
-        <div className="ui-picker__area" {...dragged((x, y) => write(areaName, put(put(at, across, x * area.max[across]), up, (1 - y) * area.max[up]), gesture.current))}>
-          <Field
-            width={106}
-            height={65}
-            depends={`${areaName} ${at[hue].toFixed(1)}`}
-            clip={areaClip(areaName, at[hue])}
-            color={(x, y) => paint(areaName, put(put(at, across, x * area.max[across]), up, y * area.max[up]))}
-          />
-          <span style={{ left: `${Math.min(1, at[across] / area.max[across]) * 100}%`, top: `${(1 - Math.min(1, at[up] / area.max[up])) * 100}%` }} />
-        </div>
-        <div className="ui-picker__hue" {...dragged((x) => write(areaName, put(at, hue, x * 359.9), gesture.current))}>
-          <Field width={180} height={1} depends={areaName} color={(x) => area.toRgb(put(area.bar!, hue, x * 359.9))} />
-          <span style={{ left: `${(at[hue] / 360) * 100}%` }} />
-        </div>
-        <div className="ui-picker__numbers">
-          {labels.map((label, i) => (
-            <div key={`${name} ${label}`} className="ui-picker__number">
-              <span>{label}</span>
-              <NumberBox label={`${label}: drag (Shift for fine), double-click to type`} value={now[i]} min={0} max={max[i]} integer={integer} onChange={(value, id) => write(name, put(now, i, value), id)} newGesture={newGesture} />
-            </div>
-          ))}
-        </div>
-        <div className="ui-picker__hex">
-          <TextField value={hexOf(rgb)} onCommit={setHex} />
-          {Dropper ? (
-            <Button
-              title="pick a colour from the screen"
-              // Rejects when it is cancelled, which changes nothing.
-              onClick={() => void new Dropper().open().then((picked) => setHex(picked.sRGBHex), () => {})}
-            >
-              Pick
-            </Button>
-          ) : null}
-        </div>
+      <div className="ui-popover" style={{ left: `max(4px, min(${box.left}px, 100vw - 304px))`, top: `max(4px, min(${box.bottom + 4}px, 100vh - 356px))` }}>
+        {children}
       </div>
     </div>,
     anchor.ownerDocument.body,
@@ -350,7 +216,11 @@ export function Swatch({ rgb, onChange, newGesture, onMenu }: { rgb: readonly nu
         }}
         onClick={(event) => (onMenu && event.altKey ? onMenu(event) : setAnchor(event.currentTarget))}
       />
-      {anchor ? <ColorPicker rgb={rgb} onChange={onChange} newGesture={newGesture} anchor={anchor} onClose={() => setAnchor(null)} /> : null}
+      {anchor ? (
+        <Popover anchor={anchor} onClose={() => setAnchor(null)}>
+          <ColorPicker rgb={rgb} onChange={onChange} newGesture={newGesture} />
+        </Popover>
+      ) : null}
     </>
   );
 }

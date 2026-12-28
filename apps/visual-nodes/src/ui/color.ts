@@ -13,8 +13,6 @@ interface Space {
   fromRgb(rgb: Triple): Triple;
   /** Which number is the hue, which runs across the picker's area and which up it. RGB has none of these. */
   axes?: { hue: 0 | 1 | 2; across: 0 | 1 | 2; up: 0 | 1 | 2 };
-  /** What the hue bar shows, apart from the hue. */
-  bar?: Triple;
 }
 
 /** Hue in degrees, plus the largest channel and how far the smallest is below it. */
@@ -42,6 +40,9 @@ function oklchRaw([L, C, H]: Triple): Triple {
 
 const shows = (rgb: Triple) => rgb.every((c) => c >= -0.000005 && c <= 1.000005);
 const clip = (rgb: Triple) => rgb.map((c) => Math.min(1, Math.max(0, c))) as Triple;
+
+/** A little past the most chroma RGB has at any lightness and hue. */
+const MOST_CHROMA = 0.33;
 
 /** The most chroma, up to C, that RGB can show at a lightness and hue. */
 function mostChroma(L: number, C: number, H: number): number {
@@ -79,7 +80,6 @@ export const SPACES = {
       return [hue, max <= 0 ? 0 : (span / max) * 100, max * 100];
     },
     axes: { hue: 0, across: 1, up: 2 },
-    bar: [0, 100, 100],
   },
   HSL: {
     labels: ["H", "S", "L"],
@@ -100,7 +100,6 @@ export const SPACES = {
       return [hue, room <= 0 ? 0 : (span / 2 / room) * 100, l * 100];
     },
     axes: { hue: 0, across: 1, up: 2 },
-    bar: [0, 100, 50],
   },
   HSLuv: {
     labels: ["H", "S", "L"],
@@ -117,11 +116,10 @@ export const SPACES = {
       return [hsluv.hsluv_h, hsluv.hsluv_s, hsluv.hsluv_l];
     },
     axes: { hue: 0, across: 1, up: 2 },
-    bar: [0, 100, 65],
   },
   OKLCH: {
     labels: ["L", "C", "H"],
-    max: [1, 0.4, 360],
+    max: [1, MOST_CHROMA, 360],
     integer: false,
     /** More chroma than RGB can show is brought down to what it can, keeping lightness and hue. */
     toRgb: ([L, C, H]) => {
@@ -137,7 +135,6 @@ export const SPACES = {
       return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
     },
     axes: { hue: 2, across: 1, up: 0 },
-    bar: [0.72, 0.12, 0],
   },
 } satisfies Record<string, Space>;
 
@@ -145,13 +142,31 @@ export type SpaceName = keyof typeof SPACES;
 export const SPACE_NAMES = Object.keys(SPACES) as SpaceName[];
 export const spaceOf = (name: SpaceName): Space => SPACES[name];
 
-/** A colour for the picker's area: `toRgb`, but quick rather than right for what RGB cannot show, which `areaClip` hides. */
+/** Whether RGB can show a point of the space. Only OKLCH has points it cannot. */
+export const canShow = (name: SpaceName, at: Triple): boolean => name !== "OKLCH" || shows(oklchRaw(at));
+
+/** A colour for a chart: `toRgb`, but quick rather than right for what RGB cannot show, which the clips below hide. */
 export const paint = (name: SpaceName, at: Triple): Triple => (name === "OKLCH" ? clip(oklchRaw(at)) : spaceOf(name).toRgb(at));
 
-/** The part of the picker's area RGB can show, as a CSS clip-path: a shape, so its edge is smooth however coarse the picture. Only OKLCH has a part it cannot. */
-export function areaClip(name: SpaceName, hue: number): string | undefined {
+// The part of each chart RGB can show, as a CSS clip-path: a shape, so its
+// edge is smooth however coarse the picture is.
+
+/** Of the slice at one hue: chroma or saturation across, lightness or value up. */
+export function sliceClip(name: SpaceName, hue: number): string | undefined {
   if (name !== "OKLCH") return undefined;
   const points = ["0 100%"];
-  for (let i = 0; i <= 200; i += 1) points.push(`${((mostChroma(i / 200, 0.4, hue) / 0.4) * 100).toFixed(2)}% ${100 - i / 2}%`);
+  for (let i = 0; i <= 200; i += 1) points.push(`${((mostChroma(i / 200, MOST_CHROMA, hue) / MOST_CHROMA) * 100).toFixed(2)}% ${100 - i / 2}%`);
   return `polygon(${points.join()}, 0 0)`;
+}
+
+/** Of the wheel at one lightness or value: hue around, chroma or saturation outwards. */
+export function wheelClip(name: SpaceName, up: number): string {
+  if (name !== "OKLCH") return "circle(50%)";
+  const points: string[] = [];
+  for (let hue = 0; hue < 360; hue += 2) {
+    const reach = (mostChroma(up, MOST_CHROMA, hue) / MOST_CHROMA) * 50;
+    const angle = (hue * Math.PI) / 180;
+    points.push(`${(50 + Math.cos(angle) * reach).toFixed(2)}% ${(50 - Math.sin(angle) * reach).toFixed(2)}%`);
+  }
+  return `polygon(${points.join()})`;
 }
