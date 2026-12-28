@@ -11,6 +11,7 @@ import { NODE_TYPE } from "./canvas/layout.ts";
 import { CodeField } from "./CodeField.tsx";
 import { Button, Chooser, TextField, Toggle } from "./controls.tsx";
 import { ParamRow, show } from "./ParamRow.tsx";
+import { PictureCanvas } from "./PictureCanvas.tsx";
 import { Section } from "./Side.tsx";
 import { call, client, countRender, engine, graph, onMonitor, send } from "./store.ts";
 
@@ -230,28 +231,9 @@ function NodePreview({ nodeId, type }: { nodeId: string; type: string }) {
   const { doc, info } = useSnapshot(graph);
   const [resX, resY] = info[nodeId]?.size ?? doc.resolution;
   const hasLayer = useHasView(type, "Preview");
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const presenter = engine()?.presenter;
-    if (!canvas || !presenter) return;
-    // The window it is shown in: the panel may have been popped out.
-    const view = canvas.ownerDocument.defaultView ?? window;
-    const resize = new view.ResizeObserver(() => {
-      const scale = view.devicePixelRatio || 1;
-      canvas.width = Math.max(1, Math.round(canvas.clientWidth * scale));
-      canvas.height = Math.max(1, Math.round(canvas.clientHeight * scale));
-    });
-    resize.observe(canvas);
-    const stop = presenter.register(canvas, () => nodeId);
-    return () => {
-      resize.disconnect();
-      stop();
-    };
-  }, [nodeId]);
   return (
     <div className="vn-preview" style={{ aspectRatio: `${resX} / ${resY}` }} data-vn-preview={nodeId}>
-      <canvas ref={canvasRef} className="vn-preview__canvas" />
+      <PictureCanvas node={() => nodeId} />
       {hasLayer ? <AppletView nodeId={nodeId} type={type} part="Preview" /> : null}
     </div>
   );
@@ -326,7 +308,7 @@ function NodePanel({ nodeId }: { nodeId: string }) {
             Output
           </Toggle>
         ) : null}
-        {info?.picture && info.kind !== "script" ? (
+        {info?.picture && (info.kind !== "script" || info.inputs.length > 0) ? (
           <Toggle on={node.bypass === true} onChange={(on) => void send([{ op: "setBypass", id: nodeId, bypass: on }])} title="pass the first input through">
             Bypass
           </Toggle>

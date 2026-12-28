@@ -506,7 +506,7 @@ export class VisualRuntime {
         }
       }
       case "setBypass":
-        if (command.bypass && (this.kindOf(command.id) === "script" || this.kindOf(command.id) === "comment")) throw new Error(`${command.id} is a ${this.kindOf(command.id)} node: there is nothing to pass through`);
+        if (command.bypass && !this.types.get(this.doc.nodes[command.id]?.type ?? "")?.inputs.length && (this.kindOf(command.id) === "script" || this.kindOf(command.id) === "comment")) throw new Error(`${command.id} is a ${this.kindOf(command.id)} node: there is nothing to pass through`);
         return [command];
       default:
         return [command];
@@ -852,6 +852,12 @@ export class VisualRuntime {
             if (!def.picture) throw new Error("gpu.target() needs `picture: true` in defineScript");
             state.version += 1;
             return state.target!;
+          },
+          input: (name: string) => {
+            const index = def.inputs.indexOf(name);
+            if (index < 0) throw new Error(`gpu.input("${name}"): the type's inputs are ${def.inputs.join(", ") || "none"}`);
+            const source = this.effective(this.doc.nodes[state.id]?.inputs[index]);
+            return source && { view: source.view!, version: source.version };
           },
         },
         get state() {
@@ -1239,6 +1245,11 @@ export class VisualRuntime {
       const def = state.def;
       if (!node || !def || def.kind === "comment") continue;
       if (def.kind === "script") {
+        // It submits its own work, so what it reads has to be drawn by then.
+        if (encoder && def.inputs.length > 0) {
+          this.device.queue.submit([encoder.finish()]);
+          encoder = null;
+        }
         if (state.script) this.runScript(state, def, state.script);
         continue;
       }

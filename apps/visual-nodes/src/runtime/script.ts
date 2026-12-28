@@ -70,7 +70,7 @@ export type ParamValues<S extends Record<string, AnySpec>> = { readonly [K in ke
 /** Anything WebGPU can copy from: a canvas (p5's, three's, a 2D one), an ImageBitmap, a video. */
 export type PictureSource = HTMLCanvasElement | OffscreenCanvas | ImageBitmap | HTMLVideoElement;
 
-export interface ScriptContext<C, P, St = undefined> {
+export interface ScriptContext<C, P, St = undefined, I extends string = string> {
   /** This node's channels. Assign to them whenever; the keys are fixed. */
   ch: C;
   /** Live param values (after expressions). Read them when you need them: the object stays current. */
@@ -106,6 +106,12 @@ export interface ScriptContext<C, P, St = undefined> {
     readonly format: GPUTextureFormat;
     /** This node's texture, `resolution` in size, to render into now. */
     target(): GPUTextureView;
+    /**
+     * The picture wired into one of the type's `inputs`, as it is this frame,
+     * or null when nothing is. Ask each frame: the view is another one after
+     * a rewire or a new size. `version` changes when the picture does.
+     */
+    input(name: I): { view: GPUTextureView; version: number } | null;
   };
   /** The node's saved state now. */
   readonly state: St;
@@ -145,6 +151,8 @@ export interface NodeHandle<C = Record<string, ChannelValue>, P = Record<string,
    * switch and function, reset on double-click. `label` is what to call it here.
    */
   readonly Param: ComponentType<{ name: keyof P & string; label?: string }>;
+  /** The picture wired into one of the type's `inputs`, live, on a canvas that fills its parent. */
+  readonly Input: ComponentType<{ name: string }>;
   setParam<K extends keyof P>(name: K, value: P[K], gesture?: string): void;
   /** Replace the saved state. Calls that share a `gesture` are one undo step. */
   setState(next: St, gesture?: string): void;
@@ -161,7 +169,7 @@ export type FrameFn = (clock: Clock) => void;
 
 export type ScriptDefinition = Omit<ScriptTop, "type" | "source">;
 
-export function defineScript<C extends Record<string, ChannelValue> = Record<never, ChannelValue>, S extends Record<string, AnySpec> = Record<never, AnySpec>, St = undefined, U = undefined>(def: {
+export function defineScript<C extends Record<string, ChannelValue> = Record<never, ChannelValue>, S extends Record<string, AnySpec> = Record<never, AnySpec>, St = undefined, U = undefined, const I extends string = never>(def: {
   /** One line for the palette and for agents. */
   summary: string;
   /** Channel names with their starting values (a number, or an array of numbers for a vector param). */
@@ -170,13 +178,15 @@ export function defineScript<C extends Record<string, ChannelValue> = Record<nev
   params?: S;
   /** True if it draws: `setup` then hands `picture()` a canvas, and the node can be wired, shown and captured. */
   picture?: boolean;
+  /** Names of the pictures it takes, each a port to wire into. `setup` reads them with `gpu.input(name)`. */
+  inputs?: readonly I[];
   /** A new node's saved state (JSON). Its type is the type of `state` everywhere. */
   state?: St;
   /** What each node's UI-side store (`node.ui`) starts as: plain objects, arrays and values. Not saved; the running half never sees it. */
   ui?: U;
   /** False hides the standard param controls, for a type whose Panel is its whole UI. */
   controls?: boolean;
-  setup(context: ScriptContext<C, ParamValues<S>, St>): FrameFn | void;
+  setup(context: ScriptContext<C, ParamValues<S>, St, I>): FrameFn | void;
   /** Shown in the properties panel when a node of this type is selected. */
   Panel?: ComponentType<{ node: NodeHandle<C, ParamValues<S>, St, U> }>;
   /** Laid over the node's preview in the properties panel, the same size: draw on it, take its pointer events. */
@@ -184,9 +194,9 @@ export function defineScript<C extends Record<string, ChannelValue> = Record<nev
 }): ScriptDefinition {
   return {
     kind: "script",
-    category: def.picture ? "generator" : "control",
+    category: def.inputs?.length ? "filter" : def.picture ? "generator" : "control",
     summary: def.summary,
-    inputs: [],
+    inputs: [...(def.inputs ?? [])],
     params: Object.entries(def.params ?? {}).map(([name, spec]) => ({ name, ...spec }) as ParamSpec),
     channels: def.channels ?? {},
     picture: def.picture === true,

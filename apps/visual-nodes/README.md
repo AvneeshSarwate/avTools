@@ -141,11 +141,12 @@ study as a node, in the `pressure` project):
 |---|---|
 | `picture: true` | It draws. `setup` hands `ctx.picture(canvas)` any canvas (2D, WebGL, p5's, three's); it is copied into the node's texture every frame, so the node wires, shows and captures like any other. `ctx.resolution` is the size to make it. |
 | `ctx.gpu` | For a type that draws with WebGPU: the graph's own device (`gpu.root`, TypeGPU's root), the texture format, and `gpu.target()`, the node's texture to render into each frame. No canvas, no copy. `nodes/pressure.tsx` draws its ink this way. |
+| `inputs: ["src"]` | Pictures it takes, each a port. For a type that draws with `ctx.gpu`: `gpu.input("src")` is that picture's texture view this frame, or null. `nodes/grade.ts` works this way. |
 | `@vn/p5` | `return sketch(ctx, (p) => { p.draw = () => {...}; })`: p5 in instance mode on an off-screen canvas, one `draw` per graph frame. Type files import p5 only from here, so another p5 (a headless one) is one alias away. |
 | `state` | Saved JSON, in the project file, undoable. `ctx.state`, `ctx.setState(next)` (one undo step), `ctx.onState(fn)` for changes from outside (the UI, undo, an agent); it is not called for the node's own `setState`. |
 | `ui` | A store per node for what only the UI knows (which pointers are down, an open tab), shared by the two components below: `node.ui` to read and write directly, `node.useUi()` in React. Never saved; the running half never sees it. |
 | `Panel` | A React component shown in the properties panel. Anything at all. `<node.Param name="rate" label="speed" />` puts the app's own row for a param (control, fx, reset) wherever the Panel wants it. |
-| `Preview` | A React component laid over the node's preview, the same size: draw on it, take the pointer. |
+| `Preview` | A React component laid over the node's preview, the same size: draw on it, take the pointer. `<node.Input name="src" />` shows the picture wired into an input. |
 | `controls: false` | Hide the standard param controls when the Panel is the whole UI. |
 
 The two halves stay apart. `setup` is the running half: it works with no UI
@@ -453,8 +454,9 @@ when the problem list is empty.
   nodes; the problem list says so) and does not route wires around nodes.
 - Comments: no images, no per-note colour; raw HTML in the text is shown as
   text on purpose.
-- Applets: a drawing node takes no wired inputs (reading a GPU texture back
-  into a canvas every frame is slow); composite after it instead. Large state
+- Applets: only a type that draws with `ctx.gpu` can take wired inputs. One
+  that draws on a canvas cannot read them (reading a GPU texture back every
+  frame is slow); composite after it instead. Large state
   (a long drawing) is stored whole in `project.json` and rewritten on every
   change. 
   The panel cannot be pinned to one node while another is

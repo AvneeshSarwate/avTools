@@ -8,6 +8,7 @@ import type { ParamValue } from "../runtime/doc.ts";
 import type { ParamSpec } from "../runtime/ops/kit.ts";
 import type { NodeHandle } from "../runtime/script.ts";
 import { ParamRow } from "./ParamRow.tsx";
+import { PictureCanvas } from "./PictureCanvas.tsx";
 import { call, engine, graph, newGesture, send } from "./store.ts";
 
 type Part = "Panel" | "Preview";
@@ -45,6 +46,7 @@ function makeHandle(id: string): NodeHandle {
       const spec = useSnapshot(graph).info[id]?.params.find((entry) => entry.name === name);
       return spec ? <ParamRow nodeId={id} spec={spec as ParamSpec} label={label} compact /> : null;
     },
+    Input: ({ name }) => <PictureCanvas node={() => graph.doc.nodes[id]?.inputs[graph.info[id]?.inputs.indexOf(name) ?? -1] ?? null} />,
     setParam: (name, value, gesture) => void send([{ op: "setParam", id, param: name, value: value as ParamValue }], gesture),
     setState: (next, gesture) => void send([{ op: "setState", id, state: next }], gesture),
     newGesture,

@@ -150,7 +150,7 @@ function NodeView({ shape }: { shape: NodeShape }) {
             i
           </button>
           ) : null}
-          {isScript ? null : (
+          {isScript && inputs.length === 0 ? null : (
           <button
             type="button"
             className={node.bypass ? "vn-flag is-on" : "vn-flag"}
