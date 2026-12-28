@@ -1,7 +1,7 @@
 {
  "app": "visual-nodes",
  "name": "quad-springs",
- "savedAt": 1798435205179,
+ "savedAt": 1798435384310,
  "doc": {
   "version": 1,
   "resolution": [
@@ -88,7 +88,8 @@
       0.6865209454424593,
       0.9836267880754307,
       1
-     ]
+     ],
+     "lineWidth": 0.51675
     },
     "exprs": {
      "pointLength": "sinN(t+PI)*0.3",
