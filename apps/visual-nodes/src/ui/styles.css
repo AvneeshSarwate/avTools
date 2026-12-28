@@ -106,8 +106,21 @@ html, body, #root { margin: 0; height: 100%; background: var(--c-base); color: v
 .ui-number__text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 input.ui-number--typing { font: inherit; color: var(--c-text); text-align: center; cursor: text; padding: 0; }
 
-.ui-swatch { display: block; flex: none; width: 44px; height: var(--h-control); box-sizing: border-box; border: 1px solid var(--c-line); border-radius: var(--radius); cursor: pointer; }
-.ui-swatch input { opacity: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; }
+.ui-swatch { display: block; padding: 0; flex: none; width: 44px; height: var(--h-control); box-sizing: border-box; border: 1px solid var(--c-line); border-radius: var(--radius); cursor: pointer; }
+.ui-picker__scrim { position: fixed; inset: 0; z-index: 900; outline: none; }
+.ui-picker { position: absolute; width: 232px; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--c-surface-2); border: 1px solid var(--c-line); border-radius: 4px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+.ui-picker__area { position: relative; height: 130px; cursor: crosshair; touch-action: none; background: var(--c-base); }
+.ui-picker canvas { display: block; width: 100%; height: 100%; }
+.ui-picker__spaces { display: flex; gap: 2px; }
+.ui-picker__spaces button { flex: 1 1 auto; height: 22px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--c-text-dim); font: inherit; font-size: 11.5px; cursor: pointer; }
+.ui-picker__spaces button:hover { color: var(--c-text); }
+.ui-picker__spaces button[aria-pressed="true"] { background: var(--c-surface-4); color: var(--c-select); }
+.ui-picker__area span { position: absolute; width: 10px; height: 10px; margin: -6px; border: 1px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+.ui-picker__hue { position: relative; height: 14px; cursor: ew-resize; touch-action: none; }
+.ui-picker__hue span { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 1px #000; pointer-events: none; }
+.ui-picker__numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
+.ui-picker__number { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--c-text-dim); font-size: 12px; }
+.ui-picker__hex { display: flex; gap: 6px; }
 
 /* ---------- top bar ---------- */
 
@@ -221,6 +234,18 @@ input.ui-number--typing { font: inherit; color: var(--c-text); text-align: cente
 .vn-param__fx.is-kept { color: var(--c-live); }
 .vn-param__fx.is-on { background: var(--c-live); border-color: var(--c-live); color: var(--c-on-tone); }
 .vn-param__expr { padding: 0 0 5px 98px; }
+/* In a type's own Panel: no padding of its own, a short label, and fx only when it is used or pointed at. */
+.vn-param.is-compact { padding: 0; min-width: 0; }
+.vn-param.is-compact .vn-param__main { min-height: 28px; }
+.vn-param.is-compact .vn-param__name { width: 68px; }
+.vn-param.is-compact .ui-swatch { width: 28px; }
+.vn-param.is-compact .ui-toggle.is-on { background: var(--c-surface-3); border-color: var(--c-line); color: var(--c-select); }
+.vn-param.is-compact .vn-param__fx { width: 20px; }
+.vn-param.is-compact .vn-param__fx:not(.is-on, .is-kept) { opacity: 0; }
+.vn-param.is-compact:hover .vn-param__fx, .vn-param.is-compact .vn-param__fx:focus-visible { opacity: 1; }
+.vn-param.is-compact .vn-param__expr { padding-left: 0; }
+/* A function needs the room: in a grid it takes the whole row. */
+.vn-param.is-compact:has(.vn-param__expr) { grid-column: 1 / -1; }
 /* A function: what it computes with stands out, the arithmetic between is quiet. */
 .vn-expr { border: 1px solid var(--c-line); border-radius: var(--radius); background: var(--c-surface-1); }
 .vn-expr:focus-within { border-color: var(--c-select); }
@@ -254,6 +279,12 @@ input.ui-number--typing { font: inherit; color: var(--c-text); text-align: cente
 .vn-signals { padding: 4px 10px; }
 .vn-signals:empty::after { content: "none yet: move the pointer, or turn MIDI on"; color: var(--c-text-faint); font-size: 13px; }
 .vn-signal { display: flex; justify-content: space-between; gap: 8px; height: 22px; align-items: center; color: var(--c-live); font-family: var(--mono); font-size: 12.5px; }
+
+.vn-menu__scrim { position: fixed; inset: 0; z-index: 900; outline: none; }
+.vn-menu { position: absolute; width: 120px; padding: 3px 0; background: var(--c-surface-2); border: 1px solid var(--c-line); border-radius: 3px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+.vn-menu__item { display: block; width: 100%; padding: 4px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.vn-menu__item:hover:not(:disabled) { background: var(--c-surface-4); }
+.vn-menu__item:disabled { opacity: 0.38; cursor: default; }
 
 /* ---------- palette ---------- */
 

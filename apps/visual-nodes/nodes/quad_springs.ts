@@ -9,6 +9,7 @@
 import { sketch } from "@vn/p5";
 import { defineScript, p } from "@vn/script";
 import { hardShape } from "./quad_springs/hardEdge.ts";
+import { Panel } from "./quad_springs/Panel.tsx";
 import { makeSprings, noise, ready, type Quadrant, type Vec } from "./quad_springs/physics.ts";
 
 const times = () => p.float(1, { min: 0, max: 4 });
@@ -16,13 +17,14 @@ const times = () => p.float(1, { min: 0, max: 4 });
 const plus = () => p.float(0, { min: -0.5, max: 0.5 });
 
 const CORNERS = ["TL", "TR", "BL", "BR"] as const;
+export type Corner = (typeof CORNERS)[number];
 
 /**
  * One corner's params, in a folder, their names starting with the corner's.
  * What is drawn over the picture: the spring from the frame's corner, the
  * spring to the point, and the joint between them. Widths and sizes in pixels.
  */
-function corner<C extends (typeof CORNERS)[number]>(name: C, color: [number, number, number, number]) {
+function corner<C extends Corner>(name: C, color: [number, number, number, number]) {
   const specs = {
     color: p.color(color),
     frame: times(),
@@ -43,51 +45,56 @@ function corner<C extends (typeof CORNERS)[number]>(name: C, color: [number, num
   return p.folder(name, Object.fromEntries(Object.entries(specs).map(([key, spec]) => [`${name}_${key}`, spec])) as Named);
 }
 
+export const specs = {
+  /** Of the circle, in pixels. */
+  radius: p.float(200, { min: 0, max: 360 }),
+  /** Seconds for a turn, on average. */
+  period: p.float(8, { min: 1, max: 30 }),
+  /** How far the speed strays: 0 is steady, 1 goes from about a stop to double. */
+  wander: p.float(1, { min: 0, max: 3 }),
+  /** How often the speed changes, per second. */
+  wanderRate: p.float(0.5, { min: 0, max: 3 }),
+
+  frameTension: p.float(3, { min: 0, max: 60 }),
+  pointTension: p.float(12, { min: 0, max: 120 }),
+  /** 1 reaches from the frame's corner to the centre. */
+  frameLength: p.float(1, { min: 0, max: 2 }),
+  /** 0 pulls the corner right onto the point. */
+  pointLength: p.float(0, { min: 0, max: 1 }),
+  drag: p.float(1.5, { min: 0, max: 12 }),
+
+  /** Draw only each rectangle's two inner sides, in its colour, not its fill. */
+  linesOnly: p.bool(false),
+  /** Of those lines, in pixels. */
+  lineWidth: p.float(6, { min: 0.5, max: 80 }),
+  /** Radius of each rectangle's inner corner, in pixels, filled or lines. */
+  cornerRadius: p.float(0, { min: 0, max: 360 }),
+  /** Soft edges on the rectangles and their lines. Off: every pixel is fully in or out. */
+  antialias: p.bool(true),
+
+  background: p.color([0.05, 0.05, 0.08, 1]),
+  /** Draw the circle the point runs on. */
+  showPath: p.bool(true),
+  /** The circling point: the colour of its ring, and its size in pixels. */
+  showPoint: p.bool(true),
+  pointColor: p.color([1, 1, 1, 1]),
+  pointSize: p.float(18, { min: 0, max: 80 }),
+
+  ...corner("TL", [0.95, 0.36, 0.24, 0.9]),
+  ...corner("TR", [0.98, 0.76, 0.3, 0.9]),
+  ...corner("BL", [0.16, 0.45, 0.62, 0.9]),
+  ...corner("BR", [0.5, 0.76, 0.68, 0.9]),
+};
+
 export default defineScript({
   summary: "Four rectangles cut at a circling point, each following it on its own pair of springs.",
   picture: true,
   /** x, y and the four inner corners are 0..1 of the picture. `speed` is 1 on average. */
   channels: { x: 0.5, y: 0.5, speed: 1, TL: [0.5, 0.5], TR: [0.5, 0.5], BL: [0.5, 0.5], BR: [0.5, 0.5], lineWidth: 6, cornerRadius: 0 },
-  params: {
-    /** Of the circle, in pixels. */
-    radius: p.float(200, { min: 0, max: 360 }),
-    /** Seconds for a turn, on average. */
-    period: p.float(8, { min: 1, max: 30 }),
-    /** How far the speed strays: 0 is steady, 1 goes from about a stop to double. */
-    wander: p.float(1, { min: 0, max: 3 }),
-    /** How often the speed changes, per second. */
-    wanderRate: p.float(0.5, { min: 0, max: 3 }),
-
-    frameTension: p.float(3, { min: 0, max: 60 }),
-    pointTension: p.float(12, { min: 0, max: 120 }),
-    /** 1 reaches from the frame's corner to the centre. */
-    frameLength: p.float(1, { min: 0, max: 2 }),
-    /** 0 pulls the corner right onto the point. */
-    pointLength: p.float(0, { min: 0, max: 1 }),
-    drag: p.float(1.5, { min: 0, max: 12 }),
-
-    /** Draw only each rectangle's two inner sides, in its colour, not its fill. */
-    linesOnly: p.bool(false),
-    /** Of those lines, in pixels. */
-    lineWidth: p.float(6, { min: 0.5, max: 80 }),
-    /** Radius of each rectangle's inner corner, in pixels, filled or lines. */
-    cornerRadius: p.float(0, { min: 0, max: 360 }),
-    /** Soft edges on the rectangles and their lines. Off: every pixel is fully in or out. */
-    antialias: p.bool(true),
-
-    background: p.color([0.05, 0.05, 0.08, 1]),
-    /** Draw the circle the point runs on. */
-    showPath: p.bool(true),
-    /** The circling point: the colour of its ring, and its size in pixels. */
-    showPoint: p.bool(true),
-    pointColor: p.color([1, 1, 1, 1]),
-    pointSize: p.float(18, { min: 0, max: 80 }),
-
-    ...corner("TL", [0.95, 0.36, 0.24, 0.9]),
-    ...corner("TR", [0.98, 0.76, 0.3, 0.9]),
-    ...corner("BL", [0.16, 0.45, 0.62, 0.9]),
-    ...corner("BR", [0.5, 0.76, 0.68, 0.9]),
-  },
+  params: specs,
+  controls: false,
+  ui: { corner: "TL" as Corner },
+  Panel,
   setup(ctx) {
     const { ch, params } = ctx;
     const [width, height] = ctx.resolution;
@@ -113,7 +120,7 @@ export default defineScript({
       springs = null;
     });
 
-    const quadrant = (name: (typeof CORNERS)[number]): Quadrant => ({
+    const quadrant = (name: Corner): Quadrant => ({
       frame: { tension: params.frameTension * params[`${name}_frame`], length: Math.max(0, params.frameLength + params[`${name}_frameLen`]) * reach },
       point: { tension: params.pointTension * params[`${name}_point`], length: Math.max(0, params.pointLength + params[`${name}_pointLen`]) * reach },
     });

@@ -5,7 +5,9 @@
 import { Component, useMemo, type ComponentType, type ReactNode } from "react";
 import { proxy, useSnapshot } from "valtio";
 import type { ParamValue } from "../runtime/doc.ts";
+import type { ParamSpec } from "../runtime/ops/kit.ts";
 import type { NodeHandle } from "../runtime/script.ts";
+import { ParamRow } from "./ParamRow.tsx";
 import { call, engine, graph, newGesture, send } from "./store.ts";
 
 type Part = "Panel" | "Preview";
@@ -38,6 +40,10 @@ function makeHandle(id: string): NodeHandle {
     useResolution() {
       const { doc, info } = useSnapshot(graph);
       return info[id]?.size ?? doc.resolution;
+    },
+    Param({ name, label }) {
+      const spec = useSnapshot(graph).info[id]?.params.find((entry) => entry.name === name);
+      return spec ? <ParamRow nodeId={id} spec={spec as ParamSpec} label={label} compact /> : null;
     },
     setParam: (name, value, gesture) => void send([{ op: "setParam", id, param: name, value: value as ParamValue }], gesture),
     setState: (next, gesture) => void send([{ op: "setState", id, state: next }], gesture),

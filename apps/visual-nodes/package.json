@@ -21,6 +21,7 @@
     "@dimforge/rapier2d-compat": "^0.21.0",
     "acorn": "^8.19.0",
     "codemirror": "^6.0.2",
+    "hsluv": "^1.0.2",
     "markdown-it": "^15.0.3",
     "p5": "^2.4.0",
     "react": "^19.2.1",

@@ -64,7 +64,8 @@ export interface Clock {
 }
 
 type ValueOfKind = { float: number; int: number; bool: boolean; enum: string; text: string; vec2: number[]; vec3: number[]; vec4: number[]; color: number[] };
-type ParamValues<S extends Record<string, AnySpec>> = { readonly [K in keyof S]: ValueOfKind[S[K]["kind"]] };
+/** The values of a type's params, from what it declares them as. */
+export type ParamValues<S extends Record<string, AnySpec>> = { readonly [K in keyof S]: ValueOfKind[S[K]["kind"]] };
 
 /** Anything WebGPU can copy from: a canvas (p5's, three's, a 2D one), an ImageBitmap, a video. */
 export type PictureSource = HTMLCanvasElement | OffscreenCanvas | ImageBitmap | HTMLVideoElement;
@@ -139,6 +140,11 @@ export interface NodeHandle<C = Record<string, ChannelValue>, P = Record<string,
   useState(): St;
   /** The picture's size in pixels. */
   useResolution(): readonly [number, number];
+  /**
+   * The app's own row for a param, for a Panel to place: its control, its fx
+   * switch and function, reset on double-click. `label` is what to call it here.
+   */
+  readonly Param: ComponentType<{ name: keyof P & string; label?: string }>;
   setParam<K extends keyof P>(name: K, value: P[K], gesture?: string): void;
   /** Replace the saved state. Calls that share a `gesture` are one undo step. */
   setState(next: St, gesture?: string): void;

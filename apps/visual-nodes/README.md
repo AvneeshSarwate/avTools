@@ -46,7 +46,8 @@ JSON files by hand.
   amber dot marks a node that renders every frame.
 - **Params**: select a node; its params are in the properties panel. Drag a number
   sideways (Shift for fine), double-click it to type, double-click a param's
-  name to put it back to its default.
+  name to put it back to its default. Right-click or Alt-click a colour to copy
+  it or paste one.
 - **Mapping a param**: every param keeps a plain value and, if you give it
   one, a function. **fx** switches between them, and neither is lost (an amber
   *fx* means a function is kept but off). The first time, the function is just
@@ -143,7 +144,7 @@ study as a node, in the `pressure` project):
 | `@vn/p5` | `return sketch(ctx, (p) => { p.draw = () => {...}; })`: p5 in instance mode on an off-screen canvas, one `draw` per graph frame. Type files import p5 only from here, so another p5 (a headless one) is one alias away. |
 | `state` | Saved JSON, in the project file, undoable. `ctx.state`, `ctx.setState(next)` (one undo step), `ctx.onState(fn)` for changes from outside (the UI, undo, an agent); it is not called for the node's own `setState`. |
 | `ui` | A store per node for what only the UI knows (which pointers are down, an open tab), shared by the two components below: `node.ui` to read and write directly, `node.useUi()` in React. Never saved; the running half never sees it. |
-| `Panel` | A React component shown in the properties panel. Anything at all. |
+| `Panel` | A React component shown in the properties panel. Anything at all. `<node.Param name="rate" label="speed" />` puts the app's own row for a param (control, fx, reset) wherever the Panel wants it. |
 | `Preview` | A React component laid over the node's preview, the same size: draw on it, take the pointer. |
 | `controls: false` | Hide the standard param controls when the Panel is the whole UI. |
 

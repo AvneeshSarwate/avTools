@@ -100,8 +100,8 @@ changing it.
       a node or graph edit.
     - Visual checks only when asked.
     - The same goes for changes to the framework: the cheapest check that
-      answers the question, and a browser only for the one interaction that
-      needs it. See "Testing" in CLAUDE.md.
+      answers the question. "Testing" in CLAUDE.md says when a browser is
+      worth it.
 
 14. **Agents should be able to see without computer use.** Where visual
     judgement helps (layout), give the agent a deterministic tool plus a

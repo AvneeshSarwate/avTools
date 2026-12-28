@@ -27,8 +27,7 @@ building.
 
 The user often uses the app live while chatting. For simple changes, run only
 the checks needed for confidence. Skip testing entirely when inspection is
-enough. Avoid routine browser automation for small edits unless the user asks
-for it or the change has a specific behavior that needs verification.
+enough.
 
 - Use `npm run type-check` as the default verification step. Stop there for
   changes whose correctness follows from the types. Skip routine browser
@@ -37,9 +36,10 @@ for it or the change has a specific behavior that needs verification.
 - Pick the cheapest check that answers the specific question. For a new
   calculation, document command or bug fix, that is one focused test
   (`npm test` takes under a second), not `demo/e2e.mjs`.
-- Use a targeted browser check only when the acceptance condition depends on
-  rendering or on pointer or keyboard event delivery. Exercise only that
-  interaction.
+- Don't open a browser for anything the user would see at once by trying it:
+  say what to try instead. Use one only for failures they wouldn't notice or
+  couldn't easily trace (GPU validation errors, data loss, timing), or when
+  they ask.
 - Let Vite deliver edits through hot updates, and keep each edit small enough
   to land in a working state. A change to a shared module or the app entry can
   reload the page and reset transient state.

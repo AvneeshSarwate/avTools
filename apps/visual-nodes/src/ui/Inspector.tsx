@@ -5,122 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { type Editor, useValue } from "tldraw";
 import { useSnapshot } from "valtio";
 import { OUTPUT_RESOLUTIONS, SIZED, type Common, type Size } from "../runtime/common.ts";
-import type { ParamValue } from "../runtime/doc.ts";
 import type { ParamSpec } from "../runtime/ops/kit.ts";
 import { AppletView, useHasView } from "./applet.tsx";
 import { NODE_TYPE } from "./canvas/layout.ts";
 import { CodeField } from "./CodeField.tsx";
-import { Button, Chooser, NumberBox, Swatch, TextField, Toggle } from "./controls.tsx";
-import { ExprField } from "./ExprField.tsx";
+import { Button, Chooser, TextField, Toggle } from "./controls.tsx";
+import { ParamRow, show } from "./ParamRow.tsx";
 import { Section } from "./Side.tsx";
-import { call, client, countRender, engine, graph, newGesture, onMonitor, send } from "./store.ts";
-
-function show(value: ParamValue | undefined): string {
-  if (Array.isArray(value)) return value.map((n) => n.toFixed(3)).join(", ");
-  if (typeof value === "number") return value.toFixed(3);
-  return String(value ?? "");
-}
-
-/** The live value of an expression-driven param, written straight to the DOM from monitor frames. */
-function LiveValue({ nodeId, param }: { nodeId: string; param: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(
-    () =>
-      onMonitor((frame) => {
-        if (ref.current) ref.current.textContent = show(frame.exprs[nodeId]?.[param]);
-      }),
-    [nodeId, param],
-  );
-  return <span ref={ref} className="vn-param__live" />;
-}
-
-function ValueControl({ nodeId, spec, value }: { nodeId: string; spec: ParamSpec; value: ParamValue }) {
-  const set = (next: ParamValue, gesture?: string) => void send([{ op: "setParam", id: nodeId, param: spec.name, value: next }], gesture);
-  switch (spec.kind) {
-    case "float":
-    case "int":
-      return <NumberBox value={Number(value)} min={spec.min} max={spec.max} step={spec.kind === "float" ? spec.step : 1} integer={spec.kind === "int"} onChange={set} newGesture={newGesture} />;
-    case "bool":
-      return (
-        <Toggle on={value === true} onChange={(on) => set(on)}>
-          {value === true ? "on" : "off"}
-        </Toggle>
-      );
-    case "enum":
-      return <Chooser value={String(value)} options={spec.options} onChange={(option) => set(option)} />;
-    case "text":
-      return <TextField value={String(value)} onCommit={(text) => set(text)} />;
-    case "color": {
-      const rgba = value as number[];
-      return (
-        <div className="vn-param__vector">
-          <Swatch rgb={rgba} newGesture={newGesture} onChange={(rgb, gesture) => set([...rgb, rgba[3]], gesture)} />
-          <NumberBox label="alpha" value={rgba[3]} min={0} max={1} onChange={(alpha, gesture) => set([rgba[0], rgba[1], rgba[2], alpha], gesture)} newGesture={newGesture} />
-        </div>
-      );
-    }
-    default: {
-      const vector = value as number[];
-      return (
-        <div className="vn-param__vector">
-          {vector.map((component, index) => (
-            <NumberBox key={index} value={component} min={spec.min} max={spec.max} onChange={(next, gesture) => set(vector.map((old, i) => (i === index ? next : old)), gesture)} newGesture={newGesture} />
-          ))}
-        </div>
-      );
-    }
-  }
-}
-
-function ParamRow({ nodeId, spec }: { nodeId: string; spec: ParamSpec }) {
-  countRender("ParamRow");
-  const snap = useSnapshot(graph);
-  const node = snap.doc.nodes[nodeId];
-  if (!node) return null;
-  const stored = node.params[spec.name] as ParamValue | undefined;
-  const value = stored ?? spec.default;
-  const expr = node.exprs[spec.name];
-  const error = snap.info[nodeId]?.exprErrors[spec.name];
-  const canMap = spec.kind !== "text";
-  // The value and the function are both kept; fx picks the one in use. A param
-  // that never had a function starts with one that gives the value it has.
-  const kept = node.exprsOff?.[spec.name];
-  const setExpr = (next: string | null, off = false) => void send([{ op: "setExpr", id: nodeId, param: spec.name, expr: next, ...(off ? { off } : {}) }]);
-  const switchFx = () => (expr !== undefined ? setExpr(expr, true) : setExpr(kept ?? JSON.stringify(value)));
-  return (
-    <div className={stored !== undefined || expr !== undefined ? "vn-param is-set" : "vn-param"}>
-      <div className="vn-param__main">
-        <span
-          className="vn-param__name"
-          title={stored !== undefined ? "double-click to reset to the default" : spec.name}
-          onDoubleClick={() => void send([{ op: "setParam", id: nodeId, param: spec.name, value: null }])}
-        >
-          {spec.name}
-        </span>
-        <div className="vn-param__control">{expr !== undefined ? <LiveValue nodeId={nodeId} param={spec.name} /> : <ValueControl nodeId={nodeId} spec={spec} value={value as ParamValue} />}</div>
-        {canMap ? (
-          <button type="button" className={expr !== undefined ? "vn-param__fx is-on" : kept !== undefined ? "vn-param__fx is-kept" : "vn-param__fx"} title={expr !== undefined ? "use the plain value (the function is kept)" : kept !== undefined ? `use the function: ${kept}` : "use a function"} onClick={switchFx}>
-            fx
-          </button>
-        ) : null}
-      </div>
-      {canMap && expr !== undefined ? (
-        <div className="vn-param__expr">
-          <ExprField
-            key={nodeId}
-            nodeId={nodeId}
-            spec={spec}
-            invalid={Boolean(error)}
-            value={expr}
-            placeholder={spec.kind === "float" || spec.kind === "int" ? 'sin(t), v * sig("midi/cc/1"), lfo1.sine' : "[x, y] of numbers"}
-            onCommit={(text) => setExpr(text.trim() === "" ? null : text)}
-          />
-          {error ? <div className="vn-param__error">{error}</div> : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
+import { call, client, countRender, engine, graph, onMonitor, send } from "./store.ts";
 
 /** The source of a wgsl node. Local text until applied (Cmd/Ctrl+Enter, or the button). */
 function CodeEditor({ nodeId }: { nodeId: string }) {
