@@ -6,6 +6,7 @@
 // space the canvas scales to fit. Arc length (which sets timing) is in world
 // units too, so a squiggle plays the same on any screen.
 
+import { blankPresets } from "../../shared/presets";
 import type { QuantizeMode } from "../../shared/transport";
 
 export const WORLD_W = 1600;
@@ -224,6 +225,16 @@ export function defaultLineParams(): LineParams {
   return { minLoopPx: 120, triggerRadiusPx: 60, groupPx: 30, holdAtHits: true, restPxPerBeat: 380, travelPxPerSec: 700 };
 }
 
+/** What play lines are drawn in, greys and dark tints: all darker than the regions' colours, and far enough apart to tell lines from each other. */
+const LINE_INKS = ["#101010", "#707070", "#343434", "#8a8a8a", "#545454", "#5b1f66", "#0d4f4c", "#63390f", "#1d2c6b", "#74122f"];
+
+/** An ink for a new line: one of those the fewest `lines` have, at random (`random`: 0..1). */
+export function pickInk(lines: readonly Pick<PlayLine, "ink">[], random = 0): string {
+  const uses = LINE_INKS.map((ink) => lines.filter((line) => line.ink === ink).length);
+  const free = LINE_INKS.filter((_, i) => uses[i] === Math.min(...uses));
+  return free[Math.floor(random * free.length)];
+}
+
 // ------------------------------------------------------------ document
 
 export interface Squiggle {
@@ -242,8 +253,18 @@ export interface Squiggle {
 
 export interface PlayLine {
   id: string;
+  /** Its colour, one of LINE_INKS. Files from before it get one on load (normalizeDoc). */
+  ink: string;
   /** World units (flat, PT per point). */
   points: number[];
+}
+
+/** What a preset holds: everything on the canvas, and which of its play lines are looping. */
+export interface Preset {
+  squiggles: Squiggle[];
+  lines: PlayLine[];
+  /** Ids of the lines that are on. */
+  on: string[];
 }
 
 export interface SketchDoc {
@@ -259,6 +280,8 @@ export interface SketchDoc {
   kink: KinkParams;
   timing: TimingParams;
   line: LineParams;
+  /** The preset slots under the presentation (null: blank). */
+  presets: (Preset | null)[];
 }
 
 export function defaultDoc(): SketchDoc {
@@ -274,6 +297,7 @@ export function defaultDoc(): SketchDoc {
     kink: defaultKinkParams(),
     timing: defaultTimingParams(),
     line: defaultLineParams(),
+    presets: blankPresets(),
   };
 }
 
@@ -292,10 +316,19 @@ export function normalizeDoc(data: Partial<SketchDoc> | null): SketchDoc {
     const fallback = base.pitched[shape.id];
     if (saved) pitched[shape.id] = { voice: saved.voice ?? fallback.voice, keys: shape.regions.map((_, i) => saved.keys?.[i] ?? fallback.keys[i]) };
   }
+  // Lines from before inks: a different one each, a line the same in every preset it is in.
+  const inks = new Map<string, string>();
+  const inked = (lines: readonly PlayLine[]) => lines.map((line) => {
+    const ink = line.ink ?? inks.get(line.id) ?? pickInk([...inks.values()].map((ink) => ({ ink })));
+    inks.set(line.id, ink);
+    return { ...line, ink };
+  });
   return {
     ...base,
     ...data,
     version: 1,
+    lines: inked(data.lines ?? []),
+    presets: (data.presets ?? base.presets).map((preset) => preset && { ...preset, lines: inked(preset.lines) }),
     mappings,
     pitched,
     kink: { ...base.kink, ...data.kink },

@@ -33,6 +33,24 @@ start to the next note's, held through rests. A touch
   half note at the bottom (`sliceWidthBeats` in `src/model.ts`: equal height
   per halving). Neither axis is on a grid unless **Quantize** is on (below).
 
+A press on a note's horizontal line (within 12 px, `LINE_GRAB_PX`) drags that
+note's pitch up or down in semitones instead, and does nothing else. A loop's
+dot on the line comes first. The picture's scale holds still during the drag.
+What is playing follows at once: a note still to start takes the new pitch, one
+sounding is bent to it (with glide on, it glides there, stepped like any glide),
+and so do queued drones and repeats. The same goes for pitch edits in the piano
+roll and undo; edits to notes' timing are heard from the next pass.
+
+**Presets**: the row of 8 slots under the presentation. A double tap saves
+the melody and the loops (where each was tapped, its speed and Macro 2; not
+its length, so it plays to the current quantize). A press loads one: the
+melody changes at once, each playing loop finishes its pass on the melody it
+had, and as each stops a random loop of the preset comes in. When none are
+left to stop, the rest come in together. A loop that is in both keeps playing.
+A press waits out the double-tap time (0.3 s) before it loads. Saving mid-swap
+saves what is being swapped to. Dragged notes only go into a preset when it is
+saved. Shared with squiggle-drums: `src/shared/presets.ts`, `PresetRow.tsx`.
+
 **Playback** (properties panel): **queue** (default) plays each touch's slice
 after the ones before it. **together** starts every touch's slice at once, in
 its own core-timing branch, over whatever is already playing. Notes never
@@ -75,12 +93,12 @@ else, and a queue moves on after its first pass. A double tap on a loop's
 dot (the dot itself, not the tap radius around it) removes that loop and
 starts nothing: a press on a loop's dot holds its slice back for the double-tap time, and starts it only
 if no second tap came (so a single tap there starts late by that much). Each pass rereads the melody and tempo. Loops are
-not saved with the project. Panic and Esc clear them.
+saved only in presets. Panic and Esc clear them.
 
 A press ends on release anywhere: on the canvas, elsewhere in the window, on a
 mouse move with no button down (a release outside the window that was
 missed), or when the window loses focus.
-Loops are not saved with the project. Panic and Esc clear them.
+Loops are saved only in presets. Panic and Esc clear them.
 
 **Glide** (properties panel, default off): each slice plays as one held
 note, from its first note's start to its last note's end, whose pitch glides
@@ -187,7 +205,8 @@ by (1 + 0.585 m)³. Six Sines
 ignores the CLAP volume note expression. If the patch loses that route,
 drones still sound but stop pulsing.
 
-**Present** (the default view) is the canvas alone, filling the window, with
+**Present** (the default view) is the canvas and presets on black (16:9 like the
+other sketches; it fills an upright window), with
 **fullscreen** and **edit** in the corner, plus the queued-sound toggle. **Edit** adds a top bar (undo/redo,
 project chooser, save, export/import), the melody in a piano roll (editable;
 **Reset melody** brings back the scale), the full Six Sines editor. Playing works in both views.
@@ -223,7 +242,8 @@ p5's own loop is off (`noLoop`), and the page's single frame loop
   slice covers.
 - `src/engine.ts`: the slice queue and player, the queued-touch sounds, and
   both synths.
-- `src/SliceCanvas.tsx`: the p5 screen.
+- `src/SliceCanvas.tsx`: the p5 screen and its input; `src/draw.ts`: what it
+  draws, in plain canvas 2D (also the thumbnails).
 - `src/store.ts`: the document (valtio; notes, tempo, synth patch), undo
   history, and project persistence.
 - `src/App.tsx`, `src/QueuedPanel.tsx`, `src/MelodyRoll.tsx`,

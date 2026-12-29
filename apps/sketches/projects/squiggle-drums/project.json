@@ -1,7 +1,7 @@
 {
   "kind": "squiggle-drums",
   "name": "squiggle-drums",
-  "savedAt": 1798155002292,
+  "savedAt": 1798578535632,
   "data": {
     "version": 1,
     "squiggles": [
@@ -1261,8 +1261,8 @@
       },
       {
         "id": "sq-mxunbqds-3",
-        "x": 754.8937360178975,
-        "y": 326.71066810344826,
+        "x": 755,
+        "y": 326.7,
         "shape": "quadrants",
         "mode": "drums",
         "size": 200,
@@ -3588,7 +3588,8 @@
           463.4,
           0.653,
           0.5
-        ]
+        ],
+        "ink": "#101010"
       },
       {
         "id": "line-my271mwm-1",
@@ -3885,7 +3886,8 @@
           440.8,
           1.352,
           0.5
-        ]
+        ],
+        "ink": "#707070"
       },
       {
         "id": "line-my2726rt-2",
@@ -4570,7 +4572,8 @@
           270.5,
           3.352,
           0.5
-        ]
+        ],
+        "ink": "#343434"
       }
     ],
     "guideShape": "quadrants",
@@ -4756,6 +4759,16 @@
       "restPxPerBeat": 380,
       "travelPxPerSec": 700
     },
+    "presets": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "view": {
       "panelWidth": 400,
       "dockHeight": 230,

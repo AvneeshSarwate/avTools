@@ -15,6 +15,9 @@
 //           starting at the top. Without quantize, each LFO's phase starts at
 //           its own touch.
 //   repeat  the note retriggered at a rate that goes with the height.
+// Pitch edits are heard live: a note still to start takes its new pitch, one
+// sounding is bent to it (with glide on, it glides there). Changes to notes'
+// timing apply from the next pass.
 // Spread: every note (slice notes on the main engine, drones and repeats on
 // the queued one) takes the lowest free slot on its key on that engine, so
 // same-pitch voices sounding at once fan out in detune and pan (spreadOn).
@@ -37,10 +40,16 @@ import {
   effectiveTiming, followTempo, gridOf, logicalTime, nearestLine, nextLine, onTempo, snapLength, transport, transportBeats, waitForBeat,
   type TimingSettings,
 } from "../../shared/transport";
-import { loopLength, pitchAt, rateAt, REFERENCE_BPM, sliceNotes, sliceWidthBeats, snapSliceNotes, spreadOffsets, type QueuedMode } from "./model";
-import { doc } from "./store";
+import { SwapQueue } from "../../shared/presets";
+import {
+  loopLength, noteLineAt, pitchAt, pitchRange, pitchY, rateAt, REFERENCE_BPM, rowHeight, sliceNotes, sliceWidthBeats, snapSliceNotes, spreadOffsets,
+  type PitchRange, type PresetLoop, type QueuedMode, type SliceNote, type TimedNote,
+} from "./model";
+import { doc, setNotePitch } from "./store";
 
 const NOTE_VELOCITY = 0.8;
+/** CSS pixels: how near a press must be to a note's line to grab it. */
+const LINE_GRAB_PX = 12;
 const AUDITION_SEC = 0.22;
 /** Glides update the tuning this often (seconds). */
 const GLIDE_STEP_SEC = 0.005;
@@ -112,12 +121,23 @@ export interface Slice {
   /** Melody beats per transport beat in this pass: the playback rate × speed, adjusted so a quantized pass ends on a grid line. */
   ratio: number;
   /** The pass playing now: where it began on ctx's beats, its width in melody beats, its length in transport beats, and its grid (0: free). */
-  pass?: { beat0: number; width: number; beats: number; grid: number };
+  pass?: {
+    beat0: number;
+    width: number;
+    beats: number;
+    grid: number;
+    /** Retune what is sounding to the melody as it is now (repitch). */
+    repitch: () => void;
+    /** Set by a preset load: the pitches this pass goes on playing, by note id. */
+    held?: Map<string, number>;
+  };
   /** The context playing it, while it plays: its own (cloned) tempo, so setBpm on it moves only this slice. */
   ctx?: TimeContext;
   playing: boolean;
   /** A loop (left by a double tap): plays its slice over and over until removed. */
   loop?: boolean;
+  /** On its way out in a preset swap: it stops at the end of its pass. `notes`: the melody it plays until then. */
+  leaving?: { notes: readonly TimedNote[] };
   /** Set when it starts playing (the debug view draws them): its range in beats and the loop it wraps on. */
   range?: { start: number; width: number; loop: number };
 }
@@ -128,6 +148,8 @@ type Tap = { at: number; x: number; y: number; slice: Slice | null };
 
 interface QueuedVoice {
   stop(): void;
+  /** The note under its touch changed pitch. */
+  repitch(key: number): void;
 }
 
 interface SpreadNote {
@@ -222,6 +244,34 @@ class Engine {
    */
   private pendingTap: Branch | null = null;
 
+  /** Loops of a preset waiting to come in, as leaving ones stop. */
+  private swap = new SwapQueue<PresetLoop>();
+
+  /** Pointers dragging a note's line (they do nothing else). */
+  private noteDrags = new Map<number, { drag: number; id: string; pitch: number; y0: number }>();
+  private noteDragCount = 0;
+  /** The pitches the canvas spans while a line is dragged: held still, so the drag doesn't rescale the picture it follows. */
+  private heldRange: PitchRange | null = null;
+
+  /** The pitches the canvas spans now. */
+  rollRange(): PitchRange {
+    return this.heldRange ?? pitchRange(doc.notes);
+  }
+
+  /** Notes whose line is being dragged. */
+  draggedNotes(): string[] {
+    return [...this.noteDrags.values()].map((drag) => drag.id);
+  }
+
+  /** The note whose line a press at (x, y) would grab; a loop's dot on the line comes first. */
+  noteLineUnder(x: number, y: number, size: { width: number; height: number }) {
+    const note = noteLineAt(doc.notes, x);
+    if (!note || Math.abs(pitchY(this.rollRange(), note.pitch) - y) * size.height > LINE_GRAB_PX) return null;
+    const dot = sliceDotRadius(size.width, size.height);
+    const onDot = [...this.loops].some((loop) => Math.hypot((loop.x - x) * size.width, (loop.y - y) * size.height) <= dot);
+    return onDot ? null : note;
+  }
+
   /** Pointers held down: where each is now, and its drop timer. */
   private drags = new Map<number, {
     x: number;
@@ -246,6 +296,13 @@ class Engine {
   /** `size`: the canvas in CSS pixels, so double taps are measured in pixels. */
   pressPointer(pointerId: number, x: number, y: number, size: { width: number; height: number }) {
     this.releasePointer(pointerId);
+    const line = this.noteLineUnder(x, y, size);
+    if (line) {
+      this.lastTap = null;
+      this.heldRange ??= pitchRange(doc.notes);
+      this.noteDrags.set(pointerId, { drag: this.noteDragCount++, id: line.id, pitch: line.pitch, y0: y });
+      return;
+    }
     const tapped = this.doubleTap(x, y, size);
     if (tapped !== false) {
       // A double tap: no drag drops, but dragging up still sets the new loop's speed.
@@ -297,6 +354,12 @@ class Engine {
   }
 
   movePointer(pointerId: number, x: number, y: number) {
+    const line = this.noteDrags.get(pointerId);
+    if (line) {
+      const up = Math.round((line.y0 - y) / rowHeight(this.rollRange()));
+      setNotePitch(line.id, Math.min(127, Math.max(0, line.pitch + up)), line.drag);
+      return;
+    }
     const drag = this.drags.get(pointerId);
     if (!drag) return;
     drag.x = Math.min(1, Math.max(0, x));
@@ -318,6 +381,10 @@ class Engine {
 
   /** Release locks the slice's speed in: it just stops following the pointer. */
   releasePointer(pointerId: number) {
+    if (this.noteDrags.delete(pointerId)) {
+      if (!this.noteDrags.size) this.heldRange = null;
+      return;
+    }
     const drag = this.drags.get(pointerId);
     if (!drag) return;
     drag.timer?.cancel();
@@ -337,7 +404,7 @@ class Engine {
 
   /** Whether a pointer is pressed on the canvas. */
   holds(pointerId: number) {
-    return this.drags.has(pointerId);
+    return this.drags.has(pointerId) || this.noteDrags.has(pointerId);
   }
 
   /** Resolves once both engines are running with the patch (a render waits for this). */
@@ -350,7 +417,7 @@ class Engine {
 
   /** Every press ends (the window lost focus, so a release may never come). */
   releaseAllPointers() {
-    for (const id of [...this.drags.keys()]) this.releasePointer(id);
+    for (const id of [...this.drags.keys(), ...this.noteDrags.keys()]) this.releasePointer(id);
   }
 
   /** A slice's Macro 2: kept for its notes still to start, and sent now to the ones sounding. */
@@ -458,6 +525,67 @@ class Engine {
     slice.loop = false;
     this.loops.delete(slice);
     this.cancelSlice(slice);
+    if (slice.leaving) this.swapNext();
+  }
+
+  /** The loops as a preset keeps them: mid-swap, what it is swapping to. */
+  presetLoops(): PresetLoop[] {
+    const staying = [...this.loops].filter((slice) => !slice.leaving);
+    return [...staying, ...this.swap.waiting].map(({ x, y, speed, macro2 }) => ({ x, y, speed, macro2 }));
+  }
+
+  /**
+   * Swap the loops playing for `next`. Each loop finishes its pass, on the
+   * melody it has (`notes`, the one before the swap), and one of `next`, picked
+   * at random, comes in for it; once none are left to stop, the rest come in
+   * together. A loop that is also in `next` just keeps playing.
+   */
+  swapLoops(next: readonly PresetLoop[], notes: readonly TimedNote[]) {
+    this.start();
+    const held = new Map(notes.map((note) => [note.id, note.pitch]));
+    for (const slice of this.slices) if (slice.pass) slice.pass.held ??= held;
+    const leaving = new Set(this.loops);
+    this.swap.waiting = next.filter((loop) => {
+      const same = [...leaving].find((s) => s.x === loop.x && s.y === loop.y && s.speed === loop.speed && s.macro2 === loop.macro2);
+      if (!same) return true;
+      leaving.delete(same);
+      same.leaving = undefined;
+      return false;
+    }).map((loop) => ({ ...loop }));
+    for (const slice of leaving) slice.leaving ??= { notes };
+    // Ones that haven't started playing have no pass to finish.
+    for (const slice of leaving) if (!slice.playing) this.removeLoop(slice);
+    if (!leaving.size) this.swapNext();
+  }
+
+  /** A note's pitch now for a slice playing it: the melody's as it is, so edits are heard at once (its timing is the pass's). */
+  private pitchNow(slice: Slice, note: SliceNote): number {
+    const held = slice.pass?.held;
+    return (held ? held.get(note.id) : doc.notes.find((n) => n.id === note.id)?.pitch) ?? note.pitch;
+  }
+
+  /** The melody changed: everything sounding follows its notes' pitches. */
+  repitch() {
+    for (const slice of this.slices) slice.pass?.repitch();
+    for (const [slice, voice] of this.queuedVoices) {
+      const key = pitchAt(doc.notes, slice.x);
+      if (key !== null) voice.repitch(key);
+    }
+  }
+
+  /** Bend a sounding voice `semitones` from its key. */
+  private bend(synth: SixSinesSynth | null, voice: SpreadNote, semitones: number) {
+    synth?.send([{ type: SixSinesEventType.noteExpression, ...voice.identity, expressionId: ClapNoteExpression.tuning, value: voice.tuning + semitones }]);
+  }
+
+  /** A leaving loop has stopped (or none had to): bring in what comes next, from now or the next grid line. */
+  private swapNext() {
+    for (const loop of this.swap.next([...this.loops].filter((slice) => slice.leaving).length)) {
+      const slice: Slice = { id: this.nextSliceId++, ...loop, progress: 0, playing: false, ratio: doc.playbackRate * loop.speed, loop: true };
+      this.slices.push(slice);
+      this.loops.add(slice);
+      void this.launch(slice);
+    }
   }
 
   /** A touch at (x, y), 0..1 of the canvas: queue its slice, or start it now (together mode). */
@@ -524,10 +652,16 @@ class Engine {
         // A loop lets the queue go on after its first pass.
         if (first && slice.loop) resolveMark();
         first = false;
-      } while (slice.loop);
+      } while (slice.loop && !slice.leaving);
       this.together.delete(branch);
       this.running.delete(slice);
       this.drop(slice);
+      if (slice.leaving) {
+        slice.loop = false;
+        this.loops.delete(slice);
+        this.sounding.delete(slice);
+        this.swapNext();
+      }
       if (markAt !== undefined && markAt > 1) await ctx.wait((markAt - 1) * sliceWidthBeats(slice.y));
       resolveMark();
     }, "slice", { tempo: "cloned" });
@@ -555,7 +689,7 @@ class Engine {
   private async play(ctx: TimeContext, slice: Slice, mark?: { at: number; reached: () => void }) {
     this.stopQueued(slice);
     // Read the melody and tempo when the slice starts, so edits apply to what is queued.
-    const notes = snapshot(doc).notes;
+    const notes = slice.leaving?.notes ?? snapshot(doc).notes;
     const loop = loopLength(notes);
     const width = sliceWidthBeats(slice.y);
     const start = slice.x * loop - width / 2;
@@ -566,7 +700,7 @@ class Engine {
     slice.ratio = width / beats;
     ctx.setBpm(sliceBpm(slice));
     const beat0 = ctx.tempo.beatsAtTime(now);
-    slice.pass = { beat0, width, beats, grid };
+    slice.pass = { beat0, width, beats, grid, repitch: () => {} };
     const startSecPerBeat = 60 / sliceBpm(slice);
     slice.range = { start, width, loop };
     slice.playing = true;
@@ -581,20 +715,35 @@ class Engine {
     if (grid > 0 && quantizeMode === "notes") playable = snapSliceNotes(playable, width, Math.round(beats / grid));
     const glide = doc.glide;
     if (glide.on && playable.length) this.glideEvents(ctx, slice, playable, startSecPerBeat, glide, sounding, events);
-    else for (const note of playable) {
-      let voice: SpreadNote | null = null;
-      // At the same beat: offs first (freeing spread slots), then ons, then the mark.
-      events.push({ beat: note.offset, order: 1, run: () => {
-        // Starts with the slice's Macro 2, in the same send as its note-on.
-        voice = this.spreadOn(this.synth, this.mainSlots, note.pitch, (identity) =>
-          slice.macro2 > 0 ? [{ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_2_LEVEL, value: slice.macro2 }] : []);
-        sounding.add(voice);
-      } });
-      events.push({ beat: note.offset + note.duration, order: 0, run: () => {
-        if (!voice) return;
-        voice.release();
-        sounding.delete(voice);
-      } });
+    else {
+      /** What is sounding: each voice, the note it plays and the pitch it is at. */
+      const bent = new Map<SpreadNote, { note: SliceNote; pitch: number }>();
+      slice.pass.repitch = () => {
+        for (const [voice, at] of bent) {
+          const pitch = this.pitchNow(slice, at.note);
+          if (pitch === at.pitch) continue;
+          at.pitch = pitch;
+          this.bend(this.synth, voice, pitch - voice.identity.key);
+        }
+      };
+      for (const note of playable) {
+        let voice: SpreadNote | null = null;
+        // At the same beat: offs first (freeing spread slots), then ons, then the mark.
+        events.push({ beat: note.offset, order: 1, run: () => {
+          // Starts with the slice's Macro 2, in the same send as its note-on.
+          const pitch = this.pitchNow(slice, note);
+          voice = this.spreadOn(this.synth, this.mainSlots, pitch, (identity) =>
+            slice.macro2 > 0 ? [{ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_2_LEVEL, value: slice.macro2 }] : []);
+          sounding.add(voice);
+          bent.set(voice, { note, pitch });
+        } });
+        events.push({ beat: note.offset + note.duration, order: 0, run: () => {
+          if (!voice) return;
+          voice.release();
+          sounding.delete(voice);
+          bent.delete(voice);
+        } });
+      }
     }
     if (mark) events.push({ beat: mark.at * width, order: 2, run: mark.reached });
     events.sort((a, b) => a.beat - b.beat || a.order - b.order);
@@ -630,29 +779,50 @@ class Engine {
    * the rest before (never earlier than the start of the note before). Between
    * notes closer than that, the glides on either side shrink to share the gap. Glides
    * step every GLIDE_STEP_SEC in their own branch of the slice's context; a
-   * new glide takes over from wherever the last one had got to.
+   * new glide takes over from wherever the last one had got to. Pitches are read
+   * as each glide starts, and an edit to the note being held (or glided to)
+   * starts a glide of its own to the new pitch.
    */
   private glideEvents(
     ctx: TimeContext,
     slice: Slice,
-    notes: { pitch: number; offset: number; duration: number }[],
+    notes: SliceNote[],
     secPerBeat: number,
     glide: { ms: number; after: number },
     sounding: Set<SpreadNote>,
     events: { beat: number; order: number; run: () => void }[],
   ) {
-    const key = notes[0].pitch;
     let voice: SpreadNote | null = null;
+    /** The note held or being glided to, and its pitch as last heard. */
+    let current = notes[0];
+    let target = current.pitch;
     /** Semitones from the voice's key, now (without the spread detune). */
     let bend = 0;
     let generation = 0;
-    const send = (semitones: number) => {
-      if (!voice) return;
-      bend = semitones;
-      this.synth?.send([{ type: SixSinesEventType.noteExpression, ...voice.identity, expressionId: ClapNoteExpression.tuning, value: voice.tuning + semitones }]);
+    /** Glide from wherever the pitch is to the current note's, over `duration` seconds from `at`; nothing if it is there or on its way. */
+    const glideTo = (duration: number, at?: number) => {
+      const pitch = this.pitchNow(slice, current);
+      if (!voice || pitch === target) return;
+      target = pitch;
+      const mine = ++generation;
+      const from = bend;
+      const to = pitch - voice.identity.key;
+      ctx.branch(async (g) => {
+        const frames = asBrowser(g);
+        const t0 = at ?? frames.time;
+        while (mine === generation && voice) {
+          const f = duration > 0 ? Math.min(1, Math.max(0, (frames.time - t0) / duration)) : 1;
+          bend = from + (to - from) * f;
+          this.bend(this.synth, voice, bend);
+          if (f >= 1) break;
+          await frames.waitSec(GLIDE_STEP_SEC);
+        }
+      }, "glide");
     };
+    slice.pass!.repitch = () => glideTo(totalSec, clockNow());
     events.push({ beat: notes[0].offset, order: 1, run: () => {
-      voice = this.spreadOn(this.synth, this.mainSlots, key, (identity) =>
+      target = this.pitchNow(slice, current);
+      voice = this.spreadOn(this.synth, this.mainSlots, target, (identity) =>
         slice.macro2 > 0 ? [{ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_2_LEVEL, value: slice.macro2 }] : []);
       sounding.add(voice);
       bend = 0;
@@ -662,26 +832,14 @@ class Engine {
     /** How much of a glide fits between note i and the next. */
     const room = (i: number) => (i + 1 < notes.length ? Math.min(totalSec, Math.max(0, notes[i + 1].offset - notes[i].offset) * secPerBeat) : totalSec);
     for (let i = 1; i < notes.length; i++) {
-      const target = notes[i].pitch - key;
-      if (notes[i].pitch === notes[i - 1].pitch) continue;
       const beforeBeats = (room(i - 1) * (1 - after)) / secPerBeat;
       const afterSec = room(i) * after;
       const startBeat = Math.max(notes[i - 1].offset, notes[i].offset - beforeBeats);
       // Clamped start: the glide is shorter by what was cut off before.
       const duration = (notes[i].offset - startBeat) * secPerBeat + afterSec;
       events.push({ beat: startBeat, order: 1, run: () => {
-        const mine = ++generation;
-        const from = bend;
-        ctx.branch(async (g) => {
-          const frames = asBrowser(g);
-          const t0 = frames.time;
-          while (mine === generation) {
-            const f = duration > 0 ? Math.min(1, (frames.time - t0) / duration) : 1;
-            send(from + (target - from) * f);
-            if (f >= 1) break;
-            await frames.waitSec(GLIDE_STEP_SEC);
-          }
-        }, "glide");
+        current = notes[i];
+        glideTo(duration);
       } });
     }
     const end = Math.max(...notes.map((n) => n.offset + n.duration));
@@ -690,6 +848,7 @@ class Engine {
       if (!voice) return;
       voice.release();
       sounding.delete(voice);
+      voice = null;
     } });
   }
 
@@ -731,11 +890,12 @@ class Engine {
     const grid = gridOf(timing());
     const from = nextLine(transportBeats(), grid);
     let voice: SpreadNote | null = null;
+    let pitch = key;
     const lfo = rootContext().branch(async (ctx) => {
       const frames = asBrowser(ctx);
       if (grid > 0) await waitForBeat(ctx, from);
       // Starts at the LFO's peak (Macro 4 offset 0), so the touch is heard at once.
-      voice = this.spreadOn(synth, this.queuedSlots, key);
+      voice = this.spreadOn(synth, this.queuedSlots, pitch);
       const identity = voice.identity;
       const beatsPerCycle = cycleBeats(rateHz, grid);
       const beat0 = grid > 0 ? from : ctx.beats;
@@ -757,6 +917,11 @@ class Engine {
         lfo.cancel();
         voice?.release();
       },
+      repitch: (next) => {
+        if (next === pitch) return;
+        pitch = next;
+        if (voice) this.bend(synth, voice, pitch - voice.identity.key);
+      },
     };
   }
 
@@ -766,13 +931,14 @@ class Engine {
     const grid = gridOf(timing());
     const from = nextLine(transportBeats(), grid);
     let sounding: SpreadNote | null = null;
+    let pitch = key;
     const loop = rootContext().branch(async (ctx) => {
       const period = cycleBeats(rateHz, grid);
       const gate = Math.min((REPEAT_GATE_SEC * REFERENCE_BPM) / 60, period / 2);
       const beat0 = grid > 0 ? from : ctx.beats;
       for (let i = 0; ; i++) {
         await waitForBeat(ctx, beat0 + i * period);
-        sounding = this.spreadOn(synth, this.queuedSlots, key);
+        sounding = this.spreadOn(synth, this.queuedSlots, pitch);
         await waitForBeat(ctx, beat0 + i * period + gate);
         sounding.release();
         sounding = null;
@@ -783,6 +949,11 @@ class Engine {
         loop.cancel();
         sounding?.release();
         sounding = null;
+      },
+      repitch: (next) => {
+        if (next === pitch) return;
+        pitch = next;
+        if (sounding) this.bend(synth, sounding, pitch - sounding.identity.key);
       },
     };
   }
@@ -863,7 +1034,8 @@ class Engine {
 
   /** Stop everything: the queue empties and every note is released. */
   panic() {
-    for (const id of [...this.drags.keys()]) this.releasePointer(id);
+    this.releaseAllPointers();
+    this.swap.waiting = [];
     this.player?.cancel();
     this.player = null;
     for (const voice of this.queuedVoices.values()) voice.stop();
@@ -886,3 +1058,5 @@ class Engine {
 }
 
 export const engine = new Engine();
+// Pitch edits from anywhere (a dragged line, the piano roll, undo) reach what is sounding.
+subscribe(doc, () => engine.repitch());

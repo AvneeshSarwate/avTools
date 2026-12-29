@@ -1,12 +1,15 @@
-// slice-melody's presentation: the canvas alone, filling the window, played
+// slice-melody's presentation: the canvas on black over its presets, played
 // by touch. Its own page and the composite both render this. (The sketch keeps
 // its own copies of shared code, so this fullscreen helper is its own too.)
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
+import { presetLayout, PresetRow } from "../../shared/PresetRow";
 import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
+import { drawPreset } from "./draw";
 import { engine } from "./engine";
 import { drawSliceThumbnail, SliceCanvas, sliceCanvasReady, sliceRender } from "./SliceCanvas";
-import { sliceInput } from "./input";
+import { resetPresetPresses, sliceInput } from "./input";
+import type { Preset } from "./model";
 import { doc, loadDoc, project, ui } from "./store";
 import "./present.css";
 
@@ -62,25 +65,38 @@ export function useBoxSize<T extends HTMLElement>() {
   return [ref, size] as const;
 }
 
-/** The default view: the canvas alone, filling the window, played by touch. */
+/** The canvas's shape on a landscape window: the other sketches', so switching between them in the composite keeps it in place. */
+const ASPECT = 16 / 9;
+
+const pressPreset = (slot: number) => sliceInput({ type: "preset", slot });
+
+/** The default view: the canvas on black, played by touch, over the row of presets. An upright window (this sketch doesn't turn) it fills. */
 export function Presentation({ embedded = false }: PresentProps) {
   const [ref, size] = useBoxSize<HTMLDivElement>();
   const fullscreen = useFullscreen();
-  const mode = useSnapshot(doc).queued.mode;
+  const { queued: { mode }, presets } = useSnapshot(doc);
+  const layout = presetLayout(size.width, size.height, size.width < size.height ? null : ASPECT);
   return (
     <div className={`slice-present${embedded ? " is-embedded" : ""}`} ref={ref}>
-      {size.width > 0 ? <SliceCanvas width={size.width} height={size.height} /> : null}
-      <div className="slice-present__controls">
-        <button className="slice-present__button" onClick={() => sliceInput({ type: "cycleQueuedMode" })} title="What touches waiting in the queue sound (Q)">queued: {mode}</button>
-        {embedded ? null : (
-          <>
-            {canFullscreen ? (
-              <button className="slice-present__button" onClick={() => void toggleFullscreen()}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
-            ) : null}
-            <button className="slice-present__button" onClick={() => (ui.mode = "edit")}>edit</button>
-          </>
-        )}
-      </div>
+      {size.width > 0 ? (
+        <>
+          <div className="slice-present__canvas">
+            <SliceCanvas width={layout.width} height={layout.height} />
+            <div className="slice-present__controls">
+              <button className="slice-present__button" onClick={() => sliceInput({ type: "cycleQueuedMode" })} title="What touches waiting in the queue sound (Q)">queued: {mode}</button>
+              {embedded ? null : (
+                <>
+                  {canFullscreen ? (
+                    <button className="slice-present__button" onClick={() => void toggleFullscreen()}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
+                  ) : null}
+                  <button className="slice-present__button" onClick={() => (ui.mode = "edit")}>edit</button>
+                </>
+              )}
+            </div>
+          </div>
+          <PresetRow presets={presets as readonly (Preset | null)[]} draw={drawPreset} layout={layout} onPress={pressPreset} />
+        </>
+      ) : null}
     </div>
   );
 }
@@ -98,8 +114,11 @@ export const sliceMelodySketch: EmbeddableSketch = {
   Present: Presentation,
   drawThumbnail: (g, width, height) => drawSliceThumbnail(g, width, height),
   setShown: (shown) => void (sliceRender.shown = shown),
-  aspect: null,
-  allOff: () => engine.panic(),
+  aspect: ASPECT,
+  allOff() {
+    resetPresetPresses();
+    engine.panic();
+  },
   startState: () => null,
   applyStartState: () => {},
   readProject: () => project.read(),

@@ -3,13 +3,14 @@
 // the composite both render this.
 import { useEffect } from "react";
 import { useSnapshot } from "valtio";
+import { presetLayout, PresetRow } from "../../shared/PresetRow";
 import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
 import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
 import { cancel, done, donePlacing, live, redo, setTool } from "./flow";
-import { ASPECT } from "./model";
+import { ASPECT, type Preset } from "./model";
 import { audioReady, setLabLoop, startAudio, stopAll } from "./player";
-import { drawSceneThumbnail, resetSceneInput, Scene, sceneRender, squiggleInput, type SquiggleAction } from "./Scene";
-import { loadDoc, project, ui, type Tool } from "./store";
+import { drawPreset, drawSceneThumbnail, resetSceneInput, Scene, sceneRender, squiggleInput, type SquiggleAction } from "./Scene";
+import { doc, loadDoc, project, ui, type Tool } from "./store";
 import "./style.css";
 
 export const TOOLS: { id: Tool; label: string; hint: string }[] = [
@@ -41,9 +42,11 @@ export const FLOW_HINT: Record<string, string> = {
   review: "redo, or done to keep it",
 };
 
+const pressPreset = (slot: number) => squiggleInput({ type: "preset", slot });
+
 /**
- * The default view: the canvas alone, as large as the window allows, with
- * text buttons in its corners. Always landscape: a portrait window turns the
+ * The default view: the canvas, as large as the window allows, with text
+ * buttons in its corners and the row of presets under it. Always landscape: a portrait window turns the
  * whole view 90°.
  */
 export function Presentation({ embedded = false }: PresentProps) {
@@ -53,7 +56,8 @@ export function Presentation({ embedded = false }: PresentProps) {
   const rotated = viewport.h > viewport.w;
   const boxW = rotated ? viewport.h : viewport.w;
   const boxH = rotated ? viewport.w : viewport.h;
-  const width = Math.max(200, Math.floor(Math.min(boxW, boxH * ASPECT)));
+  const layout = presetLayout(boxW, boxH, ASPECT);
+  const { presets, line } = useSnapshot(doc);
   useEffect(() => {
     if (!embedded) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -71,9 +75,9 @@ export function Presentation({ embedded = false }: PresentProps) {
 
   const flow = flowButtons(state.flow.step);
   return (
-    <div className={`present${rotated ? " is-rotated" : ""}`} style={rotated ? { width: boxW, height: boxH } : undefined}>
+    <div className={`present present--scenes${rotated ? " is-rotated" : ""}`} style={rotated ? { width: boxW, height: boxH } : undefined}>
       <div className="present__canvas">
-        <Scene width={width} rotated={rotated} />
+        <Scene width={layout.width} rotated={rotated} />
         <div className="present__controls" style={{ top: 10, left: 12 }}>
           {flow ? (
             <>
@@ -101,6 +105,7 @@ export function Presentation({ embedded = false }: PresentProps) {
           </div>
         )}
       </div>
+      <PresetRow presets={presets as readonly (Preset | null)[]} draw={drawPreset} look={JSON.stringify(line)} layout={layout} onPress={pressPreset} />
     </div>
   );
 }

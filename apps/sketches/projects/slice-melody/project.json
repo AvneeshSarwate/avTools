@@ -1,11 +1,13 @@
 {
   "kind": "slice-melody",
   "name": "slice-melody",
-  "savedAt": 1797698804796,
+  "savedAt": 1798579387558,
   "data": {
     "version": 1,
     "bpm": 100,
     "playbackRate": 0.25,
+    "quantize": 0,
+    "quantizeMode": "length",
     "notes": [
       {
         "id": "m0",
@@ -44,7 +46,7 @@
       },
       {
         "id": "m5",
-        "pitch": 57,
+        "pitch": 62,
         "position": 2.25,
         "duration": 0.5,
         "velocity": 100
@@ -175,6 +177,16 @@
     "dragMacroPx": 300,
     "queueGap": "fraction",
     "queueDelaySec": 0.25,
-    "queueFraction": 0.5
+    "queueFraction": 0.5,
+    "presets": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   }
 }

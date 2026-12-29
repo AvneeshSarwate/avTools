@@ -3,9 +3,10 @@
 import { proxy, snapshot } from "valtio";
 import { createHistory } from "./shared/history";
 import { createProject } from "./shared/project";
+import { plain } from "../../shared/presets";
 import type { QuantizeMode } from "../../shared/transport";
 import type { PianoRollNote } from "./pianoRoll/types";
-import { DEFAULT_GLIDE, DEFAULT_QUEUED, DEFAULT_SPREAD, defaultDoc, defaultMelody, QUEUED_MODES, type PlayMode, type QueueGap, type QueuedSettings, type SketchDoc, type SpreadSettings, type GlideSettings } from "./model";
+import { DEFAULT_GLIDE, DEFAULT_QUEUED, DEFAULT_SPREAD, defaultDoc, defaultMelody, QUEUED_MODES, type PlayMode, type QueueGap, type QueuedSettings, type SketchDoc, type SpreadSettings, type GlideSettings, type Preset } from "./model";
 
 export const doc = proxy<SketchDoc>(defaultDoc());
 
@@ -69,6 +70,7 @@ function replaceDoc(next: SketchDoc) {
   doc.queueGap = next.queueGap;
   doc.queueDelaySec = next.queueDelaySec;
   doc.queueFraction = next.queueFraction;
+  doc.presets = next.presets;
   project.changed();
 }
 
@@ -84,6 +86,30 @@ export const loadDoc = () => project.start("slice-melody");
 export function setNotes(notes: PianoRollNote[], label: string) {
   history.commit(`notes: ${label}`, (d) => {
     d.notes = notes;
+  });
+}
+
+/** A note's line dragged on the canvas (`drag` names the drag, whose changes undo together). */
+export function setNotePitch(id: string, pitch: number, drag: number) {
+  const current = doc.notes.find((n) => n.id === id);
+  if (!current || current.pitch === pitch) return;
+  history.commit("drag note", (d) => {
+    const note = d.notes.find((n) => n.id === id);
+    if (note) note.pitch = pitch;
+  }, { coalesce: `note-drag:${drag}` });
+}
+
+export function savePreset(slot: number, preset: Preset) {
+  history.commit(`save preset ${slot + 1}`, (d) => {
+    d.presets[slot] = plain(preset);
+  });
+}
+
+/** A preset's melody becomes the melody (its loops are the engine's: engine.swapLoops). */
+export function loadPresetNotes(slot: number) {
+  history.commit(`load preset ${slot + 1}`, (d) => {
+    const preset = d.presets[slot];
+    if (preset) d.notes = plain(preset.notes);
   });
 }
 

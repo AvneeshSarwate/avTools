@@ -7,6 +7,7 @@
 // and slices wrap around it.
 import type { PianoRollNote } from "./pianoRoll/types";
 import type { SynthPatch } from "./shared/sixSines/synth";
+import { blankPresets } from "../../shared/presets";
 import { placeOnsets, type QuantizeMode } from "../../shared/transport";
 import splitSweepPatch from "./splitSweepPatch.json";
 
@@ -97,6 +98,25 @@ export interface SketchDoc {
   /** Seconds (not scaled by the tempo). */
   queueDelaySec: number;
   queueFraction: number;
+  /** The preset slots under the presentation (null: blank). */
+  presets: (Preset | null)[];
+}
+
+/**
+ * A loop as a preset keeps it: where it was tapped and how it was dragged, not
+ * how long it lasted, so it plays to whatever quantize is on when it comes in.
+ */
+export interface PresetLoop {
+  x: number;
+  y: number;
+  speed: number;
+  macro2: number;
+}
+
+/** What a preset holds: the melody and the loops playing over it. */
+export interface Preset {
+  notes: PianoRollNote[];
+  loops: PresetLoop[];
 }
 
 export interface SpreadSettings {
@@ -167,7 +187,7 @@ const SIXTEENTH = 0.25;
 const START_PITCH = 60;
 const OCTAVES = 2;
 /** What timing needs of a note (readonly valtio snapshots fit). */
-export type TimedNote = Pick<PianoRollNote, "pitch" | "position" | "duration">;
+export type TimedNote = Pick<PianoRollNote, "id" | "pitch" | "position" | "duration">;
 
 export const DEFAULT_BPM = 100;
 export const DEFAULT_DRAG_RATE_HZ = 8;
@@ -222,6 +242,7 @@ export function defaultDoc(): SketchDoc {
     queueGap: "end",
     queueDelaySec: 0.25,
     queueFraction: 0.5,
+    presets: blankPresets(),
   };
 }
 
@@ -240,7 +261,36 @@ export function sliceWidthBeats(yNorm: number): number {
   return MIN_SLICE_BEATS * (MAX_SLICE_BEATS / MIN_SLICE_BEATS) ** y;
 }
 
+/** Semitones shown above and below the melody (also how far past its ends one drag can take a note). */
+const ROLL_MARGIN = 3;
+
+export interface PitchRange {
+  low: number;
+  high: number;
+}
+
+/** The pitches the canvas spans, top to bottom. */
+export function pitchRange(notes: readonly TimedNote[]): PitchRange {
+  const pitches = notes.map((note) => note.pitch);
+  return { low: Math.min(...pitches) - ROLL_MARGIN, high: Math.max(...pitches) + ROLL_MARGIN };
+}
+
+/** A semitone's height on the canvas (0..1). */
+export const rowHeight = (range: PitchRange) => 1 / (range.high - range.low + 1);
+
+/** A pitch's height on the canvas, 0 top .. 1 bottom. */
+export const pitchY = (range: PitchRange, pitch: number) => (range.high - pitch + 0.5) * rowHeight(range);
+
+/** The note whose horizontal line is drawn at x (0..1): the last to start at or before it, wrapping (as drawRoll). */
+export function noteLineAt<T extends TimedNote>(notes: readonly T[], x: number): T | null {
+  const sorted = [...notes].sort((a, b) => a.position - b.position);
+  const beat = x * loopLength(notes);
+  return sorted.filter((note) => note.position <= beat).at(-1) ?? sorted.at(-1) ?? null;
+}
+
 export interface SliceNote {
+  /** The melody note it is (part of). */
+  id: string;
   pitch: number;
   /** Beats from the slice's start. */
   offset: number;
@@ -261,7 +311,7 @@ export function sliceNotes(notes: readonly TimedNote[], loop: number, start: num
     for (const note of notes) {
       const s = Math.max(note.position + k * loop, start);
       const e = Math.min(note.position + note.duration + k * loop, end);
-      if (e - s > 1e-6) out.push({ pitch: note.pitch, offset: s - start, duration: e - s });
+      if (e - s > 1e-6) out.push({ id: note.id, pitch: note.pitch, offset: s - start, duration: e - s });
     }
   }
   return out.sort((a, b) => a.offset - b.offset);
@@ -299,7 +349,7 @@ export function snapSliceNotes(notes: readonly SliceNote[], width: number, steps
       const end = Math.max(...merged.filter((n) => n.pitch === note.pitch).map((n) => n.offset + n.duration));
       let off = endOf(end);
       if (off <= at + 1e-9) off = at + slot;
-      out.push({ pitch: note.pitch, offset: at / perBeat, duration: (off - at) / perBeat });
+      out.push({ id: note.id, pitch: note.pitch, offset: at / perBeat, duration: (off - at) / perBeat });
     }
   });
   return out;

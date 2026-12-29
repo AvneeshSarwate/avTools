@@ -4,7 +4,8 @@
 import { proxy, snapshot, subscribe } from "valtio";
 import { createHistory } from "../../shared/history";
 import { createProject } from "../../shared/project";
-import { normalizeDoc, type SketchDoc } from "./model";
+import { plain } from "../../shared/presets";
+import { normalizeDoc, type Preset, type SketchDoc } from "./model";
 
 export const doc = proxy<SketchDoc>(normalizeDoc(null));
 
@@ -124,6 +125,23 @@ export function setParam<K extends "kink" | "timing" | "line">(group: K, key: ke
   history.commit(`${String(key)}`, (d) => {
     (d[group] as unknown as Record<string, unknown>)[key as string] = value;
   }, { coalesce: `${group}.${String(key)}` });
+}
+
+export function savePreset(slot: number, preset: Preset) {
+  history.commit(`save preset ${slot + 1}`, (d) => {
+    d.presets[slot] = plain(preset);
+  });
+}
+
+/** A preset's squiggles and lines replace the canvas's (which lines play is the player's: player.swapLines). */
+export function loadPresetCanvas(slot: number) {
+  history.commit(`load preset ${slot + 1}`, (d) => {
+    const preset = d.presets[slot];
+    if (!preset) return;
+    d.squiggles = plain(preset.squiggles);
+    d.lines = plain(preset.lines);
+  });
+  ui.selected = null;
 }
 
 export function deleteSelected() {

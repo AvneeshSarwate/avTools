@@ -17,7 +17,8 @@
 // Decisions: the guide is stored with the squiggle and moves with it (its
 // regions are what the kinks mean). Redo keeps the guide's position. The next
 // add-stroke starts the guide where the last one was placed.
-import { newId, roundPoints, WORLD_H, WORLD_W } from "./model";
+import { rootContext } from "../../shared/clock";
+import { newId, pickInk, roundPoints, WORLD_H, WORLD_W } from "./model";
 import { StrokeBuilder } from "./stroke";
 import { doc, history, ui, type Tool } from "./store";
 
@@ -27,7 +28,9 @@ export const live: {
   stroke: StrokeBuilder | null;
   /** A play line being drawn (draw tool), world coordinates. */
   line: StrokeBuilder | null;
-} = { stroke: null, line: null };
+  /** That line's colour. */
+  lineInk: string;
+} = { stroke: null, line: null, lineInk: "" };
 
 let lastPlaced = { x: WORLD_W / 2, y: WORLD_H / 2 };
 
@@ -112,6 +115,13 @@ export function cancel() {
   ui.flow = { step: "idle" };
 }
 
+/** Pen down with the draw tool. Returns the builder to feed. */
+export function beginLine(): StrokeBuilder {
+  live.line = new StrokeBuilder();
+  live.lineInk = pickInk(doc.lines, rootContext().random());
+  return live.line;
+}
+
 /** A finished play line (draw tool). Too short a line (a tap) is dropped. */
 export function commitLine() {
   const line = live.line;
@@ -119,7 +129,8 @@ export function commitLine() {
   if (!line || line.count < 4) return;
   const id = newId("line");
   const points = roundPoints(line.points);
+  const ink = live.lineInk;
   history.commit("add play line", (d) => {
-    d.lines.push({ id, points });
+    d.lines.push({ id, ink, points });
   });
 }

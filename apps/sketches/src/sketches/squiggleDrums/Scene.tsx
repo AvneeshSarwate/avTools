@@ -5,24 +5,27 @@ import { memo, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 
 import { getVersion } from "valtio";
 import { clockNow } from "../../shared/clock";
 import { onRender } from "../../shared/frameLoop";
+import { presetPresses } from "../../shared/presets";
 import { inputChannel, pointerInput, type PointerInput } from "../../shared/take/take";
-import { addStroke, beginStroke, cancel, commitLine, done, donePlacing, endStroke, live, moveGuide, redo, setTool } from "./flow";
+import { addStroke, beginLine, beginStroke, cancel, commitLine, done, donePlacing, endStroke, live, moveGuide, redo, setTool } from "./flow";
 import { kinksOf, phraseOf, type Kink, type Phrase } from "./kinks";
 import { transportBeats } from "../../shared/transport";
 import { arcAt, lineEvents } from "./loops";
-import { PT, REGION_COLORS, regionAt, regionLabel, regionVoices, WORLD_H, WORLD_W, type GuideMode, type GuideShape } from "./model";
-import { flashes, instances, now, playLine, playSquiggle, startAudio, stopAll } from "./player";
-import { deleteSelected, doc, history, ui, type Tool } from "./store";
-import { fineOf, nearestSample, pointAt, StrokeBuilder } from "./stroke";
+import { PT, REGION_COLORS, regionAt, regionLabel, regionVoices, WORLD_H, WORLD_W, type GuideMode, type GuideShape, type PlayLine, type Preset, type SketchDoc, type Squiggle } from "./model";
+import { flashes, instances, leavingKey, leavingPicture, linesOn, playLine, playSquiggle, startAudio, stopAll, swapLines } from "./player";
+import { deleteSelected, doc, history, loadPresetCanvas, savePreset, ui, type Tool } from "./store";
+import { fineOf, nearestSample, pointAt, StrokeBuilder, type Fine } from "./stroke";
 
 const PAPER = "#ece8df";
 const INK = "#141414";
 const INK_WIDTH = 4;
-const LINE_INK = "#c4421a";
 const SELECT = "#2f6fdb";
 /** World units: how near the pointer must be to ink to grab or play it. */
 const HIT_TOL = 22;
 const FLASH_SEC = 0.35;
+/** Lines leaving in a preset swap, and lines that are off in a preset's picture. */
+const LEAVING_ALPHA = 0.3;
+const OFF_ALPHA = 0.3;
 
 type Drag =
   | { kind: "guide"; dx: number; dy: number }
@@ -47,6 +50,7 @@ export const Scene = memo(function Scene({ width, rotated = false }: { width: nu
     const base = settled.getContext("2d")!;
     let cachedDoc: number | undefined;
     let cachedUi: number | undefined;
+    let cachedLeaving = 0;
     let wasMoving = true;
     let hadMotion = false;
     let previousScale = 0;
@@ -66,7 +70,7 @@ export const Scene = memo(function Scene({ width, rotated = false }: { width: nu
       const docVersion = getVersion(doc);
       const uiVersion = getVersion(ui);
       const moving = drag?.kind === "move";
-      if (resized || scale !== previousScale || moving || wasMoving || docVersion !== cachedDoc || uiVersion !== cachedUi) {
+      if (resized || scale !== previousScale || moving || wasMoving || docVersion !== cachedDoc || uiVersion !== cachedUi || leavingPicture.version !== cachedLeaving) {
         base.setTransform(1, 0, 0, 1, 0, 0);
         base.fillStyle = PAPER;
         base.fillRect(0, 0, pw, ph);
@@ -74,6 +78,7 @@ export const Scene = memo(function Scene({ width, rotated = false }: { width: nu
         drawSettled(base);
         cachedDoc = docVersion;
         cachedUi = uiVersion;
+        cachedLeaving = leavingPicture.version;
         previousScale = scale;
       }
       wasMoving = moving;
@@ -127,9 +132,9 @@ export const Scene = memo(function Scene({ width, rotated = false }: { width: nu
 
 // ------------------------------------------------------------ input
 
-/** What the sketch's input channel takes: a pointer on the canvas, or a button's action. */
+/** What the sketch's input channel takes: a pointer on the canvas, or a button's action, or a press on a preset slot. */
 export type SquiggleAction = "addStroke" | "donePlacing" | "cancel" | "redo" | "done" | "stopAll" | "deleteSelected" | "setTool";
-export type SquiggleInput = PointerInput | { type: "action"; name: SquiggleAction; tool?: Tool };
+export type SquiggleInput = PointerInput | { type: "action"; name: SquiggleAction; tool?: Tool } | { type: "preset"; slot: number };
 
 const toWorld = (x: number, y: number) => ({ x: x * WORLD_W, y: y * WORLD_H });
 
@@ -168,9 +173,8 @@ function pointerDown(input: PointerInput) {
   }
   if (flow.step === "review") return;
   if (ui.tool === "draw") {
-    live.line = new StrokeBuilder();
     drag = { kind: "line" };
-    feed(live.line, input, { x: 0, y: 0 });
+    feed(beginLine(), input, { x: 0, y: 0 });
     return;
   }
   const hit = hitTest(w.x, w.y);
@@ -211,6 +215,16 @@ const ACTIONS: Record<Exclude<SquiggleAction, "setTool">, () => void> = {
   addStroke, donePlacing, cancel, redo, done, stopAll, deleteSelected,
 };
 
+const presets = presetPresses({
+  has: (slot) => !!doc.presets[slot],
+  save: (slot) => savePreset(slot, { squiggles: doc.squiggles, lines: doc.lines, on: linesOn() }),
+  load: (slot) => {
+    // A squiggle or line being moved stays where it was: the canvas under it is going.
+    if (drag?.kind === "move") drag = null;
+    swapLines(() => loadPresetCanvas(slot), [...(doc.presets[slot]?.on ?? [])]);
+  },
+});
+
 export const squiggleInput = inputChannel<SquiggleInput>("squiggle-drums", (input) => {
   if (input.type === "action") {
     if (input.name === "setTool") {
@@ -220,14 +234,21 @@ export const squiggleInput = inputChannel<SquiggleInput>("squiggle-drums", (inpu
     }
     return;
   }
+  if (input.type === "preset") {
+    // In the gesture itself, so the browser lets audio start.
+    startAudio();
+    presets.press((input as { slot: number }).slot);
+    return;
+  }
   if (input.type !== "pointer") return;
   if (input.phase === "down") pointerDown(input);
   else if (input.phase === "move") pointerMove(input);
   else pointerUp();
 });
 
-/** Drop the drag in progress without committing it (all off). */
+/** Drop the drag in progress without committing it, and a preset about to load (all off). */
 export function resetSceneInput() {
+  presets.reset();
   drag = null;
 }
 
@@ -286,6 +307,26 @@ const lw = (width: number) => Math.max(width, thumb.floor);
  * and `height` are device pixels.
  */
 export function drawSceneThumbnail(g: CanvasRenderingContext2D, width: number, height: number, time: number) {
+  drawSmall(g, width, height, () => {
+    drawSettled(g);
+    drawMotion(g, time);
+  });
+}
+
+/** A preset's picture: its canvas, with the lines that are off faded. */
+export function drawPreset(g: CanvasRenderingContext2D, width: number, height: number, preset: Preset) {
+  const world: SketchDoc = { ...doc, squiggles: preset.squiggles, lines: preset.lines };
+  drawSmall(g, width, height, () => {
+    for (const line of preset.lines) {
+      g.globalAlpha = preset.on.includes(line.id) ? 1 : OFF_ALPHA;
+      drawLine(g, line, world);
+    }
+    g.globalAlpha = 1;
+    for (const s of preset.squiggles) drawSquiggle(g, s);
+  });
+}
+
+function drawSmall(g: CanvasRenderingContext2D, width: number, height: number, draw: () => void) {
   g.save();
   g.fillStyle = PAPER;
   g.fillRect(0, 0, width, height);
@@ -295,8 +336,7 @@ export function drawSceneThumbnail(g: CanvasRenderingContext2D, width: number, h
   thumb.on = true;
   thumb.floor = 1 / scale;
   try {
-    drawSettled(g);
-    drawMotion(g, time);
+    draw();
   } finally {
     thumb.on = false;
     thumb.floor = 0;
@@ -328,7 +368,7 @@ function drawSettled(g: CanvasRenderingContext2D) {
   if (ui.tool === "draw" || (editing && selected?.kind === "line")) {
     g.save();
     g.setLineDash([4, 6]);
-    g.strokeStyle = "rgba(196, 66, 26, 0.35)";
+    g.strokeStyle = "rgba(20, 20, 20, 0.35)";
     g.lineWidth = lw(1.5);
     for (const s of doc.squiggles) {
       const { dx, dy } = offsetOf("squiggle", s.id);
@@ -339,45 +379,17 @@ function drawSettled(g: CanvasRenderingContext2D) {
     g.restore();
   }
 
-  // Play lines: loops (rests) dashed, triggers joined to the squiggles they play
-  for (const line of doc.lines) {
-    const { dx, dy } = offsetOf("line", line.id);
-    const isSelected = selected?.kind === "line" && selected.id === line.id;
-    const { loops, triggers } = lineEvents(line.points, doc);
+  // Lines leaving in a preset swap, with the squiggles they play, faded
+  const { parts } = leavingPicture;
+  if (parts.length) {
     g.save();
-    g.translate(dx, dy);
-    g.lineWidth = lw(1.5);
-    for (const loop of loops) {
-      g.beginPath();
-      for (let i = 0; i < loop.polygon.length; i += 2) g.lineTo(loop.polygon[i], loop.polygon[i + 1]);
-      g.closePath();
-      g.fillStyle = "rgba(0, 0, 0, 0.04)";
-      g.fill();
-      g.setLineDash([6, 6]);
-      g.strokeStyle = "rgba(196, 66, 26, 0.5)";
-      g.stroke();
-      g.setLineDash([]);
-    }
-    if (isSelected) strokePath(g, line.points, 12, "rgba(47, 111, 219, 0.35)");
-    strokePath(g, line.points, 3.5, LINE_INK);
-    for (const trigger of triggers) {
-      g.setLineDash([2, 4]);
-      g.strokeStyle = "rgba(196, 66, 26, 0.6)";
-      for (const id of trigger.squiggles) {
-        const q = doc.squiggles.find((sq) => sq.id === id);
-        if (!q) continue;
-        const o = offsetOf("squiggle", id);
-        g.beginPath();
-        g.moveTo(trigger.x, trigger.y);
-        g.lineTo(q.x + o.dx - dx, q.y + o.dy - dy);
-        g.stroke();
-      }
-      g.setLineDash([]);
-      drawTriggerDot(g, trigger.x, trigger.y);
-      g.lineWidth = lw(1.5);
-    }
+    g.globalAlpha = LEAVING_ALPHA;
+    for (const { line, world } of parts) drawLine(g, line, world);
+    for (const s of leavingSquiggles()) drawSquiggle(g, s);
     g.restore();
   }
+
+  for (const line of doc.lines) drawLine(g, line, doc, selected?.kind === "line" && selected.id === line.id, offsetOf);
 
   // Squiggles
   const showAllKinks = ui.showKinks;
@@ -387,7 +399,7 @@ function drawSettled(g: CanvasRenderingContext2D) {
     g.save();
     g.translate(s.x + dx, s.y + dy);
     if (isSelected) strokePath(g, s.points, 14, "rgba(47, 111, 219, 0.25)");
-    strokePath(g, s.points, lw(INK_WIDTH), INK);
+    strokeRegions(g, fineOf(s.points), s.shape, s.size);
     const detail = (editing && isSelected) || showAllKinks;
     if (detail) {
       const fine = fineOf(s.points);
@@ -399,6 +411,88 @@ function drawSettled(g: CanvasRenderingContext2D) {
   }
 }
 
+/** The squiggles leaving lines still play, each once. */
+const leavingSquiggles = () => new Set(leavingPicture.parts.flatMap((part) => part.squiggles));
+
+const noOffset: typeof offsetOf = () => ({ dx: 0, dy: 0 });
+
+/** A play line of `world`: loops (rests) dashed, triggers joined to the squiggles they play. `offset`: moves in progress. */
+function drawLine(g: CanvasRenderingContext2D, line: PlayLine, world: SketchDoc, isSelected = false, offset = noOffset) {
+  const { dx, dy } = offset("line", line.id);
+  const { loops, triggers } = lineEvents(line.points, world);
+  g.save();
+  g.translate(dx, dy);
+  g.lineWidth = lw(1.5);
+  for (const loop of loops) {
+    g.beginPath();
+    for (let i = 0; i < loop.polygon.length; i += 2) g.lineTo(loop.polygon[i], loop.polygon[i + 1]);
+    g.closePath();
+    g.fillStyle = "rgba(0, 0, 0, 0.04)";
+    g.fill();
+    g.setLineDash([6, 6]);
+    g.strokeStyle = `${line.ink}80`;
+    g.stroke();
+    g.setLineDash([]);
+  }
+  if (isSelected) strokePath(g, line.points, 12, "rgba(47, 111, 219, 0.35)");
+  strokePath(g, line.points, 3.5, line.ink);
+  for (const trigger of triggers) {
+    g.setLineDash([2, 4]);
+    g.strokeStyle = `${line.ink}99`;
+    for (const id of trigger.squiggles) {
+      const q = world.squiggles.find((sq) => sq.id === id);
+      if (!q) continue;
+      const o = offset("squiggle", id);
+      g.beginPath();
+      g.moveTo(trigger.x, trigger.y);
+      g.lineTo(q.x + o.dx - dx, q.y + o.dy - dy);
+      g.stroke();
+    }
+    g.setLineDash([]);
+    drawTriggerDot(g, trigger.x, trigger.y, line.ink);
+    g.lineWidth = lw(1.5);
+  }
+  g.restore();
+}
+
+function drawSquiggle(g: CanvasRenderingContext2D, s: Squiggle) {
+  g.save();
+  g.translate(s.x, s.y);
+  strokeRegions(g, fineOf(s.points), s.shape, s.size);
+  g.restore();
+}
+
+/** Part of a stroke that is all in one region of its guide. */
+type Stretch = { region: number; path: Path2D };
+const regionPaths = new WeakMap<Fine, { key: string; stretches: Stretch[] }>();
+
+/** A squiggle's ink (guide-local), each part in the colour of the guide's region it is in. */
+function strokeRegions(g: CanvasRenderingContext2D, fine: Fine, shape: GuideShape, size: number) {
+  const key = `${shape}:${size}`;
+  let cached = regionPaths.get(fine);
+  if (cached?.key !== key) {
+    cached = { key, stretches: [] };
+    let current: Stretch | undefined;
+    for (let i = 1; i < fine.n; i++) {
+      const region = regionAt(shape, (fine.x[i - 1] + fine.x[i]) / 2 / size, (fine.y[i - 1] + fine.y[i]) / 2 / size);
+      if (!current || current.region !== region) {
+        current = { region, path: new Path2D() };
+        current.path.moveTo(fine.x[i - 1], fine.y[i - 1]);
+        cached.stretches.push(current);
+      }
+      current.path.lineTo(fine.x[i], fine.y[i]);
+    }
+    regionPaths.set(fine, cached);
+  }
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.lineWidth = lw(INK_WIDTH);
+  for (const { region, path } of cached.stretches) {
+    g.strokeStyle = REGION_COLORS[region % REGION_COLORS.length];
+    g.stroke(path);
+  }
+}
+
 function hasActiveFlashes(time: number) {
   for (const lit of flashes.values()) {
     if (time >= lit && time - lit < FLASH_SEC) return true;
@@ -406,12 +500,12 @@ function hasActiveFlashes(time: number) {
   return false;
 }
 
-function drawTriggerDot(g: CanvasRenderingContext2D, x: number, y: number) {
+function drawTriggerDot(g: CanvasRenderingContext2D, x: number, y: number, ink: string) {
   g.beginPath();
   g.arc(x, y, 6, 0, Math.PI * 2);
   g.fillStyle = PAPER;
   g.fill();
-  g.strokeStyle = LINE_INK;
+  g.strokeStyle = ink;
   g.lineWidth = lw(2.5);
   g.stroke();
 }
@@ -419,9 +513,9 @@ function drawTriggerDot(g: CanvasRenderingContext2D, x: number, y: number) {
 function drawMotion(g: CanvasRenderingContext2D, time: number, hasFlashes = hasActiveFlashes(time)) {
   if (live.line) {
     const { points } = live.line;
-    strokePath(g, points, 3.5, LINE_INK);
+    strokePath(g, points, 3.5, live.lineInk);
     const { triggers } = lineEvents(points, doc, live.line.fine());
-    for (const trigger of triggers) drawTriggerDot(g, trigger.x, trigger.y);
+    for (const trigger of triggers) drawTriggerDot(g, trigger.x, trigger.y, live.lineInk);
   }
 
 
@@ -434,6 +528,12 @@ function drawMotion(g: CanvasRenderingContext2D, time: number, hasFlashes = hasA
       drawKinks(g, kinks, s.shape, s.mode, s.size, s.id, time, false, null);
       g.restore();
     }
+    for (const s of leavingSquiggles()) {
+      g.save();
+      g.translate(s.x, s.y);
+      drawKinks(g, kinksOf(fineOf(s.points), doc.kink).kinks, s.shape, s.mode, s.size, leavingKey(s.id), time, false, null);
+      g.restore();
+    }
   }
 
   const editing = ui.view === "edit";
@@ -444,7 +544,7 @@ function drawMotion(g: CanvasRenderingContext2D, time: number, hasFlashes = hasA
     const fine = live.stroke.fine();
     g.save();
     g.translate(flow.x, flow.y);
-    strokePath(g, live.stroke.points, lw(INK_WIDTH), INK);
+    strokeRegions(g, fine, doc.guideShape, doc.guideSize);
     const { kinks } = kinksOf(fine, doc.kink);
     const phrase = flow.step === "review" ? phraseOf(fine, kinks, doc.guideShape, doc.guideSize, doc.timing) : null;
     drawKinks(g, kinks, doc.guideShape, doc.guideMode, doc.guideSize, "live", time, true, editing ? phrase : null);
@@ -459,7 +559,7 @@ function drawMotion(g: CanvasRenderingContext2D, time: number, hasFlashes = hasA
     const p = pointAt(fine, arcAt(instance.spans, elapsed));
     g.beginPath();
     g.arc(p.x, p.y, 9, 0, Math.PI * 2);
-    g.fillStyle = LINE_INK;
+    g.fillStyle = instance.ink;
     g.fill();
     g.lineWidth = lw(2.5);
     g.strokeStyle = PAPER;

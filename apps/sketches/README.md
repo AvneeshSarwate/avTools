@@ -221,7 +221,24 @@ line (a dot goes round it again and again, re-reading the line and parameters
 each pass; tap it again to stop it; several lines loop at once) or plays a
 tapped squiggle once. **stop** (Esc) stops everything.
 
-**Present** is the canvas alone with corner text buttons and split-sweep's
+A squiggle's ink takes the colour of the guide region each part of it is in,
+as it is drawn and after.
+Each play line gets a dark grey or tint of its own, at random from
+`LINE_INKS` (repeating only once all are used), saved with the line and so in
+presets.
+
+**Presets**: the row of 8 slots under the presentation (as slice-melody's, with
+the same code: `src/shared/presets.ts`, `PresetRow.tsx`). A double tap saves
+the squiggles, the play lines and which lines are on; a press replaces the
+canvas with a preset's (undoable). Each line playing then leaves at the end of
+a squiggle phrase: the one sounding, or if it is between phrases the next one.
+Until then it keeps playing the canvas it had, drawn faded. As each leaves, a
+random line of the preset comes in, and when none are left to leave, the rest
+come in together. A line that is on in both and plays the same squiggles keeps
+playing (`swapLines` in `player.ts`). A preset's picture fades the lines that
+are off. Voices, tempo and the other parameters are not part of a preset.
+
+**Present** is the canvas and presets with corner text buttons and split-sweep's
 fullscreen / portrait rotation. **Edit** adds a voices dock under the canvas
 and a properties panel on the right whose sections collapse (click a
 header; open/closed saves with the project's layout, as do the dock's height
@@ -306,8 +323,8 @@ own module, `src/sketches/<sketch>/Present.tsx`, which exports an
 on a portrait window, `load()`, the `Present` component, `drawThumbnail` and
 `setShown`). The thumbnails use the sketches' own drawing code: split-sweep's
 grid `draw` at the thumbnail size, squiggle-drums' scene `draw` scaled from its
-world units, slice-melody's p5 drawing functions on an offscreen p5 buffer of
-the thumbnail's size. The sketch's own
+world units, slice-melody's drawing functions (`draw.ts`) at the
+thumbnail's size. The sketch's own
 page renders that same component, so whatever changes in a sketch's
 presentation shows up in the composite with nothing to update. `embedded`
 hides the sketch's own fullscreen and edit buttons and keeps its top-right

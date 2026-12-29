@@ -6,6 +6,8 @@
 //   playLine       one instance of a play line: a dot travels the line; each
 //                  trigger plays the squiggles it passes near together, each
 //                  loop rests
+//   swapLines      (presets) the lines playing leave, each at the end of a
+//                  phrase, and a new one comes in for each
 //   lab loop       (edit) the selected squiggle's phrase, or the stroke under
 //                  review, over and over; each pass re-reads the phrase, so
 //                  parameter changes are heard on the next pass
@@ -18,9 +20,9 @@ import type { TimeContext } from "@avtools/core-timing";
 import { drums } from "./drums";
 import { live } from "./flow";
 import { kinksOf, phraseOf, type Phrase } from "./kinks";
-import { regridSchedule, scheduleOf, squigglePhrase, type Span } from "./loops";
-import { regionAt, regionVoices, type GuideMode, type GuideShape } from "./model";
-import type { SketchDoc } from "./model";
+import { SwapQueue } from "../../shared/presets";
+import { lineEvents, regridSchedule, scheduleOf, squigglePhrase, type Span } from "./loops";
+import { regionAt, regionVoices, type GuideMode, type GuideShape, type PlayLine, type SketchDoc, type Squiggle } from "./model";
 import { FINE_STEP } from "./stroke";
 import { onUpdate } from "../../shared/frameLoop";
 import { effectiveTiming, followTempo, gridOf, logicalTime, nearestLine, nextLine, transport, transportBeats, waitForBeat } from "../../shared/transport";
@@ -76,6 +78,7 @@ export const flashes = new Map<string, number>();
 export interface LineInstance {
   id: number;
   lineId: string;
+  ink: string;
   /** The line's points as they were when the play started. */
   points: readonly number[];
   spans: Span[];
@@ -108,13 +111,13 @@ export async function audioReady() {
 }
 
 /** Play a phrase from `start` (transport beats, so a tempo change reaches it at once). */
-async function playPhrase(ctx: TimeContext, phrase: Phrase, shape: GuideShape, mode: GuideMode | undefined, flashKey: string, start: number) {
+async function playPhrase(ctx: TimeContext, phrase: Phrase, shape: GuideShape, mode: GuideMode | undefined, flashKey: () => string, start: number) {
   for (const hit of phrase.hits) {
     await waitForBeat(ctx, start + hit.beat);
     // Read at the hit, so voice and pitch edits are heard at once.
     const map = regionVoices(doc, shape, mode)[hit.region];
     if (map && !hit.merged) drums.hit(map, hit.velocity);
-    flashes.set(`${flashKey}:${hit.kink}`, now());
+    flashes.set(`${flashKey()}:${hit.kink}`, now());
   }
   await waitForBeat(ctx, start + phrase.length);
 }
@@ -134,7 +137,7 @@ export function playSquiggle(id: string) {
   const start = nextLine(transportBeats(), grid());
   const handle = track(rootContext().branch(async (ctx) => {
     try {
-      await playPhrase(ctx, phrase, shape, mode, id, start);
+      await playPhrase(ctx, phrase, shape, mode, () => id, start);
     } catch {
       // cancelled
     } finally {
@@ -143,18 +146,33 @@ export function playSquiggle(id: string) {
   }, "squiggle"));
 }
 
-/** Lines looping now, by line id. */
-const looping = new Map<string, { cancel(): void }>();
+/** A line being looped. */
+interface LinePlayer {
+  lineId: string;
+  /** Phrases sounding. */
+  sounding: number;
+  /**
+   * On its way out in a preset swap: `world` is the canvas it was playing,
+   * which it goes on playing. It leaves at the end of a phrase: the one
+   * sounding, or if it is between phrases the next one. `last`: that phrase
+   * has started, and nothing more will.
+   */
+  leaving?: { world: SketchDoc; last: boolean };
+  cancel(): void;
+}
+
+/** Lines looping now, by line id (the ones leaving are only in `leaving`). */
+const looping = new Map<string, LinePlayer>();
+const leaving = new Set<LinePlayer>();
 
 export const isLooping = (lineId: string) => looping.has(lineId);
 
+/** The canvas a player plays: the document's, or for one leaving, the one it had. */
+const worldOf = (player: LinePlayer): SketchDoc => player.leaving?.world ?? doc;
+
 /**
  * Toggle a line: start it looping (a dot goes round it again and again), or
- * stop it if it already is. Each pass re-reads the line and the parameters,
- * so edits are heard on the next pass; a deleted line stops. Quantized, it
- * starts on the next grid line, and every pass is whole steps. Quantize is the
- * exception to "next pass": when it changes, the next phrase already starts on
- * the new grid (regridSchedule).
+ * stop it if it already is.
  */
 export function playLine(lineId: string) {
   const current = looping.get(lineId);
@@ -162,21 +180,35 @@ export function playLine(lineId: string) {
     current.cancel();
     return;
   }
+  // One waiting to come in with a preset comes in now.
+  swap.waiting = swap.waiting.filter((id) => id !== lineId);
+  startLine(lineId, transportBeats());
+}
+
+/**
+ * Loop a line from `start` (transport beats). Each pass re-reads the line and
+ * the parameters, so edits are heard on the next pass; a deleted line stops.
+ * Quantized, it starts on the next grid line, and every pass is whole steps.
+ * Quantize is the exception to "next pass": when it changes, the next phrase
+ * already starts on the new grid (regridSchedule).
+ */
+function startLine(lineId: string, start: number) {
   startAudio();
   if (!findLine(lineId)) return;
-  let start = transportBeats();
+  const player: LinePlayer = { lineId, sounding: 0, cancel: () => handle.cancel() };
   const handle = track(rootContext().branch(async (ctx) => {
     let instance: LineInstance | null = null;
     try {
       while (true) {
         start = nextLine(start, grid());
         await waitForBeat(ctx, start);
-        const line = findLine(lineId);
+        const world = worldOf(player);
+        const line = world.lines.find((l) => l.id === lineId);
         if (!line) return;
         const points = line.points;
         // The pass's own copy: a new grid retimes this journey, not an edited one.
-        const pass = snapshot(doc) as SketchDoc;
-        const playing: LineInstance = { id: instanceIds++, lineId, points, start, ...scheduleOf(points, pass) };
+        const pass = player.leaving?.world ?? (snapshot(doc) as SketchDoc);
+        const playing: LineInstance = { id: instanceIds++, lineId, ink: line.ink, points, start, ...scheduleOf(points, pass) };
         instance = playing;
         instances.push(instance);
         const regrid = (started: number) => {
@@ -189,22 +221,7 @@ export function playLine(lineId: string) {
         for (let i = 0; i < playing.spans.length; i++) {
           while (!(await waitForBeatOrRegrid(ctx, start + playing.spans[i].t0))) regrid(i);
           const span = playing.spans[i];
-          const at = start + span.t0;
-          if (span.squiggles) {
-            for (const id of span.squiggles) {
-              const squiggle = findSquiggle(id);
-              if (!squiggle) continue;
-              const phrase = squigglePhrase(squiggle, doc);
-              const { shape, mode } = squiggle;
-              ctx.branch(async (child) => {
-                try {
-                  await playPhrase(child, phrase, shape, mode, id, at);
-                } catch {
-                  // cancelled with the line
-                }
-              }, "loop phrase");
-            }
-          }
+          if (span.squiggles) playGroup(ctx, player, span.squiggles, start + span.t0);
         }
         // At least a moment per pass, so a degenerate line can't spin.
         while (!(await waitForBeatOrRegrid(ctx, start + Math.max(0.05, playing.duration)))) regrid(playing.spans.length);
@@ -217,14 +234,127 @@ export function playLine(lineId: string) {
       // stopped
     } finally {
       running.delete(handle);
-      if (looping.get(lineId) === handle) looping.delete(lineId);
+      if (looping.get(lineId) === player) looping.delete(lineId);
       if (instance) {
         const index = instances.indexOf(instance);
         if (index >= 0) instances.splice(index, 1);
       }
     }
   }, "play line"));
-  looping.set(lineId, handle);
+  looping.set(lineId, player);
+}
+
+/** A line's dot reached a trigger: its squiggles' phrases play together. */
+function playGroup(ctx: TimeContext, player: LinePlayer, squiggles: string[], at: number) {
+  if (player.leaving?.last) return;
+  const world = worldOf(player);
+  for (const id of squiggles) {
+    const squiggle = world.squiggles.find((s) => s.id === id);
+    if (!squiggle) continue;
+    const phrase = squigglePhrase(squiggle, doc);
+    if (!phrase.hits.length) continue;
+    const { shape, mode } = squiggle;
+    player.sounding++;
+    // Once it is leaving, the canvas may have another squiggle by this id.
+    const flashKey = () => (player.leaving ? leavingKey(id) : id);
+    ctx.branch(async (child) => {
+      try {
+        await playPhrase(child, phrase, shape, mode, flashKey, at);
+      } catch {
+        return; // cancelled with the line
+      }
+      player.sounding--;
+      if (player.leaving?.last && player.sounding === 0) finishLeaving(player);
+    }, "loop phrase");
+  }
+  if (player.leaving && player.sounding > 0) player.leaving.last = true;
+}
+
+// ------------------------------------------------------------ preset swaps
+
+/** Lines of a preset waiting to come in, as leaving ones stop. */
+const swap = new SwapQueue<string>();
+
+/** Flash keys of squiggles played by a line that is leaving. */
+export const leavingKey = (squiggleId: string) => `leaving:${squiggleId}`;
+
+/** What leaving lines still play, for the canvas to draw faded. `version` changes when it does. */
+export const leavingPicture: { version: number; parts: { world: SketchDoc; line: PlayLine; squiggles: Squiggle[] }[] } = { version: 0, parts: [] };
+
+function updateLeavingPicture() {
+  leavingPicture.version++;
+  leavingPicture.parts = [...leaving].flatMap((player) => {
+    const { world } = player.leaving!;
+    const line = world.lines.find((l) => l.id === player.lineId);
+    return line ? [{ world, line, squiggles: squigglesOf(world, line) }] : [];
+  });
+}
+
+/** The squiggles a line plays. */
+function squigglesOf(world: SketchDoc, line: PlayLine): Squiggle[] {
+  const ids = new Set(lineEvents(line.points, world).triggers.flatMap((trigger) => trigger.squiggles));
+  return world.squiggles.filter((s) => ids.has(s.id));
+}
+
+/** A line and all it plays, to tell whether it is the same in two canvases. */
+function lineKey(world: SketchDoc, lineId: string): string | null {
+  const line = world.lines.find((l) => l.id === lineId);
+  return line ? JSON.stringify([line.points, squigglesOf(world, line)]) : null;
+}
+
+/** The lines that are on, as a preset keeps them: mid-swap, the ones it is swapping to. */
+export const linesOn = () => [...looping.keys(), ...swap.waiting].filter((id) => findLine(id));
+
+/**
+ * Change the canvas (`change`: a preset's squiggles and lines replace it) and
+ * swap the lines playing for `on`. Each line playing leaves at the end of a
+ * phrase (LinePlayer.leaving), and one of `on`, picked at random, comes in for
+ * it; once none are left to leave, the rest come in together. A line that is
+ * on in both, and plays the same squiggles, just keeps playing.
+ */
+export function swapLines(change: () => void, on: readonly string[]) {
+  startAudio();
+  const before = snapshot(doc) as SketchDoc;
+  change();
+  const after = snapshot(doc) as SketchDoc;
+  const players = [...looping.values(), ...leaving];
+  looping.clear();
+  leaving.clear();
+  swap.waiting = [...on];
+  for (const player of players) {
+    const id = player.lineId;
+    if (swap.waiting.includes(id) && lineKey(player.leaving?.world ?? before, id) === lineKey(after, id)) {
+      player.leaving = undefined;
+      looping.set(id, player);
+      swap.waiting = swap.waiting.filter((other) => other !== id);
+      continue;
+    }
+    player.leaving ??= { world: before, last: player.sounding > 0 };
+    leaving.add(player);
+  }
+  // Ones with nothing to play would never reach the end of a phrase.
+  for (const player of [...leaving]) {
+    const { world } = player.leaving!;
+    const line = world.lines.find((l) => l.id === player.lineId);
+    const plays = !!line && squigglesOf(world, line).some((s) => squigglePhrase(s, doc).hits.length > 0);
+    if (!plays && player.sounding === 0) finishLeaving(player);
+  }
+  updateLeavingPicture();
+  if (!leaving.size) swapNext(transportBeats(logicalTime()));
+}
+
+function finishLeaving(player: LinePlayer) {
+  if (!leaving.delete(player)) return;
+  player.cancel();
+  updateLeavingPicture();
+  swapNext(transportBeats(logicalTime()));
+}
+
+/** A line has left (or none had to): bring in what comes next. */
+function swapNext(start: number) {
+  // Lines deleted (or undone) since, or started by hand, are not waiting any more.
+  swap.waiting = swap.waiting.filter((id) => findLine(id) && !looping.has(id));
+  for (const id of swap.next(leaving.size)) startLine(id, start);
 }
 
 // ------------------------------------------------------------ lab loop
@@ -262,7 +392,7 @@ export function setLabLoop(on: boolean) {
           start = transportBeats(logicalTime());
           continue;
         }
-        await playPhrase(ctx, current.phrase, current.shape, current.mode, current.key, start);
+        await playPhrase(ctx, current.phrase, current.shape, current.mode, () => current.key, start);
         start += current.phrase.length;
       }
     } catch {
@@ -272,6 +402,9 @@ export function setLabLoop(on: boolean) {
 }
 
 export function stopAll() {
+  swap.waiting = [];
+  leaving.clear();
+  updateLeavingPicture();
   for (const handle of [...running]) handle.cancel();
   running.clear();
   looping.clear();
