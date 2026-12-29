@@ -12,6 +12,7 @@ import {
   liveNoteOn,
   play,
   previewNote,
+  setWhere,
   soundingNotes,
   startAudio,
   stop,
@@ -19,6 +20,7 @@ import {
   voiceCounts,
 } from "./engine";
 import { clipPlayhead } from "./launch";
+import { host } from "./nativeEngine";
 import { installComputerKeyboard, refreshMidiInputs, selectMidiInput } from "./midi";
 import { audible, clipColor, clipLabel, doc, locateClip, MAX_INSTANCES, type PreviewDoc, QUANTIZE_OPTIONS, type SynthKind, SYNTHS, ui } from "./model";
 import { SessionGrid } from "./SessionGrid";
@@ -130,8 +132,14 @@ function TopBar({ project }: { project: ProjectApi }) {
       <span className="history-label dim">{history.label ?? ""}</span>
       <span className="spacer" />
       {state.audio !== "on" ? (
-        <Button label={state.audio === "starting" ? "Starting…" : "Start audio"} onClick={() => void startAudio()} tone="play"
+        <Button label={state.audio === "starting" ? "Starting…" : "Start audio"} onClick={() => void startAudio().catch(() => {})} tone="play"
           title={state.audioError || "browsers start audio on a click"} />
+      ) : null}
+      {host ? (
+        <Toggle label="Native" on={state.where === "native"} onChange={(on) => void setWhere(on ? "native" : "browser").catch(() => {})}
+          title={state.where === "native"
+            ? `instruments and effects run in the native CLAP host${state.audioError ? `: ${state.audioError}` : ""}. Click to run them in this page`
+            : "instruments and effects run in this page. Click to run them in the native CLAP host"} />
       ) : null}
       <Chooser value={state.midiInput} options={midiOptions} onOpen={() => void refreshMidiInputs()}
         onChange={(name) => void selectMidiInput(name)} width={170}

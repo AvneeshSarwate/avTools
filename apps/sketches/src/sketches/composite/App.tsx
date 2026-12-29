@@ -20,6 +20,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useSnapshot } from "valtio";
 import { audioContext, audioOutput } from "../../shared/audio";
+import { AudioWhereButton } from "./AudioWhereButton";
 import { onRender } from "../../shared/frameLoop";
 import { clockNow } from "../../shared/clock";
 import { canFullscreen, stageOverride, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
@@ -469,6 +470,7 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
             {take.mode === "idle" && !run ? (
               <button className="composite__link" onClick={() => openPlayer(null)} title="Open a take file in the player (new tab)">open take…</button>
             ) : null}
+            {run ? null : <AudioWhereButton />}
           </div>
           ) : null}
           {panels.tempo ? (

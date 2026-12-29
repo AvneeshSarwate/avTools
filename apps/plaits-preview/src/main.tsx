@@ -5,7 +5,7 @@ import { doc, ui, emptyDoc, isPreviewDoc, type PreviewDoc, replaceDoc } from "./
 import { createProject } from "./project";
 import * as store from "./store";
 import { history } from "./store";
-import { stop } from "./engine";
+import { restoreWhere, startAudio, stop } from "./engine";
 import { selectCell, session } from "./session";
 
 /** After a load: the first clip (column by column) is selected and focused. */
@@ -46,5 +46,9 @@ subscribe(doc, () => project.changed());
 if (import.meta.env.DEV) Object.assign(window, { __plaitsPreview: { doc, ui, store, session } });
 
 createRoot(document.getElementById("root")!).render(<App project={project} />);
-void project.start("default");
+restoreWhere();
+void project.start("default").then(() => {
+  // The native host makes sound without a click.
+  if (ui.where === "native") startAudio().catch(() => {});
+});
 if (import.meta.env.DEV) void import("./liveTools");

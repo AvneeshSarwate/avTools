@@ -366,6 +366,13 @@ The take file (`src/shared/take/take.ts`) holds:
 - the git commit it was recorded with. The replay follows the code, so a take
   plays exactly as recorded on its own commit.
 
+**Native audio.** `npm run dev` also builds and runs the native CLAP host
+(`packages/native-audio`; the first time builds its plugins, about a minute).
+"audio: page / native" in the composite's menu moves its synths and drums there
+and back (`src/shared/audioHost.ts`), each engine a track with a thread of its
+own. It is remembered per browser. The sketches' own pages, and the player's
+capture and render, always play in the page: they need the sound there.
+
 The player (`composite/?take`, `src/sketches/composite/Player.tsx`) opens the
 take's projects as copies that are never saved. It can:
 - **play**: replay live.

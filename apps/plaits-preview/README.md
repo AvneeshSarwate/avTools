@@ -14,6 +14,13 @@ npm run dev        # http://localhost:5194
 Click **Start audio** (browsers start audio on a click), then **Play** (or
 Space).
 
+## Native audio
+
+`npm run dev` also builds and runs the native CLAP host (`packages/native-audio`; the first time builds its plugins, about
+a minute). **Native** in the top bar moves the audio there and back: every instrument, effect chain, sidechain and the
+master follow the document in the host as they do in the page, each instance rendered in its own thread. The transport,
+clips and MIDI input stay in the page. Without the host (a static build) the button is not shown.
+
 ## Live development tools
 
 `npm run dev` also serves a loopback-only Streamable HTTP MCP endpoint at `http://127.0.0.1:5194/mcp`. Open the app in a browser to register its tab. MCP clients can discover the available operations with `tools/list`. From this directory the same tools are available without client configuration:

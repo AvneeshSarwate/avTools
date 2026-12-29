@@ -4,6 +4,7 @@
 import { EFFECTS } from "../../../packages/fx/catalog.js";
 import { FxNode } from "../../../packages/fx/kit/fx-node.js";
 import type { FxDef } from "../../../packages/fx/kit/fx-values.js";
+import { meterListeners, onMeterListener } from "./meters";
 import type { Effect } from "./model";
 
 const RUNTIME = new URL(`${import.meta.env.BASE_URL}fx/kit/`, location.origin);
@@ -21,26 +22,17 @@ interface Slot {
   key: AudioNode | null;
 }
 
-const meterListeners = new Map<string, (values: Float32Array) => void>();
 const live = new Map<string, FxNode>();
 const stops = new Map<string, () => void>();
 
+/** Whoever shows an effect's meters (meters.ts) hears of it from here while it runs in the page. */
 function followMeters(id: string) {
   stops.get(id)?.();
   stops.delete(id);
   const [node, listen] = [live.get(id), meterListeners.get(id)];
   if (node && listen) stops.set(id, node.onMeters(listen));
 }
-
-/** What an effect's meters show, for its editor, whenever it runs. */
-export function watchMeters(id: string, listen: (values: Float32Array) => void): () => void {
-  meterListeners.set(id, listen);
-  followMeters(id);
-  return () => {
-    meterListeners.delete(id);
-    followMeters(id);
-  };
-}
+onMeterListener(followMeters);
 
 export class FxChain {
   private slots = new Map<string, Slot>();

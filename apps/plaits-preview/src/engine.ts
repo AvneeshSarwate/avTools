@@ -1,4 +1,5 @@
-// Audio: one instrument node per instance (PlaitsNode, LxrNode, a Six Sines
+// Audio, in this page or in the native CLAP host (nativeEngine.ts; setWhere
+// changes over). In the page: one instrument node per instance (PlaitsNode, LxrNode, a Six Sines
 // voice or CircuitSynthNode, by the instance's synth), each through its own gain (mute/solo) into
 // a shared master (each instance and the master with a chain of effects,
 // fxChain.ts), and clip players on a shared transport. All take the same
@@ -29,6 +30,7 @@ import { CircuitSynthNode } from "../../../packages/circuit-synth-web/circuit-sy
 import { FxChain } from "./fxChain";
 import { SixSinesVoice } from "./sixSinesVoice";
 import { audible, chainOf, doc, type Instance, MASTER, type PreviewDoc, type SynthKind, ui } from "./model";
+import { host, nativeVoices, NativeVoice, startNative, stopNative, syncNative } from "./nativeEngine";
 import { pitchOffsetAt, pressureAt, timbreAt } from "./mpe";
 import { compileSequence } from "./sequence";
 import type { PianoRollNote } from "./pianoRoll/types";
@@ -46,16 +48,20 @@ interface PatchState {
   preset?: string;
 }
 
-/** What the app uses of an instrument node; PlaitsNode, LxrNode, SixSinesVoice and CircuitSynthNode provide it. */
-interface InstrumentNode {
-  connect(destination: AudioNode): unknown;
-  disconnect(): void;
-  dispose(): Promise<unknown>;
+/** What notes are played on, wherever it runs. */
+interface PlayedNode {
   send(events: PlaitsEvent[]): Promise<unknown>;
   clearScheduled(events?: PlaitsEvent[]): Promise<unknown>;
   noteOn(event: { noteId?: number; key: number; velocity?: number }): Promise<unknown>;
   noteOff(event: { noteId?: number; key: number }): Promise<unknown>;
   midi1(data: ArrayLike<number>): Promise<unknown>;
+}
+
+/** What the app uses of an instrument node in the page; PlaitsNode, LxrNode, SixSinesVoice and CircuitSynthNode provide it. */
+interface InstrumentNode extends PlayedNode {
+  connect(destination: AudioNode): unknown;
+  disconnect(): void;
+  dispose(): Promise<unknown>;
   setParameters(changes: { id: number; value: number }[]): Promise<unknown>;
   loadState(state: PatchState): Promise<unknown>;
   stats(): Promise<unknown>;
@@ -82,6 +88,7 @@ let context: AudioContext | null = null;
 let master: GainNode | null = null;
 let masterFx: FxChain | null = null;
 const voices = new Map<string, Voice>();
+const nativeNodes = new Map<string, NativeVoice>();
 /** The patch each engine last received, to send only what changed. */
 const appliedPatch = new Map<string, PatchState>();
 const creating = new Map<string, Promise<void>>();
@@ -89,7 +96,8 @@ const creating = new Map<string, Promise<void>>();
 let current: PreviewDoc = snapshot(doc) as PreviewDoc;
 subscribe(doc, () => {
   current = snapshot(doc) as PreviewDoc;
-  syncVoices();
+  if (nativeOn) void syncNative(current).catch(report);
+  else syncVoices();
   if (root) followTempo();
 });
 
@@ -99,8 +107,66 @@ export function audioContext(): AudioContext | null {
   return context;
 }
 
-/** Start audio (needs a user gesture the first time). */
+/** The native host is asked for (it may still be starting). */
+let nativeOn = false;
+
+/** An instance's instrument, wherever it runs. */
+function nodeOf(instanceId: string): PlayedNode | undefined {
+  if (ui.where !== "native") return voices.get(instanceId)?.node;
+  if (!current.instances.some((instance) => instance.id === instanceId)) return undefined;
+  let node = nativeNodes.get(instanceId);
+  if (!node) nativeNodes.set(instanceId, (node = new NativeVoice(instanceId)));
+  return node;
+}
+
+host?.onChange(() => {
+  if (!nativeOn) return;
+  ui.audio = host!.state === "on" ? "on" : host!.state === "error" ? "error" : "starting";
+  ui.audioError = host!.message;
+});
+
+const WHERE_KEY = "plaits-preview:audio-where";
+
+/** What this browser had last, if it can still be had. */
+export function restoreWhere() {
+  try {
+    if (host && localStorage.getItem(WHERE_KEY) === "native") ui.where = "native";
+  } catch { /* a per-browser convenience */ }
+}
+
+/** Runs the audio in the page or in the native host; what plays goes on there from its next note. */
+export async function setWhere(where: "browser" | "native") {
+  if (where === ui.where || (where === "native" && !host)) return;
+  const wasOn = ui.audio !== "off";
+  releaseLiveNotes();
+  for (const { id } of current.instances) void nodeOf(id)?.clearScheduled([{ type: PlaitsEventType.allNotesOff }]).catch(report);
+  if (ui.where === "native") {
+    nativeOn = false;
+    stopNative();
+    nativeNodes.clear();
+  } else {
+    dropVoices();
+    void context?.suspend().catch(report);
+  }
+  ui.where = where;
+  ui.audio = "off";
+  ui.audioError = "";
+  try {
+    localStorage.setItem(WHERE_KEY, where);
+  } catch { /* a per-browser convenience */ }
+  // The host needs no gesture; the page's audio had one if it was on, and this is one too.
+  if (wasOn || where === "native") await startAudio();
+}
+
+/** Start audio (in the page it needs a user gesture the first time). */
 export async function startAudio(): Promise<void> {
+  if (ui.where === "native") {
+    if (nativeOn && host!.state === "on") return;
+    nativeOn = true;
+    ui.audio = "starting";
+    await startNative(current);
+    return;
+  }
   if (!context) {
     ui.audio = "starting";
     try {
@@ -117,22 +183,32 @@ export async function startAudio(): Promise<void> {
   await context.resume();
   syncVoices();
   await Promise.all(creating.values());
-  ui.audio = "on";
+  if (ui.where === "browser") ui.audio = "on";
+}
+
+function dropVoice(id: string, voice: Voice) {
+  appliedPatch.delete(id);
+  voice.gain.disconnect();
+  voice.fx.dispose();
+  voice.node.disconnect();
+  void voice.node.dispose().catch(report);
+  voices.delete(id);
+}
+
+/** The page's engines go; its master effects too, by an empty chain. */
+function dropVoices() {
+  for (const [id, voice] of voices) dropVoice(id, voice);
+  masterFx?.sync([], current.tempo);
 }
 
 function syncVoices() {
-  if (!context || !master) return;
+  if (!context || !master || ui.where !== "browser") return;
   const instances = current.instances;
   for (const [id, voice] of voices) {
     // Gone, or switched to the other instrument (recreated below).
     const instance = instances.find((candidate) => candidate.id === id);
     if (!instance || instance.synth !== voice.synth) {
-      appliedPatch.delete(id);
-      voice.gain.disconnect();
-      voice.fx.dispose();
-      voice.node.disconnect();
-      void voice.node.dispose().catch(report);
-      voices.delete(id);
+      dropVoice(id, voice);
     }
   }
   for (const instance of instances) {
@@ -192,8 +268,8 @@ function createVoice(instance: Instance) {
     : PlaitsNode.create(ctx, { ...options, workletUrl: new URL("plaits-worklet.js", base), wasmUrl: new URL("plaits.wasm", base) });
   const promise = created.then((node) => {
     creating.delete(instance.id);
-    // Removed, or switched instrument, while it was loading.
-    if (!current.instances.some((candidate) => candidate.id === instance.id && candidate.synth === synth)) {
+    // Removed, or switched instrument, or the audio went to the host, while it was loading.
+    if (ui.where !== "browser" || !current.instances.some((candidate) => candidate.id === instance.id && candidate.synth === synth)) {
       void node.dispose().catch(report);
       syncVoices();
       return;
@@ -224,19 +300,19 @@ const liveHeld = new Map<string, { instanceId: string; noteId: number; key: numb
 
 /** A note held from the computer keyboard or the roll's keyboard column. `tag` identifies it for the release. */
 export function liveNoteOn(instanceId: string, tag: string, key: number, velocity = 0.8) {
-  const voice = voices.get(instanceId);
-  if (!voice) return;
+  const node = nodeOf(instanceId);
+  if (!node) return;
   liveNoteOff(tag);
   const noteId = liveNoteId++;
   liveHeld.set(tag, { instanceId, noteId, key });
-  void voice.node.noteOn({ noteId, key, velocity }).catch(report);
+  void node.noteOn({ noteId, key, velocity }).catch(report);
 }
 
 export function liveNoteOff(tag: string) {
   const held = liveHeld.get(tag);
   if (!held) return;
   liveHeld.delete(tag);
-  void voices.get(held.instanceId)?.node.noteOff({ noteId: held.noteId, key: held.key }).catch(report);
+  void nodeOf(held.instanceId)?.noteOff({ noteId: held.noteId, key: held.key }).catch(report);
 }
 
 export function releaseLiveNotes() {
@@ -254,10 +330,11 @@ export function previewNote(instanceId: string, key: number, velocity: number) {
 
 /** Raw MIDI 1 (the engine does MPE itself) to one instance. */
 export function midiIn(instanceId: string, bytes: ArrayLike<number>) {
-  void voices.get(instanceId)?.node.midi1(bytes).catch(report);
+  void nodeOf(instanceId)?.midi1(bytes).catch(report);
 }
 
 export async function voiceCounts(): Promise<Record<string, number>> {
+  if (ui.where === "native") return nativeVoices();
   const out: Record<string, number> = {};
   await Promise.all([...voices].map(async ([id, voice]) => {
     const stats = await voice.node.stats().catch(() => null) as { activeVoiceCount?: number } | null;
@@ -285,7 +362,7 @@ function rootContext(): DateTimeContext {
 
 /** Send events to an instance's engine now. */
 function send(instanceId: string, events: PlaitsEvent[]) {
-  void voices.get(instanceId)?.node.send(events).catch(report);
+  void nodeOf(instanceId)?.send(events).catch(report);
 }
 
 /** The logical time things happen at outside a timeslice (a cancel from a click). */
@@ -323,7 +400,7 @@ let sounding: Sounding[] = [];
 
 const rootBeatsAt = (time: number) => rootContext().tempo.beatsAtTime(time);
 /** What is audible now, in logical seconds (output latency behind the scheduler). */
-const audibleTime = () => rootContext().scheduler.now() - (context?.outputLatency ?? 0);
+const audibleTime = () => rootContext().scheduler.now() - (ui.where === "browser" ? context?.outputLatency ?? 0 : 0);
 
 /** The transport position in beats (as heard), or null when stopped. */
 export function transportBeat(): number | null {
@@ -548,8 +625,8 @@ export function stop() {
   transport = null;
   players = [];
   sounding = [];
-  for (const voice of voices.values()) {
-    void voice.node.clearScheduled([{ type: PlaitsEventType.allNotesOff }]).catch(report);
+  for (const { id } of current.instances) {
+    void nodeOf(id)?.clearScheduled([{ type: PlaitsEventType.allNotesOff }]).catch(report);
   }
 }
 

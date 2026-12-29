@@ -281,6 +281,8 @@ export function audible(instance: Pick<Instance, "mute" | "solo">, all: readonly
 
 /** Live, per-frame-ish state the UI shows but never saves. */
 export const ui = proxy({
+  /** Where the instruments and effects run: this page's Wasm, or the native CLAP host. */
+  where: "browser" as "browser" | "native",
   audio: "off" as "off" | "starting" | "on" | "error",
   audioError: "",
   playing: false,

@@ -11,6 +11,7 @@
 // their delivery to `atEventTime`, which the renderer runs while the audio is
 // paused at that time. The renderer waits for `track`ed deliveries before it
 // lets the audio go on.
+import { isNativeAudio, onAudioWhere } from "./audioHost";
 import { clockNow } from "./clock";
 
 let context: AudioContext | null = null;
@@ -34,9 +35,16 @@ let offline: OfflineAudio | null = null;
 export function audioContext({ resume = true } = {}): BaseAudioContext {
   if (offline) return offline.context;
   context ??= new AudioContext({ latencyHint: "interactive" });
-  if (resume && context.state !== "running") void context.resume().catch((error) => console.error("[audio]", error));
+  // With the engines in the native host it has nothing to play.
+  if (resume && !isNativeAudio() && context.state !== "running") void context.resume().catch((error) => console.error("[audio]", error));
   return context;
 }
+
+onAudioWhere(() => {
+  // Back in the page: from a click, so it may start.
+  if (isNativeAudio()) void context?.suspend().catch((error) => console.error("[audio]", error));
+  else audioContext();
+});
 
 let output: { context: BaseAudioContext; node: GainNode } | null = null;
 
@@ -60,7 +68,7 @@ export function audioOutput(): AudioNode {
  * picture up with what is heard. Offline the render lines them up itself: 0.
  */
 export function outputDelay(): number {
-  if (offline || !context || context.state !== "running") return 0;
+  if (offline || isNativeAudio() || !context || context.state !== "running") return 0;
   const output = (context as AudioContext & { outputLatency?: number }).outputLatency;
   return (Number.isFinite(output) ? output! : 0) + (Number.isFinite(context.baseLatency) ? context.baseLatency : 0);
 }

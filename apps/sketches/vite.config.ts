@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import typegpu from "unplugin-typegpu/vite";
 import { defineConfig, searchForWorkspaceRoot } from "vite";
+import { clapHost } from "../../packages/native-audio/vite.ts";
 import { instrumentRuntime } from "./server/instrumentRuntime";
 import { projectFilesPlugin } from "./server/projectFiles";
 
@@ -38,6 +39,8 @@ export default defineConfig({
   build: { rollupOptions: { input: pages } },
   // typegpu: compiles 'use gpu' functions to WGSL (pointer-pressure); it skips files that don't import typegpu.
   plugins: [react(), typegpu(), projectFilesPlugin(), sixSinesUiAssets({ engine: true }),
+    // The native host the composite's audio can run in (src/shared/audioHost.ts).
+    clapHost({ wsPort: 9292, oscPort: 9293 }),
     // LXR and Plaits drum engines (squiggle-drums), served under <base>lxr/ and <base>plaits/
     instrumentRuntime("lxr", ["lxr-worklet.js", "lxr.js", "lxr.wasm"]),
     instrumentRuntime("plaits", ["plaits-worklet.js", "plaits.js", "plaits.wasm"]),

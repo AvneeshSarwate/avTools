@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { subscribe, useSnapshot } from "valtio";
 import { EFFECTS } from "../../../packages/fx/catalog.js";
 import type { FxEditorElement } from "../../../packages/fx/kit/fx-editor.js";
-import { watchMeters } from "./fxChain";
+import { watchMeters } from "./meters";
 import { type ChainId, chainOf, doc, type Effect, findEffect, MASTER, type PreviewDoc, ui } from "./model";
 import { countRender } from "./renderCount";
 import { addEffect, editEffect, historyState, loadEffectPreset, moveEffect, redo, removeEffect, setEffectKey, setEffectOn, undo } from "./store";

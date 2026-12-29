@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig, type Plugin, searchForWorkspaceRoot } from "vite";
+import { clapHost } from "../../packages/native-audio/vite.ts";
 import { projectFilesPlugin } from "./server/projectFiles";
 
 // The runtimes (packages/plaits, packages/lxr, packages/fx and so on): worklets
@@ -57,6 +58,8 @@ export default defineConfig({
     react(),
     liveMcp(),
     projectFilesPlugin(),
+    // The native host the page's audio can run in (nativeEngine.ts).
+    clapHost({ wsPort: 9294, oscPort: 9295 }),
     instrumentRuntime("plaits", ["plaits-worklet.js", "plaits.js", "plaits.wasm", "plaits-build.json"]),
     instrumentRuntime("lxr", ["lxr-worklet.js", "lxr.js", "lxr.wasm", "lxr-build.json"]),
     instrumentRuntime("six-sines", ["six-sines-worklet.js", "six-sines.js", "six-sines.wasm", "six-sines-build.json", "ui/presets/"]),

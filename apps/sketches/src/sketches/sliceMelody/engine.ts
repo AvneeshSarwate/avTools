@@ -175,6 +175,7 @@ class Engine {
     void this.synth.ready.then(() => {
       this.queuedSynth = new SixSinesSynth(context, () => {}, this.queuedGain!, VOICES);
       this.queuedSynth.setPatch(snapshot(doc).synth);
+      this.queuedSynth.setHostGain(dbToGain(doc.queued.levelDb));
     }, () => {});
     // Slices play in contexts with their own tempo: they follow the transport's at the same instant.
     onTempo(() => {
@@ -190,6 +191,7 @@ class Engine {
       const patch = snapshot(doc).synth;
       this.synth?.setPatch(patch);
       this.queuedSynth?.setPatch(patch);
+      this.queuedSynth?.setHostGain(dbToGain(doc.queued.levelDb));
       this.queuedGain?.gain.setTargetAtTime(dbToGain(doc.queued.levelDb), context.currentTime, 0.03);
       if (doc.queued.mode !== this.queuedMode) {
         this.queuedMode = doc.queued.mode;

@@ -10,6 +10,7 @@
 // (the clock and audio are set up for the mode before the sketches load), so
 // "again" reloads the page with the take kept in sessionStorage when it fits.
 import { useEffect, useRef, useState, type ComponentType } from "react";
+import { restoreAudioWhere } from "../../shared/audioHost";
 import { DEFAULT_RENDER, installOffline, type RenderResult } from "../../shared/take/render";
 import type { Take } from "../../shared/take/take";
 import type { PlayerRun, PlayerStatus } from "./App";
@@ -119,6 +120,8 @@ export function Player() {
     const render = { ...DEFAULT_RENDER, width: size.width, height: size.height, fps: options.fps, tailSec: options.tailSec };
     // Offline: the clock and audio before the sketches load.
     const setup = mode === "render" ? installOffline(take, render) : undefined;
+    // Captures and renders take the page's own sound.
+    if (mode === "play") restoreAudioWhere();
     const { CompositeApp } = await import("./App");
     setRunning({
       App: CompositeApp,
