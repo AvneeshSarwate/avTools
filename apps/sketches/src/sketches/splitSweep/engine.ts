@@ -4,8 +4,8 @@
 // reads `display()` each frame.
 //
 // Audio: one synth (Six Sines or Circuit Synth: shared/instrument) plays every
-// region's note; a second plays live MIDI and roll previews. Per note, Macro 1..3 take the colour and Macro 4
-// the sweep boost: the patch routes Macro 4 Amplitude to Main Amplitude
+// region's note; a second plays live MIDI and roll previews. Per note, Macro 1..3 take the colour, Macro 5 the
+// region's pan and Macro 4 the sweep boost: the patch routes Macro 4 Amplitude to Main Amplitude
 // (Main Level set below 1 to leave headroom, Output Gain making up for it),
 // and while a region sweeps its Macro 4 ramps up to the value that makes the
 // note `sweepBoostDb` louder, and back down when the sweep ends. (Circuit
@@ -233,8 +233,8 @@ class RegionVoice {
   levelTarget: 0 | 1 = 0;
   noteId: number | null = null;
   key = 60;
-  /** Last values sent: tuning, macro 1..4. NaN forces a send. */
-  sent = [NaN, NaN, NaN, NaN, NaN];
+  /** Last values sent: tuning, macro 1..5. NaN forces a send. */
+  sent = [NaN, NaN, NaN, NaN, NaN, NaN];
   /** Curved values for drawing, refreshed every frame. */
   shown = { level: 0, mix: 0, line: 0 };
   /** The sweep boost: 0 normal .. 1 at `boostMacro` (the Macro 4 value for the boost). */
@@ -593,6 +593,7 @@ class SweepEngine {
       a + (b - a) * mix - voice.key,
       ...[0, 1, 2].map((i) => (colorA[i] + (colorB[i] - colorA[i]) * mix) / 255),
       voice.boost.value(t) * voice.boostMacro,
+      region.pan,
     ];
     const events: SixSinesEvent[] = [];
     const identity = { noteId: voice.noteId, port: 0, channel: 0, key: voice.key };
@@ -639,6 +640,7 @@ class SweepEngine {
       { type: SixSinesEventType.noteOn, ...identity, value: DRONE_VELOCITY },
       ...rgb.map((c, i): SixSinesEvent => ({ type: SixSinesEventType.paramMod, ...identity, paramId: synth.macro(i + 1), value: c / 255 })),
       { type: SixSinesEventType.paramMod, ...identity, paramId: synth.macro(4), value: 0 },
+      { type: SixSinesEventType.paramMod, ...identity, paramId: synth.macro(5), value: region?.pan ?? 0 },
     ];
   }
 

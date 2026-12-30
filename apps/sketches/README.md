@@ -105,10 +105,13 @@ Its patch (`splitSweep/circuitPatch.ts`) fades over 1.5 s each way like the Six
 Sines one: a straight amp envelope that also turns up the amp's level (Amp Env
 > Amp 1 Level), so the level goes as its square and swells evenly in dB; the
 colour follows whatever the patch does with those. Macro 4 > Voice Level at
-100 % is the sweep boost, which runs out at about 6 dB. Neither patch uses
+100 % is the sweep boost, which runs out at about 6 dB. Each region has a
+**Pan** (Sound, in its panel), a per-note offset of Macro 5 that both patches
+send to pan; a project from before pans gets that wiring as it loads
+(`panRoute.ts`). Neither patch uses
 Macros 1 to 3: map them for the colour to be heard. The sketches hold Circuit
 Synth at 16 voices with Overlap on, so that regions on one note do not take
-each other's voice; loading one of its factory presets loses the boost and
+each other's voice; loading one of its factory presets loses the boost, pan and
 fade until they are wired again. Live MIDI input plays a second engine with the same patch, so it never
 steals drone voices.
 

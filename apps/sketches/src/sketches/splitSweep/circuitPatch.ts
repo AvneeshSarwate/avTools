@@ -32,4 +32,7 @@ export const defaultCircuitPatch = () => circuitPatch("Split Sweep", {
   "Amp Env > Amp 2 Level": 1,
   // The sweep boost.
   "Macro 4 > Voice Level": 1,
+  // Each region's pan.
+  "Macro 5 > Amp 1 Pan": 1,
+  "Macro 5 > Amp 2 Pan": 1,
 });

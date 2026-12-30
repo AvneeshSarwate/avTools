@@ -28,7 +28,7 @@ export const SynthDock = memo(function SynthDock() {
         {INSTRUMENTS.map(({ kind, label }) => (
           <Button key={kind} label={label} active={snap.instrument === kind} onClick={() => setInstrument(kind)} title={`Play the regions on ${label} (each keeps its own patch)`} />
         ))}
-        <span className="dim" title={`For each region's note. The patch routes Macro 4 to ${snap.instrument === "circuit" ? "Voice Level (good for about 6 dB)" : "Main Amplitude"}; what the colour does is up to it.`}>Macro 1/2/3 ← region R/G/B · Macro 4 ← sweep boost</span>
+        <span className="dim" title={`For each region's note. The patch routes Macro 4 to ${snap.instrument === "circuit" ? "Voice Level (good for about 6 dB)" : "Main Amplitude"} and Macro 5 to pan; what the colour does is up to it.`}>Macro 1/2/3 ← region R/G/B · Macro 4 ← sweep boost · Macro 5 ← region pan</span>
         <span className="spacer" />
         <Field label="Sweep boost" title="How much louder a region's note is while it sweeps between A and B">
           <NumberBox value={snap.sweepBoostDb} min={0} max={12} step={0.5} unit="dB" bar horizontal width={110} onChange={setSweepBoost} />

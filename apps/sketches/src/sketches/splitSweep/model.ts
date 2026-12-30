@@ -4,6 +4,7 @@
 import type { PianoRollNote } from "../../shared/pianoRoll/types";
 import type { InstrumentDoc } from "../../shared/instrument/instrument";
 import { defaultCircuitPatch } from "./circuitPatch";
+import { withPanRoute } from "./panRoute";
 
 export interface Region {
   id: string;
@@ -14,6 +15,8 @@ export interface Region {
   h: number;
   colorA: string;
   colorB: string;
+  /** -1 (left) .. 1 (right). */
+  pan: number;
   /** The roll's notes; the first two (by position, then pitch) are A and B. */
   notes: PianoRollNote[];
   /** Seconds for a full ramp-in, ramp-out or A/B sweep. */
@@ -77,6 +80,7 @@ export function defaultRegion(): Region {
     x: 0, y: 0, w: 1, h: 1,
     colorA: "#e4572e",
     colorB: "#2e86ab",
+    pan: 0,
     notes: [note(60, 0), note(67, 1)],
     slideSec: 2,
     sharpness: 0.5,
@@ -85,7 +89,7 @@ export function defaultRegion(): Region {
 
 export function defaultDoc(): SketchDoc {
   return { version: 1, regions: [defaultRegion()], cornerRadius: DEFAULT_CORNER_RADIUS, lineWidth: DEFAULT_LINE_WIDTH,
-    sweepBoostDb: DEFAULT_SWEEP_BOOST_DB, sweepBoostRampSec: DEFAULT_SWEEP_BOOST_RAMP_SEC, instrument: "sixsines", synth: { parameters: {} }, circuit: defaultCircuitPatch(),
+    sweepBoostDb: DEFAULT_SWEEP_BOOST_DB, sweepBoostRampSec: DEFAULT_SWEEP_BOOST_RAMP_SEC, instrument: "sixsines", synth: { parameters: withPanRoute({}) }, circuit: defaultCircuitPatch(),
     scenes: Array.from({ length: SCENE_SLOTS }, () => null), sceneLerpSec: DEFAULT_SCENE_LERP_SEC };
 }
 

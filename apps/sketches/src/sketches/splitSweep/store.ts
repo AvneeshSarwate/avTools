@@ -7,6 +7,7 @@ import { createProject } from "../../shared/project";
 import type { CircuitPatch } from "../../shared/instrument/circuitSynth";
 import type { InstrumentKind } from "../../shared/instrument/instrument";
 import type { PianoRollNote } from "../../shared/pianoRoll/types";
+import { withPans } from "./panRoute";
 import { applyDelete, canSplit, REFERENCE_HEIGHT, clampAnchor, deletePlan, defaultDoc, splitRegion, type Region, type Scene, type SketchDoc, type SplitAxis } from "./model";
 
 export const doc = proxy<SketchDoc>(defaultDoc());
@@ -85,7 +86,7 @@ export const project = createProject<SavedData>({
   read: () => ({ ...(snapshot(doc) as SketchDoc), view: snapshot(view) }),
   isValid: (data): data is SavedData => !!data && typeof data === "object" && Array.isArray((data as SketchDoc).regions) && (data as SketchDoc).regions.length > 0,
   apply: (data) => {
-    replaceDoc({ ...defaultDoc(), ...(data ?? {}) });
+    replaceDoc(withPans({ ...defaultDoc(), ...(data ?? {}) }));
     Object.assign(view, DEFAULT_VIEW, data?.view ?? {});
     history.reset();
     const kept = devView.selectedId;

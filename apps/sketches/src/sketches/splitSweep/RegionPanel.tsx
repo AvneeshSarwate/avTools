@@ -82,6 +82,16 @@ function RegionEditor({ region }: { region: Region }) {
         </section>
       )}
 
+      {full ? null : (
+        <section className="panel__section">
+          <header>Sound</header>
+          <Field label="Pan" title="Where the region's note sits: -100 left, 100 right. Macro 5 per voice; the patch sends it to pan">
+            <NumberBox value={Math.round(region.pan * 100)} min={-100} max={100} step={1} unit="%" bar horizontal width={150}
+              onChange={(percent) => updateRegion(id, "pan", { pan: percent / 100 }, `pan:${id}`)} />
+          </Field>
+        </section>
+      )}
+
       <section className="panel__section panel__section--notes">
         <header>
           Notes <span className="dim">A {noteName(a)} → B {noteName(b)}</span>
