@@ -1,7 +1,7 @@
 {
   "kind": "split-sweep",
   "name": "split-sweep",
-  "savedAt": 1798156097665,
+  "savedAt": 1798598403362,
   "data": {
     "version": 1,
     "regions": [
@@ -43,7 +43,7 @@
         "notes": [
           {
             "id": "aorrebr6",
-            "pitch": 59,
+            "pitch": 58,
             "position": 0,
             "duration": 1,
             "velocity": 100
@@ -78,7 +78,7 @@
           },
           {
             "id": "wewa2wtt",
-            "pitch": 57,
+            "pitch": 56,
             "position": 1,
             "duration": 1,
             "velocity": 100
@@ -175,12 +175,12 @@
     "sweepBoostRampSec": 0.05,
     "synth": {
       "parameters": {
+        "500": 0.630957,
         "503": 0.701899,
         "506": 1,
         "507": 0.701899,
         "509": 0.7,
         "511": -0.7,
-        "500": 0.630957,
         "556": 1.407233,
         "620": 403,
         "621": 0.369043,

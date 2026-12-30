@@ -72,7 +72,7 @@ project but are not part of undo.
 patch's main attack (time and shape, at least 0.2 s, `FADE_SEC` in engine.ts;
 a sweep line already there grows to full width over the same time, opaque after
 the first quarter, and shrinks away over the release),
-then with 50% probability sweeps on to B. Click a sounding region: it sweeps
+and stays there, also when it was still fading out from before. Click a sounding region: it sweeps
 to the other side; clicking mid-sweep reverses it. Right-click: fade out and
 release. A swipe toggles every region it crosses, each once, as a tap would
 (the pressed one included); several fingers swipe independently. The sweep line moves right-to-left for A to B (A left of the line, B
@@ -102,7 +102,7 @@ steals drone voices.
 
 Timing: everything runs on one core-timing root context
 (`src/shared/clock.ts`). A track's phase is computed from scheduler time and
-its arrival (the 50% follow-on sweep, a fade's end) is a `waitSec` branch.
+its arrival (a sweep's or a fade's end) is a `waitSec` branch.
 Per-frame work goes through the page's single frame loop
 (`src/shared/frameLoop.ts`): each frame, at the frame's own time, the engine
 updates (display values, per-voice synth events) and then the grid draws

@@ -14,8 +14,8 @@
 // at 1/duration per second; its value at any time is computed from where and
 // when it last changed direction, so the frame loop can read it at the frame's
 // own time. Each move is a branch of the root context that waits until the
-// phase arrives and then fires the arrival callback (the 50% follow-on sweep,
-// the note-off after a fade). Reversing a move restarts that branch.
+// phase arrives and then fires the arrival callback (the end of a sweep's
+// boost, of a fade). Reversing a move restarts that branch.
 // The visible / audible value is logisticSigmoid(u, sharpness), so a reversal
 // mid-sweep retraces the same curve.
 import { type MidiInputEvent } from "@avtools/midi/browser";
@@ -41,8 +41,7 @@ const DRONE_VELOCITY = 0.8;
 const PITCH_BEND_RANGE = 2;
 /**
  * The least a region's colour takes to fade on or off (it follows the patch's
- * main attack and release). Also how long after coming on a region may sweep
- * on by itself, and takes taps.
+ * main attack and release). Also how long after coming on a region ignores taps.
  */
 const FADE_SEC = 0.2;
 
@@ -186,7 +185,7 @@ class RegionVoice {
   tailFrom = 0;
   /** How far grown the sweep line was at the release (RegionDisplay.line). */
   tailLine = 0;
-  /** Moving for the first moment after coming on: taps wait, then it may sweep on by itself. */
+  /** Moving for the first moment after coming on: taps do nothing. */
   readonly settle = new Track();
   readonly mix = new Track();
   sweepDirection: -1 | 1 | null = null;
@@ -321,30 +320,28 @@ class SweepEngine {
   }
 
 
-  /** `from`: the sweep phase a region that was fully off comes on at. */
-  private activate(voice: RegionVoice, region: Region, onReady?: () => void, from = 0) {
+  /** `from`: the sweep phase a region that was fully off comes on at; `restart`: one still fading off does too. */
+  private activate(voice: RegionVoice, region: Region, from = 0, restart = false) {
     if (voice.levelTarget === 1) return;
     if (voice.noteId === null) {
-      // Still fading off: it comes on again where it is, over its own tail.
-      voice.mix.set(this.levelAt(voice, now()) <= 0 ? from : voice.mix.value());
+      // Still fading off: it comes on again where it is, over its own tail (unless `restart`).
+      voice.mix.set(restart || this.levelAt(voice, now()) <= 0 ? from : voice.mix.value());
       this.noteOn(voice, region);
     }
     voice.sweepDirection = null;
     voice.levelTarget = 1;
     voice.level.go(1, Math.max(FADE_SEC, envelopeSeconds(doc.synth.parameters[MAIN_ATTACK_ID] ?? DEFAULT_MAIN_ATTACK)));
     voice.settle.set(0);
-    voice.settle.go(1, FADE_SEC, onReady);
+    voice.settle.go(1, FADE_SEC);
   }
 
-  /** A tap starts the voice, pauses a sweep, or resumes its last direction. */
+  /** A tap starts the voice at its first note, pauses a sweep, or resumes its last direction. */
   trigger(id: string) {
     const region = findRegion(id);
     if (!region) return;
     const voice = this.voice(id);
     if (voice.levelTarget === 0) {
-      this.activate(voice, region, () => {
-        if (voice.sweepDirection === null && rootContext().random() < 0.5) this.sweep(id, 1);
-      });
+      this.activate(voice, region, 0, true);
       return;
     }
     if (voice.mix.moving) {
@@ -455,7 +452,7 @@ class SweepEngine {
         continue;
       }
       const voice = this.voice(region.id);
-      this.activate(voice, region, undefined, target);
+      this.activate(voice, region, target);
       this.sweepTo(voice, target, seconds, () => arrived?.(region.id, voice));
     }
   }
@@ -471,7 +468,6 @@ class SweepEngine {
   private sweepTo(voice: RegionVoice, target: number, seconds: number, arrived?: () => void) {
     const distance = target - voice.mix.value();
     const moves = Math.abs(distance) > 1e-4 && seconds > 0;
-    // Set even at rest, so a fade-on under way doesn't start its follow-on sweep.
     voice.sweepDirection = moves ? (distance > 0 ? 1 : -1) : voice.sweepDirection ?? (target >= 1 ? -1 : 1);
     this.setBoost(voice, moves ? 1 : -1);
     voice.mix.goTo(target, moves ? seconds : 0, () => {

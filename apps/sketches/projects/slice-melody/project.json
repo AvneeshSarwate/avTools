@@ -1,7 +1,7 @@
 {
   "kind": "slice-melody",
   "name": "slice-melody",
-  "savedAt": 1798579387558,
+  "savedAt": 1798598267402,
   "data": {
     "version": 1,
     "bpm": 100,
@@ -46,16 +46,16 @@
       },
       {
         "id": "m5",
-        "pitch": 62,
+        "pitch": 56,
         "position": 2.25,
-        "duration": 0.5,
+        "duration": 0.25,
         "velocity": 100
       },
       {
         "id": "m6",
-        "pitch": 59,
-        "position": 2.75,
-        "duration": 0.25,
+        "pitch": 58,
+        "position": 2.5,
+        "duration": 0.5,
         "velocity": 100
       },
       {
@@ -95,16 +95,16 @@
       },
       {
         "id": "m12",
-        "pitch": 69,
+        "pitch": 68,
         "position": 5.25,
-        "duration": 0.5,
+        "duration": 0.25,
         "velocity": 100
       },
       {
         "id": "m13",
-        "pitch": 71,
-        "position": 5.75,
-        "duration": 0.25,
+        "pitch": 70,
+        "position": 5.5,
+        "duration": 0.5,
         "velocity": 100
       },
       {
