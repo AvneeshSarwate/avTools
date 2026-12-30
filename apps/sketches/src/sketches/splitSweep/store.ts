@@ -4,6 +4,8 @@
 import { proxy, snapshot, subscribe } from "valtio";
 import { createHistory } from "../../shared/history";
 import { createProject } from "../../shared/project";
+import type { CircuitPatch } from "../../shared/instrument/circuitSynth";
+import type { InstrumentKind } from "../../shared/instrument/instrument";
 import type { PianoRollNote } from "../../shared/pianoRoll/types";
 import { applyDelete, canSplit, REFERENCE_HEIGHT, clampAnchor, deletePlan, defaultDoc, splitRegion, type Region, type Scene, type SketchDoc, type SplitAxis } from "./model";
 
@@ -99,7 +101,9 @@ function replaceDoc(next: SketchDoc) {
   doc.lineWidth = next.lineWidth;
   doc.sweepBoostDb = next.sweepBoostDb;
   doc.sweepBoostRampSec = next.sweepBoostRampSec;
+  doc.instrument = next.instrument;
   doc.synth = next.synth;
+  doc.circuit = next.circuit;
   doc.scenes = next.scenes;
   doc.sceneLerpSec = next.sceneLerpSec;
   if (ui.selectedId && !next.regions.some((r) => r.id === ui.selectedId)) ui.selectedId = null;
@@ -225,4 +229,17 @@ export function setSynthPreset(preset: string) {
   history.commit("synth preset", (d) => {
     d.synth = { preset, parameters: {} };
   });
+}
+
+export function setInstrument(instrument: InstrumentKind) {
+  if (instrument === doc.instrument) return;
+  history.commit("instrument", (d) => {
+    d.instrument = instrument;
+  });
+}
+
+export function setCircuitPatch(patch: CircuitPatch, gesture?: number) {
+  history.commit(gesture === undefined ? "synth preset" : "synth parameter", (d) => {
+    d.circuit = patch;
+  }, gesture === undefined ? {} : { coalesce: `circuit:${gesture}` });
 }

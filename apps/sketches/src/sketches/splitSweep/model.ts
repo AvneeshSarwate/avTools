@@ -2,7 +2,8 @@
 // axis-aligned rectangles (only the leaves are stored; the lines are their
 // edges), each with its own colours, notes and slide; plus the synth patch.
 import type { PianoRollNote } from "../../shared/pianoRoll/types";
-import type { SynthPatch } from "../../shared/sixSines/synth";
+import type { InstrumentDoc } from "../../shared/instrument/instrument";
+import { defaultCircuitPatch } from "./circuitPatch";
 
 export interface Region {
   id: string;
@@ -25,7 +26,7 @@ export interface Region {
 
 export type SweepDirection = "horizontal" | "vertical";
 
-export interface SketchDoc {
+export interface SketchDoc extends InstrumentDoc {
   version: 1;
   regions: Region[];
   /** Radius of the tiles' corners inside the frame, as a fraction of the canvas height. */
@@ -36,7 +37,6 @@ export interface SketchDoc {
   sweepBoostDb: number;
   /** Seconds for the boost to ramp up when a sweep starts, and back down when it ends. */
   sweepBoostRampSec: number;
-  synth: SynthPatch;
   /** The scene slots under the presentation (SCENE_SLOTS of them; null: blank). */
   scenes: (Scene | null)[];
   /** Seconds to move to a scene. */
@@ -85,7 +85,7 @@ export function defaultRegion(): Region {
 
 export function defaultDoc(): SketchDoc {
   return { version: 1, regions: [defaultRegion()], cornerRadius: DEFAULT_CORNER_RADIUS, lineWidth: DEFAULT_LINE_WIDTH,
-    sweepBoostDb: DEFAULT_SWEEP_BOOST_DB, sweepBoostRampSec: DEFAULT_SWEEP_BOOST_RAMP_SEC, synth: { parameters: {} },
+    sweepBoostDb: DEFAULT_SWEEP_BOOST_DB, sweepBoostRampSec: DEFAULT_SWEEP_BOOST_RAMP_SEC, instrument: "sixsines", synth: { parameters: {} }, circuit: defaultCircuitPatch(),
     scenes: Array.from({ length: SCENE_SLOTS }, () => null), sceneLerpSec: DEFAULT_SCENE_LERP_SEC };
 }
 

@@ -84,7 +84,7 @@ export function QueuedPanel() {
         <p className="props__text dim">
           {snap.playMode === "queue"
             ? "Each touch's slice waits for the ones before it."
-            : "Each touch's slice starts at once and plays over the others. A repeated pitch gets its own voice (up to 256 sounding)."}
+            : `Each touch's slice starts at once and plays over the others. A repeated pitch gets its own voice (up to ${snap.instrument === "circuit" ? 16 : 256} sounding).`}
         </p>
         {snap.playMode === "queue" ? (
           <>

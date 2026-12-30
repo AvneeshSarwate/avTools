@@ -43,6 +43,8 @@ export default defineConfig({
     clapHost({ wsPort: 9292, oscPort: 9293 }),
     // LXR and Plaits drum engines (squiggle-drums), served under <base>lxr/ and <base>plaits/
     instrumentRuntime("lxr", ["lxr-worklet.js", "lxr.js", "lxr.wasm"]),
+    // Circuit Synth (split-sweep, slice-melody), under <base>circuit-synth-web/
+    instrumentRuntime("circuit-synth-web", ["circuit-synth-web-worklet.js", "circuit-synth-web-prepare.js", "circuit-synth-web.wasm"]),
     instrumentRuntime("plaits", ["plaits-worklet.js", "plaits.js", "plaits.wasm"]),
   ],
   server: {

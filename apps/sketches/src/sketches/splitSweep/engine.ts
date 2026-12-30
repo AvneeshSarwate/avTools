@@ -1,14 +1,15 @@
 // Runtime of the split-sweep sketch: one drone voice per sounding region, the
 // level (ramp in/out) and mix (A <-> B sweep) animations, and the frame loop
-// that turns them into Six Sines events. Plain objects, no React: the canvas
+// that turns them into synth events. Plain objects, no React: the canvas
 // reads `display()` each frame.
 //
-// Audio: one Six Sines engine plays every region's note; a second plays live
-// MIDI and roll previews. Per note, Macro 1..3 take the colour and Macro 4
+// Audio: one synth (Six Sines or Circuit Synth: shared/instrument) plays every
+// region's note; a second plays live MIDI and roll previews. Per note, Macro 1..3 take the colour and Macro 4
 // the sweep boost: the patch routes Macro 4 Amplitude to Main Amplitude
 // (Main Level set below 1 to leave headroom, Output Gain making up for it),
 // and while a region sweeps its Macro 4 ramps up to the value that makes the
-// note `sweepBoostDb` louder, and back down when the sweep ends.
+// note `sweepBoostDb` louder, and back down when the sweep ends. (Circuit
+// Synth's patch routes it to Voice Level, good for about 6 dB.)
 //
 // Timing is core-timing throughout. A Track moves a phase u in 0..1 linearly
 // at 1/duration per second; its value at any time is computed from where and
@@ -21,17 +22,18 @@
 import { type MidiInputEvent } from "@avtools/midi/browser";
 import { snapshot, subscribe } from "valtio";
 import { ClapNoteExpression, SixSinesEventType, type SixSinesEvent } from "../../../../../packages/six-sines/six-sines-node.js";
-import { audioContext, outputDelay } from "../../shared/audio";
+import { audioContext, audioOutput, outputDelay } from "../../shared/audio";
 import { asBrowser, later, rootContext } from "../../shared/clock";
 import { onUpdate } from "../../shared/frameLoop";
 import { logisticSigmoid } from "../../shared/logisticSigmoid";
 import { setMidiListener } from "../../shared/midiInput";
+import { seconds as circuitSeconds } from "../../../../../packages/circuit-synth-web/ui/circuit-synth-values.js";
+import { circuitId, circuitValue } from "../../shared/instrument/circuitSynth";
+import { circuitAmplitude, circuitMacro4For, Instrument } from "../../shared/instrument/instrument";
 import { SixSinesSynth } from "../../shared/sixSines/synth";
 import { DEFAULT_SWEEP_BOOST_DB, DEFAULT_SWEEP_BOOST_RAMP_SEC, hexToRgb, regionPitches, type Region } from "./model";
 import { doc, findRegion, ui } from "./store";
 
-/** Macro 1..3 Level take the colour's R, G, B (0..1); Macro 4 Level takes the sweep boost. */
-const MACRO_LEVEL_IDS = [40000, 40250, 40500, 40750] as const;
 /** Six Sines ids for reading the boost routing out of the patch. */
 const MAIN_LEVEL_ID = 500;
 const MAIN_MOD_SLOTS = [0, 1, 2].map((i) => ({ source: 620 + 2 * i, depth: 621 + 2 * i, target: 650 + i }));
@@ -63,6 +65,44 @@ function envelopeCurve(phase: number, shape: number): number {
   if (Math.abs(shape) < 1e-4) return phase;
   const k = 8 * shape * Math.abs(shape);
   return Math.expm1(k * phase) / Math.expm1(k);
+}
+
+/** How the patch fades a note in and out. */
+interface Fade {
+  attackSec: number;
+  releaseSec: number;
+  /** The envelope's level at a phase (0..1) of its attack; and the share left at a phase of its release. */
+  attack(phase: number): number;
+  release(phase: number): number;
+  /** The note's amplitude with the envelope at a level. */
+  amplitude(level: number): number;
+}
+
+const CIRCUIT_ATTACK = circuitId("Amp Env Attack");
+const CIRCUIT_RELEASE = circuitId("Amp Env Release");
+const CIRCUIT_SLOPE = circuitId("Amp Env Slope");
+
+function patchFade(): Fade {
+  if (doc.instrument === "circuit") {
+    const patch = doc.circuit;
+    const linear = circuitValue(patch, CIRCUIT_SLOPE) >= 0.5;
+    return {
+      attackSec: circuitSeconds(circuitValue(patch, CIRCUIT_ATTACK)),
+      releaseSec: circuitSeconds(circuitValue(patch, CIRCUIT_RELEASE)),
+      // As circuit-synth's envelope.rs: straight, or a capacitor charging towards 1.2 and discharging.
+      attack: (phase) => (linear ? phase : Math.min(1, 1.2 * (1 - Math.exp(-1.8 * phase)))),
+      release: (phase) => (linear ? 1 - phase : phase >= 1 ? 0 : Math.exp(-4.6 * phase)),
+      amplitude: (level) => circuitAmplitude(patch, level),
+    };
+  }
+  const { parameters } = doc.synth;
+  return {
+    attackSec: envelopeSeconds(parameters[MAIN_ATTACK_ID] ?? DEFAULT_MAIN_ATTACK),
+    releaseSec: envelopeSeconds(parameters[MAIN_RELEASE_ID] ?? DEFAULT_MAIN_RELEASE),
+    attack: (phase) => envelopeCurve(phase, parameters[MAIN_ATTACK_SHAPE_ID] ?? 0),
+    release: (phase) => 1 - envelopeCurve(phase, parameters[MAIN_RELEASE_SHAPE_ID] ?? 0),
+    amplitude: (level) => level,
+  };
 }
 
 /** This far down (dB) a note counts as silent, and its region shows no colour. */
@@ -232,7 +272,7 @@ const OFF: RegionDisplay = { level: 0, mix: 0, line: 0 };
 class SweepEngine {
   private voices = new Map<string, RegionVoice>();
   /** Live MIDI and roll previews. */
-  private live: SixSinesSynth | null = null;
+  private live: Instrument | null = null;
   private nextNoteId = 1;
   private previewNote: { noteId: number; key: number } | null = null;
   private liveNotes = new Map<string, { noteId: number; key: number; channel: number }>();
@@ -256,20 +296,21 @@ class SweepEngine {
     if (this.warmed) return;
     this.warmed = true;
     const context = audioContext({ resume: false });
-    this.synth = new SixSinesSynth(context, () => this.retriggerAll());
+    const make = (onRestart: () => void) =>
+      new Instrument(snapshot(doc), context, audioOutput(), (onPresetLoaded) => new SixSinesSynth(context, onPresetLoaded), onRestart);
+    this.synth = make(() => this.retriggerAll());
     // A note sent while the worklet was loading was dropped: sound it now.
     const regionsReady = this.synth.ready.then(() => this.retriggerAll(), () => {});
     void regionsReady.then(() => {
-      this.live = new SixSinesSynth(context, () => {
+      this.live = make(() => {
         this.liveNotes.clear();
         this.previewNote = null;
       });
-      this.live.setPatch(snapshot(doc).synth);
     });
     const sync = () => {
-      const patch = snapshot(doc).synth;
-      this.synth?.setPatch(patch);
-      this.live?.setPatch(patch);
+      const patches = snapshot(doc);
+      this.synth?.setPatches(patches);
+      this.live?.setPatches(patches);
     };
     sync();
     subscribe(doc, sync);
@@ -282,7 +323,7 @@ class SweepEngine {
 
   private warmed = false;
   /** Every region's note. */
-  private synth: SixSinesSynth | null = null;
+  private synth: Instrument | null = null;
 
   display(id: string): RegionDisplay {
     return this.voices.get(id)?.shown ?? OFF;
@@ -306,6 +347,12 @@ class SweepEngine {
     this.voices.delete(id);
   }
 
+  /** Macro 4 for the sweep boost, on the synth playing. */
+  private boostMacro(): number {
+    const db = doc.sweepBoostDb ?? DEFAULT_SWEEP_BOOST_DB;
+    return this.synth?.kind === "circuit" ? circuitMacro4For(doc.circuit, db, DRONE_VELOCITY) : boostMacroFor(db, doc.synth.parameters);
+  }
+
   /**
    * The sweep boost, `dir` +1 up (a sweep started) or -1 back to normal (it
    * ended, or the region was released), over the ramp time from where it is.
@@ -313,7 +360,7 @@ class SweepEngine {
    */
   private setBoost(voice: RegionVoice, dir: -1 | 1) {
     const ramp = Math.max(0.001, doc.sweepBoostRampSec ?? DEFAULT_SWEEP_BOOST_RAMP_SEC);
-    if (dir > 0) voice.boostMacro = boostMacroFor(doc.sweepBoostDb ?? DEFAULT_SWEEP_BOOST_DB, doc.synth.parameters);
+    if (dir > 0) voice.boostMacro = this.boostMacro();
     const u = voice.boost.value();
     if (!voice.boost.moving && ((dir > 0 && u >= 1) || (dir < 0 && u <= 0))) return;
     voice.boost.go(dir, ramp);
@@ -330,7 +377,7 @@ class SweepEngine {
     }
     voice.sweepDirection = null;
     voice.levelTarget = 1;
-    voice.level.go(1, Math.max(FADE_SEC, envelopeSeconds(doc.synth.parameters[MAIN_ATTACK_ID] ?? DEFAULT_MAIN_ATTACK)));
+    voice.level.go(1, Math.max(FADE_SEC, patchFade().attackSec));
     voice.settle.set(0);
     voice.settle.go(1, FADE_SEC);
   }
@@ -411,7 +458,7 @@ class SweepEngine {
     voice.tailLine = this.lineAt(voice, now());
     voice.level.set(0);
     voice.tail.set(0);
-    voice.tail.go(1, Math.max(FADE_SEC, envelopeSeconds(doc.synth.parameters[MAIN_RELEASE_ID] ?? DEFAULT_MAIN_RELEASE)), () => {
+    voice.tail.go(1, Math.max(FADE_SEC, patchFade().releaseSec), () => {
       voice.tailFrom = voice.tailLine = 0;
       if (voice.levelTarget === 0) voice.mix.set(0);
     });
@@ -421,11 +468,10 @@ class SweepEngine {
     return Math.max(voice.level.value(t), voice.tailLine * (1 - voice.tail.value(t)));
   }
 
-  /** A region's amplitude at a time (its colour shows the loudness of it): its attack, or what is left of an earlier release if that is stronger. */
-  private levelAt(voice: RegionVoice, t: number): number {
-    const parameters = doc.synth.parameters;
-    const on = envelopeCurve(voice.level.value(t), parameters[MAIN_ATTACK_SHAPE_ID] ?? 0);
-    const off = voice.tailFrom > 0 ? voice.tailFrom * (1 - envelopeCurve(voice.tail.value(t), parameters[MAIN_RELEASE_SHAPE_ID] ?? 0)) : 0;
+  /** A region's envelope at a time (its colour shows the loudness of that): its attack, or what is left of an earlier release if that is stronger. */
+  private levelAt(voice: RegionVoice, t: number, fade = patchFade()): number {
+    const on = fade.attack(voice.level.value(t));
+    const off = voice.tailFrom > 0 ? voice.tailFrom * fade.release(voice.tail.value(t)) : 0;
     return Math.max(on, off);
   }
 
@@ -505,12 +551,13 @@ class SweepEngine {
     voice.noteId = null;
   }
 
-  /** A preset load silences the engine (and notes are dropped while it starts): sound the drones again. */
+  /** The synth was swapped, or a preset load silenced it (and notes are dropped while it starts): sound the drones again. */
   private retriggerAll() {
     for (const [id, voice] of this.voices) {
       const region = findRegion(id);
       if (voice.noteId !== null && region) {
         voice.noteId = null;
+        voice.boostMacro = this.boostMacro();
         this.noteOn(voice, region);
       }
     }
@@ -533,10 +580,12 @@ class SweepEngine {
   /** Audio values at `t`; the drawn ones at `shownAt` (behind by the output latency). */
   private update(voice: RegionVoice, region: Region, t: number, shownAt = t) {
     const mix = logisticSigmoid(voice.mix.value(t), region.sharpness);
-    voice.shown.level = loudness(this.levelAt(voice, shownAt));
+    const fade = patchFade();
+    voice.shown.level = loudness(fade.amplitude(this.levelAt(voice, shownAt, fade)));
     voice.shown.line = this.lineAt(voice, shownAt);
     voice.shown.mix = logisticSigmoid(voice.mix.value(shownAt), region.sharpness);
-    if (voice.noteId === null) return;
+    const synth = this.synth;
+    if (voice.noteId === null || !synth) return;
     const { a, b } = regionPitches(region);
     const colorA = hexToRgb(region.colorA);
     const colorB = hexToRgb(region.colorB);
@@ -552,9 +601,9 @@ class SweepEngine {
       voice.sent[index] = value;
       events.push(index === 0
         ? { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.tuning, value }
-        : { type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_LEVEL_IDS[index - 1], value });
+        : { type: SixSinesEventType.paramMod, ...identity, paramId: synth.macro(index), value });
     });
-    this.synth?.send(events);
+    synth.send(events);
   }
 
   // --- previews from the piano roll ---------------------------------------------
@@ -570,7 +619,7 @@ class SweepEngine {
     if (pitch === null) return;
     const note = { noteId: this.nextNoteId++, key: pitch };
     this.previewNote = note;
-    synth.send(this.previewEvents(note));
+    synth.send(this.previewEvents(synth, note));
   }
 
   /** A note clicked, added or dragged in the roll: a short audition. */
@@ -578,22 +627,22 @@ class SweepEngine {
     const synth = this.live;
     if (!synth) return;
     const note = { noteId: this.nextNoteId++, key: pitch };
-    synth.send(this.previewEvents(note));
+    synth.send(this.previewEvents(synth, note));
     later(0.22, () => synth.send([{ type: SixSinesEventType.noteOff, ...note, port: 0, channel: 0, value: 0 }]), "audition");
   }
 
-  private previewEvents(note: { noteId: number; key: number }): SixSinesEvent[] {
+  private previewEvents(synth: Instrument, note: { noteId: number; key: number }): SixSinesEvent[] {
     const identity = { ...note, port: 0, channel: 0 };
     const region = findRegion(ui.selectedId);
     const rgb = region ? hexToRgb(region.colorA) : [0, 0, 0];
     return [
       { type: SixSinesEventType.noteOn, ...identity, value: DRONE_VELOCITY },
-      ...rgb.map((c, i): SixSinesEvent => ({ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_LEVEL_IDS[i], value: c / 255 })),
-      { type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_LEVEL_IDS[3], value: 0 },
+      ...rgb.map((c, i): SixSinesEvent => ({ type: SixSinesEventType.paramMod, ...identity, paramId: synth.macro(i + 1), value: c / 255 })),
+      { type: SixSinesEventType.paramMod, ...identity, paramId: synth.macro(4), value: 0 },
     ];
   }
 
-  // --- live MIDI: its own Six Sines instance with the same patch -----------------
+  // --- live MIDI: its own synth with the same patch -----------------
 
   private onMidi(event: MidiInputEvent) {
     const live = this.live;

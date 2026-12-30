@@ -5,6 +5,8 @@ import { createHistory } from "./shared/history";
 import { createProject } from "./shared/project";
 import { plain } from "../../shared/presets";
 import type { QuantizeMode } from "../../shared/transport";
+import type { CircuitPatch } from "../../shared/instrument/circuitSynth";
+import type { InstrumentKind } from "../../shared/instrument/instrument";
 import type { PianoRollNote } from "./pianoRoll/types";
 import { DEFAULT_GLIDE, DEFAULT_QUEUED, DEFAULT_SPREAD, defaultDoc, defaultMelody, QUEUED_MODES, type PlayMode, type QueueGap, type QueuedSettings, type SketchDoc, type SpreadSettings, type GlideSettings, type Preset } from "./model";
 
@@ -55,7 +57,9 @@ function replaceDoc(next: SketchDoc) {
   doc.quantize = next.quantize;
   doc.quantizeMode = next.quantizeMode;
   doc.notes = next.notes;
+  doc.instrument = next.instrument;
   doc.synth = next.synth;
+  doc.circuit = next.circuit;
   doc.queued = next.queued;
   doc.dragRateHz = next.dragRateHz;
   doc.debug = next.debug;
@@ -242,4 +246,17 @@ export function setDragMacroPx(px: number) {
   history.commit("drag macro 2", (d) => {
     d.dragMacroPx = Math.max(10, px);
   }, { coalesce: "drag-macro" });
+}
+
+export function setInstrument(instrument: InstrumentKind) {
+  if (instrument === doc.instrument) return;
+  history.commit("instrument", (d) => {
+    d.instrument = instrument;
+  });
+}
+
+export function setCircuitPatch(patch: CircuitPatch, gesture?: number) {
+  history.commit(gesture === undefined ? "synth preset" : "synth parameter", (d) => {
+    d.circuit = patch;
+  }, gesture === undefined ? {} : { coalesce: `circuit:${gesture}` });
 }

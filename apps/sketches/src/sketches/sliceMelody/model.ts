@@ -6,7 +6,9 @@
 // are in beats (quarter notes); the loop is as long as the last note's end,
 // and slices wrap around it.
 import type { PianoRollNote } from "./pianoRoll/types";
+import type { InstrumentDoc } from "../../shared/instrument/instrument";
 import type { SynthPatch } from "./shared/sixSines/synth";
+import { defaultCircuitPatch } from "./circuitPatch";
 import { blankPresets } from "../../shared/presets";
 import { placeOnsets, type QuantizeMode } from "../../shared/transport";
 import splitSweepPatch from "./splitSweepPatch.json";
@@ -43,7 +45,7 @@ export interface QueuedSettings {
   repeatMaxHz: number;
 }
 
-export interface SketchDoc {
+export interface SketchDoc extends InstrumentDoc {
   version: 1;
   bpm: number;
   /**
@@ -60,7 +62,6 @@ export interface SketchDoc {
   /** length: the notes stretch evenly to fit the length. notes: they snap to the grid too. */
   quantizeMode: QuantizeMode;
   notes: PianoRollNote[];
-  synth: SynthPatch;
   queued: QueuedSettings;
   /**
    * Drag drops: while a pointer is held, a touch is dropped where it is this
@@ -228,6 +229,8 @@ export function defaultDoc(): SketchDoc {
     notes: defaultMelody(),
     // The split-sweep project's patch: parameter values over the init preset.
     synth: structuredClone(splitSweepPatch) as SynthPatch,
+    instrument: "sixsines",
+    circuit: defaultCircuitPatch(),
     queued: { ...DEFAULT_QUEUED },
     dragRateHz: DEFAULT_DRAG_RATE_HZ,
     spread: { ...DEFAULT_SPREAD },

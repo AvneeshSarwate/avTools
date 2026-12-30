@@ -96,8 +96,20 @@ Level the sweep boost, all as per-note offsets. Coming on is a note-on, heard
 through the patch's main attack, and a right-click sends the note-off at once. The colour
 shows the note's loudness (evenly in dB, blank from 40 dB down): it follows
 the patch's main release (time and shape, at least 0.2 s), from the
-level it had got to, and the sweep stops where it was, as the pitch does. The dock at the bottom is the full Six Sines editor for the
-patch. Live MIDI input plays a second engine with the same patch, so it never
+level it had got to, and the sweep stops where it was, as the pitch does. The dock at the bottom is the full editor for the
+patch, and the switch between the two synths (`src/shared/instrument`, also in
+slice-melody): **Six Sines** or **Circuit Synth**. Each keeps its own patch; a
+swap, undoable, happens once the new synth has loaded, and what is sounding
+sounds again on it. Circuit Synth has the same mapping on its Macros 1 to 4.
+Its patch (`splitSweep/circuitPatch.ts`) fades over 1.5 s each way like the Six
+Sines one: a straight amp envelope that also turns up the amp's level (Amp Env
+> Amp 1 Level), so the level goes as its square and swells evenly in dB; the
+colour follows whatever the patch does with those. Macro 4 > Voice Level at
+100 % is the sweep boost, which runs out at about 6 dB. Neither patch uses
+Macros 1 to 3: map them for the colour to be heard. The sketches hold Circuit
+Synth at 16 voices with Overlap on, so that regions on one note do not take
+each other's voice; loading one of its factory presets loses the boost and
+fade until they are wired again. Live MIDI input plays a second engine with the same patch, so it never
 steals drone voices.
 
 Timing: everything runs on one core-timing root context

@@ -1,5 +1,5 @@
-// Runtime: the slice queue, the Six Sines engine that plays it, and the
-// quieter second engine that sounds the touches still waiting in the queue.
+// Runtime: the slice queue, the synth that plays it (Six Sines or Circuit
+// Synth: shared/instrument), and the quieter second one that sounds the touches still waiting in the queue.
 //
 // A touch queues a slice (doc.playMode "queue"), or starts it at once in its
 // own branch ("together", so any number play over each other). One core-timing
@@ -28,13 +28,15 @@
 // length is whole steps, and drones and repeats run in whole steps from a line.
 // The volume LFO is a per-note offset of Macro 4 Level, which the patch routes
 // to Main Amplitude (-1..0 is about -23 dB..0 dB, so depth tops out near 23 dB;
-// Six Sines ignores the CLAP volume expression). If the patch loses that route, drones still sound but
+// Six Sines ignores the CLAP volume expression; Circuit Synth's patch routes it
+// to Voice Level, down to silence at -1). If the patch loses that route, drones still sound but
 // stop pulsing.
 import { snapshot, subscribe } from "valtio";
 import { ClapNoteExpression, SixSinesEventType, type SixSinesEvent } from "../../../../../packages/six-sines/six-sines-node.js";
 import type { TimeContext } from "@avtools/core-timing";
 import { audioContext, audioOutput } from "./shared/audio";
 import { asBrowser, clockNow, rootContext } from "./shared/clock";
+import { circuitMacro4For, Instrument } from "../../shared/instrument/instrument";
 import { SixSinesSynth } from "./shared/sixSines/synth";
 import {
   effectiveTiming, followTempo, gridOf, logicalTime, nearestLine, nextLine, onTempo, snapLength, transport, transportBeats, waitForBeat,
@@ -55,10 +57,6 @@ const AUDITION_SEC = 0.22;
 const GLIDE_STEP_SEC = 0.005;
 /** A note cut by a slice edge down to less than this is a click, not a note: skipped. */
 const MIN_FRAGMENT_SEC = 0.015;
-/** Macro 4 Level: the per-note volume offset for drones. */
-const MACRO_4_LEVEL = 40750;
-/** Macro 2 Level: a per-note offset set by dragging a press right. */
-const MACRO_2_LEVEL = 40250;
 /** repeat: a note's length at the reference tempo, at most half its period. */
 const REPEAT_GATE_SEC = 0.12;
 
@@ -88,7 +86,7 @@ const cycleBeats = (rateHz: number, grid: number) => {
 };
 
 /**
- * Voices per engine. Every note has its own id, so a pitch hit again while it
+ * Voices per Six Sines engine (Circuit Synth has 16). Every note has its own id, so a pitch hit again while it
  * sounds gets another voice and a note-off releases only its own; nothing is
  * stolen until this many are sounding at once.
  */
@@ -156,8 +154,18 @@ interface SpreadNote {
   identity: { noteId: number; port: number; channel: number; key: number };
   /** The spread slot's detune (semitones), the note's tuning before any glide. */
   tuning: number;
+  pan: number;
+  /** Semitones it is bent from its key now, detune aside. */
+  bent: number;
   release(): void;
 }
+
+/** What starts a note, tuned and panned as it is. */
+const noteEvents = ({ identity, tuning, pan, bent }: Omit<SpreadNote, "release">): SixSinesEvent[] => [
+  { type: SixSinesEventType.noteOn, ...identity, value: NOTE_VELOCITY },
+  { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.tuning, value: tuning + bent },
+  { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.pan, value: pan },
+];
 
 type Branch = ReturnType<TimeContext["branch"]>;
 
@@ -173,9 +181,9 @@ class Engine {
   private nextSliceId = 1;
   private nextNoteId = 1;
   private player: Branch | null = null;
-  private synth: SixSinesSynth | null = null;
+  private synth: Instrument | null = null;
   /** The queued touches' engine, behind its own (quiet) gain. */
-  private queuedSynth: SixSinesSynth | null = null;
+  private queuedSynth: Instrument | null = null;
   private queuedGain: GainNode | null = null;
   private queuedVoices = new Map<Slice, QueuedVoice>();
   /** Touches that found the player busy, so they sound while they wait (whatever the mode was then). */
@@ -189,14 +197,15 @@ class Engine {
   warm() {
     if (this.synth) return;
     const context = audioContext({ resume: false });
-    this.synth = new SixSinesSynth(context, () => {}, audioOutput(), VOICES);
+    const make = (output: AudioNode, onRestart: () => void) =>
+      new Instrument(snapshot(doc), context, output, (onPresetLoaded) => new SixSinesSynth(context, onPresetLoaded, output, VOICES), onRestart);
+    this.synth = make(audioOutput(), () => this.resound());
     this.queuedGain = context.createGain();
     this.queuedGain.gain.value = dbToGain(doc.queued.levelDb);
     this.queuedGain.connect(audioOutput());
     // The second engine after the first, so their Wasm compiles don't overlap.
     void this.synth.ready.then(() => {
-      this.queuedSynth = new SixSinesSynth(context, () => {}, this.queuedGain!, VOICES);
-      this.queuedSynth.setPatch(snapshot(doc).synth);
+      this.queuedSynth = make(this.queuedGain!, () => this.restartQueued());
       this.queuedSynth.setHostGain(dbToGain(doc.queued.levelDb));
     }, () => {});
     // Slices play in contexts with their own tempo: they follow the transport's at the same instant.
@@ -210,9 +219,9 @@ class Engine {
         grid = gridOf(timing());
         this.restartQueued();
       }
-      const patch = snapshot(doc).synth;
-      this.synth?.setPatch(patch);
-      this.queuedSynth?.setPatch(patch);
+      const patches = snapshot(doc);
+      this.synth?.setPatches(patches);
+      this.queuedSynth?.setPatches(patches);
       this.queuedSynth?.setHostGain(dbToGain(doc.queued.levelDb));
       this.queuedGain?.gain.setTargetAtTime(dbToGain(doc.queued.levelDb), context.currentTime, 0.03);
       if (doc.queued.mode !== this.queuedMode) {
@@ -425,8 +434,19 @@ class Engine {
     if (Math.abs(value - slice.macro2) < 0.002) return;
     slice.macro2 = value;
     const voices = [...(this.sounding.get(slice) ?? [])];
-    if (voices.length) {
-      this.synth?.send(voices.map((voice) => ({ type: SixSinesEventType.paramMod, ...voice.identity, paramId: MACRO_2_LEVEL, value })));
+    if (voices.length) this.synth?.send(voices.flatMap((voice) => this.macro2Events(voice.identity, value)));
+  }
+
+  private macro2Events(identity: SpreadNote["identity"], value: number): SixSinesEvent[] {
+    return this.synth ? [{ type: SixSinesEventType.paramMod, ...identity, paramId: this.synth.macro(2), value }] : [];
+  }
+
+  /** The synth was swapped, or a preset load silenced it: what slices are holding sounds again, as it was. */
+  private resound() {
+    for (const [slice, voices] of this.sounding) {
+      for (const voice of voices) {
+        this.synth?.send([...noteEvents(voice), ...(slice.macro2 > 0 ? this.macro2Events(voice.identity, slice.macro2) : [])]);
+      }
     }
   }
 
@@ -574,7 +594,8 @@ class Engine {
   }
 
   /** Bend a sounding voice `semitones` from its key. */
-  private bend(synth: SixSinesSynth | null, voice: SpreadNote, semitones: number) {
+  private bend(synth: Instrument | null, voice: SpreadNote, semitones: number) {
+    voice.bent = semitones;
     synth?.send([{ type: SixSinesEventType.noteExpression, ...voice.identity, expressionId: ClapNoteExpression.tuning, value: voice.tuning + semitones }]);
   }
 
@@ -733,7 +754,7 @@ class Engine {
           // Starts with the slice's Macro 2, in the same send as its note-on.
           const pitch = this.pitchNow(slice, note);
           voice = this.spreadOn(this.synth, this.mainSlots, pitch, (identity) =>
-            slice.macro2 > 0 ? [{ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_2_LEVEL, value: slice.macro2 }] : []);
+            slice.macro2 > 0 ? this.macro2Events(identity, slice.macro2) : []);
           sounding.add(voice);
           bent.set(voice, { note, pitch });
         } });
@@ -823,7 +844,7 @@ class Engine {
     events.push({ beat: notes[0].offset, order: 1, run: () => {
       target = this.pitchNow(slice, current);
       voice = this.spreadOn(this.synth, this.mainSlots, target, (identity) =>
-        slice.macro2 > 0 ? [{ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_2_LEVEL, value: slice.macro2 }] : []);
+        slice.macro2 > 0 ? this.macro2Events(identity, slice.macro2) : []);
       sounding.add(voice);
       bend = 0;
     } });
@@ -906,10 +927,11 @@ class Engine {
         // 0 at the peak, 1 at the trough
         const dip = 0.5 - 0.5 * Math.cos(2 * Math.PI * phase);
         // Read each frame, so a depth change reaches drones already sounding
-        const value = macroForDb(-doc.queued.depthDb * dip);
+        const down = -doc.queued.depthDb * dip;
+        const value = synth?.kind === "circuit" ? circuitMacro4For(doc.circuit, down, NOTE_VELOCITY) : macroForDb(down);
         if (Math.abs(value - sent) < 0.002) continue;
         sent = value;
-        synth?.send([{ type: SixSinesEventType.paramMod, ...identity, paramId: MACRO_4_LEVEL, value }]);
+        synth?.send([{ type: SixSinesEventType.paramMod, ...identity, paramId: synth.macro(4), value }]);
       }
     }, "queued drone");
     return {
@@ -967,7 +989,7 @@ class Engine {
    * centred and in tune.
    */
   private spreadOn(
-    synth: SixSinesSynth | null,
+    synth: Instrument | null,
     slots: Map<number, Set<number>>,
     key: number,
     extra: (identity: SpreadNote["identity"]) => SixSinesEvent[] = () => [],
@@ -980,16 +1002,13 @@ class Engine {
     const { tuning, pan } = spreadOffsets(slot, doc.spread);
     const noteId = this.nextNoteId++;
     const identity = { noteId, port: 0, channel: 0, key };
-    synth?.send([
-      { type: SixSinesEventType.noteOn, ...identity, value: NOTE_VELOCITY },
-      { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.tuning, value: tuning },
-      { type: SixSinesEventType.noteExpression, ...identity, expressionId: ClapNoteExpression.pan, value: pan },
-      ...extra(identity),
-    ]);
+    synth?.send([...noteEvents({ identity, tuning, pan, bent: 0 }), ...extra(identity)]);
     let released = false;
     return {
       identity,
       tuning,
+      pan,
+      bent: 0,
       release: () => {
         if (released) return;
         released = true;
@@ -999,13 +1018,13 @@ class Engine {
     };
   }
 
-  private noteOn(synth: SixSinesSynth | null, key: number): number {
+  private noteOn(synth: Instrument | null, key: number): number {
     const noteId = this.nextNoteId++;
     synth?.send([{ type: SixSinesEventType.noteOn, noteId, port: 0, channel: 0, key, value: NOTE_VELOCITY }]);
     return noteId;
   }
 
-  private noteOff(synth: SixSinesSynth | null, noteId: number, key: number) {
+  private noteOff(synth: Instrument | null, noteId: number, key: number) {
     synth?.send([{ type: SixSinesEventType.noteOff, noteId, port: 0, channel: 0, key, value: 0 }]);
   }
 

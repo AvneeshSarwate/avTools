@@ -71,7 +71,6 @@ body.is-resizing { user-select: none; cursor: grabbing; }
 
 .synth-dock { flex: 1; display: flex; flex-direction: column; border-top: 1px solid var(--c-line); background: #18181a; }
 .synth-dock__bar { display: flex; align-items: center; gap: 10px; padding: 5px 12px; background: var(--c-surface-2); }
-.synth-dock__title { font-weight: 600; }
 .synth-dock__editor { overflow-x: auto; }
 /* The editor is laid out for ~1180px; shown at 60% (CSS zoom keeps its pointer math right). */
 .six-sines-panel six-sines-editor { display: block; zoom: 0.6; min-width: 1180px; }

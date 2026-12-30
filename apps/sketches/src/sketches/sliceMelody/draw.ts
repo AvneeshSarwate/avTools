@@ -8,6 +8,8 @@ import { loopLength, pitchRange, pitchY, sliceWidthBeats, type PitchRange, type 
 const BACKGROUND = "#ece8df";
 const INK = "#141414";
 const BLUE = "120, 210, 255";
+/** Lines across the canvas at every octave of these notes, by pitch class: C red, Ab orange. */
+const PITCH_LINES = new Map([[0, "#d92b20"], [8, "#f08c00"]]);
 
 type G = CanvasRenderingContext2D;
 
@@ -15,7 +17,8 @@ type G = CanvasRenderingContext2D;
  * The melody as one stepped black line across the loop, on paper: each note a
  * level at its pitch from its start to the next note's start, joined by risers;
  * rests hold the last pitch, and the start of the loop carries on from its last
- * note (the melody loops). `grabbed` notes are drawn thicker.
+ * note (the melody loops). `grabbed` notes are drawn thicker. Behind it, the
+ * PITCH_LINES in view.
  */
 export function drawRoll(g: G, w: number, h: number, notes: readonly TimedNote[], range: PitchRange, grabbed: readonly string[] = []) {
   g.fillStyle = BACKGROUND;
@@ -24,6 +27,13 @@ export function drawRoll(g: G, w: number, h: number, notes: readonly TimedNote[]
   if (!notes.length || loop <= 0) return;
   const sorted = [...notes].sort((a, b) => a.position - b.position);
   const thick = Math.max(1, Math.min(w, h) * 0.006);
+  const thin = Math.max(1, thick * 0.4);
+  for (let pitch = range.low; pitch <= range.high; pitch++) {
+    const color = PITCH_LINES.get(((pitch % 12) + 12) % 12);
+    if (!color) continue;
+    g.fillStyle = color;
+    g.fillRect(0, pitchY(range, pitch) * h - thin / 2, w, thin);
+  }
   g.strokeStyle = INK;
   g.lineWidth = thick;
   g.lineJoin = "miter";

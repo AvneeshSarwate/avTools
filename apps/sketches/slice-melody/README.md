@@ -33,6 +33,8 @@ start to the next note's, held through rests. A touch
   half note at the bottom (`sliceWidthBeats` in `src/model.ts`: equal height
   per halving). Neither axis is on a grid unless **Quantize** is on (below).
 
+Thin lines across the canvas mark every C (red) and Ab (orange) in view.
+
 A press on a note's horizontal line (within 12 px, `LINE_GRAB_PX`) drags that
 note's pitch up or down in semitones instead, and does nothing else. A loop's
 dot on the line comes first. The picture's scale holds still during the drag.
@@ -209,9 +211,15 @@ drones still sound but stop pulsing.
 other sketches; it fills an upright window), with
 **fullscreen** and **edit** in the corner, plus the queued-sound toggle. **Edit** adds a top bar (undo/redo,
 project chooser, save, export/import), the melody in a piano roll (editable;
-**Reset melody** brings back the scale), the full Six Sines editor. Playing works in both views.
+**Reset melody** brings back the scale), the full editor of the synth. Playing works in both views.
 
 ## Sound
+
+Six Sines or Circuit Synth, chosen above the synth editor; each keeps its own
+patch (`src/shared/instrument`). Circuit Synth's is `circuitPatch.ts`: Macro 2
+(dragging right) opens the filter, and Macro 4 to Voice Level at 100 % is the
+drones' pulse, exact in dB down to silence. It has 16 voices, where Six Sines
+has 256 here.
 
 The browser build of Six Sines (`packages/six-sines`, through
 `src/shared/sixSines/synth.ts`). The patch starts as the one committed in
