@@ -84,6 +84,7 @@ pub(crate) struct Patch {
     /// `PER_NOTE` parameters (already counted in the values above), for a
     /// voice with a modulation of its own to take back out.
     pub mono: [f64; PER_NOTE.len()],
+    pub macros: [f64; params::MACRO_COUNT],
     /// The matrix cells that are not zero: source, target, amount.
     pub cells: [(u8, u8, f64); source::COUNT * target::COUNT],
     pub cell_count: usize,
@@ -93,7 +94,10 @@ pub(crate) struct Patch {
 /// that run from 0 to 1 pull the level down from their top, so that, say,
 /// velocity at 50 % halves the difference a soft note makes; sources that
 /// swing both ways push it either side of where it was.
-const REST: [f64; source::COUNT] = [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0];
+const REST: [f64; source::COUNT] = [1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+
+/// Time constant of the macros' glide, seconds.
+const MACRO_GLIDE: f64 = 0.01;
 
 impl Patch {
     /// What the matrix adds to each target, for these source values.
@@ -485,6 +489,9 @@ pub(crate) struct Voice {
     lfo_out: [f64; 2],
     /// Drawn afresh for each note, 0 to 1.
     random: f64,
+    /// Where the macros have got to on the way to their knobs (and the
+    /// host's modulation of them); none yet for a note just started.
+    macros: Option<[f64; params::MACRO_COUNT]>,
     /// The noise's colouring filter.
     noise_low: f64,
     /// The host's name for the note, or -1, and its channel.
@@ -538,6 +545,7 @@ impl Voice {
             lfo_fade: [0.0; 2],
             lfo_out: [0.0; 2],
             random: 0.0,
+            macros: None,
             noise_low: 0.0,
             note_id: -1,
             channel: 0,
@@ -579,6 +587,7 @@ impl Voice {
         self.own_pan = 0.0;
         self.own_pressure = -1.0;
         self.slide = 0.0;
+        self.macros = None;
         if !self.active() {
             // Taken from rest: whatever its filters were ringing with is stale.
             self.stale_filter = [true; 2];
@@ -668,6 +677,7 @@ impl Voice {
         const F2: usize = slot(params::F2_CUTOFF);
         const AMP: usize = slot(params::AMP1_LEVEL);
         const LFO: usize = slot(params::LFO1_RATE);
+        const MACRO: usize = slot(params::MACROS);
 
         // Where every source stands.
         let mut src = [0.0; source::COUNT];
@@ -685,6 +695,18 @@ impl Voice {
         src[source::SLIDE] = self.slide;
         src[source::WHEEL] = c.wheel;
         src[source::RANDOM] = self.random;
+        // Macros are moved by hand or by a host's stream of steps, so they
+        // glide (10 ms to most of the way): a level or cutoff that follows
+        // one does not click. A new note starts where they are.
+        let wanted: [f64; params::MACRO_COUNT] = std::array::from_fn(|i| (p.macros[i] + h(MACRO + i)).clamp(-1.0, 1.0));
+        let macros = self.macros.get_or_insert(wanted);
+        if *macros != wanted {
+            let share = 1.0 - (-(n as f64) / (MACRO_GLIDE * c.sample_rate)).exp();
+            for (now, to) in macros.iter_mut().zip(wanted) {
+                *now = if (to - *now).abs() < 1e-5 { to } else { *now + (to - *now) * share };
+            }
+        }
+        src[source::MACRO1..source::MACRO1 + params::MACRO_COUNT].copy_from_slice(macros);
 
         // The LFOs move on, their rate and amount as the matrix has them
         // (seeing the LFOs as they were a chunk ago).

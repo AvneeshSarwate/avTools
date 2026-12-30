@@ -1,6 +1,7 @@
 //! The parameter table. A parameter's `id` is its place in `PARAMS`: first
 //! the synth's own controls, then one for each cell of the modulation
-//! matrix (every source against every target).
+//! matrix (every source against every target), then the macros and later additions. Saved
+//! patches and hosts' automation go by id, so new ones belong at the end.
 
 use circuit_vco::filter;
 
@@ -23,6 +24,8 @@ pub enum Unit {
     Count,
     /// A modulation amount, -1 to 1, shown as a percentage.
     Amount,
+    /// -1 to 1, shown as a percentage with its sign: a macro.
+    Bipolar,
     /// 0 to 1: all to Filter 1, to all to Filter 2.
     Balance,
     /// -1 to 1: left to right.
@@ -83,6 +86,10 @@ impl Param {
                     format!("{:+.1} %", 100.0 * value)
                 }
             }
+            Unit::Bipolar => match (100.0 * value).round() as i64 {
+                0 => "0 %".to_string(),
+                percent => format!("{percent:+} %"),
+            },
             Unit::Balance => {
                 let to_2 = (100.0 * value).round() as i64;
                 match to_2 {
@@ -151,7 +158,7 @@ impl Param {
         let number: f64 = t[..end].parse().ok()?;
         let rest = t[end..].trim();
         let value = match self.unit {
-            Unit::Percent | Unit::Amount | Unit::Balance | Unit::Pan => number / 100.0,
+            Unit::Percent | Unit::Amount | Unit::Bipolar | Unit::Balance | Unit::Pan => number / 100.0,
             Unit::Cutoff => ((if rest.starts_with('k') { number * 1000.0 } else { number }) / 20.0).ln() / 1000f64.ln(),
             Unit::Time => ((if rest.starts_with("ms") { number / 1000.0 } else { number }) / 0.001).ln() / 10000f64.ln(),
             Unit::Rate => (number / 0.05).ln() / 600f64.ln(),
@@ -340,7 +347,7 @@ params! {
 // ------------------------------------------------------ modulation matrix
 
 /// What can modulate, in the order the matrix's columns run.
-pub const SOURCES: &[&str] = &["Amp Env", "Env 2", "Env 3", "LFO 1", "LFO 2", "Velocity", "Key", "Bend", "Pressure", "Mod Wheel", "Random", "Slide"];
+pub const SOURCES: &[&str] = &["Amp Env", "Env 2", "Env 3", "LFO 1", "LFO 2", "Velocity", "Key", "Bend", "Pressure", "Mod Wheel", "Random", "Slide", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Macro 5", "Macro 6"];
 pub mod source {
     pub const AMP_ENV: usize = 0;
     pub const ENV2: usize = 1;
@@ -356,7 +363,9 @@ pub mod source {
     /// A note's own timbre control (MPE slide, CLAP's brightness
     /// expression): -1 to 1, nothing at rest.
     pub const SLIDE: usize = 11;
-    pub const COUNT: usize = 12;
+    /// The first of the macros: knobs that do nothing but modulate, -1 to 1.
+    pub const MACRO1: usize = 12;
+    pub const COUNT: usize = MACRO1 + super::MACRO_COUNT;
 }
 
 /// What can be modulated, in the order the matrix's rows run, and what a
@@ -428,7 +437,7 @@ pub mod target {
 /// The parameters a host can modulate one note at a time: those that each
 /// voice works out for itself. (Any parameter that is not stepped can be
 /// modulated for all notes together.)
-pub const PER_NOTE: [u32; 31] = [
+pub const PER_NOTE: [u32; 37] = [
     A_SEMI, A_FINE, A_DRIFT, A_SHAPE, A_LEVEL, A_ROUTE,
     B_SEMI, B_FINE, B_DRIFT, B_SHAPE, B_LEVEL, B_ROUTE,
     SUB_LEVEL, NOISE_LEVEL, NOISE_COLOR, NOISE_ROUTE,
@@ -436,6 +445,7 @@ pub const PER_NOTE: [u32; 31] = [
     F2_CUTOFF, F2_RESONANCE, F2_DRIVE,
     AMP1_LEVEL, AMP1_PAN, AMP2_LEVEL, AMP2_PAN,
     LFO1_RATE, LFO1_AMOUNT, LFO2_RATE, LFO2_AMOUNT,
+    MACROS, MACROS + 1, MACROS + 2, MACROS + 3, MACROS + 4, MACROS + 5,
 ];
 
 /// A parameter's place in `PER_NOTE`, if it is there.
@@ -493,8 +503,24 @@ pub fn target_of(id: u32) -> Option<usize> {
     })
 }
 
-/// Parameters in all: the base table and one per cell of the matrix.
-pub const COUNT: usize = MATRIX as usize + source::COUNT * target::COUNT;
+/// How many macros there are, and the id of the first: they follow the
+/// matrix's cells.
+pub const MACRO_COUNT: usize = 6;
+pub const MACROS: u32 = MATRIX + (source::COUNT * target::COUNT) as u32;
+
+/// Whether a key played again while it sounds gets a voice of its own; if
+/// not, the new note takes over the old one's.
+pub const OVERLAP: u32 = MACROS + MACRO_COUNT as u32;
+
+/// Parameters in all: the base table, one per cell of the matrix, the
+/// macros, and what has been added since.
+pub const COUNT: usize = OVERLAP as usize + 1;
+
+/// Whether a control (not a cell) is one that modulates rather than one
+/// the sound passes through: envelopes, LFOs and macros.
+pub fn modulates(id: u32) -> bool {
+    (AENV_ATTACK..MATRIX).contains(&id) || (MACROS..OVERLAP).contains(&id)
+}
 
 /// The id of the matrix cell that sends `source` to `target`.
 pub const fn cell(source: usize, target: usize) -> u32 {
@@ -532,6 +558,10 @@ pub static PARAMS: std::sync::LazyLock<Vec<Param>> = std::sync::LazyLock::new(||
             all.push(Param { id: cell(s, t), name, group, min: -1.0, max: 1.0, default, unit: Unit::Amount });
         }
     }
+    for i in 0..MACRO_COUNT {
+        all.push(Param { id: MACROS + i as u32, name: SOURCES[source::MACRO1 + i], group: "Macros", min: -1.0, max: 1.0, default: 0.0, unit: Unit::Bipolar });
+    }
+    all.push(Param { id: OVERLAP, name: "Overlap", group: "Global", min: 0.0, max: 1.0, default: 0.0, unit: Unit::Switch });
     debug_assert_eq!(all.len(), COUNT);
     all
 });

@@ -10,7 +10,7 @@ Noise ─────────┼ F1/F2 ─ share ─┤            │ To F2
 Osc B ─────────┘ F1/F2          └→ Filter 2 ←┘ ───────────→ Amp 2 (level, pan) ─┘
   (B can sync to A)               (can follow Filter 1)
 
-3 envelopes, 2 LFOs, velocity, key, bend, pressure, slide, wheel, random
+3 envelopes, 2 LFOs, 6 macros, velocity, key, bend, pressure, slide, wheel, random
         └──────── modulation matrix ────────→ 29 targets along the path above
 ```
 
@@ -41,6 +41,9 @@ Osc B ─────────┘ F1/F2          └→ Filter 2 ←┘ ─�
 - **Three envelopes** (the amp envelope and two free ones), each with
   exponential or linear segments, and **two
   LFOs** (six shapes, fade-in, one per voice or one shared by all).
+- **Six macros**: knobs from -100 % to +100 % that do nothing but modulate,
+  through the matrix. A host can move one for a single note. They glide
+  over about 10 ms, so stepped control of a level does not click.
 - Glide, pitch bend, sustain pedal, up to 16 voices spread across the
   stereo field.
 
@@ -52,7 +55,7 @@ matrix's back: the filter envelope, key tracking, velocity and the mod
 wheel's vibrato of an ordinary synth are cells here, set that way in the
 default patch and yours to change.
 
-| Sources (12) | |
+| Sources (18) | |
 |---|---|
 | Amp Env, Env 2, Env 3 | 0 to 1 |
 | LFO 1, LFO 2 | -1 to 1, times the LFO's Amount |
@@ -61,6 +64,7 @@ default patch and yours to change.
 | Bend | -1 to 1 |
 | Random | 0 to 1, drawn afresh for each note |
 | Slide | -1 to 1, a note's own timbre control (MPE slide), nothing at rest |
+| Macro 1 to 6 | -1 to 1, where the knob is |
 
 | Targets (29) | A cell at 100 % moves it |
 |---|---|
@@ -82,7 +86,8 @@ out once every 16 samples for each voice, with pitch carried smoothly in
 between.
 
 Each cell is an ordinary parameter (`params::cell(source, target)`), so a
-host can automate it; 418 parameters in all, 348 of them cells.
+host can automate it; 599 parameters in all, 522 of them cells. The macros' own
+ids come after the cells', so that adding them moved no other.
 
 ## Modulation and expression from a host
 
@@ -93,11 +98,11 @@ the way CLAP hosts such as Bitwig do, without changing their values:
   parameter's own units, for all notes. Any parameter that is not stepped
   takes it.
 - `Engine::modulate(id, amount, note)` does so for particular notes: by
-  the host's name for the note, its channel, its key, or any mix. The 31
+  the host's name for the note, its channel, its key, or any mix. The 37
   parameters in `params::PER_NOTE` take it: both oscillators' semitones,
   fine tuning, drift, shape, level and F1/F2; sub and noise levels, noise color
   and F1/F2; both filters' cutoff, resonance and drive, and To F2; both
-  amps' level and pan; both LFOs' rate and amount. For a note that has
+  amps' level and pan; both LFOs' rate and amount; the macros. For a note that has
   one, it stands in place of the modulation for all notes (CLAP's rule),
   and it ends with the note.
 - `Engine::express(what, value, note)` takes a note's expressions:
@@ -182,7 +187,7 @@ The TB-303 oscillator and the ladder filter are the dearest parts.
 ## Known limits
 
 - A note played again on a key takes over the voice already sounding
-  there, so two notes cannot overlap on one key.
+  there, unless **Overlap** is on: then each note has a voice of its own.
 - A shared LFO (Retrigger off) has one rate for all notes: per-note
   modulation of its rate does nothing.
 - Modulation moves in steps of 16 samples (a third of a millisecond),

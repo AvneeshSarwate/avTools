@@ -66,9 +66,18 @@ const FAINT: Color = rgb(0x6A6A6A);
 const ACCENT: Color = rgb(0xFFA53A);
 /// What modulates it.
 const MOD: Color = rgb(0x45BEF2);
-const SOURCE_SHORT: [&str; source::COUNT] = ["Amp", "Env 2", "Env 3", "LFO 1", "LFO 2", "Vel", "Note", "PB", "Press", "Wheel", "Rand", "Slide"];
+const SOURCE_SHORT: [&str; source::COUNT] = ["Amp", "Env 2", "Env 3", "LFO 1", "LFO 2", "Vel", "Note", "PB", "Press", "Wheel", "Rand", "Slide", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Macro 5", "Macro 6"];
 /// The sources on the matrix's second page, in the order shown.
 const MIDI_COLUMNS: [usize; 7] = [source::VELOCITY, source::KEY, source::BEND, source::PRESSURE, source::SLIDE, source::WHEEL, source::RANDOM];
+/// The matrix's pages of sources: envelopes and LFOs, the keyboard's, the macros.
+const COLUMNS: [&[usize]; 3] = [&[0, 1, 2, 3, 4], &MIDI_COLUMNS, &[12, 13, 14, 15, 16, 17]];
+/// The page of modulation sources that has the macros, after a page each
+/// for the envelopes and LFOs.
+const MACRO_TAB: usize = 5;
+/// The page a source's settings are on, if it has any.
+fn tab_of(s: usize) -> Option<usize> {
+    if s < MACRO_TAB { Some(s) } else { (s >= source::MACRO1).then_some(MACRO_TAB) }
+}
 const BOLD: Font = Font { weight: iced_baseview::font::Weight::Bold, ..Font::with_name("Fira Sans") };
 
 #[derive(Debug, Clone)]
@@ -137,8 +146,8 @@ pub struct Editor {
     /// What the last save or load had to say, if it went wrong.
     note: String,
     sounding: u32,
-    /// The modulation source on show (0 to 4), and the matrix's columns
-    /// (0 for envelopes and LFOs, 1 for the keyboard's sources).
+    /// The page of modulation sources on show (0 to 5), and of the matrix's
+    /// columns (`COLUMNS`).
     source_tab: usize,
     columns_tab: usize,
     /// The target touched last: its row is in the matrix for now.
@@ -317,8 +326,8 @@ impl Editor {
                 }
             }
             Message::Save => self.save(),
-            Message::ShowSource(tab) => self.source_tab = tab.min(4),
-            Message::ShowColumns(tab) => self.columns_tab = tab.min(1),
+            Message::ShowSource(tab) => self.source_tab = tab.min(MACRO_TAB),
+            Message::ShowColumns(tab) => self.columns_tab = tab.min(COLUMNS.len() - 1),
             Message::Select(t) => self.select(t),
             Message::Scroll(by) => {
                 let last = self.rows().len().saturating_sub(VISIBLE_ROWS) as i32;
@@ -383,7 +392,7 @@ impl Editor {
         // Of the several controls that set a pitch, only the finest is marked.
         let marks = !matches!(id, params::A_OCTAVE | params::A_SEMI | params::B_OCTAVE | params::B_SEMI | params::BEND_RANGE | params::GLIDE);
         // What modulates is drawn in the modulation colour.
-        let tint = if (params::AENV_ATTACK..params::MATRIX).contains(&id) { MOD } else { ACCENT };
+        let tint = if params::modulates(id) { MOD } else { ACCENT };
         Control { id, value: self.v(id), look, tint, modulated: marks && t.is_some_and(|t| self.modulated(t)) }
     }
 
@@ -465,7 +474,7 @@ impl Editor {
     /// A button that is lit while a switch is on.
     fn switch(&self, id: u32, name: &'static str) -> Element<'_> {
         let on = self.v(id) >= 0.5;
-        let colour = if (params::AENV_ATTACK..params::MATRIX).contains(&id) { MOD } else { ACCENT };
+        let colour = if params::modulates(id) { MOD } else { ACCENT };
         lamp(name, colour, on, Message::Put(id, if on { 0.0 } else { 1.0 }))
     }
 
@@ -574,6 +583,7 @@ impl Editor {
                 heading("GLOBAL"),
                 container(self.knob(VOLUME, "Volume")).width(Length::Fill).align_x(alignment::Horizontal::Center),
                 numbers,
+                self.switch(OVERLAP, "Overlap"),
                 Space::new().height(Length::Fill),
                 text(voices).size(10).color(if self.sounding > 0 { ACCENT } else { FAINT }),
             ]
@@ -589,7 +599,7 @@ impl Editor {
     /// The modulation sources, one on show at a time.
     fn sources(&self) -> Element<'_> {
         let mut tabs = row![].spacing(3);
-        for (i, name) in ["AMP", "ENV 2", "ENV 3", "LFO 1", "LFO 2"].into_iter().enumerate() {
+        for (i, name) in ["AMP", "ENV 2", "ENV 3", "LFO 1", "LFO 2", "MACROS"].into_iter().enumerate() {
             tabs = tabs.push(lamp(name, MOD, i == self.source_tab, Message::ShowSource(i)));
         }
         let body: Element<'_> = if self.source_tab < 3 {
@@ -603,6 +613,9 @@ impl Editor {
             let shape = Canvas::new(Curve { a: self.v(base), d: self.v(base + 1), s: self.v(base + 2), r: self.v(base + 3), linear }).width(Length::Fill).height(Length::Fill);
             let knobs = row![self.knob(base, "Attack"), self.knob(base + 1, "Decay"), self.knob(base + 2, "Sustain"), self.knob(base + 3, "Release")];
             row![shape, slope, knobs].spacing(10).align_y(alignment::Vertical::Center).into()
+        } else if self.source_tab == MACRO_TAB {
+            let knobs = (0..params::MACRO_COUNT as u32).map(|i| self.knob(params::MACROS + i, params::SOURCES[source::MACRO1 + i as usize]));
+            container(row(knobs).spacing(28)).center_x(Length::Fill).center_y(Length::Fill).into()
         } else {
             let base = [params::LFO1_SHAPE, params::LFO2_SHAPE][self.source_tab - 3];
             let shape = Canvas::new(Wave { shape: self.v(base) as usize, amount: self.v(base + 2) }).width(Length::Fill).height(Length::Fill);
@@ -611,17 +624,23 @@ impl Editor {
             row![shape, side, knobs].spacing(10).align_y(alignment::Vertical::Center).into()
         };
         // Where the matrix sends the source on show.
-        let sent: Vec<String> = (0..target::COUNT)
-            .filter(|&t| self.v(params::cell(self.source_tab, t)) != 0.0)
-            .map(|t| format!("{} {:+.0}", params::TARGETS[t].0, 100.0 * self.v(params::cell(self.source_tab, t))))
+        let macros = self.source_tab == MACRO_TAB;
+        let on_show = if macros { source::MACRO1..source::COUNT } else { self.source_tab..self.source_tab + 1 };
+        let sent: Vec<String> = on_show
+            .flat_map(|s| (0..target::COUNT).map(move |t| (s, t)))
+            .filter(|&(s, t)| self.v(params::cell(s, t)) != 0.0)
+            .map(|(s, t)| {
+                let which = if macros { format!("{}: ", s - source::MACRO1 + 1) } else { String::new() };
+                format!("{which}{} {:+.0}", params::TARGETS[t].0, 100.0 * self.v(params::cell(s, t)))
+            })
             .collect();
         let mut about = match (self.source_tab, sent.is_empty()) {
             (0, true) => "shapes each note's level".to_string(),
             (0, false) => format!("each note's level, and  {}", sent[..sent.len().min(2)].join("  ·  ")),
             (_, true) => "not sent anywhere yet".to_string(),
-            (_, false) => sent[..sent.len().min(3)].join("  ·  "),
+            (_, false) => sent[..sent.len().min(2)].join("  ·  "),
         };
-        let shown = if self.source_tab == 0 { 2 } else { 3 };
+        let shown = 2;
         if sent.len() > shown {
             about += &format!("  ·  {} more", sent.len() - shown);
         }
@@ -633,13 +652,14 @@ impl Editor {
         let head = row![
             lamp("MATRIX", MOD, self.columns_tab == 0, Message::ShowColumns(0)),
             lamp("MIDI", MOD, self.columns_tab == 1, Message::ShowColumns(1)),
+            lamp("MACROS", MOD, self.columns_tab == 2, Message::ShowColumns(2)),
             Space::new().width(Length::Fill),
             text("touch a control to add its row  ·  drag a cell, or double-click to type").size(9).color(FAINT),
         ]
         .spacing(3)
         .height(18)
         .align_y(alignment::Vertical::Center);
-        let columns: &'static [usize] = if self.columns_tab == 0 { &[0, 1, 2, 3, 4] } else { &MIDI_COLUMNS };
+        let columns = COLUMNS[self.columns_tab];
         let all = self.rows();
         let scroll = self.scroll.min(all.len().saturating_sub(VISIBLE_ROWS));
         let shown = &all[scroll..(scroll + VISIBLE_ROWS).min(all.len())];
@@ -1438,8 +1458,7 @@ impl canvas::Program<Message> for Matrix {
                     }
                 }
                 match self.hit(at, bounds)? {
-                    Hit::Head(s) if s < 5 => Some(canvas::Action::publish(Message::ShowSource(s)).and_capture()),
-                    Hit::Head(_) => None,
+                    Hit::Head(s) => tab_of(s).map(|tab| canvas::Action::publish(Message::ShowSource(tab)).and_capture()),
                     Hit::Label(t) => Some(canvas::Action::publish(Message::Select(t)).and_capture()),
                     Hit::Cell(s, t) => {
                         let id = params::cell(s, t);
@@ -1492,7 +1511,7 @@ impl canvas::Program<Message> for Matrix {
         };
         // The sources' names; the one whose settings are on show is lit.
         for (c, &s) in self.columns.iter().enumerate() {
-            let colour = if s == self.source_tab { MOD } else if over_head == Some(s) && s < 5 { TEXT } else { DIM };
+            let colour = if tab_of(s) == Some(self.source_tab) { MOD } else if over_head == Some(s) && tab_of(s).is_some() { TEXT } else { DIM };
             frame.fill_text(label_text(SOURCE_SHORT[s], Point::new(LABELS + w * (c as f32 + 0.5), 7.0), 10.0, colour, alignment::Horizontal::Center));
         }
         for (r, (t, amounts)) in self.rows.iter().enumerate() {
@@ -1536,7 +1555,7 @@ impl canvas::Program<Message> for Matrix {
         match cursor.position_in(bounds).and_then(|at| self.hit(at, bounds)) {
             _ if state.drag.is_some() => mouse::Interaction::ResizingVertically,
             Some(Hit::Cell(..)) => mouse::Interaction::ResizingVertically,
-            Some(Hit::Head(s)) if s < 5 => mouse::Interaction::Pointer,
+            Some(Hit::Head(s)) if tab_of(s).is_some() => mouse::Interaction::Pointer,
             Some(Hit::Label(_)) => mouse::Interaction::Pointer,
             _ => mouse::Interaction::default(),
         }
@@ -1706,6 +1725,28 @@ mod tests {
         assert_eq!(b.shown(params::AENV_SLOPE), "exponential");
         if let Ok(folder) = std::env::var("PICTURES") {
             b.picture(&format!("{folder}/linear.ppm"));
+        }
+    }
+
+    #[test]
+    fn macros_have_a_page_of_knobs_and_one_of_cells() {
+        let mut b = Bench::new();
+        let _ = b.editor.update(Message::ShowSource(MACRO_TAB));
+        let _ = b.editor.update(Message::ShowColumns(2));
+        let (third, cell) = (params::MACROS + 2, params::cell(source::MACRO1 + 2, target::F1_CUTOFF));
+        for (id, typed, want) in [(third, "-50", "-50 %"), (cell, "40", "+40.0 %")] {
+            let at = b.find(id);
+            b.double_click(at.x, at.y);
+            b.write(typed);
+            b.key(keyboard::Key::Named(key::Named::Enter));
+            assert_eq!(b.shown(id), want);
+        }
+        for i in 0..params::MACRO_COUNT {
+            b.find(params::MACROS + i as u32);
+            b.find(params::cell(source::MACRO1 + i, target::PITCH));
+        }
+        if let Ok(folder) = std::env::var("PICTURES") {
+            b.picture(&format!("{folder}/macros.ppm"));
         }
     }
 

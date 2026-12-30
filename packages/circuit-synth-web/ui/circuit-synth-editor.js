@@ -5,8 +5,8 @@
 //
 // It makes no sound. It holds a patch, says when the user changes it, and
 // shows what it is given: see circuit-synth-editor.d.ts.
-import { FACTORY, FILTER_MODES, MATRIX, OSC_WAVES, SOURCES, TARGETS } from "./circuit-synth-data.js";
-import { cell, cutoffHz, held, PARAMS, parseTyped, presetText, readPreset, stepped, textOf } from "./circuit-synth-values.js";
+import { FACTORY, FILTER_MODES, OSC_WAVES, SOURCES, TARGETS } from "./circuit-synth-data.js";
+import { cell, cutoffHz, held, isCell, PARAMS, parseTyped, presetText, readPreset, stepped, textOf } from "./circuit-synth-values.js";
 
 const FORMAT = "circuit-synth-browser";
 const id = (name) => {
@@ -17,17 +17,23 @@ const id = (name) => {
 const row = (name) => TARGETS.indexOf(name);
 
 const SOURCE_SHORT = { "Amp Env": "Amp", "Velocity": "Vel", "Key": "Note", "Bend": "PB", "Pressure": "Press", "Mod Wheel": "Wheel", "Random": "Rand" };
-/** The matrix's two pages of sources. */
+const MACROS = [1, 2, 3, 4, 5, 6].map((n) => `Macro ${n}`);
+/** The matrix's pages of sources. */
 const COLUMNS = [
   ["Amp Env", "Env 2", "Env 3", "LFO 1", "LFO 2"],
   ["Velocity", "Key", "Bend", "Pressure", "Slide", "Mod Wheel", "Random"],
+  MACROS,
 ].map((page) => page.map((name) => SOURCES.indexOf(name)));
+/** The page of modulation sources that has the macros, after a page each for the envelopes and LFOs. */
+const MACRO_TAB = 5;
+/** The page a source's settings are on, if it has any. */
+const tabOf = (s) => (s < MACRO_TAB ? s : MACROS.includes(SOURCES[s]) ? MACRO_TAB : null);
 /** The targets the matrix always shows. */
 const CORE = new Set(["Pitch", "Osc A Shape", "Osc B Shape", "Filter 1 Cutoff", "Filter 1 Resonance", "Filter 2 Cutoff", "Voice Level"].map(row));
 /** Parameters that belong to a target's row but are too coarse to be marked as modulated. */
 const UNMARKED = new Set(["Osc A Octave", "Osc A Semitone", "Osc B Octave", "Osc B Semitone", "Bend Range", "Glide"].map(id));
 /** The parameters that modulate, drawn in blue. */
-const isModulator = (i) => i >= id("Amp Env Attack");
+const isModulator = (i) => i >= id("Amp Env Attack") && i !== id("Overlap");
 /** The ready-made routings: the three source balances, and Filter 1's To F2. */
 const ROUTE_IDS = ["Osc A F1/F2", "Osc B F1/F2", "Noise F1/F2", "Filter 1 To F2"].map(id);
 const ROUTES = [["Parallel", [0, 1, 0.5, 0]], ["Split", [0.5, 0.5, 0.5, 0]], ["Single", [0, 0, 0, 0]], ["Serial", [0, 0, 0, 1]]];
@@ -579,7 +585,7 @@ class CircuitSynthEditor extends HTMLElement {
       voices.classList.toggle("lit", n > 0);
     });
     const global = el("section.panel.global", {}, heading("GLOBAL"), this.#knob("Volume", "Volume"),
-      this.#number("Voices", "Voices"), this.#number("Glide", "Glide"), this.#number("Bend Range", "Bend"), this.#number("Stereo Spread", "Spread"), space(), voices);
+      this.#number("Voices", "Voices"), this.#number("Glide", "Glide"), this.#number("Bend Range", "Bend"), this.#number("Stereo Spread", "Spread"), el("div", {}, this.#switch("Overlap", "Overlap")), space(), voices);
 
     return el("div.editor", {},
       this.#bar(),
@@ -734,18 +740,22 @@ class CircuitSynthEditor extends HTMLElement {
         el("div.slope.wide", {}, this.#choice(`${name} Shape`, () => PARAMS[shapeId].choices, 92), this.#switch(`${name} Retrigger`, "Retrigger")),
         line4([this.#knob(`${name} Rate`, "Rate"), this.#knob(`${name} Amount`, "Amount"), this.#knob(`${name} Attack`, "Attack")]));
     });
+    pages.push(el("div.page.macros", {}, ...MACROS.map((name) => this.#knob(name, name))));
     pages.forEach((page, tab) => this.#follow(() => this.#sourceTab === tab, (on) => (page.hidden = !on)));
 
     const about = el("span.about");
     this.#follow((v) => {
       const tab = this.#sourceTab;
-      const sent = TARGETS.map((name, t) => [name, v[cell(tab, t)]]).filter(([, a]) => a !== 0).map(([name, a]) => `${name} ${a < 0 ? "" : "+"}${(100 * a).toFixed(0)}`);
+      const sent = SOURCES.flatMap((_, s) => (tabOf(s) !== tab ? [] : TARGETS.flatMap((name, t) => {
+        const a = v[cell(s, t)];
+        return a === 0 ? [] : [`${tab === MACRO_TAB ? `${MACROS.indexOf(SOURCES[s]) + 1}: ` : ""}${name} ${a < 0 ? "" : "+"}${(100 * a).toFixed(0)}`];
+      })));
       if (!sent.length) return tab === 0 ? "shapes each note's level" : "not sent anywhere yet";
-      const shown = tab === 0 ? 2 : 3;
+      const shown = 2;
       return (tab === 0 ? "each note's level, and  " : "") + sent.slice(0, shown).join("  ·  ") + (sent.length > shown ? `  ·  ${sent.length - shown} more` : "");
     }, (text) => (about.textContent = text));
 
-    const tabs = ["AMP", "ENV 2", "ENV 3", "LFO 1", "LFO 2"].map((name, tab) => this.#lamp(name, () => this.#sourceTab === tab, () => this.#showSource(tab), true));
+    const tabs = ["AMP", "ENV 2", "ENV 3", "LFO 1", "LFO 2", "MACROS"].map((name, tab) => this.#lamp(name, () => this.#sourceTab === tab, () => this.#showSource(tab), true));
     return el("section.panel.sources", {}, el("div.line.tabs", {}, ...tabs, el("span.space"), about), ...pages);
   }
 
@@ -761,9 +771,10 @@ class CircuitSynthEditor extends HTMLElement {
       const made = new Map();
       const heads = el("div.heads", {}, el("span"), ...columns.map((s) => {
         const name = SOURCE_SHORT[SOURCES[s]] ?? SOURCES[s];
-        // An envelope or LFO brings its settings up.
-        const head = s < 5 ? el("button.head", { textContent: name, type: "button", onclick: () => this.#showSource(s) }) : el("span.head", { textContent: name });
-        if (s < 5) this.#follow(() => this.#sourceTab === s, (on) => head.classList.toggle("lit", on));
+        // An envelope, LFO or macro brings its settings up.
+        const tab = tabOf(s);
+        const head = tab !== null ? el("button.head", { textContent: name, type: "button", onclick: () => this.#showSource(tab) }) : el("span.head", { textContent: name });
+        if (tab !== null) this.#follow(() => this.#sourceTab === tab, (on) => head.classList.toggle("lit", on));
         return head;
       }));
       this.#follow(() => this.#columnsTab === page, (on) => (heads.hidden = !on));
@@ -773,7 +784,7 @@ class CircuitSynthEditor extends HTMLElement {
     let lastRows = [];
     this.#follow((v) => {
       // While a cell is dragged through zero its row stays.
-      const now = TARGETS.map((_, t) => t).filter((t) => CORE.has(t) || this.#selected === t || this.#modulated(t) || (this.#dragging !== null && this.#dragging >= MATRIX && lastRows.includes(t)));
+      const now = TARGETS.map((_, t) => t).filter((t) => CORE.has(t) || this.#selected === t || this.#modulated(t) || (this.#dragging !== null && isCell(this.#dragging) && lastRows.includes(t)));
       return [this.#columnsTab, now];
     }, ([page, now]) => {
       lastRows = now;
@@ -799,7 +810,7 @@ class CircuitSynthEditor extends HTMLElement {
       this.#refresh();
     };
     return el("section.panel.matrix", {},
-      el("div.line.tabs", {}, this.#lamp("MATRIX", () => this.#columnsTab === 0, show(0), true), this.#lamp("MIDI", () => this.#columnsTab === 1, show(1), true), el("span.space"),
+      el("div.line.tabs", {}, this.#lamp("MATRIX", () => this.#columnsTab === 0, show(0), true), this.#lamp("MIDI", () => this.#columnsTab === 1, show(1), true), this.#lamp("MACROS", () => this.#columnsTab === 2, show(2), true), el("span.space"),
         el("span.hint", { textContent: "touch a control to add its row  ·  drag a cell, or double-click to type" })),
       ...pages.map((page) => page.heads), rows);
   }
@@ -939,6 +950,7 @@ select:hover { background: var(--hover); }
 .about { color: var(--dim); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .hint { color: var(--faint); font-size: 9px; white-space: pre; }
 .page { flex: 1; min-height: 0; display: flex; align-items: center; gap: 10px; }
+.macros { justify-content: center; gap: 28px; }
 .page .picture { align-self: stretch; height: auto; }
 .slope { display: flex; flex-direction: column; gap: 4px; width: 38px; flex: none; }
 .slope.wide { width: 92px; gap: 8px; }

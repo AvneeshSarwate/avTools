@@ -560,3 +560,81 @@ fn each_oscillator_drifts_as_far_as_it_is_told() {
         }
     }
 }
+
+#[test]
+fn macros_modulate_through_the_matrix() {
+    let mut e = plain();
+    let last = params::MACROS + params::MACRO_COUNT as u32 - 1;
+    assert_eq!((PARAMS[params::MACROS as usize].name, PARAMS[last as usize].name), ("Macro 1", "Macro 6"));
+    // A macro does nothing without a cell.
+    let still = pitch_range(&held(&mut e, 1.0));
+    e.set_param(last, 1.0);
+    let uncelled = pitch_range(&held(&mut e, 1.0));
+    assert!((uncelled.0 / still.0).log2().abs() < 0.01);
+    // Half squared times four octaves is one octave, up or down with the knob.
+    e.set_param(cell(source::MACRO1 + 5, target::PITCH), 0.5);
+    let up = pitch_range(&held(&mut e, 1.0));
+    e.set_param(last, -1.0);
+    let down = pitch_range(&held(&mut e, 1.0));
+    println!("macro 6 to pitch: {:.1} Hz still, {:.1} up, {:.1} down", still.0, up.0, down.0);
+    assert!(((up.0 / still.0).log2() - 1.0).abs() < 0.02);
+    assert!(((down.0 / still.0).log2() + 1.0).abs() < 0.02);
+}
+
+#[test]
+fn a_host_can_move_a_macro_for_one_note() {
+    let mut e = plain();
+    e.set_param(params::SPREAD, 0.0);
+    e.set_param(cell(source::MACRO1, target::AMP1_PAN), 1.0);
+    let sides = |x: &(Vec<f32>, Vec<f32>)| (rms(&x.0), rms(&x.1));
+    for (id, amount) in [(1, 1.0), (2, -1.0)] {
+        e.note_on_as(57, 1.0, id, 0);
+        e.modulate(params::MACROS, amount, Note::with_id(id));
+        render(&mut e, 0.3);
+        let (l, r) = sides(&render(&mut e, 0.3));
+        println!("note {id}, macro 1 moved {amount:+}: left {l:.4}, right {r:.4}");
+        assert!(if amount > 0.0 { r > 20.0 * l } else { l > 20.0 * r });
+        e.reset();
+    }
+    // The knob itself has not moved.
+    assert_eq!(e.param(params::MACROS), 0.0);
+}
+
+#[test]
+fn ids_from_before_the_macros_still_mean_the_same() {
+    assert_eq!((params::MATRIX, cell(source::SLIDE, target::LFO2_AMOUNT)), (70, 417));
+    assert_eq!((params::MACROS, params::OVERLAP, params::COUNT), (592, 598, 599));
+}
+
+#[test]
+fn a_key_can_sound_twice_when_notes_overlap() {
+    for (overlap, voices) in [(0.0, 1), (1.0, 2)] {
+        let mut e = plain();
+        e.set_param(params::OVERLAP, overlap);
+        e.note_on_as(57, 1.0, 1, 0);
+        render(&mut e, 0.1);
+        e.note_on_as(57, 1.0, 2, 0);
+        render(&mut e, 0.1);
+        assert_eq!(e.active_voices(), voices);
+        // Letting the first go leaves the second.
+        e.note_off_for(Note::with_id(1));
+        render(&mut e, 4.0);
+        assert_eq!(e.active_voices(), 1);
+    }
+}
+
+#[test]
+fn a_macro_glides_and_a_new_note_starts_where_it_is() {
+    let mut e = plain();
+    e.set_param(cell(source::MACRO1 + 3, target::VOICE_LEVEL), 1.0);
+    e.set_param(params::MACROS + 3, -1.0);
+    e.note_on_as(57, 1.0, 1, 0);
+    // Down to nothing from the very start.
+    assert!(peak(&render(&mut e, 0.2).0) < 1e-6);
+    e.modulate(params::MACROS + 3, 1.0, Note::with_id(1));
+    let first = peak(&render(&mut e, 0.002).0);
+    render(&mut e, 0.1);
+    let full = peak(&render(&mut e, 0.1).0);
+    println!("2 ms after a step up: {first:.3} of {full:.3}");
+    assert!(first < 0.3 * full && full > 0.05);
+}

@@ -1,7 +1,7 @@
 {
   "kind": "plaits-preview",
   "name": "default",
-  "savedAt": 1798124553678,
+  "savedAt": 1798601891491,
   "data": {
     "sequence": [
       "b1 x_1 t_0\nb3 x_2 t_0\nb2 x_2 t_0\nb3 x_3 t_0"
@@ -51,24 +51,34 @@
         "color": "#4fb3ff",
         "values": {
           "0": 0.67,
-          "4": 0,
+          "4": 0.21268229166666666,
+          "9": -2.307291666666668,
           "15": 2,
-          "16": -1,
           "18": 3,
           "20": 0.7,
-          "31": 0.36,
-          "32": 0.3,
+          "21": 1,
+          "31": 0.46802083333333333,
+          "32": 0.1956770833333333,
           "33": 6,
-          "45": 0.02,
+          "45": 0.49692708333333335,
           "46": 0.55,
           "47": 0.7,
-          "48": 0.35,
-          "50": 0,
-          "51": 0.5,
-          "52": 0.15,
-          "53": 0.4,
+          "48": 0.6698177083333333,
+          "49": 1,
+          "50": 0.46947916666666667,
+          "51": 0.713515625,
+          "52": 0.9090104166666667,
+          "53": 0.8895052083333334,
+          "54": 1,
+          "61": 0.2568489583333333,
+          "62": 0.5663541666666667,
+          "66": 0.29169270833333333,
           "112": 0.5,
-          "257": 0.3
+          "157": 0,
+          "171": 0.33,
+          "257": 0,
+          "261": 0,
+          "357": 0
         },
         "patchName": "Mini Bass",
         "mute": false,
@@ -81,28 +91,28 @@
             "notes": [
               {
                 "id": "note_1796677900978_8h606ec0k",
-                "pitch": 48,
+                "pitch": 60,
                 "position": 0,
                 "duration": 0.25,
                 "velocity": 100
               },
               {
                 "id": "note_1796677902744_b8mv3zswr",
-                "pitch": 48,
+                "pitch": 60,
                 "position": 0.75,
                 "duration": 0.25,
                 "velocity": 100
               },
               {
                 "id": "note_1796677903795_jjr9k69mu",
-                "pitch": 50,
+                "pitch": 62,
                 "position": 1.25,
                 "duration": 0.25,
                 "velocity": 100
               },
               {
                 "id": "note_1796677905027_7cu5b89wd",
-                "pitch": 52,
+                "pitch": 64,
                 "position": 1.75,
                 "duration": 0.25,
                 "velocity": 100
@@ -253,42 +263,42 @@
             "notes": [
               {
                 "id": "note_1798124218679_1z3gwqmhh",
-                "pitch": 60,
+                "pitch": 72,
                 "position": 0,
                 "duration": 1.25,
                 "velocity": 100
               },
               {
                 "id": "note_1798124221362_b8coblm7t",
-                "pitch": 65,
+                "pitch": 77,
                 "position": 2.5,
                 "duration": 0.25,
                 "velocity": 100
               },
               {
                 "id": "note_1798124222929_ycadiku3t",
-                "pitch": 64,
+                "pitch": 76,
                 "position": 2.75,
                 "duration": 0.25,
                 "velocity": 100
               },
               {
                 "id": "note_1798124224528_jumqpsm1r",
-                "pitch": 62,
+                "pitch": 74,
                 "position": 3.25,
                 "duration": 1.25,
                 "velocity": 100
               },
               {
                 "id": "note_1798124226912_l64otke4s",
-                "pitch": 46,
+                "pitch": 58,
                 "position": 5.75,
                 "duration": 1.75,
                 "velocity": 100
               },
               {
                 "id": "note_1798124232096_6r2dpu2z2",
-                "pitch": 45,
+                "pitch": 57,
                 "position": 8,
                 "duration": 2.25,
                 "velocity": 100
@@ -815,13 +825,15 @@
           "p7": 0.718515625,
           "p8": 0.3042447916666667
         },
-        "patchName": "Default"
+        "patchName": "Default",
+        "off": true
       },
       {
         "id": "fmy1ojvc9a",
         "kind": "delay-matrix",
         "values": {},
-        "patchName": "Default"
+        "patchName": "Default",
+        "off": true
       },
       {
         "id": "fmy1omzeia",
@@ -837,7 +849,8 @@
           "rate": 0.5549850573347009,
           "mix": 0.5041145833333334
         },
-        "patchName": "Default"
+        "patchName": "Default",
+        "off": true
       },
       {
         "id": "fmy1opm8uc",

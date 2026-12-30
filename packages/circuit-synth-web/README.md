@@ -35,7 +35,7 @@ engine's memory. This relies on the module having no state outside its memory
 
 Patches here are values by parameter id, and an id is a parameter's place in
 `circuit_synth`'s table. Adding a parameter in the middle of that table
-changes what saved ids mean; `.cspreset` files go by name and are not affected.
+changes what saved ids mean, so new ones go at its end; `.cspreset` files go by name and are not affected.
 
 ## Building
 

@@ -1,15 +1,18 @@
 // Values as text and back, and patches as preset files: what Param::text,
 // Param::parse_typed and Preset do in circuit_synth. tests/values.mjs holds
 // the two against each other.
-import { DEFAULT_CELLS, HEADER, MATRIX, PARAMS as BASE, SOURCES, TARGETS } from "./circuit-synth-data.js";
+import { DEFAULT_CELLS, HEADER, MACROS, MATRIX, PARAMS as BASE, SOURCES, TARGETS } from "./circuit-synth-data.js";
 
 export const cell = (source, target) => MATRIX + source * TARGETS.length + target;
 
-/** Every parameter by id: the table, then the matrix's cells. */
-export const PARAMS = BASE.slice();
+export const isCell = (i) => i >= MATRIX && i < MACROS;
+
+/** Every parameter by id: the controls, the matrix's cells, the macros. */
+export const PARAMS = [];
+for (const p of BASE) PARAMS[p.id] = p;
 SOURCES.forEach((source, s) => TARGETS.forEach((target, t) => {
   const def = DEFAULT_CELLS.find((c) => c[0] === s && c[1] === t)?.[2] ?? 0;
-  PARAMS.push({ id: cell(s, t), name: `${source} > ${target}`, min: -1, max: 1, def, unit: "Amount" });
+  PARAMS[cell(s, t)] = { id: cell(s, t), name: `${source} > ${target}`, min: -1, max: 1, def, unit: "Amount" };
 }));
 
 const STEPPED = new Set(["Semitones", "Octaves", "Count", "Choice", "Switch"]);
@@ -54,6 +57,10 @@ export function textOf(p, value) {
     case "Octaves": return `${signed(round(value), 0)} oct`;
     case "Count": return `${round(value)}`;
     case "Amount": return value === 0 ? "-" : `${signed(100 * value, 1)} %`;
+    case "Bipolar": {
+      const percent = round(100 * value);
+      return percent === 0 ? "0 %" : `${signed(percent, 0)} %`;
+    }
     case "Balance": {
       const to2 = round(100 * value);
       return to2 === 0 ? "F1" : to2 === 100 ? "F2" : `${100 - to2}/${to2}`;
@@ -99,7 +106,7 @@ function parse(p, text) {
   if (n === null) return null;
   const rest = t.slice(digits.length).trim();
   let value = n;
-  if (["Percent", "Amount", "Balance", "Pan"].includes(p.unit)) value = n / 100;
+  if (["Percent", "Amount", "Bipolar", "Balance", "Pan"].includes(p.unit)) value = n / 100;
   else if (p.unit === "Cutoff") value = Math.log((rest.startsWith("k") ? n * 1000 : n) / 20) / Math.log(1000);
   else if (p.unit === "Time") value = Math.log((rest.startsWith("ms") ? n / 1000 : n) / 0.001) / Math.log(10000);
   else if (p.unit === "Rate") value = Math.log(n / 0.05) / Math.log(600);
@@ -123,7 +130,7 @@ export function presetText(name, values) {
   const lines = [HEADER, `preset = ${name}`];
   for (const p of PARAMS) {
     const v = values[p.id];
-    if (p.id >= MATRIX && v === p.def) continue;
+    if (isCell(p.id) && v === p.def) continue;
     lines.push(`${p.name} = ${p.unit === "Choice" || p.unit === "Switch" ? textOf(p, v) : stepped(p) ? round(v) : v}`);
   }
   return `${lines.join("\n")}\n`;

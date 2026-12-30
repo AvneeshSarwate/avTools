@@ -208,12 +208,13 @@ impl Engine {
     pub fn note_on_as(&mut self, key: u8, velocity: f64, note_id: i32, channel: i16) {
         let n = self.polyphony();
         self.clock += 1;
-        // The voice already on this key, else a resting one, else the
+        // The voice already on this key (unless notes may overlap), else a resting one, else the
         // quietest of those let go, else the oldest.
+        let overlap = self.values[params::OVERLAP as usize] >= 0.5;
         let voices = &self.voices[..n];
         let pick = voices
             .iter()
-            .position(|v| v.active() && v.key == key)
+            .position(|v| !overlap && v.active() && v.key == key)
             .or_else(|| voices.iter().position(|v| !v.active()))
             .or_else(|| {
                 (0..n).filter(|&i| !voices[i].gate).min_by(|&a, &b| voices[a].amp_env.level.total_cmp(&voices[b].amp_env.level))
@@ -454,6 +455,7 @@ fn decode(v: &[f64; params::COUNT], mono: &[f64; params::COUNT], sample_rate: f6
         env3: env(params::ENV3_ATTACK),
         lfo: [lfo(params::LFO1_SHAPE), lfo(params::LFO2_SHAPE)],
         mono: std::array::from_fn(|slot| mono[PER_NOTE[slot] as usize]),
+        macros: std::array::from_fn(|i| get(params::MACROS + i as u32)),
         cells,
         cell_count,
     }

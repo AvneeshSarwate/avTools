@@ -23,6 +23,8 @@ fn data() {
     println!("export const HEADER = {};", quoted(HEADER));
     println!("/** Where the matrix's cells begin: cell(source, target) = MATRIX + source * TARGETS.length + target. */");
     println!("export const MATRIX = {};", params::MATRIX);
+    println!("/** Where the macros begin, after the last cell. */");
+    println!("export const MACROS = {};", params::MACROS);
     println!("export const SOURCES = {};", names(SOURCES));
     println!("export const TARGETS = {};", names(&TARGETS.iter().map(|t| t.0).collect::<Vec<_>>()));
     println!("/** The cells that are not zero by default: source, target, amount. */");
@@ -31,7 +33,7 @@ fn data() {
     println!("export const FILTER_MODES = {};", list((0..params::FILTER_TYPES.len()).map(|k| names(params::filter_modes(k)))));
     println!("/** The parameters that are not matrix cells; `target` is the matrix row each belongs to. */");
     println!("export const PARAMS = [");
-    for p in PARAMS.iter().filter(|p| p.id < params::MATRIX) {
+    for p in PARAMS.iter().filter(|p| params::cell_of(p.id).is_none()) {
         let (unit, choices) = match p.unit {
             Unit::Choice(of) => ("Choice".to_string(), format!(",choices:{}", names(of))),
             other => (format!("{other:?}"), String::new()),
@@ -55,7 +57,7 @@ fn data() {
 /// and `["preset", text]`.
 fn vectors() {
     // Every kind of parameter, and one cell.
-    for p in PARAMS.iter().filter(|p| p.id <= params::MATRIX) {
+    for p in PARAMS.iter().filter(|p| params::cell_of(p.id).is_none() || p.id == params::MATRIX) {
         for i in 0..=40 {
             let x = p.min + (p.max - p.min) * i as f64 / 40.0;
             let x = if p.stepped() { x.round() } else { x };

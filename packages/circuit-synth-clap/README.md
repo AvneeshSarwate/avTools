@@ -25,14 +25,14 @@ passes through, blue for what modulates it.
   (an oscillator through each filter), Split (everything through both),
   Single (everything through Filter 1) and Serial (Filter 1 then 2).
 - **Below left, the modulation sources**, one on show at a time: three
-  envelopes and two LFOs, with the shape drawn and a line saying where the
-  matrix sends it.
+  envelopes and two LFOs, with the shape drawn, and a page of six macro
+  knobs; with a line saying where the matrix sends it.
 - **Below right, the modulation matrix**, as Wavetable has it. It shows
   seven core targets, every target that has a cell set, and the target of
   whichever control you touched last. That last row goes again when you
-  touch another control, unless you set a cell in it. Two pages of
-  sources: Matrix (envelopes and LFOs) and MIDI (velocity, note, pitch
-  bend, pressure, slide, mod wheel, random). Drag a cell up or down to set it,
+  touch another control, unless you set a cell in it. Three pages of
+  sources: Matrix (envelopes and LFOs), MIDI (velocity, note, pitch
+  bend, pressure, slide, mod wheel, random) and Macros. Drag a cell up or down to set it,
   shift for fine steps, double-click to type an amount,
   command-click to clear; scroll when there are more
   rows than fit. A source's name above the grid brings up its settings.
@@ -62,7 +62,7 @@ cargo run --release --example preview
 shows the editor in a window of its own, without a host or sound, for
 working on its looks. `cargo build --release --no-default-features
 --features gpl` builds the plugin without the editor; the host then shows
-its own list of the 418 parameters (348 of them matrix cells, grouped
+its own list of the 599 parameters (522 of them matrix cells, grouped
 by source).
 
 If the knobs and envelope curves do not appear (seen here only with a
@@ -108,12 +108,12 @@ The Windows branch has not been tried at all.
   on.
 - **Modulation**, which unlike automation leaves a parameter's value where
   it is. Every parameter that is not stepped can be modulated for all
-  notes together. Twenty-nine can also be modulated one note at a time
+  notes together. Thirty-seven can also be modulated one note at a time
   (by note id, key or channel), which is what Bitwig's per-voice
-  modulators send: both oscillators' semitones, fine tuning, shape, level
+  modulators send: both oscillators' semitones, fine tuning, drift, shape, level
   and F1/F2; sub and noise levels, noise color and F1/F2; both filters'
   cutoff, resonance and drive, and To F2; both amps' level and pan; both
-  LFOs' rate and amount. The plugin tells the host when each note is over
+  LFOs' rate and amount; the six macros. The plugin tells the host when each note is over
   (after its release has died away) and declares its 16 voices, so that
   per-voice modulation keeps running through a release.
   Not modulatable: choices and switches, octaves, voice count, sub

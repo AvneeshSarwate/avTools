@@ -2,7 +2,9 @@
 export const HEADER = "circuit-synth preset 1";
 /** Where the matrix's cells begin: cell(source, target) = MATRIX + source * TARGETS.length + target. */
 export const MATRIX = 70;
-export const SOURCES = ["Amp Env","Env 2","Env 3","LFO 1","LFO 2","Velocity","Key","Bend","Pressure","Mod Wheel","Random","Slide"];
+/** Where the macros begin, after the last cell. */
+export const MACROS = 592;
+export const SOURCES = ["Amp Env","Env 2","Env 3","LFO 1","LFO 2","Velocity","Key","Bend","Pressure","Mod Wheel","Random","Slide","Macro 1","Macro 2","Macro 3","Macro 4","Macro 5","Macro 6"];
 export const TARGETS = ["Pitch","Osc A Pitch","Osc A Shape","Osc A Level","Osc A F1/F2","Osc B Pitch","Osc B Shape","Osc B Level","Osc B F1/F2","Sub Level","Noise Level","Noise Color","Noise F1/F2","Filter 1 Cutoff","Filter 1 Resonance","Filter 1 Drive","Filter 1 To F2","Filter 2 Cutoff","Filter 2 Resonance","Filter 2 Drive","Amp 1 Level","Amp 1 Pan","Amp 2 Level","Amp 2 Pan","Voice Level","LFO 1 Rate","LFO 1 Amount","LFO 2 Rate","LFO 2 Amount"];
 /** The cells that are not zero by default: source, target, amount. */
 export const DEFAULT_CELLS = [[1,13,0.4],[6,13,0.5],[6,17,0.5],[5,24,0.5],[3,0,0.08],[9,26,1]];
@@ -80,6 +82,13 @@ export const PARAMS = [
   {id:67,name:"LFO 2 Amount",min:0,max:1,def:1,unit:"Percent",target:28},
   {id:68,name:"LFO 2 Attack",min:0,max:1,def:0,unit:"Time"},
   {id:69,name:"LFO 2 Retrigger",min:0,max:1,def:1,unit:"Switch"},
+  {id:592,name:"Macro 1",min:-1,max:1,def:0,unit:"Bipolar"},
+  {id:593,name:"Macro 2",min:-1,max:1,def:0,unit:"Bipolar"},
+  {id:594,name:"Macro 3",min:-1,max:1,def:0,unit:"Bipolar"},
+  {id:595,name:"Macro 4",min:-1,max:1,def:0,unit:"Bipolar"},
+  {id:596,name:"Macro 5",min:-1,max:1,def:0,unit:"Bipolar"},
+  {id:597,name:"Macro 6",min:-1,max:1,def:0,unit:"Bipolar"},
+  {id:598,name:"Overlap",min:0,max:1,def:0,unit:"Switch"},
 ];
 /** The factory presets: the values that differ from the defaults, by parameter id. */
 export const FACTORY = [
