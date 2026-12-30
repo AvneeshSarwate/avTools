@@ -1,7 +1,7 @@
 {
  "app": "visual-nodes",
  "name": "quad-springs",
- "savedAt": 1798436981778,
+ "savedAt": 1798437752301,
  "doc": {
   "version": 1,
   "resolution": [
@@ -309,6 +309,6 @@
     }
    }
   },
-  "output": "grade1"
+  "output": "fade"
  }
 }
