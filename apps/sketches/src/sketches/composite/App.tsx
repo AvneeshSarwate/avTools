@@ -1,6 +1,7 @@
 // The composite: several sketches' presentations on one page. Every one is
-// mounted and keeps running (animating and sounding); one is shown at a time,
-// the others hidden (visibility, so they keep their size) and told so, so they
+// mounted and keeps running (animating and sounding); one is shown at a time, or
+// several side by side (double-click thumbnails; layout.ts says where), the
+// others hidden (visibility, so they keep their size) and told so, so they
 // skip redrawing their canvases. The top-right corner has a live thumbnail per
 // sketch to switch between them, which each sketch redraws itself at the
 // thumbnail's size every frame (EmbeddableSketch.drawThumbnail).
@@ -23,15 +24,17 @@ import { audioContext, audioOutput } from "../../shared/audio";
 import { AudioWhereButton } from "./AudioWhereButton";
 import { onRender } from "../../shared/frameLoop";
 import { clockNow } from "../../shared/clock";
-import { canFullscreen, stageOverride, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
+import { canFullscreen, stageOverride, toggleFullscreen, useFullscreen, useViewport, ViewportContext } from "../../shared/fullscreen";
 import { paintStage } from "../../shared/take/paint";
 import { drawTakeFrame, renderTake, type OfflineSetup, type RenderResult } from "../../shared/take/render";
 import { enterTakeStart, playTake, replaySeconds } from "../../shared/take/replay";
 import { recordingSeconds, takeState, type CompositeView, type Take } from "../../shared/take/take";
+import { paneLayout } from "./layout";
+import { PresetRows } from "./Presets";
 import { loadSettings, settings, takeSettings, type CompositePanels } from "./settings";
 import { SKETCHES } from "./sketches";
 import { openPlayer, saveTakeFile, takeFileName } from "./takeFiles";
-import { compositeInput, onCompositeInput, startTake, stopTake } from "./takes";
+import { compositeInput, indicesOf, onCompositeInput, startTake, stopTake } from "./takes";
 import { TransportPanel } from "./TransportPanel";
 
 /** What the player page asks of the composite. */
@@ -107,10 +110,24 @@ export type PlayerStatus =
 const THUMB_W = 192;
 const THUMB_H = 108;
 
-/** The sketch to show first: ?show=<slug>, else the first. */
-function initialIndex() {
-  const slug = new URLSearchParams(location.search).get("show");
-  return Math.max(0, SKETCHES.findIndex((s) => s.slug === slug));
+/** Two presses of a thumbnail within this are a double one. */
+const DOUBLE_MS = 300;
+
+/** The sketches to show first: ?show=<slug>,<slug>…, else the first. */
+function initialViews() {
+  const views = indicesOf(new URLSearchParams(location.search).get("show")?.split(",") ?? []);
+  return views.length ? views : [0];
+}
+/** The sketches a take starts with. */
+function takeViews(take: Take) {
+  const views = indicesOf(take.start.composite?.views ?? [take.start.show]);
+  return views.length ? views : [0];
+}
+/** The one picked last when a take starts. */
+function takeActive(take: Take) {
+  const views = takeViews(take);
+  const index = SKETCHES.findIndex((s) => s.slug === take.start.show);
+  return views.includes(index) ? index : views[views.length - 1];
 }
 
 export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
@@ -130,9 +147,14 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
   }
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [active, setActive] = useState(() => (run ? Math.max(0, SKETCHES.findIndex((s) => s.slug === run.take.start.show)) : initialIndex()));
-  /** The shown sketch, read synchronously (a render draws it every frame). */
+  /** The sketches shown, in the order of their panes. */
+  const [views, setViews] = useState(() => (run ? takeViews(run.take) : initialViews()));
+  /** The one of them picked last. */
+  const [active, setActive] = useState(() => (run ? takeActive(run.take) : views[views.length - 1]));
+  /** Both, read synchronously (a render draws them every frame). */
+  const viewsRef = useRef(views);
   const activeRef = useRef(active);
+  const thumbPress = useRef<{ index: number; at: number; before: number[]; timer: number } | null>(null);
   const [lastTake, setLastTake] = useState<Take | null>(null);
   const take = useSnapshot(takeState);
   const panels = useSnapshot(settings).panels;
@@ -145,6 +167,7 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
   const stage = useRef<HTMLDivElement>(null);
   const layers = useRef<(HTMLDivElement | null)[]>([]);
   const overlay = useRef<HTMLDivElement>(null);
+  const presetRows = useRef<HTMLDivElement>(null);
   const switcherPress = useRef<{ id: number; x: number; y: number } | null>(null);
   const swipedSwitcher = useRef(false);
   const holdThumbsUntil = useRef(0);
@@ -157,7 +180,9 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
     // Switching, the switcher's corner and the window go through the
     // composite's input channel (so takes record them).
     onCompositeInput({
-      show: (index) => {
+      show: (next, index) => {
+        viewsRef.current = next;
+        setViews(next);
         activeRef.current = index;
         setActive(index);
       },
@@ -179,34 +204,69 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
     );
   }, []);
 
+  /** That sketch alone. */
   const show = (index: number) => compositeInput({ type: "show", slug: SKETCHES[index].slug });
 
-  // Keep the URL on the sketch shown, so a reload comes back to it.
+  /** That sketch beside those in `before`, or no longer (the last one stays). */
+  const toggleView = (index: number, before: number[]) => {
+    const rest = before.filter((i) => i !== index);
+    const next = rest.length === before.length ? [...before, index] : rest.length ? rest : before;
+    compositeInput({ type: "views", slugs: next.map((i) => SKETCHES[i].slug), slug: SKETCHES[next.includes(index) ? index : next[next.length - 1]].slug });
+  };
+
+  /**
+   * A thumbnail pressed: once shows it alone, twice toggles it beside what was
+   * shown before the first. With one sketch on show the first press acts at
+   * once; with several it waits for a second, so the panes don't jump.
+   */
+  const pressThumb = (index: number) => {
+    const last = thumbPress.current;
+    if (last) window.clearTimeout(last.timer);
+    const at = performance.now();
+    if (last && last.index === index && at - last.at < DOUBLE_MS) {
+      thumbPress.current = null;
+      toggleView(index, last.before);
+      return;
+    }
+    const before = viewsRef.current;
+    const several = before.length > 1;
+    thumbPress.current = { index, at, before, timer: several ? window.setTimeout(() => show(index), DOUBLE_MS) : 0 };
+    if (!several) show(index);
+  };
+  useEffect(() => () => window.clearTimeout(thumbPress.current?.timer), []);
+
+  // Keep the URL on the sketches shown, so a reload comes back to them.
   useEffect(() => {
     if (run) return;
     const url = new URL(location.href);
-    url.searchParams.set("show", SKETCHES[active].slug);
+    // As it is read: commas need no escape in a query.
+    url.searchParams.delete("show");
+    const rest = url.searchParams.toString();
+    url.search = `?show=${views.map((i) => SKETCHES[i].slug).join(",")}${rest ? `&${rest}` : ""}`;
     history.replaceState(null, "", url);
-  }, [active]);
+  }, [views]);
 
-  // 1 / 2 / 3 … switch (when not typing).
+  // 1 / 2 / 3 … switch, with shift beside the others (when not typing).
   useEffect(() => {
     if (run) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if ((event.target as HTMLElement).closest("input, textarea, select, [contenteditable]")) return;
-      const index = Number(event.key) - 1;
-      if (Number.isInteger(index) && index >= 0 && index < SKETCHES.length) show(index);
+      // With shift the key is a sign, which depends on the keyboard; its place doesn't.
+      const index = Number(event.shiftKey ? event.code.replace("Digit", "") : event.key) - 1;
+      if (!Number.isInteger(index) || index < 0 || index >= SKETCHES.length) return;
+      if (event.shiftKey) toggleView(index, viewsRef.current);
+      else show(index);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Only the sketch shown redraws its own canvas; the others keep sounding.
+  // Only the sketches shown redraw their own canvas; the others keep sounding.
   // Capturing or rendering, none do: the take's frames are drawn on their own.
   useEffect(() => {
-    SKETCHES.forEach((sketch, i) => sketch.setShown(i === active && (!run || run.mode === "play")));
-  }, [active]);
+    SKETCHES.forEach((sketch, i) => sketch.setShown(views.includes(i) && (!run || run.mode === "play")));
+  }, [views]);
 
   // The window and fullscreen, recorded as they change (a take's full view is laid out at its size).
   useEffect(() => {
@@ -236,9 +296,10 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
       run.onStatus({ phase: "preparing" });
       await Promise.all(SKETCHES.map((sketch) => sketch.audioReady()));
       if (stopped) return;
-      const start = Math.max(0, SKETCHES.findIndex((s) => s.slug === run.take.start.show));
-      activeRef.current = start;
-      setActive(start);
+      viewsRef.current = takeViews(run.take);
+      setViews(viewsRef.current);
+      activeRef.current = takeActive(run.take);
+      setActive(activeRef.current);
       const view = startView(run.take);
       cornerRef.current = { ...view.corner };
       setCorner({ ...view.corner });
@@ -296,14 +357,14 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
       const done = stopTake();
       if (done) setLastTake(done);
     } else if (take.mode === "idle") {
-      startTake(activeRef.current, { viewport: { w: window.innerWidth, h: window.innerHeight }, fullscreen, corner: { ...cornerRef.current }, transport: { ...settings.transport }, panels: { ...settings.panels } });
+      startTake(activeRef.current, { viewport: { w: window.innerWidth, h: window.innerHeight }, fullscreen, corner: { ...cornerRef.current }, transport: { ...settings.transport }, panels: { ...settings.panels }, views: viewsRef.current.map((i) => SKETCHES[i].slug) });
     }
   };
 
   /**
    * How a run draws a frame: the full view (the stage painted, the
    * switcher sliding between corners on the clock as it did on screen) or the
-   * shown sketch alone.
+   * shown sketch alone (of several, the one picked last).
    */
   const frameDrawer = () => {
     if (run?.picture !== "full") {
@@ -313,10 +374,10 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
     const switcherSlide = cornerSlide(cornerChangedAt);
     const tabsSlide = cornerSlide(cornerChangedAt);
     return (g: CanvasRenderingContext2D, width: number, height: number, time: number) => {
-      const root = layers.current[activeRef.current]?.firstElementChild as HTMLElement | null;
+      const shown = viewsRef.current.map((i) => layers.current[i]?.firstElementChild as HTMLElement | null | undefined);
       paintStage(g, width, height, {
         stage: stage.current!,
-        roots: [root, overlay.current].filter((r): r is HTMLElement => !!r),
+        roots: [...shown, presetRows.current, overlay.current].filter((r): r is HTMLElement => !!r),
         sketches: SKETCHES,
         time,
         offset: (element, box) => {
@@ -368,8 +429,9 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
   if (!ready) return <div className="loading">loading…</div>;
 
   const shown = SKETCHES[active];
-  // The switcher turns with the shown sketch when it turns itself (portrait window).
-  const rotated = shown.rotates && viewport.h > viewport.w;
+  // The switcher turns with the shown sketch when it turns itself (portrait window); in panes none does.
+  const rotated = views.length === 1 && shown.rotates && viewport.h > viewport.w;
+  const layout = paneLayout(views.length, viewport.w, viewport.h, corner);
   const onSwitcherDown = (event: PointerEvent<HTMLDivElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
     swipedSwitcher.current = false;
@@ -409,11 +471,19 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
   const recording = take.mode === "recording" || !!run;
   const view = (
     <>
-      {SKETCHES.map((sketch, i) => (
-        <div key={sketch.slug} ref={(el) => void (layers.current[i] = el)} className={`composite__layer${i === active ? "" : " is-hidden"}`}>
-          <sketch.Present embedded />
-        </div>
-      ))}
+      {SKETCHES.map((sketch, i) => {
+        // One that is hidden has the window, as when it is shown alone.
+        const { x, y, w, h } = layout.panes[views.indexOf(i)] ?? { x: 0, y: 0, ...viewport };
+        return (
+          <div key={sketch.slug} ref={(el) => void (layers.current[i] = el)} className={`composite__layer${views.includes(i) ? "" : " is-hidden"}`}
+            style={{ left: x, top: y, width: w, height: h }}>
+            <ViewportContext.Provider value={{ w, h }}>
+              <sketch.Present embedded presets={!layout.presets || !views.includes(i)} />
+            </ViewportContext.Provider>
+          </div>
+        );
+      })}
+      {layout.presets ? <PresetRows ref={presetRows} sketches={views.map((i) => SKETCHES[i])} box={layout.presets} panels={panels} bottom={corner.bottom} /> : null}
       {run ? null : <span ref={fps} className="composite__fps" data-right={corner.bottom && (rotated ? !corner.left : corner.left)}>— FPS</span>}
       <div ref={overlay} className={`composite__overlay${rotated ? " is-rotated" : ""}`} style={rotated ? { width: viewport.h, height: viewport.w } : undefined}>
         <div
@@ -442,8 +512,9 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
           </div>
           <div className="composite__thumbs">
             {SKETCHES.map((sketch, i) => (
-              <button key={sketch.slug} className={`composite__thumb${i === active ? " is-active" : ""}`} title={`${sketch.title} (${i + 1})`}
-                onClick={() => show(i)}>
+              <button key={sketch.slug} className={`composite__thumb${views.includes(i) ? " is-active" : ""}`}
+                title={`${sketch.title} (${i + 1}). Double-click: beside the others, or no longer (shift ${i + 1})`}
+                onClick={() => pressThumb(i)}>
                 <canvas ref={(el) => void (thumbs.current[i] = el)} data-take-thumb={sketch.slug} />
                 <span>{sketch.title}</span>
               </button>
@@ -456,7 +527,9 @@ export function CompositeApp({ run }: { run?: PlayerRun } = {}) {
             {canFullscreen ? (
               <button className="composite__link" onClick={() => void toggleFullscreen({ landscape: shown.rotates })}>{fullscreen ? "exit fullscreen" : "fullscreen"}</button>
             ) : null}
-            <a className="composite__link" href={`../${shown.slug}/?view=edit`} target="_blank" rel="noreferrer" title={`Open ${shown.title}'s editor in a new tab`}>edit</a>
+            {views.map((i) => SKETCHES[i]).map(({ slug, title }) => (
+              <a key={slug} className="composite__link" href={`../${slug}/?view=edit`} target="_blank" rel="noreferrer" title={`Open ${title}'s editor in a new tab`}>{views.length > 1 ? `edit ${title}` : "edit"}</a>
+            ))}
             <button className={`composite__link${recording ? " is-recording" : ""}`} onClick={toggleRecording}
               title={recording ? "Stop recording the take" : "Record a take: every sketch goes all off, then your input is recorded"}>
               {recording ? <>■ stop <span ref={recClock}>0:00</span></> : "● record"}

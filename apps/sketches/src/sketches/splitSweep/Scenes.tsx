@@ -1,9 +1,11 @@
-// The row of scene slots under the presentation. A scene is what is being
+// The row of scene slots, this sketch's presets: under the presentation, or
+// wherever a page that embeds it puts it. A scene is what is being
 // played: which regions sound and where each one's sweep line is. Pressing a
 // slot moves the grid from how it is now to its scene; a double tap saves how
 // it is now there (input.ts, so takes record both).
 import { memo, useEffect, useRef } from "react";
 import { useSnapshot } from "valtio";
+import type { PresetsProps } from "../../shared/PresetRow";
 import { logisticSigmoid } from "../../shared/logisticSigmoid";
 import { drawGrid } from "./Grid";
 import { gridInput } from "./input";
@@ -11,15 +13,6 @@ import { ASPECT, SCENE_SLOTS, type Region, type Scene } from "./model";
 import { doc } from "./store";
 
 const OFF = { level: 0, mix: 0, line: 0 };
-
-// Sizes as fractions of the grid's width: the row is two thirds of it, one
-// line of slots in the grid's own shape.
-const ROW = 2 / 3;
-const GAP = 0.006;
-const SLOT = (ROW - (SCENE_SLOTS - 1) * GAP) / SCENE_SLOTS;
-
-/** The widest grid that fits in a box with the row (and a gap on either side of it) underneath. */
-export const gridWidthWithScenes = (boxW: number, boxH: number) => Math.min(boxW, boxH / ((1 + SLOT) / ASPECT + 2 * GAP));
 
 const Slot = memo(function Slot({ index, width }: { index: number; width: number }) {
   // Redrawn when the scene or the layout and colours under it change.
@@ -59,10 +52,10 @@ const Slot = memo(function Slot({ index, width }: { index: number; width: number
   );
 });
 
-export function SceneRow({ gridWidth }: { gridWidth: number }) {
+export function SceneRow({ layout }: PresetsProps) {
   return (
-    <div className="scenes" style={{ gap: gridWidth * GAP, marginTop: gridWidth * GAP }}>
-      {Array.from({ length: SCENE_SLOTS }, (_, i) => <Slot key={i} index={i} width={gridWidth * SLOT} />)}
+    <div className="scenes" style={{ gap: layout.gap }}>
+      {Array.from({ length: SCENE_SLOTS }, (_, i) => <Slot key={i} index={i} width={layout.slot.width} />)}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 // from its present module; its own page renders the same component, so a page
 // that embeds it follows the sketch as it changes.
 import type { ComponentType } from "react";
+import type { PresetsProps } from "./PresetRow";
 
 export interface PresentProps {
   /**
@@ -10,6 +11,8 @@ export interface PresentProps {
    * host has them), and nothing in the top-right corner (the host's).
    */
   embedded?: boolean;
+  /** Its row of presets under it (the default); false when the host puts `Presets` somewhere else. */
+  presets?: boolean;
 }
 
 export interface EmbeddableSketch {
@@ -23,6 +26,8 @@ export interface EmbeddableSketch {
    */
   load(project?: unknown): Promise<void>;
   Present: ComponentType<PresentProps>;
+  /** Its row of presets by itself, the same one `Present` has under it: sized by `layout` (presetRowLayout for a row alone). */
+  Presets: ComponentType<PresetsProps>;
   /**
    * Draw the sketch as it is now into `g` (width × height device pixels, the
    * whole area), at that size: redrawn as vectors, not scaled down from its

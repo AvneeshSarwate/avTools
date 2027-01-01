@@ -51,6 +51,8 @@ export interface CompositeView {
   /** The composite's tempo and quantize, and which of its panels are open. Absent in early takes. */
   transport?: { bpm: number; on: boolean; quantize: number; quantizeMode: "length" | "notes" };
   panels?: { controls: boolean; tempo: boolean };
+  /** The sketches shown side by side, by slug, in order. Absent: `start.show` alone. */
+  views?: string[];
 }
 
 export interface TakeEvent {

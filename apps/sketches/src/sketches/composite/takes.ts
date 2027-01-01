@@ -8,6 +8,8 @@ import { SKETCHES } from "./sketches";
 
 export type CompositeInput =
   | { type: "show"; slug: string }
+  /** These side by side, in order; the last one picked is `slug`. */
+  | { type: "views"; slugs: string[]; slug: string }
   /** The switcher moved to a corner (swiped). */
   | { type: "corner"; left: boolean; bottom: boolean }
   /** The window changed size or went in or out of fullscreen. */
@@ -18,10 +20,15 @@ export type CompositeInput =
   | ({ type: "panels" } & CompositePanels);
 
 export interface CompositeListeners {
-  show(index: number): void;
+  /** The sketches shown, in order, and the one picked last. */
+  show(views: number[], active: number): void;
   corner(corner: { left: boolean; bottom: boolean }): void;
   viewport(view: { w: number; h: number; fullscreen: boolean }): void;
 }
+
+/** The sketches of these slugs that there are, each once. */
+export const indicesOf = (slugs: readonly string[]) =>
+  [...new Set(slugs.map((slug) => SKETCHES.findIndex((sketch) => sketch.slug === slug)))].filter((index) => index >= 0);
 
 let listeners: CompositeListeners = { show: () => {}, corner: () => {}, viewport: () => {} };
 
@@ -34,7 +41,11 @@ export function onCompositeInput(next: CompositeListeners) {
 export const compositeInput = inputChannel<CompositeInput>("composite", (input) => {
   if (input.type === "show") {
     const index = SKETCHES.findIndex((sketch) => sketch.slug === input.slug);
-    if (index >= 0) listeners.show(index);
+    if (index >= 0) listeners.show([index], index);
+  } else if (input.type === "views") {
+    const views = indicesOf(input.slugs);
+    const index = SKETCHES.findIndex((sketch) => sketch.slug === input.slug);
+    if (views.length) listeners.show(views, views.includes(index) ? index : views[views.length - 1]);
   } else if (input.type === "corner") {
     listeners.corner({ left: input.left, bottom: input.bottom });
   } else if (input.type === "viewport") {

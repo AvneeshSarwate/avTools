@@ -5,15 +5,16 @@
 // fullscreen). Its own page and the composite both render this.
 import { useSnapshot } from "valtio";
 import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
+import { presetLayout } from "../../shared/PresetRow";
 import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
 import { engine } from "./engine";
 import { drawGridThumbnail, Grid, gridRender } from "./Grid";
 import { resetGridInput } from "./input";
 import { ASPECT } from "./model";
-import { gridWidthWithScenes, SceneRow } from "./Scenes";
+import { SceneRow } from "./Scenes";
 import { doc, loadDoc, project, ui } from "./store";
 
-export function Presentation({ embedded = false }: PresentProps) {
+export function Presentation({ embedded = false, presets = true }: PresentProps) {
   const lineWidth = useSnapshot(doc).lineWidth;
   const viewport = useViewport();
   const fullscreen = useFullscreen();
@@ -22,9 +23,10 @@ export function Presentation({ embedded = false }: PresentProps) {
   const boxW = rotated ? viewport.h : viewport.w;
   const boxH = rotated ? viewport.w : viewport.h;
   // The grid leaves room for the scene row under it.
-  const width = Math.max(200, Math.floor(gridWidthWithScenes(boxW, boxH)));
+  const layout = presetLayout(Math.max(200, boxW), Math.max(130, boxH), ASPECT, presets);
+  const width = layout.width;
   return (
-    <div className={`present present--scenes${rotated ? " is-rotated" : ""}`} style={rotated ? { width: boxW, height: boxH } : undefined}>
+    <div className={`present present--scenes${rotated ? " is-rotated" : ""}`} style={{ gap: layout.gap, ...(rotated ? { width: boxW, height: boxH } : null) }}>
       <div className="present__canvas">
         <Grid width={width} rotated={rotated} />
         {/* Inside the frame's corner, so the black text is always on a tile */}
@@ -37,7 +39,7 @@ export function Presentation({ embedded = false }: PresentProps) {
           </div>
         )}
       </div>
-      <SceneRow gridWidth={width} />
+      {presets ? <SceneRow layout={layout} /> : null}
     </div>
   );
 }
@@ -52,6 +54,7 @@ export const splitSweepSketch: EmbeddableSketch = {
     else project.openCopy(data as Parameters<typeof project.openCopy>[0]);
   },
   Present: Presentation,
+  Presets: SceneRow,
   drawThumbnail: (g, width, height) => drawGridThumbnail(g, width, height),
   setShown: (shown) => void (gridRender.shown = shown),
   aspect: ASPECT,

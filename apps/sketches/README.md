@@ -330,6 +330,19 @@ resolution (`drawThumbnail`: vectors at that size, lines at least a pixel, no
 text), so nothing is copied or scaled down from the big canvases. It also has a
 fullscreen button, and **edit**, which opens the shown sketch's editor in a new
 tab. `?show=<slug>` picks the sketch shown (the URL follows the switcher).
+
+**Several at once**: double-click a thumbnail (or shift 1 / 2 / 3) to show its
+sketch beside the ones on show, all of them playable; again to take it away. A
+single click goes back to one. `layout.ts` says where the panes go (the grid
+that makes them largest, its spare cell under the switcher); a sketch lays itself
+out in its pane as it does in a window (`ViewportContext`). With all three, their
+rows of presets leave the panes and share the fourth quadrant with the switcher
+(`Presets.tsx`), so the pictures fill their panes: every `EmbeddableSketch` has
+its row as a component of its own, `Presets`, which takes only a size
+(`presetRowLayout`), and `Present` leaves it out with `presets={false}`. `?show=` takes
+several slugs with commas. Takes record the panes; a render of "the sketch
+alone" draws the one picked last.
+
 Each sketch loads and autosaves its own default project, as on its own page.
 
 How it stays in step with the sketches: each one's presentation lives in its

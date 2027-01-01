@@ -2,7 +2,7 @@
 // landscape lock where the browser allows one (Android, in fullscreen only).
 // iPhone Safari has no page fullscreen: `canFullscreen` is false there, and a
 // view that wants landscape turns itself (or Add to Home Screen stands in).
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { proxy, useSnapshot } from "valtio";
 
 /**
@@ -51,8 +51,12 @@ export function useFullscreen() {
   return override ?? on;
 }
 
-/** The window's size, followed (resize and orientation changes). */
+/** The box a page gives a sketch it embeds, in place of the window (null: the window). */
+export const ViewportContext = createContext<{ w: number; h: number } | null>(null);
+
+/** The size there is to fill: the window's, followed (resize and orientation changes), or the box an embedding page gives. */
 export function useViewport() {
+  const box = useContext(ViewportContext);
   const [viewport, setViewport] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
     const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
@@ -64,5 +68,5 @@ export function useViewport() {
     };
   }, []);
   const override = useSnapshot(stageOverride).viewport;
-  return override ? { w: override.w, h: override.h } : viewport;
+  return box ?? (override ? { w: override.w, h: override.h } : viewport);
 }

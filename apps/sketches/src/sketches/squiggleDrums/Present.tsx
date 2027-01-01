@@ -3,7 +3,7 @@
 // the composite both render this.
 import { useEffect } from "react";
 import { useSnapshot } from "valtio";
-import { presetLayout, PresetRow } from "../../shared/PresetRow";
+import { presetLayout, PresetRow, type PresetsProps } from "../../shared/PresetRow";
 import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
 import { canFullscreen, toggleFullscreen, useFullscreen, useViewport } from "../../shared/fullscreen";
 import { cancel, done, donePlacing, live, redo, setTool } from "./flow";
@@ -44,20 +44,25 @@ export const FLOW_HINT: Record<string, string> = {
 
 const pressPreset = (slot: number) => squiggleInput({ type: "preset", slot });
 
+/** The row of presets: under the presentation, or wherever a page that embeds the sketch puts it. */
+export function Presets({ layout }: PresetsProps) {
+  const { presets, line } = useSnapshot(doc);
+  return <PresetRow presets={presets as readonly (Preset | null)[]} draw={drawPreset} look={JSON.stringify(line)} layout={layout} onPress={pressPreset} />;
+}
+
 /**
  * The default view: the canvas, as large as the window allows, with text
  * buttons in its corners and the row of presets under it. Always landscape: a portrait window turns the
  * whole view 90°.
  */
-export function Presentation({ embedded = false }: PresentProps) {
+export function Presentation({ embedded = false, presets = true }: PresentProps) {
   const state = useSnapshot(ui);
   const viewport = useViewport();
   const fullscreen = useFullscreen();
   const rotated = viewport.h > viewport.w;
   const boxW = rotated ? viewport.h : viewport.w;
   const boxH = rotated ? viewport.w : viewport.h;
-  const layout = presetLayout(boxW, boxH, ASPECT);
-  const { presets, line } = useSnapshot(doc);
+  const layout = presetLayout(boxW, boxH, ASPECT, presets);
   useEffect(() => {
     if (!embedded) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -75,7 +80,7 @@ export function Presentation({ embedded = false }: PresentProps) {
 
   const flow = flowButtons(state.flow.step);
   return (
-    <div className={`present present--scenes${rotated ? " is-rotated" : ""}`} style={rotated ? { width: boxW, height: boxH } : undefined}>
+    <div className={`present present--scenes${rotated ? " is-rotated" : ""}`} style={{ gap: layout.gap, ...(rotated ? { width: boxW, height: boxH } : null) }}>
       <div className="present__canvas">
         <Scene width={layout.width} rotated={rotated} />
         <div className="present__controls" style={{ top: 10, left: 12 }}>
@@ -105,7 +110,7 @@ export function Presentation({ embedded = false }: PresentProps) {
           </div>
         )}
       </div>
-      <PresetRow presets={presets as readonly (Preset | null)[]} draw={drawPreset} look={JSON.stringify(line)} layout={layout} onPress={pressPreset} />
+      {presets ? <Presets layout={layout} /> : null}
     </div>
   );
 }
@@ -120,6 +125,7 @@ export const squiggleDrumsSketch: EmbeddableSketch = {
     else project.openCopy(data as Parameters<typeof project.openCopy>[0]);
   },
   Present: Presentation,
+  Presets,
   drawThumbnail: drawSceneThumbnail,
   setShown: (shown) => void (sceneRender.shown = shown),
   aspect: ASPECT,

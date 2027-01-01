@@ -1,4 +1,5 @@
-// The row of preset slots under a presentation, each a picture of its preset.
+// The row of preset slots of a presentation, each a picture of its preset:
+// under the sketch's picture, or wherever a page that embeds the sketch puts it.
 // Press: load it. Double tap: save the current state there (presets.ts).
 import { memo, useEffect, useRef } from "react";
 import { PRESET_SLOTS } from "./presets";
@@ -6,9 +7,14 @@ import "./presetRow.css";
 
 /** The gaps, as a fraction of the picture's width. */
 const GAP = 0.006;
+/** The row's width, as a fraction of the picture's. */
+const ROW = 2 / 3;
+
+/** A slot's width, as a fraction of the picture's, in a row that is `row` of it. */
+const slotIn = (row: number) => (row - (PRESET_SLOTS - 1) * GAP) / PRESET_SLOTS;
 
 export interface PresetLayout {
-  /** The sketch's picture. */
+  /** The sketch's picture (for a row somewhere else, the one it would fit under). */
   width: number;
   height: number;
   slot: { width: number; height: number };
@@ -19,14 +25,28 @@ export interface PresetLayout {
  * The largest picture that fits in a box with the row (and a gap on either side
  * of it) underneath. Slots are in the picture's own shape: `aspect`, or
  * whatever fills the box (null). The row is two thirds of the picture's width,
- * more on an upright one, where slots are small.
+ * more on an upright one, where slots are small. Without `row` (it is
+ * somewhere else) the picture has the whole box.
  */
-export function presetLayout(boxW: number, boxH: number, aspect: number | null): PresetLayout {
-  const row = boxW < boxH && aspect === null ? 0.96 : 2 / 3;
-  const slot = (row - (PRESET_SLOTS - 1) * GAP) / PRESET_SLOTS;
-  const width = Math.floor(aspect === null ? boxW : Math.min(boxW, boxH / ((1 + slot) / aspect + 2 * GAP)));
-  const height = aspect === null ? Math.max(1, Math.floor((boxH - 2 * GAP * width) / (1 + slot))) : Math.round(width / aspect);
+export function presetLayout(boxW: number, boxH: number, aspect: number | null, row = true): PresetLayout {
+  const slot = slotIn(boxW < boxH && aspect === null ? 0.96 : ROW);
+  const [below, gaps] = row ? [slot, 2 * GAP] : [0, 0];
+  const width = Math.floor(aspect === null ? boxW : Math.min(boxW, boxH / ((1 + below) / aspect + gaps)));
+  const height = aspect === null ? Math.max(1, Math.floor((boxH - gaps * width) / (1 + below))) : Math.round(width / aspect);
   return { width, height, slot: { width: width * slot, height: height * slot }, gap: width * GAP };
+}
+
+/** The largest row alone that fits in a box. */
+export function presetRowLayout(boxW: number, boxH: number, aspect: number): PresetLayout {
+  const slot = slotIn(ROW);
+  const width = Math.max(1, Math.min(boxW / ROW, (boxH * aspect) / slot));
+  const height = width / aspect;
+  return { width, height, slot: { width: width * slot, height: height * slot }, gap: width * GAP };
+}
+
+/** A sketch's own row of presets, as a component to put anywhere. */
+export interface PresetsProps {
+  layout: PresetLayout;
 }
 
 type Draw<P> = (g: CanvasRenderingContext2D, width: number, height: number, preset: P, layout: PresetLayout) => void;
@@ -81,7 +101,7 @@ export function PresetRow<P>({ presets, draw, look = "", layout, onPress }: {
   onPress(slot: number): void;
 }) {
   return (
-    <div className="presets" style={{ gap: layout.gap, marginTop: layout.gap }}>
+    <div className="presets" style={{ gap: layout.gap }}>
       {Array.from({ length: PRESET_SLOTS }, (_, i) => (
         <Slot key={i} index={i} preset={presets[i] ?? null} draw={draw as Draw<never>} look={look} layout={layout} onPress={onPress} />
       ))}

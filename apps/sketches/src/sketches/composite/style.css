@@ -1,5 +1,15 @@
-/* composite: every sketch's presentation stacked, one shown; the switcher docked in a corner. */
+/* composite: every sketch's presentation in a box of its own (layout.ts), those not shown hidden; the switcher docked in a corner. */
+/* contain: a presentation is fixed to the window, here to its box. */
+.composite__layer { position: fixed; contain: layout; }
+/* Around and between the panes. */
+body:has(.composite__layer) { background: #000; }
 .composite__layer.is-hidden { visibility: hidden; }
+/* Every sketch's presets together (Presets.tsx), against the edge away from the switcher. */
+.composite__presets { position: fixed; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.composite__presets.is-top { justify-content: flex-start; }
+.composite__preset-row > span {
+  display: block; color: rgba(255,255,255,0.75); font: 500 11px/20px "Inter", ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.04em;
+}
 .composite__overlay { position: fixed; inset: 0; pointer-events: none; z-index: 10; container-type: size; }
 .composite__overlay.is-rotated { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(90deg); }
 .composite__switcher {

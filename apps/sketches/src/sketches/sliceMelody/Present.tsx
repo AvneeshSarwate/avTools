@@ -3,7 +3,7 @@
 // its own copies of shared code, so this fullscreen helper is its own too.)
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
-import { presetLayout, PresetRow } from "../../shared/PresetRow";
+import { presetLayout, PresetRow, type PresetsProps } from "../../shared/PresetRow";
 import type { EmbeddableSketch, PresentProps } from "../../shared/embed";
 import { drawPreset } from "./draw";
 import { engine } from "./engine";
@@ -70,14 +70,20 @@ const ASPECT = 16 / 9;
 
 const pressPreset = (slot: number) => sliceInput({ type: "preset", slot });
 
+/** The row of presets: under the presentation, or wherever a page that embeds the sketch puts it. */
+export function Presets({ layout }: PresetsProps) {
+  const { presets } = useSnapshot(doc);
+  return <PresetRow presets={presets as readonly (Preset | null)[]} draw={drawPreset} layout={layout} onPress={pressPreset} />;
+}
+
 /** The default view: the canvas on black, played by touch, over the row of presets. An upright window (this sketch doesn't turn) it fills. */
-export function Presentation({ embedded = false }: PresentProps) {
+export function Presentation({ embedded = false, presets = true }: PresentProps) {
   const [ref, size] = useBoxSize<HTMLDivElement>();
   const fullscreen = useFullscreen();
-  const { queued: { mode }, presets } = useSnapshot(doc);
-  const layout = presetLayout(size.width, size.height, size.width < size.height ? null : ASPECT);
+  const { queued: { mode } } = useSnapshot(doc);
+  const layout = presetLayout(size.width, size.height, size.width < size.height ? null : ASPECT, presets);
   return (
-    <div className={`slice-present${embedded ? " is-embedded" : ""}`} ref={ref}>
+    <div className={`slice-present${embedded ? " is-embedded" : ""}`} ref={ref} style={{ gap: layout.gap }}>
       {size.width > 0 ? (
         <>
           <div className="slice-present__canvas">
@@ -94,7 +100,7 @@ export function Presentation({ embedded = false }: PresentProps) {
               )}
             </div>
           </div>
-          <PresetRow presets={presets as readonly (Preset | null)[]} draw={drawPreset} layout={layout} onPress={pressPreset} />
+          {presets ? <Presets layout={layout} /> : null}
         </>
       ) : null}
     </div>
@@ -112,6 +118,7 @@ export const sliceMelodySketch: EmbeddableSketch = {
     else project.openCopy(data as Parameters<typeof project.openCopy>[0]);
   },
   Present: Presentation,
+  Presets,
   drawThumbnail: (g, width, height) => drawSliceThumbnail(g, width, height),
   setShown: (shown) => void (sliceRender.shown = shown),
   aspect: ASPECT,
