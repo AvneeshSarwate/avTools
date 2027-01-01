@@ -48,20 +48,26 @@ function lookLikeTouchscreen() {
   }
 }
 
-// The browser only captures pointers it made; do it here for these.
+// The browser only captures pointers it made; do it here for these. By the
+// window an element is in now: one moved to another keeps its first one's methods.
+const MINE = Symbol.for("touch-bridge");
+window[MINE] = { pointers, capture };
+const mineIn = (element) => element.ownerDocument.defaultView?.[MINE];
 const native = Object.fromEntries(["setPointerCapture", "releasePointerCapture", "hasPointerCapture"].map((name) => [name, Element.prototype[name]]));
 Element.prototype.setPointerCapture = function (id) {
-  const pointer = pointers.get(id);
+  const mine = mineIn(this);
+  const pointer = mine?.pointers.get(id);
   if (!pointer) native.setPointerCapture.call(this, id);
-  else if (pointer.down) capture(pointer, this);
+  else if (pointer.down) mine.capture(pointer, this);
 };
 Element.prototype.releasePointerCapture = function (id) {
-  const pointer = pointers.get(id);
+  const mine = mineIn(this);
+  const pointer = mine?.pointers.get(id);
   if (!pointer) native.releasePointerCapture.call(this, id);
-  else if (pointer.captured === this) capture(pointer, null);
+  else if (pointer.captured === this) mine.capture(pointer, null);
 };
 Element.prototype.hasPointerCapture = function (id) {
-  const pointer = pointers.get(id);
+  const pointer = mineIn(this)?.pointers.get(id);
   return pointer ? pointer.captured === this : native.hasPointerCapture.call(this, id);
 };
 function capture(pointer, element) {
@@ -217,7 +223,7 @@ function slide(pointer) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, min + (max - min) * (getComputedStyle(input).direction === "rtl" ? 1 - along : along));
   if (input.value !== old) input.dispatchEvent(new Event("input", { bubbles: true }));
 }
-const isSlider = (element) => element instanceof HTMLInputElement && element.type === "range" && !element.disabled;
+const isSlider = (element) => element.localName === "input" && element.type === "range" && !element.disabled;
 
 // ---------- from the panel ----------
 
@@ -366,18 +372,23 @@ function cancelAll() {
 // ---------- the bridge ----------
 
 let socket = null;
+let told = "";
+/** Tell the bridge where this window is, so that it gets what touches it. */
 function tell() {
-  const state = document.visibilityState !== "visible" ? "hidden" : document.hasFocus() ? "front" : "visible";
+  const state = document.visibilityState === "visible" ? `${screenX} ${screenY} ${outerWidth} ${outerHeight}` : "hidden";
+  if (state === told || socket?.readyState !== WebSocket.OPEN) return;
   if (state === "hidden") cancelAll();
-  if (socket?.readyState === WebSocket.OPEN) socket.send(state);
+  told = state;
+  socket.send(state);
 }
 function connect() {
   socket = new WebSocket(new URL(import.meta.url).origin.replace("http", "ws"));
-  socket.onopen = tell;
+  socket.onopen = () => {
+    told = "";
+    tell();
+  };
   socket.onmessage = ({ data }) => {
     const lines = JSON.parse(data);
-    // Null: another page has them now.
-    if (!lines) return cancelAll();
     dispatchEvent(new CustomEvent("touchbridge", { detail: lines }));
     lines.forEach(receive);
   };
@@ -386,7 +397,24 @@ function connect() {
     setTimeout(connect, 3000);
   };
 }
-addEventListener("focus", tell);
-addEventListener("blur", tell);
 document.addEventListener("visibilitychange", tell);
+// Nothing says that a window was moved.
+setInterval(tell, 200);
 connect();
+
+// A window the page opens and draws into itself is part of the page: put this in it too.
+const { open } = window;
+window.open = function (...given) {
+  const opened = open.apply(this, given);
+  // Once the page has written what it wants there.
+  // One with an address is a page by itself.
+  if (opened && (!given[0] || given[0] === "about:blank")) setTimeout(() => join(opened), 0);
+  return opened;
+};
+function join(opened) {
+  if (opened.closed || opened[MINE]) return;
+  const script = opened.document.createElement("script");
+  script.type = "module";
+  script.src = import.meta.url;
+  opened.document.head.append(script);
+}

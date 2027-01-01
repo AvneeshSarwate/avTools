@@ -2,7 +2,7 @@
 // reader.m, and serves touch.js, which a page loads to get them, and a test page.
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createServer as createSocketServer, type Socket } from "node:net";
@@ -18,6 +18,8 @@ export interface TouchBridgeOptions {
   /** A program in place of reader.m, to try this without a touchscreen: it is given the path of the socket to print to. */
   reader?: string;
 }
+/** x, y, width, height. */
+type Box = [number, number, number, number];
 export interface TouchBridge {
   stop(): void;
 }
@@ -61,12 +63,20 @@ const INFO = `<?xml version="1.0" encoding="UTF-8"?>
 /** The reader as an app, making it first if reader.m has changed. */
 async function buildReader(): Promise<string> {
   const app = file(`.build/${APP}.app`);
-  const program = `${app}/Contents/MacOS/${APP}`;
-  if (made(program) > made(file("reader.m"))) return app;
-  mkdirSync(`${app}/Contents/MacOS`, { recursive: true });
-  writeFileSync(`${app}/Contents/Info.plist`, INFO);
-  await run("clang", "-fobjc-arc", "-O2", "-Wall", "-o", program, file("reader.m"), "-framework", "AppKit", "-framework", "IOKit");
-  await run("codesign", "--force", "--sign", "-", app);
+  if (made(`${app}/Contents/MacOS/${APP}`) > made(file("reader.m"))) return app;
+  // Made beside it and then put in its place: another dev server may be doing the same.
+  const fresh = file(`.build/${process.pid}-${Date.now()}`);
+  const program = `${fresh}/Contents/MacOS/${APP}`;
+  mkdirSync(`${fresh}/Contents/MacOS`, { recursive: true });
+  try {
+    writeFileSync(`${fresh}/Contents/Info.plist`, INFO);
+    await run("clang", "-fobjc-arc", "-O2", "-Wall", "-o", program, file("reader.m"), "-framework", "AppKit", "-framework", "IOKit");
+    await run("codesign", "--force", "--sign", "-", fresh);
+    rmSync(app, { recursive: true, force: true });
+    renameSync(fresh, app);
+  } finally {
+    rmSync(fresh, { recursive: true, force: true });
+  }
   // The permission was for the app as it was. Forget it, so that macOS asks again rather than quietly refusing.
   await run("tccutil", "reset", "ListenEvent", APP_ID).catch(() => {});
   return app;
@@ -79,7 +89,7 @@ function frame(text: string): Buffer {
   return Buffer.concat([head, body]);
 }
 
-/** Call `onText` with each of a page's messages. They are single words, so a frame is never long or in parts. */
+/** Call `onText` with each of a page's messages. They are short, so a frame is never long or in parts. */
 function readFrames(socket: Duplex, onText: (text: string) => void) {
   let rest: Buffer = Buffer.alloc(0);
   socket.on("data", (chunk: Buffer) => {
@@ -104,14 +114,15 @@ export function startTouchBridge({ port = PORT, reader: otherReader }: TouchBrid
   let reader: Socket | null = null;
   let connected = false;
 
-  /** The pages that can be seen, the one last in front at the end: it gets the touches, even while another program is being typed in. */
-  const pages = new Set<Duplex>();
-  let current: Duplex | null = null;
-  const choose = () => {
-    const next = [...pages].at(-1) ?? null;
-    if (next === current) return;
-    if (current?.writable) current.write(frame("null"));
-    current = next;
+  /** Where the window of each page that can be seen is on the screen. */
+  const pages = new Map<Duplex, Box>();
+  /** The page each finger, and the pen, is on: that of the window that was on top where it came down. */
+  const holders = new Map<number, Duplex>();
+  const holderFor = (windows: number[]): Duplex | null => {
+    for (let i = 0; i + 3 < windows.length; i += 4) {
+      for (const [socket, box] of pages) if (box.every((side, k) => Math.abs(side - windows[i + k]) <= 2)) return socket;
+    }
+    return null;
   };
 
   const server = createServer(async (request, response) => {
@@ -136,13 +147,13 @@ export function startTouchBridge({ port = PORT, reader: otherReader }: TouchBrid
     sockets.add(socket);
     const leave = () => {
       pages.delete(socket);
-      choose();
+      for (const [finger, holder] of holders) if (holder === socket) holders.delete(finger);
     };
-    readFrames(socket, (state) => {
-      if (state === "hidden") return leave();
-      if (state === "front") pages.delete(socket);
-      pages.add(socket);
-      choose();
+    // "hidden", or where its window is.
+    readFrames(socket, (text) => {
+      const box = text.split(" ").map(Number);
+      if (box.length === 4) pages.set(socket, box as Box);
+      else leave();
     });
     socket.on("error", () => socket.destroy());
     socket.on("close", () => {
@@ -160,16 +171,30 @@ export function startTouchBridge({ port = PORT, reader: otherReader }: TouchBrid
     socket.on("data", (chunk) => {
       const lines = (rest + chunk).split("\n");
       rest = lines.pop() ?? "";
-      const touches: number[][] = [];
+      const touches = new Map<Duplex, number[][]>();
+      const give = (holder: Duplex | undefined, touch: number[]) => {
+        if (holder) touches.set(holder, [...(touches.get(holder) ?? []), touch]);
+      };
       for (const line of lines) {
-        if (!line.startsWith("# ")) touches.push(line.split(" ").map(Number));
-        else {
+        if (line.startsWith("@ ")) {
+          const [finger, ...windows] = line.slice(2).split(" ").map(Number);
+          const before = holders.get(finger);
+          const holder = holderFor(windows);
+          // The pen went from over one window to another.
+          if (before && before !== holder) give(before, [finger, 0, 0, 0, 0]);
+          if (holder) holders.set(finger, holder);
+          else holders.delete(finger);
+        } else if (!line.startsWith("# ")) {
+          const touch = line.split(" ").map(Number);
+          give(holders.get(touch[0]), touch);
+          if (touch[1] === 0) holders.delete(touch[0]);
+        } else {
           connected = line === "# touch panel connected";
           if (line !== said) say(line.slice(2));
           said = line;
         }
       }
-      if (touches.length > 0 && current?.writable) current.write(frame(JSON.stringify(touches)));
+      for (const [holder, all] of touches) if (holder.writable) holder.write(frame(JSON.stringify(all)));
     });
     socket.on("error", () => {});
     socket.on("close", () => {
@@ -180,6 +205,7 @@ export function startTouchBridge({ port = PORT, reader: otherReader }: TouchBrid
     });
   });
   const openReader = async () => {
+    if (stopped) return;
     const program = otherReader ?? (await buildReader());
     if (stopped) return;
     // Through `open`, or it would count as part of the terminal.

@@ -32,6 +32,20 @@ function showChannel(value: unknown): string {
   return typeof value === "number" ? value.toFixed(3) : String(value ?? "");
 }
 
+/**
+ * What a node's own controls are touched with is theirs: tldraw would begin a
+ * drag of the node with it, and cancel the tap, which then does not click.
+ */
+function useClaims() {
+  const editor = useEditor();
+  return useMemo(() => {
+    const claim = (event: React.PointerEvent | React.TouchEvent) => {
+      if ((event.target as Element).closest("button, input, textarea, [data-vn-port]")) editor.markEventAsHandled(event);
+    };
+    return { onPointerDown: claim, onPointerUp: claim, onPointerCancel: claim, onTouchStart: claim, onTouchEnd: claim };
+  }, [editor]);
+}
+
 /** A script node's face: its channels and their values, written straight to the DOM from monitor frames. */
 function Channels({ nodeId, names }: { nodeId: string; names: readonly string[] }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -91,9 +105,9 @@ function CommentView({ shape }: { shape: NodeShape }) {
       if (!discard && typed !== saved) void send([{ op: "setParam", id: nodeId, param: "text", value: typed }]);
     };
   }, [editing, nodeId]);
-  const stop = (event: { stopPropagation(): void }) => event.stopPropagation();
+  const claims = useClaims();
   return (
-    <HTMLContainer className="vn-node vn-comment" data-vn-node={nodeId}>
+    <HTMLContainer {...claims} className="vn-node vn-comment" data-vn-node={nodeId}>
       {editing ? (
         <textarea
           className="vn-comment__edit"
@@ -101,9 +115,7 @@ function CommentView({ shape }: { shape: NodeShape }) {
           spellCheck={false}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          onPointerDown={stop}
-          onPointerUp={stop}
-          onKeyUp={stop}
+          onKeyUp={(event) => event.stopPropagation()}
           onKeyDown={(event) => {
             event.stopPropagation();
             if (event.key === "Escape") {
@@ -126,6 +138,7 @@ function NodeView({ shape }: { shape: NodeShape }) {
   const editor = useEditor();
   const { nodeId, h } = shape.props;
   const [showInfo, setShowInfo] = useState(false);
+  const claims = useClaims();
   const snap = useSnapshot(graph);
   const node = snap.doc.nodes[nodeId];
   const info = snap.info[nodeId];
@@ -138,15 +151,14 @@ function NodeView({ shape }: { shape: NodeShape }) {
   const drawn = info?.picture !== false;
   const problem = info?.error ?? Object.values(info?.exprErrors ?? {})[0] ?? null;
   const out = outputPort(h);
-  const stop = (event: React.PointerEvent) => event.stopPropagation();
 
   return (
-    <HTMLContainer className={["vn-node", !drawn ? "is-script" : "", node.bypass ? "is-bypassed" : "", isOutput ? "is-output" : "", problem ? "has-error" : ""].filter(Boolean).join(" ")} data-vn-node={nodeId}>
+    <HTMLContainer {...claims} className={["vn-node", !drawn ? "is-script" : "", node.bypass ? "is-bypassed" : "", isOutput ? "is-output" : "", problem ? "has-error" : ""].filter(Boolean).join(" ")} data-vn-node={nodeId}>
       <div className="vn-node__header" style={{ height: HEADER_H }}>
         <span className="vn-node__flags">
           {info?.animated ? <span className="vn-node__lamp" title="renders every frame" /> : null}
           {drawn ? (
-          <button type="button" className={showInfo ? "vn-flag is-on" : "vn-flag"} title="info: resolution and pixel format" onPointerDown={stop} onClick={() => setShowInfo(!showInfo)}>
+          <button type="button" className={showInfo ? "vn-flag is-on" : "vn-flag"} title="info: resolution and pixel format" onClick={() => setShowInfo(!showInfo)}>
             i
           </button>
           ) : null}
@@ -155,7 +167,7 @@ function NodeView({ shape }: { shape: NodeShape }) {
             type="button"
             className={node.bypass ? "vn-flag is-on" : "vn-flag"}
             title="bypass: pass the first input through"
-            onPointerDown={stop}
+           
             onClick={() => void send([{ op: "setBypass", id: nodeId, bypass: !node.bypass }])}
           >
             B
@@ -166,7 +178,7 @@ function NodeView({ shape }: { shape: NodeShape }) {
             type="button"
             className={isOutput ? "vn-flag vn-flag--output is-on" : "vn-flag vn-flag--output"}
             title="output: show this node behind the graph (O)"
-            onPointerDown={stop}
+           
             onClick={() => void send([{ op: "setOutput", id: isOutput ? null : nodeId }])}
           >
             O
@@ -201,7 +213,6 @@ function NodeView({ shape }: { shape: NodeShape }) {
             data-vn-node={nodeId}
             title={from ? `${name} ← ${from} (drag to move the wire, right-click to remove)` : `${name} (drag to a node to read from it)`}
             onPointerDown={(event) => {
-              if (event.button !== 0) return stop(event);
               if (from) startWireDrag(editor, event, { kind: "from-output", from, detach: { to: nodeId, index } });
               else startWireDrag(editor, event, { kind: "from-input", to: nodeId, index });
             }}
@@ -223,7 +234,6 @@ function NodeView({ shape }: { shape: NodeShape }) {
         data-vn-node={nodeId}
         title="output (drag to a node's input)"
         onPointerDown={(event) => {
-          if (event.button !== 0) return stop(event);
           startWireDrag(editor, event, { kind: "from-output", from: nodeId });
         }}
       />

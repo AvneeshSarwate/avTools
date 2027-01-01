@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { canShow, paint, sliceClip, SPACE_NAMES, type SpaceName, spaceOf, type Triple, wheelClip } from "./color.ts";
 import { Button, NumberBox, TextField } from "./controls.tsx";
+import { startDrag } from "./drag.ts";
 
 const toHex = (channel: number) =>
   Math.round(Math.min(1, Math.max(0, channel)) * 255)
@@ -48,6 +49,9 @@ function Field({ width, height, color, depends, clip }: { width: number; height:
 export function ColorPicker({ rgb, onChange, newGesture }: { rgb: readonly number[]; onChange: SetColor; newGesture: () => string }) {
   const root = useRef<HTMLDivElement>(null);
   const gesture = useRef("");
+  /** As it is now: a drag outlasts the render it began in. */
+  const latest = useRef(onChange);
+  latest.current = onChange;
   const [name, setName] = useState(lastSpace);
   /** The colour as it was when the drag under way began. */
   const [before, setBefore] = useState<readonly number[] | null>(null);
@@ -69,7 +73,7 @@ export function ColorPicker({ rgb, onChange, newGesture }: { rgb: readonly numbe
     const next = spaceOf(space).toRgb(at);
     if (asked.current.size > 500) asked.current.clear();
     asked.current.set(keyOf(space, next), at);
-    onChange(next, id);
+    latest.current(next, id);
   };
   const put = (at: Triple, index: number, value: number): Triple => at.map((old, i) => (i === index ? value : old)) as Triple;
   const { labels, max, integer } = spaceOf(name);
@@ -91,19 +95,14 @@ export function ColorPicker({ rgb, onChange, newGesture }: { rgb: readonly numbe
   const unit = (n: number) => Math.min(1, Math.max(0, n));
   /** Drag anywhere on an element; `pick` gets how far across and down it is, 0..1 inside. */
   const dragged = (pick: (x: number, y: number) => void) => {
-    const report = (event: React.PointerEvent) => {
-      const box = event.currentTarget.getBoundingClientRect();
-      pick((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
-    };
     return {
       onPointerDown: (event: React.PointerEvent) => {
-        if (event.button !== 0) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
+        const box = event.currentTarget.getBoundingClientRect();
+        const report = ({ clientX, clientY }: { clientX: number; clientY: number }) => pick((clientX - box.left) / box.width, (clientY - box.top) / box.height);
+        const begun = startDrag(event, { move: report, end: () => setBefore(null) });
+        if (!begun) return;
         beginDrag();
         report(event);
-      },
-      onPointerMove: (event: React.PointerEvent) => {
-        if (event.buttons & 1 && event.currentTarget.hasPointerCapture(event.pointerId)) report(event);
       },
     };
   };

@@ -85,7 +85,7 @@ const LICENSE_KEY = import.meta.env.VITE_TLDRAW_LICENSE_KEY as string | undefine
 
 function isTyping(target: EventTarget | null): boolean {
   const element = target as HTMLElement | null;
-  return !!element && (element.tagName === "INPUT" || element.tagName === "TEXTAREA" || element.tagName === "SELECT" || element.isContentEditable);
+  return !!element && (element.tagName === "INPUT" || element.tagName === "TEXTAREA" || element.isContentEditable);
 }
 
 export function App() {
@@ -93,6 +93,8 @@ export function App() {
 
   const onMount = useCallback((mounted: Editor) => {
     mounted.user.updateUserPreferences({ colorScheme: "dark" });
+    // tldraw leaves the canvas to the pen alone once one touches it, for drawing with a resting palm. Nothing is drawn here, and fingers stay of use.
+    mounted.sideEffects.registerBeforeChangeHandler("instance", (_, next) => (next.isPenMode ? { ...next, isPenMode: false } : next));
     const stopSync = installCanvasSync(mounted);
     setEditor(mounted);
     return () => {

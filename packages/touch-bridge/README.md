@@ -23,6 +23,8 @@ Without Vite: `startTouchBridge()` from `bridge.ts` in a Node server, or
 <script type="module" src="http://localhost:5310/touch.js"></script>
 ```
 
+- **A touch goes to the window under it**, windows the page opened and draws
+  into included.
 - **Test page**: http://localhost:5310 while it runs.
 - **Several apps at once** share one bridge; when the one running it ends,
   another takes over.

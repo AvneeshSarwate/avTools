@@ -5,26 +5,8 @@
 import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useSnapshot } from "valtio";
+import { startDrag } from "./drag.ts";
 import { call, countRender, side } from "./store.ts";
-
-function drag(event: React.PointerEvent, onMove: (dx: number, dy: number) => void) {
-  if (event.button !== 0) return;
-  event.preventDefault();
-  const start = { x: event.clientX, y: event.clientY };
-  const move = (next: PointerEvent) => {
-    // The button came up where this page could not hear it.
-    if ((next.buttons & 1) === 0) return up();
-    onMove(next.clientX - start.x, next.clientY - start.y);
-  };
-  const up = () => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", up);
-  };
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", up);
-}
 
 /** The panel's own window, while side.mode is "window". */
 let popup: Window | null = null;
@@ -119,7 +101,8 @@ export function Side({ children }: { children: ReactNode }) {
         onPointerDown={(event) => {
           const from = side.width;
           // Pinned, the right side stays put; floating, the left one does.
-          drag(event, (dx) => (side.width = Math.max(260, Math.min(window.innerWidth - 40, from + (floating ? dx : -dx)))));
+          event.preventDefault();
+          startDrag(event, { move: (_, dx) => (side.width = Math.max(260, Math.min(window.innerWidth - 40, from + (floating ? dx : -dx)))) });
         }}
       />
       <div
@@ -129,9 +112,12 @@ export function Side({ children }: { children: ReactNode }) {
             ? (event) => {
                 if ((event.target as HTMLElement).closest("button")) return;
                 const from = { x: side.float.x, y: side.float.y };
-                drag(event, (dx, dy) => {
-                  side.float.x = Math.max(0, Math.min(window.innerWidth - 80, from.x + dx));
-                  side.float.y = Math.max(0, Math.min(window.innerHeight - 160, from.y + dy));
+                event.preventDefault();
+                startDrag(event, {
+                  move: (_, dx, dy) => {
+                    side.float.x = Math.max(0, Math.min(window.innerWidth - 80, from.x + dx));
+                    side.float.y = Math.max(0, Math.min(window.innerHeight - 160, from.y + dy));
+                  },
                 });
               }
             : undefined

@@ -71,7 +71,8 @@ html, body, #root { margin: 0; height: 100%; background: var(--c-base); color: v
 .ui-button:disabled, .ui-toggle:disabled { opacity: 0.38; cursor: default; }
 .ui-button.tone-select { color: var(--c-select); }
 .ui-toggle.is-on, .ui-button.is-on { background: var(--c-select); color: var(--c-on-tone); border-color: var(--c-select); }
-.ui-chooser { appearance: none; padding-right: 22px; background-image: linear-gradient(45deg, transparent 50%, var(--c-text-dim) 50%), linear-gradient(135deg, var(--c-text-dim) 50%, transparent 50%); background-position: calc(100% - 12px) 11px, calc(100% - 8px) 11px; background-size: 4px 4px; background-repeat: no-repeat; max-width: 100%; }
+.ui-chooser { padding-right: 22px; background-image: linear-gradient(45deg, transparent 50%, var(--c-text-dim) 50%), linear-gradient(135deg, var(--c-text-dim) 50%, transparent 50%); background-position: calc(100% - 12px) 11px, calc(100% - 8px) 11px; background-size: 4px 4px; background-repeat: no-repeat; max-width: 100%; }
+.ui-chooser > span { overflow: hidden; text-overflow: ellipsis; }
 :is(.ui-button, .ui-toggle, .ui-chooser, .ui-number, .ui-text):focus-visible { outline: 1px solid var(--c-select); outline-offset: 0; }
 
 .ui-text {
@@ -109,6 +110,10 @@ input.ui-number--typing { font: inherit; color: var(--c-text); text-align: cente
 .ui-swatch { display: block; padding: 0; flex: none; width: 44px; height: var(--h-control); box-sizing: border-box; border: 1px solid var(--c-line); border-radius: var(--radius); cursor: pointer; }
 .ui-popover__scrim { position: fixed; inset: 0; z-index: 900; outline: none; }
 .ui-popover { position: absolute; width: 300px; box-sizing: border-box; padding: 10px; background: var(--c-surface-2); border: 1px solid var(--c-line); border-radius: 4px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+.ui-options { position: absolute; box-sizing: border-box; padding: 3px 0; overflow-y: auto; color: var(--c-text); background: var(--c-surface-2); border: 1px solid var(--c-line); border-radius: 4px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+.ui-options__item { display: flex; align-items: center; height: 28px; padding: 0 10px; white-space: nowrap; cursor: pointer; }
+.ui-options__item.is-cursor { background: var(--c-surface-4); }
+.ui-options__item[aria-selected="true"] { color: var(--c-select); }
 .ui-picker { display: flex; flex-direction: column; gap: 8px; }
 .ui-picker__compare { display: flex; height: 34px; }
 .ui-picker__compare span { flex: 1; }
@@ -209,8 +214,8 @@ input.ui-number--typing { font: inherit; color: var(--c-text); text-align: cente
 .vn-side.is-collapsed { padding: 3px; }
 .vn-side.is-window { position: fixed; inset: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
 .vn-side__bar { flex: none; display: flex; align-items: center; gap: 2px; height: 22px; padding: 0 4px; background: var(--c-surface-3); border-bottom: 1px solid var(--c-line); }
-.vn-side.is-floating .vn-side__bar { cursor: move; }
-.vn-side__edge { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; cursor: ew-resize; z-index: 2; }
+.vn-side.is-floating .vn-side__bar { cursor: move; touch-action: none; }
+.vn-side__edge { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; cursor: ew-resize; touch-action: none; z-index: 2; }
 .vn-side.is-floating .vn-side__edge { left: auto; right: 0; }
 .vn-side__edge:hover { background: var(--c-line); }
 .vn-section { flex: none; border-bottom: 1px solid var(--c-line); }

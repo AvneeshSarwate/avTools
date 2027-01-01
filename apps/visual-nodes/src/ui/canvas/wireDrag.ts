@@ -3,6 +3,7 @@
 // document command.
 import type { Editor } from "tldraw";
 import type { Command } from "../../runtime/doc.ts";
+import { startDrag } from "../drag.ts";
 import { graph, send } from "../store.ts";
 import { inputPort, NODE_TYPE, outputPort, shapeIdOf, wirePath } from "./layout.ts";
 
@@ -36,8 +37,7 @@ function anchor(editor: Editor, start: Start): { x: number; y: number } | null {
   return { x: shape.x + local.x, y: shape.y + local.y };
 }
 
-export function startWireDrag(editor: Editor, event: PointerEvent | React.PointerEvent, start: Start): void {
-  event.stopPropagation();
+export function startWireDrag(editor: Editor, event: React.PointerEvent, start: Start): void {
   event.preventDefault();
   const origin = anchor(editor, start);
   if (!origin) return;
@@ -47,13 +47,9 @@ export function startWireDrag(editor: Editor, event: PointerEvent | React.Pointe
     const d = start.kind === "from-output" ? wirePath(origin.x, origin.y, point.x, point.y) : wirePath(point.x, point.y, origin.x, origin.y);
     bandPath?.setAttribute("d", d);
   };
-  const move = (e: PointerEvent) => draw(e.clientX, e.clientY);
-  const finish = (e: PointerEvent) => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", finish);
-    window.removeEventListener("pointercancel", finish);
+  const finish = (e: PointerEvent, cancelled: boolean) => {
     bandPath?.setAttribute("d", "");
-    if (e.type === "pointercancel") return;
+    if (cancelled) return;
 
     const target = nodeAt(editor, e.clientX, e.clientY);
     const commands: Command[] = [];
@@ -74,8 +70,6 @@ export function startWireDrag(editor: Editor, event: PointerEvent | React.Pointe
     }
     if (commands.length > 0) void send(commands);
   };
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", finish);
-  window.addEventListener("pointercancel", finish);
-  draw(event.clientX, event.clientY);
+  // Not captured: the port under the pointer lights up.
+  if (startDrag(event, { move: (e) => draw(e.clientX, e.clientY), end: finish, capture: false })) draw(event.clientX, event.clientY);
 }

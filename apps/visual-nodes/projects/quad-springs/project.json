@@ -1,7 +1,7 @@
 {
  "app": "visual-nodes",
  "name": "quad-springs",
- "savedAt": 1798437752301,
+ "savedAt": 1798844361106,
  "doc": {
   "version": 1,
   "resolution": [
@@ -108,7 +108,7 @@
     "params": {
      "threshold": 0.3213,
      "neighborhood": "random",
-     "radius": 1.216,
+     "radius": 1.616,
      "samples": 2
     },
     "exprs": {
@@ -294,8 +294,8 @@
    "fade": {
     "id": "fade",
     "type": "wgsl",
-    "x": 690,
-    "y": -7,
+    "x": 702,
+    "y": -20,
     "inputs": [
      "flood"
     ],
@@ -309,6 +309,6 @@
     }
    }
   },
-  "output": "fade"
+  "output": "grade1"
  }
 }

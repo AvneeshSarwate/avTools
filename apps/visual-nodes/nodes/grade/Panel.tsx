@@ -1,7 +1,8 @@
 // The panel of grade: one curve at a time to shape, with the others behind it,
 // over the plain params.
 import type { NodeHandle, ParamValues } from "@vn/script";
-import { useMemo, useRef } from "react";
+import { startDrag } from "@vn/ui";
+import { useMemo } from "react";
 import type { GradeState, GradeUi, specs } from "../grade.ts";
 import { type CurveName, neutral, type Point, sample, SIZE, wraps } from "./curves.ts";
 
@@ -58,13 +59,12 @@ export function Panel({ node }: { node: GradeNode }) {
   const { curve: name, hidden } = node.useUi();
   const tab = TABS.find((entry) => entry.name === name)!;
   const points = curves[name];
-  const drag = useRef<{ index: number; gesture: string } | null>(null);
   const lines = useMemo(() => Object.fromEntries(TABS.map((entry) => [entry.name, trace(entry.name, curves[entry.name])])) as Record<CurveName, string>, [curves]);
 
   const save = (next: Point[], gesture?: string) => node.setState({ curves: { ...(curves as GradeState["curves"]), [name]: next } }, gesture);
   const copy = () => points.map(([x, y]): Point => [x, y]);
-  const where = (event: React.MouseEvent<SVGSVGElement>): Point => {
-    const box = event.currentTarget.getBoundingClientRect();
+  const where = (event: { clientX: number; clientY: number }, svg: SVGSVGElement): Point => {
+    const box = svg.getBoundingClientRect();
     const unit = (n: number) => Math.min(1, Math.max(0, n));
     return [unit((event.clientX - box.left) / box.width), unit(1 - (event.clientY - box.top) / box.height)];
   };
@@ -98,40 +98,30 @@ export function Panel({ node }: { node: GradeNode }) {
         className="gr-graph"
         viewBox={`0 0 ${W} ${H}`}
         onPointerDown={(event) => {
-          if (event.button !== 0) return;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          const at = where(event);
+          const svg = event.currentTarget;
+          const at = where(event, svg);
           const gesture = node.newGesture();
+          let held = copy();
           let index = near(at);
-          if (index < 0) {
-            const next = [...copy(), at].sort((a, b) => a[0] - b[0]);
-            index = next.indexOf(at);
-            save(next, gesture);
+          const isNew = index < 0;
+          if (isNew) {
+            held = [...held, at].sort((a, b) => a[0] - b[0]);
+            index = held.indexOf(at);
           }
-          drag.current = { index, gesture };
+          const begun = startDrag(event, {
+            move: (next) => {
+              const [x, y] = where(next, svg);
+              const low = index > 0 ? held[index - 1][0] + 0.01 : 0;
+              const high = index < held.length - 1 ? held[index + 1][0] - 0.01 : 1;
+              held = held.map((point, i) => (i === index ? [Math.max(low, Math.min(high, x)), y] : point));
+              save(held, gesture);
+            },
+          });
+          if (begun && isNew) save(held, gesture);
         }}
-        onPointerMove={(event) => {
-          if (!drag.current) return;
-          if ((event.buttons & 1) === 0) {
-            drag.current = null;
-            return;
-          }
-          const { index, gesture } = drag.current;
-          const next = copy();
-          // The document may not have the point just added yet.
-          if (!next[index]) return;
-          const [x, y] = where(event);
-          const low = index > 0 ? next[index - 1][0] + 0.01 : 0;
-          const high = index < next.length - 1 ? next[index + 1][0] - 0.01 : 1;
-          next[index] = [Math.max(low, Math.min(high, x)), y];
-          save(next, gesture);
-        }}
-        onPointerUp={() => (drag.current = null)}
-        onPointerCancel={() => (drag.current = null)}
-        onLostPointerCapture={() => (drag.current = null)}
         onContextMenu={(event) => {
           event.preventDefault();
-          remove(near(where(event)));
+          remove(near(where(event, event.currentTarget)));
         }}
       >
         <g stroke="#2c2c2c">

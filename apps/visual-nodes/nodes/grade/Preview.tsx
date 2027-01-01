@@ -1,5 +1,6 @@
 // Over the preview of grade: a line to drag sideways, with the picture before
 // the grade on its left. Only the preview: the node's output is all graded.
+import { startDrag } from "@vn/ui";
 import type { GradeNode } from "./Panel.tsx";
 
 const CSS = `
@@ -11,21 +12,14 @@ const CSS = `
 export function Preview({ node }: { node: GradeNode }) {
   const { Input } = node;
   const { wipe = 0.5 } = node.useUi();
-  const move = (event: React.PointerEvent) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    node.ui.wipe = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-  };
+  const wipeTo = (x: number, box: DOMRect) => (node.ui.wipe = Math.min(1, Math.max(0, (x - box.left) / box.width)));
   return (
     <div
       className="gr-wipe"
       title="before | after: drag"
       onPointerDown={(event) => {
-        if (event.button !== 0) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        move(event);
-      }}
-      onPointerMove={(event) => {
-        if (event.buttons & 1 && event.currentTarget.hasPointerCapture(event.pointerId)) move(event);
+        const box = event.currentTarget.getBoundingClientRect();
+        if (startDrag(event, { move: (next) => wipeTo(next.clientX, box) })) wipeTo(event.clientX, box);
       }}
     >
       <style>{CSS}</style>

@@ -2,13 +2,15 @@ import { fileURLToPath, URL } from "node:url";
 import react from "@vitejs/plugin-react";
 import typegpu from "unplugin-typegpu/vite";
 import { defineConfig, searchForWorkspaceRoot } from "vite";
+import { touchBridge } from "../../packages/touch-bridge/vite.ts";
 import { agentHubPlugin } from "./server/agentHub";
 import { nodeFilesPlugin } from "./server/nodeFiles";
 import { projectFilesPlugin } from "./server/projectFiles";
 
 export default defineConfig({
   // typegpu() compiles the 'use gpu' functions in src/runtime/ops to WGSL.
-  plugins: [typegpu(), react(), projectFilesPlugin(), nodeFilesPlugin(), agentHubPlugin()],
+  // touchBridge(): the Alogic touchscreen and its pen, as touch and pen events in the page.
+  plugins: [typegpu(), react(), projectFilesPlugin(), nodeFilesPlugin(), agentHubPlugin(), touchBridge()],
   resolve: {
     alias: {
       // What a script type file in nodes/ imports.
