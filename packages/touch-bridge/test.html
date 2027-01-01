@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>touch bridge test</title>
+<script type="module" src="/touch.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color: #ccc; font: 16px system-ui; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #info { position: fixed; top: 12px; left: 16px; white-space: pre; pointer-events: none; }
+</style>
+<canvas></canvas>
+<div id="info"></div>
+<script type="module">
+  const canvas = document.querySelector("canvas");
+  const info = document.querySelector("#info");
+  const down = new Map();
+  let most = 0;
+  let delays = [];
+  addEventListener("touchbridge", ({ detail: lines }) => {
+    const now = performance.timeOrigin + performance.now();
+    for (const line of lines) delays.push(now - line[4]);
+  });
+  const place = (event) => {
+    down.set(event.pointerId, { x: event.clientX, y: event.clientY, event });
+    most = Math.max(most, down.size);
+  };
+  canvas.addEventListener("pointerdown", (event) => {
+    canvas.setPointerCapture(event.pointerId);
+    place(event);
+  });
+  // A pen hovering has no buttons down: show where, without counting it.
+  let hover = null;
+  canvas.addEventListener("pointermove", (event) => {
+    hover = event.pointerType === "pen" && event.buttons === 0 ? event : null;
+    if (down.has(event.pointerId)) place(event);
+  });
+  canvas.addEventListener("pointerleave", () => (hover = null));
+  for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, (event) => down.delete(event.pointerId));
+  setInterval(() => {
+    const middle = delays.sort((a, b) => a - b)[delays.length >> 1];
+    info.textContent = `fingers down: ${down.size}   most at once: ${most}\nupdates per second: ${delays.length}\npanel to this page: ${middle === undefined ? "-" : `${middle.toFixed(1)} ms`}`;
+    delays = [];
+  }, 1000);
+  const draw = () => {
+    const scale = devicePixelRatio;
+    canvas.width = innerWidth * scale;
+    canvas.height = innerHeight * scale;
+    const c = canvas.getContext("2d");
+    c.scale(scale, scale);
+    c.font = "18px system-ui";
+    const shown = [...down].map(([id, point]) => [id, point]);
+    if (hover) shown.push([hover.pointerId, { x: hover.clientX, y: hover.clientY, event: hover }]);
+    for (const [id, { x, y, event }] of shown) {
+      const pen = event.pointerType === "pen";
+      c.strokeStyle = c.fillStyle = `hsl(${(id * 67) % 360} 80% 65%)`;
+      c.lineWidth = 4;
+      c.beginPath();
+      c.arc(x, y, pen ? 4 + 60 * event.pressure : 50, 0, Math.PI * 2);
+      c.stroke();
+      if (pen) {
+        // Which way it leans.
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + event.tiltX * 2, y + event.tiltY * 2);
+        c.stroke();
+      }
+      const buttons = { 0: "hovering", 1: "tip", 2: "side button", 32: "eraser" }[event.buttons];
+      c.fillText(pen ? `pen ${buttons}  pressure ${event.pressure.toFixed(2)}  tilt ${event.tiltX}, ${event.tiltY}` : `touch ${id}`, x + 58, y - 30);
+    }
+    requestAnimationFrame(draw);
+  };
+  draw();
+</script>

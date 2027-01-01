@@ -6,6 +6,7 @@ import { fileURLToPath, URL } from "node:url";
 import typegpu from "unplugin-typegpu/vite";
 import { defineConfig, searchForWorkspaceRoot } from "vite";
 import { clapHost } from "../../packages/native-audio/vite.ts";
+import { touchBridge } from "../../packages/touch-bridge/vite.ts";
 import { instrumentRuntime } from "./server/instrumentRuntime";
 import { projectFilesPlugin } from "./server/projectFiles";
 
@@ -41,6 +42,8 @@ export default defineConfig({
   plugins: [react(), typegpu(), projectFilesPlugin(), sixSinesUiAssets({ engine: true }),
     // The native host the composite's audio can run in (src/shared/audioHost.ts).
     clapHost({ wsPort: 9292, oscPort: 9293 }),
+    // The touchscreen and its pen, in every page while developing.
+    touchBridge(),
     // LXR and Plaits drum engines (squiggle-drums), served under <base>lxr/ and <base>plaits/
     instrumentRuntime("lxr", ["lxr-worklet.js", "lxr.js", "lxr.wasm"]),
     // Circuit Synth (split-sweep, slice-melody), under <base>circuit-synth-web/
