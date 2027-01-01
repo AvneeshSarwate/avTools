@@ -1,10 +1,12 @@
 // Sends the touchscreen's fingers and pen to web pages on this computer: runs
 // reader.m, and serves touch.js, which a page loads to get them, and a test page.
-import { type ChildProcess, execFile, spawn } from "node:child_process";
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, statSync } from "node:fs";
+import { mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { createServer as createSocketServer, type Socket } from "node:net";
+import { tmpdir } from "node:os";
 import type { Duplex } from "node:stream";
 import { fileURLToPath } from "node:url";
 
@@ -13,7 +15,7 @@ export const PORT = 5310;
 export interface TouchBridgeOptions {
   /** On 127.0.0.1. Best the same for every app: there is one panel, so they share one bridge. */
   port?: number;
-  /** Another program in place of reader.m, to try this without a touchscreen. */
+  /** A program in place of reader.m, to try this without a touchscreen: it is given the path of the socket to print to. */
   reader?: string;
 }
 export interface TouchBridge {
@@ -40,15 +42,34 @@ const made = (path: string) => {
   }
 };
 
-/** The path of the compiled reader, compiling it first if reader.m has changed. */
-function buildReader(): Promise<string> {
-  const program = file(".build/reader");
-  if (made(program) > made(file("reader.m"))) return Promise.resolve(program);
-  mkdirSync(file(".build"), { recursive: true });
-  const frameworks = ["Foundation", "ApplicationServices", "IOKit", "IOUSBHost"].flatMap((name) => ["-framework", name]);
-  return new Promise((done, fail) => {
-    execFile("clang", ["-fobjc-arc", "-O2", "-Wall", "-o", program, file("reader.m"), ...frameworks], (error, _out, errors) => (error ? fail(new Error(`could not build the reader: ${errors || error.message}`)) : done(program)));
-  });
+const run = (command: string, ...args: string[]) => new Promise<void>((done, fail) => {
+  execFile(command, args, (error, _out, errors) => (error ? fail(new Error(`${command}: ${errors || error.message}`)) : done()));
+});
+
+const APP = "TouchBridge";
+const APP_ID = "com.avtools.touch-bridge";
+const INFO = `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>${APP_ID}</string>
+  <key>CFBundleName</key><string>${APP}</string>
+  <key>CFBundleExecutable</key><string>${APP}</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSUIElement</key><true/>
+</dict></plist>
+`;
+
+/** The reader as an app, making it first if reader.m has changed. */
+async function buildReader(): Promise<string> {
+  const app = file(`.build/${APP}.app`);
+  const program = `${app}/Contents/MacOS/${APP}`;
+  if (made(program) > made(file("reader.m"))) return app;
+  mkdirSync(`${app}/Contents/MacOS`, { recursive: true });
+  writeFileSync(`${app}/Contents/Info.plist`, INFO);
+  await run("clang", "-fobjc-arc", "-O2", "-Wall", "-o", program, file("reader.m"), "-framework", "AppKit", "-framework", "IOKit");
+  await run("codesign", "--force", "--sign", "-", app);
+  // The permission was for the app as it was. Forget it, so that macOS asks again rather than quietly refusing.
+  await run("tccutil", "reset", "ListenEvent", APP_ID).catch(() => {});
+  return app;
 }
 
 /** A text frame of a WebSocket, as a server sends it. */
@@ -80,7 +101,7 @@ function readFrames(socket: Duplex, onText: (text: string) => void) {
 export function startTouchBridge({ port = PORT, reader: otherReader }: TouchBridgeOptions = {}): TouchBridge {
   const say = (text: string) => console.log(`[touch-bridge] ${text}`);
   let stopped = false;
-  let reader: ChildProcess | null = null;
+  let reader: Socket | null = null;
   let connected = false;
 
   /** The pages that can be seen, the one last in front at the end: it gets the touches, even while another program is being typed in. */
@@ -130,30 +151,45 @@ export function startTouchBridge({ port = PORT, reader: otherReader }: TouchBrid
     });
   });
 
-  const read = async () => {
-    const program = otherReader ?? (await buildReader());
-    if (stopped) return;
-    // It ends with its standard input, so it cannot outlive this process however that ends.
-    const running = spawn(program, { stdio: ["pipe", "pipe", "pipe"] });
-    reader = running;
+  /** Where the reader prints to. It ends when this closes, so it cannot outlive this process however that ends. */
+  const path = `${tmpdir()}/touch-bridge-${process.pid}-${port}.sock`;
+  let said = "";
+  const fromReader = createSocketServer((socket) => {
+    reader = socket;
     let rest = "";
-    running.stdout.on("data", (chunk: Buffer) => {
+    socket.on("data", (chunk) => {
       const lines = (rest + chunk).split("\n");
       rest = lines.pop() ?? "";
-      const touches = lines.map((line) => line.split(" ").map(Number));
+      const touches: number[][] = [];
+      for (const line of lines) {
+        if (!line.startsWith("# ")) touches.push(line.split(" ").map(Number));
+        else {
+          connected = line === "# touch panel connected";
+          if (line !== said) say(line.slice(2));
+          said = line;
+        }
+      }
       if (touches.length > 0 && current?.writable) current.write(frame(JSON.stringify(touches)));
     });
-    running.stderr.on("data", (chunk: Buffer) => {
-      for (const line of String(chunk).split("\n").filter(Boolean)) {
-        connected = line === "touch panel connected";
-        say(line);
-      }
-    });
-    running.on("error", (error) => say(error.message));
-    running.on("exit", (code) => {
+    socket.on("error", () => {});
+    socket.on("close", () => {
+      reader = null;
       connected = false;
-      if (!stopped) say(`the reader ended (${code})`);
+      // It ends by itself to learn of a permission, and macOS ends it on giving one.
+      setTimeout(() => void openReader().catch((error: Error) => say(error.message)), 1000);
     });
+  });
+  const openReader = async () => {
+    const program = otherReader ?? (await buildReader());
+    if (stopped) return;
+    // Through `open`, or it would count as part of the terminal.
+    if (otherReader) await run(program, path);
+    else await run("open", "-n", "-g", program, "--args", path);
+  };
+  const read = async () => {
+    rmSync(path, { force: true });
+    fromReader.listen(path);
+    await openReader();
   };
 
   // One bridge for all the dev servers: the others wait, and the next takes over when it ends.
@@ -176,7 +212,8 @@ export function startTouchBridge({ port = PORT, reader: otherReader }: TouchBrid
     stop() {
       stopped = true;
       if (waiting) clearTimeout(waiting);
-      reader?.stdin?.end();
+      reader?.destroy();
+      fromReader.close();
       for (const socket of sockets) socket.destroy();
       server.close();
       server.closeAllConnections();

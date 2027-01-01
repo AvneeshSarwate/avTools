@@ -1,17 +1,21 @@
-// Prints every finger on the touchscreen, and the pen, read from the panel's
-// USB interface: nothing else on the Mac sees the touches. UPDD must not be
-// running, as it keeps the interface to itself, but its system extension must
-// stay: it is what keeps macOS's own input driver off the panel. A line each:
+// Prints every finger on the touchscreen, and the pen, to the socket it is given
+// the path of. The panel is read through macOS's input system and kept from the
+// rest of it: nothing else on the Mac sees the touches while this runs. A line each:
 //   <finger> <1 down, 0 up> <screen x> <screen y> <wall clock, ms>
 //   32 <1 touching, 2 hovering, 0 gone> <screen x> <screen y> <wall clock, ms>
 //      <pressure 0..1> <tilt x> <tilt y, degrees> <side button> <eraser end>
-#import <ApplicationServices/ApplicationServices.h>
-#import <Foundation/Foundation.h>
-#import <IOUSBHost/IOUSBHost.h>
+//   # <how it is going>
+// It ends when the socket closes. It is an app of its own (bridge.ts makes it)
+// because reading input takes the user's permission, and a program started by a
+// terminal has the terminal's.
+#import <AppKit/AppKit.h>
+#import <IOKit/hid/IOHIDManager.h>
+#import <IOKit/hidsystem/IOHIDLib.h>
 #include <pthread.h>
-#include <signal.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 
-enum { VENDOR = 0x2575, PRODUCT = 0x7400, ENDPOINT = 0x81 };
+enum { VENDOR = 0x2575, PRODUCT = 0x7400, MODE_REPORT = 0x43, MULTITOUCH = 2 };
 
 // A packet of fingers: report id 1; ten fingers of 5 bytes; the scan time (2); how many
 // fingers (1). A finger: its number from 1 in the top 5 bits with bit 0 set
@@ -69,31 +73,23 @@ static void decode(const uint8_t* bytes, long length) {
   fflush(stdout);
 }
 
-static void say(NSString* text) {
-  static NSString* said;
-  if ([text isEqual:said]) return;
-  said = text;
-  fprintf(stderr, "%s\n", text.UTF8String);
+static void say(const char* text) {
+  printf("# %s\n", text);
+  fflush(stdout);
 }
 
-/** Read packets until the panel goes away. */
-static void readPanel(void) {
-  CFMutableDictionaryRef match = [IOUSBHostInterface createMatchingDictionaryWithVendorID:@(VENDOR) productID:@(PRODUCT) bcdDevice:nil interfaceNumber:@0 configurationValue:@1 interfaceClass:nil interfaceSubclass:nil interfaceProtocol:nil speed:nil productIDArray:nil];
-  io_service_t service = IOServiceGetMatchingService(kIOMainPortDefault, match);
-  if (!service) return say(@"waiting for the touch panel's USB cable");
-  NSError* error = nil;
-  IOUSBHostInterface* interface = [[IOUSBHostInterface alloc] initWithIOService:service options:IOUSBHostObjectInitOptionsNone queue:nil error:&error interestHandler:nil];
-  IOObjectRelease(service);
-  if (!interface) return say([NSString stringWithFormat:@"something else has the touch panel (is UPDD running?): %@", error.localizedDescription]);
-  IOUSBHostPipe* pipe = [interface copyPipeWithAddress:ENDPOINT error:&error];
-  NSMutableData* data = [interface ioDataWithCapacity:64 error:&error];
-  if (pipe && data) {
-    say(@"touch panel connected");
-    NSUInteger length = 0;
-    while ([pipe sendIORequestWithData:data bytesTransferred:&length completionTimeout:0 error:&error]) decode(data.bytes, length);
-  }
-  say([NSString stringWithFormat:@"touch panel lost: %@", error.localizedDescription]);
-  [interface destroy];
+static void received(void* context, IOReturn result, void* sender, IOHIDReportType type, uint32_t id, uint8_t* bytes, CFIndex length) {
+  if (result == kIOReturnSuccess) decode(bytes, length);
+}
+
+static void attached(void* context, IOReturn result, void* sender, IOHIDDeviceRef device) {
+  // Plugged in, the panel acts as a mouse until it is told that it is understood.
+  const uint8_t mode[] = { MODE_REPORT, MULTITOUCH, 0 };
+  if (IOHIDDeviceSetReport(device, kIOHIDReportTypeFeature, MODE_REPORT, mode, sizeof mode) != kIOReturnSuccess) return say("could not switch the touch panel to multitouch: try plugging it in again");
+  say("touch panel connected");
+}
+
+static void removed(void* context, IOReturn result, void* sender, IOHIDDeviceRef device) {
   // It can send no more lifts.
   for (int i = 0; i < 32; i++) {
     if (!fingers[i].down) continue;
@@ -102,19 +98,48 @@ static void readPanel(void) {
   }
   if (penInRange) printf("%d 0 0 0 0 0 0 0 0 0\n", PEN);
   penInRange = false;
-  fflush(stdout);
+  say("touch panel unplugged");
 }
 
 static void* untilClosed(void* context) {
-  char line[16];
-  while (fgets(line, sizeof line, stdin)) {}
+  char some[16];
+  while (read(*(int*)context, some, sizeof some) > 0) {}
   exit(0);
 }
 
-int main(void) {
-  // Ctrl-C reaches this too: let the bridge end first, and close stdin.
-  signal(SIGINT, SIG_IGN);
-  pthread_t thread;
-  pthread_create(&thread, NULL, untilClosed, NULL);
-  for (;; sleep(1)) @autoreleasepool { readPanel(); }
+int main(int argc, char** argv) {
+  @autoreleasepool {
+    // Opened by hand, or by macOS after the permission is given: bridge.ts opens it again.
+    if (argc < 2) return 0;
+    static int bridge;
+    struct sockaddr_un address = { .sun_family = AF_UNIX };
+    strlcpy(address.sun_path, argv[1], sizeof address.sun_path);
+    bridge = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (connect(bridge, (struct sockaddr*)&address, sizeof address) != 0) return 1;
+    dup2(bridge, STDOUT_FILENO);
+    pthread_t thread;
+    pthread_create(&thread, NULL, untilClosed, &bridge);
+    [NSApplication sharedApplication];
+    [NSApp finishLaunching];
+
+    if (IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) != kIOHIDAccessTypeGranted) {
+      say("needs permission: switch on TouchBridge in System Settings, Privacy & Security, Input Monitoring");
+      IOHIDRequestAccess(kIOHIDRequestTypeListenEvent);
+      // Running, it is in that list; but only a new start learns of the answer.
+      CFRunLoopRunInMode(kCFRunLoopDefaultMode, 20, false);
+      return 0;
+    }
+    IOHIDManagerRef manager = IOHIDManagerCreate(NULL, kIOHIDOptionsTypeNone);
+    IOHIDManagerSetDeviceMatching(manager, (__bridge CFDictionaryRef)@{ @kIOHIDVendorIDKey : @(VENDOR), @kIOHIDProductIDKey : @(PRODUCT) });
+    IOHIDManagerRegisterDeviceMatchingCallback(manager, attached, NULL);
+    IOHIDManagerRegisterDeviceRemovalCallback(manager, removed, NULL);
+    IOHIDManagerRegisterInputReportCallback(manager, received, NULL);
+    IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetCurrent(), kCFRunLoopDefaultMode);
+    if (IOHIDManagerOpen(manager, kIOHIDOptionsTypeSeizeDevice) != kIOReturnSuccess) {
+      say("something else has taken the touch panel");
+      return 1;
+    }
+    if (![(NSSet*)CFBridgingRelease(IOHIDManagerCopyDevices(manager)) count]) say("no touch panel plugged in");
+    CFRunLoopRun();
+  }
 }

@@ -1,8 +1,8 @@
 # touch-bridge
 
 Multitouch and the pen from the Alogic touchscreen, in web pages on a Mac. The
-panel is read over USB, so macOS and its trackpad gestures never see the
-touches, and a page gets the events a touch browser gives: nothing in its own
+panel is read through macOS's input system and kept from the rest of it, so
+touches neither move the mouse nor make trackpad gestures, and a page gets the events a touch browser gives: nothing in its own
 code is for this.
 
 In an app with Vite, add the plugin:
@@ -26,8 +26,16 @@ Without Vite: `startTouchBridge()` from `bridge.ts` in a Node server, or
 - **Test page**: http://localhost:5310 while it runs.
 - **Several apps at once** share one bridge; when the one running it ends,
   another takes over.
-- **UPDD**, the driver Alogic gives, must not be running, but its system
-  extension must stay installed: it keeps macOS's own driver off the panel.
+- **Permission**: the first time, macOS asks to let **TouchBridge** monitor
+  input. It is a small app made here (`.build`), so that the terminal needs no
+  such permission. After a change to `reader.m` it is another app to macOS, and
+  asks again.
+- **UPDD**, the driver Alogic gives, is not needed, and keeps the panel to
+  itself: uninstall it, or switch off both its programs and its driver
+  extension, and plug the panel in again.
+- **When the bridge is not running** macOS has the panel. Newly plugged in, it
+  acts as a mouse; once the bridge has run, it stays in its multitouch mode,
+  which macOS does nothing with.
 - **Another panel** has other numbers and maybe another format: both are in
   `reader.m`.
 - What is missing is in [TODO.md](TODO.md).
