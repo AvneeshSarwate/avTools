@@ -213,7 +213,9 @@ input.ui-number--typing { font: inherit; color: var(--c-text); text-align: cente
 .vn-side.is-floating { position: fixed; right: auto; }
 .vn-side.is-collapsed { padding: 3px; }
 .vn-side.is-window { position: fixed; inset: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
-.vn-side__bar { flex: none; display: flex; align-items: center; gap: 2px; height: 22px; padding: 0 4px; background: var(--c-surface-3); border-bottom: 1px solid var(--c-line); }
+.vn-side__bar { flex: none; display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 4px; background: var(--c-surface-3); border-bottom: 1px solid var(--c-line); }
+/* As large as the top bar's buttons. */
+:is(.vn-side__bar, .vn-side.is-collapsed) .vn-flag { width: 34px; height: var(--h-control); font-size: 15px; }
 .vn-side.is-floating .vn-side__bar { cursor: move; touch-action: none; }
 .vn-side__edge { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; cursor: ew-resize; touch-action: none; z-index: 2; }
 .vn-side.is-floating .vn-side__edge { left: auto; right: 0; }

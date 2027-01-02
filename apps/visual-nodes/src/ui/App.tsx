@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { type Editor, Tldraw, type TLComponents, type TLUiOverrides } from "tldraw";
+import { type Editor, Tldraw, type TLComponents, type TLEventInfo, type TLUiOverrides } from "tldraw";
 import { NodeShapeUtil } from "./canvas/NodeShape.tsx";
 import { NODE_TYPE } from "./canvas/layout.ts";
 import { installCanvasSync } from "./canvas/sync.ts";
@@ -137,21 +137,23 @@ export function App() {
       if (event.defaultPrevented || ui.palette || isTyping(event.target)) return;
       run();
     };
-    const doubleClick = (event: MouseEvent) => {
-      if (!(event.target as HTMLElement).closest(".tl-canvas") || (event.target as HTMLElement).closest("[data-vn-port], .vn-node button, .vn-wire")) return;
-      if (editor.getShapeAtPoint(editor.screenToPage({ x: event.clientX, y: event.clientY }), { hitInside: true })) return;
-      openPalette(editor, { x: event.clientX, y: event.clientY });
+    // tldraw's own double click: it cancels the touches on its canvas, so a double tap there is no `dblclick`.
+    const doubleClick = (info: TLEventInfo) => {
+      if (info.type !== "click" || info.name !== "double_click" || info.phase !== "up") return;
+      const { x, y } = info.point;
+      if (document.elementFromPoint(x, y)?.closest("[data-vn-port], .vn-node button, .vn-wire")) return;
+      if (editor.getShapeAtPoint(editor.screenToPage({ x, y }), { hitInside: true })) return;
+      openPalette(editor, { x, y });
     };
-    const container = editor.getContainer();
     window.addEventListener("pointermove", track, { passive: true });
     window.addEventListener("keydown", key, true);
     window.addEventListener("keydown", singleKey);
-    container.addEventListener("dblclick", doubleClick);
+    editor.on("event", doubleClick);
     return () => {
       window.removeEventListener("pointermove", track);
       window.removeEventListener("keydown", key, true);
       window.removeEventListener("keydown", singleKey);
-      container.removeEventListener("dblclick", doubleClick);
+      editor.off("event", doubleClick);
     };
   }, [editor]);
 
